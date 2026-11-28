@@ -58,7 +58,8 @@ export function renderVerificationEmail(opts: {
 }): string {
 	const logoUrl = `${appUrl()}/assets/images/logo.png`;
 	return `
-      <div style="max-width: 560px; margin: 0 auto; border-radius: 12px; overflow: hidden;">
+      <div style="max-width: 560px; margin: 0 auto;">
+      <div style="border-radius: 12px; overflow: hidden; box-shadow: 0 4px 16px rgba(15, 83, 132, 0.18); border: 1px solid rgba(15, 83, 132, 0.25);">
         <table role="presentation" cellpadding="0" cellspacing="0" border="0" style="width: 100%; background-color: #ffffff;">
           <tr>
             <td style="padding: 20px 32px;">
@@ -92,6 +93,7 @@ export function renderVerificationEmail(opts: {
             </td>
           </tr>
         </table>
+      </div>
       </div>
     `;
 }
