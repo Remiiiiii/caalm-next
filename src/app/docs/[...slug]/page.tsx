@@ -5,6 +5,7 @@ import { DocsMarkdown } from "@/components/docs/DocsMarkdown";
 import { DocsPrevNext } from "@/components/docs/DocsPrevNext";
 import { DocsToc } from "@/components/docs/DocsToc";
 import { getAllDocsSlugs, getDocsPage } from "@/lib/docs/load";
+import { DOCS_NAV } from "@/lib/docs/navigation";
 
 type PageProps = {
 	params: Promise<{ slug: string[] }>;
@@ -32,6 +33,9 @@ export default async function DocsArticlePage({ params }: PageProps) {
 	const { slug } = await params;
 	const page = getDocsPage(slug.join("/"));
 	if (!page) notFound();
+	const sectionTitle =
+		DOCS_NAV.find((group) => group.id === page.frontmatter.section)?.title ??
+		page.frontmatter.section;
 
 	return (
 		<div className="grid gap-10 xl:grid-cols-[minmax(0,1fr)_220px]">
@@ -42,7 +46,7 @@ export default async function DocsArticlePage({ params }: PageProps) {
 							Docs
 						</Link>
 						<span className="mx-2 text-slate-300 dark:text-slate-600">/</span>
-						{page.frontmatter.section}
+						{sectionTitle}
 					</p>
 					{page.frontmatter.audience?.length ? (
 						<p className="mt-3 text-xs text-slate-500 dark:text-slate-400">
