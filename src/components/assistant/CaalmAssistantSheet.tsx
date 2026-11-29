@@ -301,7 +301,15 @@ export default function CaalmAssistantSheet({
 						rows={3}
 						className="resize-y rounded-xl border-[0.25px] border-slate-300! bg-white text-slate-700"
 					/>
-					<div className="mt-1.5 flex justify-end">
+					<div className="mt-1.5 flex items-center justify-between gap-3">
+						<a
+							href="/docs/ask-caalm/wrong-answers"
+							target="_blank"
+							rel="noopener noreferrer"
+							className="text-xs font-medium text-[#0f5384] hover:underline"
+						>
+							Why answers can be wrong
+						</a>
 						<span className="shrink-0 text-xs text-slate-500">
 							{feedbackLen}/500
 						</span>
