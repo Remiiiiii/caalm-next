@@ -24,7 +24,6 @@ import type {
 	AssistantSuggestion,
 	UseCaalmAssistantReturn,
 } from "@/components/assistant/assistantTypes";
-import { dispatchOpenCloseCap } from "@/lib/assistant/open-close-cap-client";
 import { Button } from "@/components/ui/button";
 import {
 	SHEET_CHIP_IDLE,
@@ -36,7 +35,9 @@ import { useToast } from "@/hooks/use-toast";
 import { useBusyAction } from "@/hooks/useBusyAction";
 import { usePermissions } from "@/hooks/usePermissions";
 import { downloadAssistantChatTxt } from "@/lib/assistant/exportAssistantChatTxt";
+import { FEEDBACK_REASONS } from "@/lib/assistant/feedback-stats";
 import { mentionableRoutes } from "@/lib/assistant/mention-routes";
+import { dispatchOpenCloseCap } from "@/lib/assistant/open-close-cap-client";
 
 function getFirstName(
 	user: {
@@ -49,14 +50,6 @@ function getFirstName(
 	const first = raw.trim().split(/\s+/)[0];
 	return first || "there";
 }
-
-const FEEDBACK_REASONS = [
-	{ label: "Wrong info", value: "wrong_info" },
-	{ label: "Incomplete", value: "incomplete" },
-	{ label: "Confusing", value: "confusing" },
-	{ label: "Off-topic", value: "off_topic" },
-	{ label: "Other", value: "other" },
-] as const;
 
 type Props = {
 	open: boolean;

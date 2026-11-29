@@ -138,7 +138,8 @@ export async function listConversations(params: {
 		conversationsCollection(),
 		queries,
 	);
-	const conversations = response.documents as unknown as AssistantConversation[];
+	const conversations =
+		response.documents as unknown as AssistantConversation[];
 	const last = conversations[conversations.length - 1];
 	return {
 		conversations,
@@ -263,6 +264,58 @@ export async function getConversationForUser(
 	} catch {
 		return null;
 	}
+}
+
+/**
+ * Org-scoped (not owner-scoped) conversation read for the feedback dashboard's
+ * reviewer side sheet. See functionality-spec.md D1 option (b): a reviewer
+ * may read only the rated answer plus the question right before it, never
+ * the whole conversation. Every call is meant to be logged by its caller.
+ */
+export async function getConversationForReview(
+	conversationId: string,
+	orgId: string,
+): Promise<AssistantConversation | null> {
+	const { databases } = await createAdminClient();
+	try {
+		const doc = await databases.getDocument(
+			appwriteConfig.databaseId!,
+			conversationsCollection(),
+			conversationId,
+		);
+		const c = doc as unknown as AssistantConversation;
+		if (c.orgId !== orgId) return null;
+		return c;
+	} catch {
+		return null;
+	}
+}
+
+export interface ReviewMessagePair {
+	question: AssistantMessage | null;
+	answer: AssistantMessage | null;
+	answerFound: boolean;
+}
+
+/** The rated message plus the single user message right before it, in order. */
+export async function getMessagePairForReview(
+	conversationId: string,
+	messageId: string,
+): Promise<ReviewMessagePair> {
+	const messages = await listMessages(conversationId, 500);
+	const answerIndex = messages.findIndex((m) => m.$id === messageId);
+	if (answerIndex === -1) {
+		return { question: null, answer: null, answerFound: false };
+	}
+	const answer = messages[answerIndex];
+	let question: AssistantMessage | null = null;
+	for (let i = answerIndex - 1; i >= 0; i--) {
+		if (messages[i].role === "user") {
+			question = messages[i];
+			break;
+		}
+	}
+	return { question, answer, answerFound: true };
 }
 
 export async function updateConversationMeta(
