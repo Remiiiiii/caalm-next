@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import { DocsArticleFeedback } from "@/components/docs/DocsArticleFeedback";
 import { DocsMarkdown } from "@/components/docs/DocsMarkdown";
 import { DocsPrevNext } from "@/components/docs/DocsPrevNext";
 import { DocsToc } from "@/components/docs/DocsToc";
@@ -58,6 +59,8 @@ export default async function DocsArticlePage({ params }: PageProps) {
 				<DocsMarkdown
 					markdown={`# ${page.frontmatter.title}\n\n${page.frontmatter.description ? `>${page.frontmatter.description}\n\n` : ""}${page.markdown}`}
 				/>
+
+				<DocsArticleFeedback slug={page.slug} />
 
 				<DocsPrevNext prev={page.prev} next={page.next} />
 			</article>
