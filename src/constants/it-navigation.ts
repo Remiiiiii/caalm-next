@@ -60,7 +60,8 @@ export type ITNavIconKey =
 	| "eye"
 	| "newspaper"
 	| "circlePlus"
-	| "inbox";
+	| "inbox"
+	| "messageSquareWarning";
 
 export interface ITSidebarItem {
 	name: string;
@@ -131,6 +132,12 @@ export const IT_NAVIGATION: ITSidebarSection[] = [
 				icon: "history",
 				url: "/dashboard/it/issuehistory",
 				permission: PERMISSIONS.TICKETS.VIEW,
+			},
+			{
+				name: "Ask CAALM feedback",
+				icon: "messageSquareWarning",
+				url: "/dashboard/it/assistant-feedback",
+				permission: PERMISSIONS.AUDIT.VIEW,
 			},
 		],
 	},
