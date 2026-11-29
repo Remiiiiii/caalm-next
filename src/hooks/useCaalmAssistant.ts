@@ -55,10 +55,8 @@ function dashboardInvitationsFromToolPayload(
 			email,
 			role: String(row.role ?? "").trim() || "Viewer",
 			token,
-			expiresAt:
-				typeof row.expiresAt === "string" ? row.expiresAt : undefined,
-			status:
-				typeof row.status === "string" ? row.status : "pending-review",
+			expiresAt: typeof row.expiresAt === "string" ? row.expiresAt : undefined,
+			status: typeof row.status === "string" ? row.status : "pending-review",
 			revoked: Boolean(row.revoked),
 			$createdAt:
 				typeof row.$createdAt === "string"
@@ -66,10 +64,8 @@ function dashboardInvitationsFromToolPayload(
 					: new Date().toISOString(),
 			department:
 				typeof row.department === "string" ? row.department : undefined,
-			division:
-				typeof row.division === "string" ? row.division : undefined,
-			invitedBy:
-				typeof row.invitedBy === "string" ? row.invitedBy : undefined,
+			division: typeof row.division === "string" ? row.division : undefined,
+			invitedBy: typeof row.invitedBy === "string" ? row.invitedBy : undefined,
 		});
 	}
 	return out;
@@ -521,6 +517,7 @@ export function useCaalmAssistant(options?: {
 					error?: string;
 					data?: {
 						conversationId?: string;
+						messageId?: string;
 						answer?: string;
 						sources?: AssistantChatMessage["sources"];
 						suggestions?: AssistantChatMessage["suggestions"];
@@ -560,7 +557,7 @@ export function useCaalmAssistant(options?: {
 					payload.pendingAction?.toolName === "create_task_for_contract" ||
 					payload.pendingAction?.toolName === "create_calendar_event";
 				const assistantMsg: AssistantChatMessage = {
-					id: `local-a-${Date.now()}`,
+					id: payload.messageId || `local-a-${Date.now()}`,
 					role: "assistant",
 					content: hideAnswer ? "" : (payload.answer ?? ""),
 					sources: payload.sources,

@@ -49,7 +49,7 @@ function AuthLayout({ children }: { children: React.ReactNode }) {
 	// Remove Spline watermark badges
 	useSplineWatermarkRemoval();
 	return (
-		<div className="flex min-h-screen flex-col bg-slate-50">
+		<div className="flex min-h-screen flex-col overflow-x-hidden bg-slate-50">
 			<DemoBanner />
 			<div className="relative flex flex-1 min-h-0 overflow-hidden">
 				<StaticWaveBackdrop />
