@@ -472,6 +472,56 @@ export const DOCS_NAV: DocsNavGroup[] = [
 		],
 	},
 	{
+		id: "ask-caalm",
+		title: "Ask CAALM",
+		description: "Troubleshoot the assistant built into your workspace.",
+		items: [
+			{
+				title: "Troubleshoot Ask CAALM",
+				slug: "ask-caalm/troubleshooting",
+				path: "ask-caalm/troubleshooting",
+				summary: "Start here when the assistant isn’t behaving as expected.",
+			},
+			{
+				title: "Ask CAALM shows an error message",
+				slug: "ask-caalm/error-messages",
+				path: "ask-caalm/error-messages",
+				summary: "What each error means and what to try next.",
+			},
+			{
+				title: "Wrong or misleading answers",
+				slug: "ask-caalm/wrong-answers",
+				path: "ask-caalm/wrong-answers",
+				summary:
+					"Why answers can be wrong, how to check them, and how to report one.",
+			},
+			{
+				title: "A task or event wasn’t created",
+				slug: "ask-caalm/missing-actions",
+				path: "ask-caalm/missing-actions",
+				summary: "Nothing is created until you press Confirm.",
+			},
+			{
+				title: "Ask CAALM can’t find a record",
+				slug: "ask-caalm/cant-find-records",
+				path: "ask-caalm/cant-find-records",
+				summary: "It can only see what your role and permissions allow.",
+			},
+			{
+				title: "Ask CAALM forgot earlier messages",
+				slug: "ask-caalm/forgets-context",
+				path: "ask-caalm/forgets-context",
+				summary: "It reads the most recent part of a conversation.",
+			},
+			{
+				title: "Report a bad answer",
+				slug: "ask-caalm/report-bad-answer",
+				path: "ask-caalm/report-bad-answer",
+				summary: "Thumbs-down, pick what went wrong, and add a note.",
+			},
+		],
+	},
+	{
 		id: "troubleshooting",
 		title: "Troubleshooting",
 		description: "When something looks wrong — start here.",

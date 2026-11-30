@@ -3,6 +3,7 @@ import { InputFile } from "node-appwrite/file";
 import { createAdminClient } from "@/lib/appwrite";
 import { appwriteConfig } from "@/lib/appwrite/config";
 import { loadEsignDocumentBuffer } from "./document-bytes";
+import { sealStorageId, signPdfSeal, verifyPdfSeal } from "./seal";
 import type { EsignEnvelope, EsignRecipient } from "./types";
 
 function dataUrlToBytes(dataUrl: string): Uint8Array | null {
@@ -76,8 +77,10 @@ export async function sealSignedPdf(envelope: EsignEnvelope): Promise<string> {
 
 		appendCertificatePage(pdf, font, envelope, rgb);
 
-		const sealed = await pdf.save();
-		return uploadSealedPdf(envelope, Buffer.from(sealed));
+		const bytes = Buffer.from(await pdf.save());
+		const sealedId = await uploadSealedPdf(envelope, bytes);
+		await storeSealRecord(sealedId, bytes);
+		return sealedId;
 	} catch (error) {
 		console.warn(
 			"[esign] PDF seal failed; keeping original document",
@@ -141,6 +144,115 @@ function appendCertificatePage(
 				},
 			);
 		});
+
+	if (process.env.ESIGN_SEAL_PRIVATE_KEY) {
+		const signerCount = envelope.recipients.filter(
+			(r) => r.role === "signer",
+		).length;
+		page.drawText(
+			"Integrity seal: SHA-256 + RSA-SHA256 signature recorded separately.",
+			{
+				x: 48,
+				y: height - 168 - signerCount * 20 - 24,
+				size: 9,
+				font,
+				color: rgb(0.45, 0.45, 0.45),
+			},
+		);
+	}
+}
+
+/**
+ * Best-effort: store a detached cryptographic seal for the exact sealed-PDF
+ * bytes, keyed off the sealed file's own id so no new DB column is needed.
+ * No-op when ESIGN_SEAL_PRIVATE_KEY isn't configured.
+ */
+async function storeSealRecord(
+	sealedDocumentFileId: string,
+	bytes: Buffer,
+): Promise<void> {
+	const seal = signPdfSeal(bytes);
+	if (!seal) return;
+	try {
+		const { storage } = await createAdminClient();
+		const bucketId = appwriteConfig.bucketId;
+		if (!bucketId) return;
+		await storage.createFile({
+			bucketId,
+			fileId: sealStorageId(sealedDocumentFileId),
+			file: InputFile.fromBuffer(
+				Buffer.from(JSON.stringify(seal)),
+				`${sealedDocumentFileId}.seal.json`,
+			),
+		});
+	} catch (error) {
+		console.warn(
+			"[esign] storing PDF integrity seal failed",
+			error instanceof Error ? error.message : error,
+		);
+	}
+}
+
+export type SealVerificationResult = {
+	sealed: boolean;
+	verified: boolean;
+	reason?: string;
+};
+
+/**
+ * Check whether an envelope's signed PDF still matches its recorded
+ * cryptographic seal. Distinguishes "never sealed" from "sealed but failed
+ * verification" so callers can tell apart an older document from a tampered one.
+ */
+export async function verifySealedDocument(
+	envelope: EsignEnvelope,
+): Promise<SealVerificationResult> {
+	if (!envelope.signedDocumentFileId) {
+		return {
+			sealed: false,
+			verified: false,
+			reason: "Document not signed yet",
+		};
+	}
+	if (!process.env.ESIGN_SEAL_PUBLIC_KEY) {
+		return { sealed: false, verified: false, reason: "Sealing is not enabled" };
+	}
+
+	const bucketId = appwriteConfig.bucketId;
+	if (!bucketId) {
+		return {
+			sealed: false,
+			verified: false,
+			reason: "Storage is not configured",
+		};
+	}
+
+	try {
+		const { storage } = await createAdminClient();
+		const [pdfBytes, sealBytes] = await Promise.all([
+			storage.getFileDownload({
+				bucketId,
+				fileId: envelope.signedDocumentFileId,
+			}),
+			storage.getFileDownload({
+				bucketId,
+				fileId: sealStorageId(envelope.signedDocumentFileId),
+			}),
+		]);
+		const seal = JSON.parse(Buffer.from(sealBytes).toString("utf8"));
+		const verified = verifyPdfSeal(Buffer.from(pdfBytes), seal);
+		return { sealed: true, verified };
+	} catch (error) {
+		console.warn(
+			"[esign] seal verification failed",
+			error instanceof Error ? error.message : error,
+		);
+		return {
+			sealed: false,
+			verified: false,
+			reason: "No integrity seal recorded for this document",
+		};
+	}
 }
 
 async function uploadSealedPdf(
