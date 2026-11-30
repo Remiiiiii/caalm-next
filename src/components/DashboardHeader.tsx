@@ -68,11 +68,9 @@ const DashboardHeader = ({
 	const fetchUnread = useCallback(async () => {
 		await revalidateNotifications();
 		if (user?.$id) {
-			await mutate(
-				`/api/notifications/unread-count?userId=${user.$id}`,
-				undefined,
-				{ revalidate: true },
-			);
+			await mutate(`/api/notifications/unread-count`, undefined, {
+				revalidate: true,
+			});
 		}
 	}, [user?.$id, revalidateNotifications]);
 

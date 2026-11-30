@@ -1,4 +1,6 @@
 import { type NextRequest, NextResponse } from "next/server";
+import { PERMISSIONS } from "@/constants/permissions";
+import { requirePermission } from "@/lib/rbac/middleware";
 
 // Lazy import to avoid initialization errors when Twilio is not configured
 let twilioService: any = null;
@@ -14,6 +16,11 @@ async function getTwilioService() {
 }
 
 export async function POST(request: NextRequest) {
+	const denied = await requirePermission(request, {
+		permission: PERMISSIONS.SETTINGS.EDIT,
+	});
+	if (denied) return denied;
+
 	try {
 		const body = await request.json();
 		const { phoneNumber, message } = body;
@@ -72,7 +79,12 @@ export async function POST(request: NextRequest) {
 	}
 }
 
-export async function GET() {
+export async function GET(request: NextRequest) {
+	const denied = await requirePermission(request, {
+		permission: PERMISSIONS.SETTINGS.EDIT,
+	});
+	if (denied) return denied;
+
 	try {
 		const twilio = await getTwilioService();
 

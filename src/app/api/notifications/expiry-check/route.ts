@@ -2,6 +2,7 @@ import { type NextRequest, NextResponse } from "next/server";
 import { Client, Databases, ID, Users } from "node-appwrite";
 import { createAdminClient } from "@/lib/appwrite";
 import { tablesDB } from "@/lib/appwrite/client";
+import { isAuthorizedCron } from "@/lib/notifications/session";
 
 const THRESHOLDS = [30, 15, 10, 5, 1];
 const DB_ID = "685ed87c0009d8189fc7";
@@ -81,8 +82,14 @@ async function sendExpiryEmail({
 	}
 }
 
-// eslint-disable-next-line @typescript-eslint/no-unused-vars
-export async function POST(_req: NextRequest) {
+export async function POST(req: NextRequest) {
+	if (!isAuthorizedCron(req)) {
+		return NextResponse.json(
+			{ error: "Authentication required" },
+			{ status: 401 },
+		);
+	}
+
 	// Setup Appwrite client
 	const client = new Client()
 		.setEndpoint(process.env.APPWRITE_ENDPOINT!)

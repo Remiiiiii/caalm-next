@@ -1,13 +1,28 @@
 import { type NextRequest, NextResponse } from "next/server";
+import { getCurrentUser } from "@/lib/actions/user.actions";
 import { createAdminClient } from "@/lib/appwrite/admin";
 import { appwriteConfig } from "@/lib/appwrite/config";
+import {
+	ownsNotification,
+	toNotificationSessionUser,
+} from "@/lib/notifications/session";
 import CacheManager from "@/lib/services/cache-manager";
+import { notificationService } from "@/lib/services/notificationService";
 
 export async function DELETE(
 	_request: NextRequest,
 	{ params }: { params: Promise<{ notificationId: string }> },
 ) {
 	try {
+		const currentUser = await getCurrentUser();
+		if (!currentUser) {
+			return NextResponse.json(
+				{ error: "Authentication required" },
+				{ status: 401 },
+			);
+		}
+		const session = toNotificationSessionUser(currentUser);
+
 		const resolvedParams = await params;
 		const { notificationId } = resolvedParams;
 
@@ -18,23 +33,17 @@ export async function DELETE(
 			);
 		}
 
-		const { tablesDB } = await createAdminClient();
-
-		// First, get the notification to find the userId for cache invalidation
-		let userId: string | null = null;
-		try {
-			const notification = await tablesDB.getRow({
-				databaseId: appwriteConfig.databaseId,
-				tableId: appwriteConfig.notificationsCollectionId || "notifications",
-				rowId: notificationId,
-			});
-			userId = (notification as any).userId;
-		} catch (getError) {
-			console.warn(
-				"Could not fetch notification before deletion (non-critical):",
-				getError,
+		const notification =
+			await notificationService.getNotificationById(notificationId);
+		if (!notification || !ownsNotification(notification, session)) {
+			return NextResponse.json(
+				{ error: "Notification not found" },
+				{ status: 404 },
 			);
 		}
+		const userId = String(notification.userId || "");
+
+		const { tablesDB } = await createAdminClient();
 
 		// Delete the notification
 		await tablesDB.deleteRow({

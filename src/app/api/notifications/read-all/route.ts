@@ -1,42 +1,23 @@
 import { type NextRequest, NextResponse } from "next/server";
-import { createAdminClient } from "@/lib/appwrite/admin";
-import { appwriteConfig } from "@/lib/appwrite/config";
+import { getCurrentUser } from "@/lib/actions/user.actions";
+import { toNotificationSessionUser } from "@/lib/notifications/session";
+import { notificationService } from "@/lib/services/notificationService";
 
-export async function PUT(request: NextRequest) {
+export async function PUT(_request: NextRequest) {
 	try {
-		const { searchParams } = new URL(request.url);
-		const userId = searchParams.get("userId");
-
-		if (!userId) {
+		const currentUser = await getCurrentUser();
+		if (!currentUser) {
 			return NextResponse.json(
-				{ error: "User ID is required" },
-				{ status: 400 },
+				{ error: "Authentication required" },
+				{ status: 401 },
 			);
 		}
+		const session = toNotificationSessionUser(currentUser);
 
-		const { tablesDB } = await createAdminClient();
-
-		// Get all unread notifications for the user
-		const notifications = await tablesDB.listRows(
-			appwriteConfig.databaseId,
-			"notifications",
-			[
-				// Query for user's unread notifications
-				// This is a placeholder - adjust based on your notification schema
-			],
-		);
-
-		// Mark all as read
-		const updatePromises = notifications.rows.map((notification) =>
-			tablesDB.updateRow({
-				databaseId: appwriteConfig.databaseId,
-				tableId: "notifications",
-				rowId: notification.$id,
-				data: { read: true, readAt: new Date().toISOString() },
-			}),
-		);
-
-		await Promise.all(updatePromises);
+		await notificationService.markAllAsRead(session.accountId);
+		if (session.profileId !== session.accountId) {
+			await notificationService.markAllAsRead(session.profileId);
+		}
 
 		return NextResponse.json({ success: true });
 	} catch (error) {

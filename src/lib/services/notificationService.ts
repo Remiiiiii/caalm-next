@@ -855,6 +855,22 @@ class NotificationService {
 		}
 	}
 
+	async getNotificationById(id: string): Promise<Notification | null> {
+		try {
+			const tablesDB = await this.getTablesDB();
+			const response = await tablesDB.getRow({
+				databaseId: appwriteConfig.databaseId || "default-db",
+				tableId: appwriteConfig.notificationsCollectionId || "notifications",
+				rowId: id,
+			});
+			return normalizeNotificationRow(
+				response as unknown as Record<string, unknown>,
+			) as unknown as Notification;
+		} catch (_error) {
+			return null;
+		}
+	}
+
 	async markAsRead(id: string): Promise<Notification> {
 		try {
 			const tablesDB = await this.getTablesDB();

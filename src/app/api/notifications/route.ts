@@ -1,4 +1,9 @@
 import { type NextRequest, NextResponse } from "next/server";
+import { getCurrentUser } from "@/lib/actions/user.actions";
+import {
+	isAuthorizedCron,
+	toNotificationSessionUser,
+} from "@/lib/notifications/session";
 import { broadcastNotificationToUser } from "@/lib/notifications/broadcastNotification";
 import { CACHE_KEYS, CACHE_TTLS } from "@/lib/services/cache-keys";
 import CacheManager from "@/lib/services/cache-manager";
@@ -11,8 +16,16 @@ import type {
 
 export async function GET(request: NextRequest) {
 	try {
+		const currentUser = await getCurrentUser();
+		if (!currentUser) {
+			return NextResponse.json(
+				{ error: "Authentication required" },
+				{ status: 401 },
+			);
+		}
+		const userId = toNotificationSessionUser(currentUser).accountId;
+
 		const { searchParams } = new URL(request.url);
-		const userId = searchParams.get("userId") || searchParams.get("user_id");
 		const page = parseInt(searchParams.get("page") || "1", 10);
 		const limit = parseInt(searchParams.get("limit") || "20", 10);
 		const search = searchParams.get("search") || undefined;
@@ -22,16 +35,6 @@ export async function GET(request: NextRequest) {
 		const sortField = searchParams.get("sortField") || "date";
 		const sortDirection = searchParams.get("sortDirection") || "desc";
 		const isRead = searchParams.get("is_read");
-
-		if (!userId) {
-			return NextResponse.json(
-				{
-					error: "Missing required parameter: user_id",
-					message: "user_id is required for notifications endpoint",
-				},
-				{ status: 400 },
-			);
-		}
 
 		// Build filters
 		const filters: NotificationFilters = {};
@@ -122,6 +125,15 @@ export async function GET(request: NextRequest) {
 }
 
 export async function POST(request: NextRequest) {
+	// Server-to-server only: producers call notificationService directly;
+	// this HTTP path is for cron/internal callers, never the browser.
+	if (!isAuthorizedCron(request)) {
+		return NextResponse.json(
+			{ error: "Authentication required" },
+			{ status: 401 },
+		);
+	}
+
 	// Define body outside try block so it's accessible in catch
 	let body: CreateNotificationRequest | null = null;
 
