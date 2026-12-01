@@ -673,6 +673,15 @@ class NotificationService {
 			if (notification.metadata) {
 				notificationData.metadata = JSON.stringify(notification.metadata);
 			}
+			if (notification.entityType) {
+				notificationData.entityType = notification.entityType;
+			}
+			if (notification.entityId) {
+				notificationData.entityId = notification.entityId;
+			}
+			if (notification.dueAt) {
+				notificationData.dueAt = notification.dueAt;
+			}
 
 			console.log(
 				"[SERVER] NotificationService.createNotification] Creating row in database:",
@@ -1187,6 +1196,16 @@ class NotificationService {
 				typeof metadata?.actionText === "string"
 					? metadata.actionText
 					: undefined;
+			const entityType =
+				typeof metadata?.entityType === "string"
+					? metadata.entityType
+					: undefined;
+			const entityId =
+				typeof metadata?.entityId === "string"
+					? metadata.entityId
+					: undefined;
+			const dueAt =
+				typeof metadata?.dueAt === "string" ? metadata.dueAt : undefined;
 			return await this.createNotification({
 				userId,
 				title,
@@ -1197,6 +1216,9 @@ class NotificationService {
 				metadata,
 				actionUrl,
 				actionText,
+				entityType: entityType as CreateNotificationRequest["entityType"],
+				entityId,
+				dueAt,
 			});
 		} catch (error) {
 			console.error("Failed to trigger automatic notification:", error);

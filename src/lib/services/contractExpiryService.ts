@@ -204,6 +204,7 @@ class ContractExpiryService {
 				contract.contractName,
 				contract.contractExpiryDate,
 				daysUntilExpiry,
+				contractId,
 			);
 
 			console.log(

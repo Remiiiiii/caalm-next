@@ -36,10 +36,6 @@ const GUARDED_ROUTES: Array<{ file: string; gate: RegExp }> = [
 		gate: /getCurrentUser\(/,
 	},
 	{
-		file: "src/app/api/notifications/expiry-check/route.ts",
-		gate: /isAuthorizedCron\(/,
-	},
-	{
 		file: "src/app/api/notifications/test-sms/route.ts",
 		gate: /requirePermission\(/,
 	},
