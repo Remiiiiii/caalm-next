@@ -1,5 +1,7 @@
 "use client";
 
+import { Checkbox } from "@/components/ui/checkbox";
+import { GROUP_DOT_CLASS, notificationGroupFor } from "@/lib/notifications/groups";
 import { formatInTimezone } from "@/lib/timezone";
 import { cn } from "@/lib/utils";
 import type { Notification } from "@/types/notifications";
@@ -20,16 +22,22 @@ function relativeTime(dateStr: string, now: Date, timeZone: string): string {
 export function NotificationListRow({
 	notification,
 	selected,
+	checked,
+	onToggleChecked,
 	typeLabel,
 	timeZone,
 	onSelect,
 }: {
 	notification: Notification;
 	selected: boolean;
+	checked: boolean;
+	onToggleChecked: (id: string) => void;
 	typeLabel: string;
 	timeZone: string;
 	onSelect: (id: string) => void;
 }) {
+	const group = notificationGroupFor(notification.type, notification.entityType);
+
 	return (
 		<li
 			id={`notification-row-${notification.$id}`}
@@ -40,19 +48,28 @@ export function NotificationListRow({
 				"flex cursor-pointer flex-col gap-1 border-l-[3px] px-3 py-2.5 transition-colors",
 				selected
 					? "border-l-[#0f5384] bg-[#0f5384]/5"
-					: "border-l-transparent hover:bg-slate-50",
+					: !notification.read
+						? "border-l-transparent bg-blue-50/40 hover:bg-blue-50/70"
+						: "border-l-transparent hover:bg-slate-50",
 			)}
 		>
 			<div className="flex items-center justify-between gap-2">
 				<div className="flex min-w-0 items-center gap-1.5">
-					{!notification.read ? (
-						<span
-							aria-hidden
-							className="h-1.5 w-1.5 shrink-0 rounded-full bg-blue-500"
+					<span
+						onClick={(e) => e.stopPropagation()}
+						className="shrink-0"
+					>
+						<Checkbox
+							checked={checked}
+							onCheckedChange={() => onToggleChecked(notification.$id)}
+							aria-label="Select notification"
+							className="h-3.5 w-3.5"
 						/>
-					) : (
-						<span aria-hidden className="h-1.5 w-1.5 shrink-0" />
-					)}
+					</span>
+					<span
+						aria-hidden
+						className={cn("h-2 w-2 shrink-0 rounded-full", GROUP_DOT_CLASS[group])}
+					/>
 					<span className="truncate text-[11px] font-semibold uppercase tracking-wide text-slate-400">
 						{typeLabel}
 					</span>

@@ -139,6 +139,7 @@ export async function GET(
 		);
 
 		const facts = {
+			entityLabel: entityType.charAt(0).toUpperCase() + entityType.slice(1),
 			name: (record[config.nameField] as string) || "Untitled",
 			department: (record.department as string) || null,
 			dueAt: expiry || null,
@@ -148,19 +149,26 @@ export async function GET(
 				: null,
 		};
 
+		const expiryDate = expiry ? new Date(expiry) : null;
 		const reminders = thresholds
 			.sort((a, b) => b - a)
-			.map((days) => ({
-				days,
-				status:
-					daysLeft === null
-						? "upcoming"
-						: daysLeft === days
-							? "this_one"
-							: daysLeft < days
-								? "sent"
-								: "upcoming",
-			}));
+			.map((days) => {
+				const date = expiryDate
+					? new Date(expiryDate.getTime() - days * 24 * 60 * 60 * 1000).toISOString()
+					: null;
+				return {
+					days,
+					date,
+					status:
+						daysLeft === null
+							? "upcoming"
+							: daysLeft === days
+								? "this_one"
+								: daysLeft < days
+									? "sent"
+									: "upcoming",
+				};
+			});
 
 		const href = notificationHrefFor(entityType, entityId);
 

@@ -1,6 +1,6 @@
 "use client";
 
-import { Clock } from "lucide-react";
+import { Timer } from "lucide-react";
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import {
@@ -37,9 +37,12 @@ export function SnoozeMenu({
 			}}
 		>
 			<DropdownMenuTrigger asChild>
-				<Button size="sm" variant="outline" className="h-8 gap-1.5 text-xs">
-					<Clock className="h-3.5 w-3.5" /> Snooze
-				</Button>
+				<button
+					type="button"
+					className="inline-flex items-center gap-1.5 text-sm font-medium text-slate-700 hover:text-slate-900"
+				>
+					<Timer className="h-3.5 w-3.5 text-amber-600" /> Snooze
+				</button>
 			</DropdownMenuTrigger>
 			<DropdownMenuContent align="end">
 				{options.map((option) => (

@@ -1,29 +1,27 @@
 "use client";
 
-import { AlertTriangle, Bell, Check, Trash2 } from "lucide-react";
+import { AlertTriangle, ChevronDown } from "lucide-react";
 import { useEffect, useRef } from "react";
-import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import {
-	Select,
-	SelectContent,
-	SelectItem,
-	SelectTrigger,
-	SelectValue,
-} from "@/components/ui/select";
+	DropdownMenu,
+	DropdownMenuContent,
+	DropdownMenuItem,
+	DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
 import type { Notification } from "@/types/notifications";
 import { NotificationListRow } from "./NotificationListRow";
-import type {
-	BulkAction,
-	NotificationSortKey,
-	NotificationView,
-} from "./useNotificationsInbox";
+import type { NotificationSortKey, NotificationView } from "./useNotificationsInbox";
 
 function typeLabelFor(type: string): string {
-	return type
-		.replace(/[-_]/g, " ")
-		.replace(/\b\w/g, (c) => c.toUpperCase());
+	return type.replace(/[-_]/g, " ").replace(/\b\w/g, (c) => c.toUpperCase());
 }
+
+const SORT_LABELS: Record<NotificationSortKey, string> = {
+	newest: "Newest first",
+	oldest: "Oldest first",
+	priority: "Priority",
+};
 
 export function NotificationsList({
 	view,
@@ -39,7 +37,6 @@ export function NotificationsList({
 	onSelectedIdsChange,
 	timeZone,
 	search,
-	onBulkAction,
 }: {
 	view: NotificationView;
 	items: Notification[];
@@ -54,7 +51,6 @@ export function NotificationsList({
 	onSelectedIdsChange: (ids: string[]) => void;
 	timeZone: string;
 	search: string;
-	onBulkAction: (ids: string[], action: BulkAction) => void;
 }) {
 	const sentinelRef = useRef<HTMLDivElement>(null);
 
@@ -71,6 +67,14 @@ export function NotificationsList({
 		return () => observer.disconnect();
 	}, [onLoadMore]);
 
+	const toggleChecked = (id: string) => {
+		onSelectedIdsChange(
+			selectedIds.includes(id)
+				? selectedIds.filter((i) => i !== id)
+				: [...selectedIds, id],
+		);
+	};
+
 	const allSelected = items.length > 0 && selectedIds.length === items.length;
 
 	const emptyMessage = search
@@ -84,90 +88,46 @@ export function NotificationsList({
 					: "Nothing here needs action.";
 
 	return (
-		<div className="flex min-h-0 w-full flex-1 flex-col border-r border-slate-200 lg:flex-none">
+		<div className="relative flex min-h-0 w-full flex-1 flex-col border-r border-slate-200 lg:flex-none">
 			<div className="flex shrink-0 items-center justify-between gap-2 border-b border-slate-200 px-3 py-2">
-				{selectedIds.length > 0 ? (
-					<div className="flex w-full flex-wrap items-center gap-2">
-						<span className="text-xs font-medium text-slate-600">
-							{selectedIds.length} selected
-						</span>
-						<Button
-							size="sm"
-							variant="ghost"
-							className="h-7 px-2 text-xs"
-							onClick={() => onBulkAction(selectedIds, "read")}
+				<div className="flex items-center gap-2">
+					<Checkbox
+						checked={allSelected}
+						onCheckedChange={(checked) =>
+							onSelectedIdsChange(checked ? items.map((n) => n.$id) : [])
+						}
+						aria-label="Select all loaded notifications"
+					/>
+					<span className="text-xs text-slate-500">Select</span>
+				</div>
+				<DropdownMenu>
+					<DropdownMenuTrigger asChild>
+						<button
+							type="button"
+							className="flex items-center gap-1 text-xs text-slate-500 hover:text-slate-700"
 						>
-							<Check className="mr-1 h-3.5 w-3.5" /> Mark read
-						</Button>
-						<Button
-							size="sm"
-							variant="ghost"
-							className="h-7 px-2 text-xs"
-							onClick={() => onBulkAction(selectedIds, "unread")}
-						>
-							<Bell className="mr-1 h-3.5 w-3.5" /> Mark unread
-						</Button>
-						<Button
-							size="sm"
-							variant="ghost"
-							className="h-7 px-2 text-xs"
-							onClick={() => onBulkAction(selectedIds, "done")}
-						>
-							<Check className="mr-1 h-3.5 w-3.5" /> Mark done
-						</Button>
-						<Button
-							size="sm"
-							variant="ghost"
-							className="h-7 px-2 text-xs text-red-600 hover:text-red-700"
-							onClick={() => onBulkAction(selectedIds, "delete")}
-						>
-							<Trash2 className="mr-1 h-3.5 w-3.5" /> Delete
-						</Button>
-						<Button
-							size="sm"
-							variant="ghost"
-							className="ml-auto h-7 px-2 text-xs"
-							onClick={() => onSelectedIdsChange([])}
-						>
-							Clear
-						</Button>
-					</div>
-				) : (
-					<>
-						<div className="flex items-center gap-2">
-							<Checkbox
-								checked={allSelected}
-								onCheckedChange={(checked) =>
-									onSelectedIdsChange(checked ? items.map((n) => n.$id) : [])
-								}
-								aria-label="Select all loaded notifications"
-							/>
-							<span className="text-xs text-slate-500">Select</span>
-						</div>
-						<Select
-							value={sort}
-							onValueChange={(value) => onSortChange(value as NotificationSortKey)}
-						>
-							<SelectTrigger className="h-8 w-[140px] text-xs">
-								<SelectValue />
-							</SelectTrigger>
-							<SelectContent>
-								<SelectItem value="newest">Newest first</SelectItem>
-								<SelectItem value="oldest">Oldest first</SelectItem>
-								<SelectItem value="priority">Priority</SelectItem>
-							</SelectContent>
-						</Select>
-					</>
-				)}
+							{SORT_LABELS[sort]}
+							<ChevronDown className="h-3.5 w-3.5" />
+						</button>
+					</DropdownMenuTrigger>
+					<DropdownMenuContent align="end">
+						{(Object.keys(SORT_LABELS) as NotificationSortKey[]).map((key) => (
+							<DropdownMenuItem key={key} onSelect={() => onSortChange(key)}>
+								{SORT_LABELS[key]}
+							</DropdownMenuItem>
+						))}
+					</DropdownMenuContent>
+				</DropdownMenu>
 			</div>
 
 			<ul
 				role="listbox"
+				tabIndex={0}
 				aria-label="Notifications"
 				aria-activedescendant={
 					selectedId ? `notification-row-${selectedId}` : undefined
 				}
-				className="min-h-0 flex-1 overflow-y-auto"
+				className="min-h-0 flex-1 overflow-y-auto [&::-webkit-scrollbar]:w-0 hover:[&::-webkit-scrollbar]:w-1.5 [&::-webkit-scrollbar-thumb]:rounded-full [&::-webkit-scrollbar-thumb]:bg-slate-300"
 			>
 				{isLoading && items.length === 0 ? (
 					<li className="flex flex-col gap-2 p-3" aria-hidden>
@@ -189,6 +149,8 @@ export function NotificationsList({
 							key={notification.$id}
 							notification={notification}
 							selected={selectedId === notification.$id}
+							checked={selectedIds.includes(notification.$id)}
+							onToggleChecked={toggleChecked}
 							typeLabel={typeLabelFor(notification.type)}
 							timeZone={timeZone}
 							onSelect={onSelect}

@@ -3,15 +3,13 @@
 import {
 	AlertTriangle,
 	CheckCircle2,
-	FileText,
 	Inbox,
-	Info,
-	ListTodo,
-	Shield,
 	Clock as SnoozeIcon,
 } from "lucide-react";
-import type { ReactNode } from "react";
-import type { NotificationGroup } from "@/lib/notifications/groups";
+import {
+	GROUP_DOT_CLASS,
+	type NotificationGroup,
+} from "@/lib/notifications/groups";
 import { cn } from "@/lib/utils";
 import type { NotificationView } from "./useNotificationsInbox";
 
@@ -22,22 +20,15 @@ const VIEWS: Array<{ key: NotificationView; label: string }> = [
 	{ key: "done", label: "Done" },
 ];
 
-const GROUPS: Array<{
-	key: NotificationGroup;
-	label: string;
-	icon: ReactNode;
-}> = [
-	{ key: "contracts", label: "Contracts", icon: <FileText className="h-4 w-4" /> },
-	{ key: "licenses", label: "Licenses", icon: <Shield className="h-4 w-4" /> },
-	{ key: "audits", label: "Audits", icon: <CheckCircle2 className="h-4 w-4" /> },
-	{
-		key: "compliance",
-		label: "Compliance",
-		icon: <AlertTriangle className="h-4 w-4" />,
-	},
-	{ key: "tasks", label: "Tasks", icon: <ListTodo className="h-4 w-4" /> },
-	{ key: "files", label: "Files", icon: <FileText className="h-4 w-4" /> },
-	{ key: "system", label: "System", icon: <Info className="h-4 w-4" /> },
+const GROUPS: Array<{ key: NotificationGroup; label: string }> = [
+	{ key: "contracts", label: "Contracts" },
+	{ key: "licenses", label: "Licenses" },
+	{ key: "audits", label: "Audits" },
+	{ key: "compliance", label: "Compliance" },
+	{ key: "tasks", label: "Tasks" },
+	{ key: "files", label: "Files" },
+	{ key: "system", label: "System" },
+	{ key: "other", label: "Other" },
 ];
 
 export function NotificationsRail({
@@ -153,7 +144,13 @@ export function NotificationsRail({
 									)}
 								>
 									<span className="flex items-center gap-2">
-										{g.icon}
+										<span
+											aria-hidden
+											className={cn(
+												"h-2 w-2 shrink-0 rounded-full",
+												GROUP_DOT_CLASS[g.key],
+											)}
+										/>
 										{g.label}
 									</span>
 									{count ? (

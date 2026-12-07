@@ -1,12 +1,13 @@
 "use client";
 
-import { Bell, Search, Settings } from "lucide-react";
+import { Bell, Check, Search, Settings2, Trash2, X } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useRef, useState } from "react";
 import NotificationSettings from "@/components/NotificationSettings";
+import { AppDialog } from "@/components/ui/app-dialog";
+import { BulkActionDivider } from "@/components/ui/bulk-action-dock";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { AppDialog } from "@/components/ui/app-dialog";
 import { useOrgTimezone } from "@/hooks/useOrgTimezone";
 import { NotificationDetail } from "./NotificationDetail";
 import { NotificationsList } from "./NotificationsList";
@@ -102,7 +103,8 @@ export function NotificationsDialog({
 					selectAdjacent(-1);
 					break;
 				case "Enter":
-					if (selectedNotification?.actionUrl) navigate(selectedNotification.actionUrl);
+					if (selectedNotification?.actionUrl)
+						navigate(selectedNotification.actionUrl);
 					break;
 				case "e":
 					if (selectedNotification) {
@@ -138,13 +140,40 @@ export function NotificationsDialog({
 		root.addEventListener("keydown", handler);
 		return () => root.removeEventListener("keydown", handler);
 		// eslint-disable-next-line react-hooks/exhaustive-deps
-	}, [open, inbox.items, inbox.selectedId, inbox.selectedIds, selectedNotification]);
+	}, [
+		open,
+		inbox.items,
+		inbox.selectedId,
+		inbox.selectedIds,
+		selectedNotification,
+	]);
 
 	useEffect(() => {
 		if (selectedNotification) setMobilePane("detail");
 	}, [selectedNotification]);
 
 	const unreadCount = inbox.counts?.inboxUnread ?? 0;
+
+	const VIEW_LABELS: Record<typeof inbox.view, string> = {
+		inbox: "Inbox",
+		action: "Needs action",
+		snoozed: "Snoozed",
+		done: "Done",
+	};
+	const GROUP_LABELS: Record<string, string> = {
+		contracts: "Contracts",
+		licenses: "Licenses",
+		audits: "Audits",
+		compliance: "Compliance",
+		tasks: "Tasks",
+		files: "Files",
+		system: "System",
+		other: "Other",
+	};
+	const footerSummary =
+		inbox.selectedIds.length > 0
+			? `${inbox.selectedIds.length} selected`
+			: `${inbox.items.length} ${inbox.items.length === 1 ? "notification" : "notifications"} in ${VIEW_LABELS[inbox.view]}${inbox.group ? ` · ${GROUP_LABELS[inbox.group]}` : ""}${inbox.search ? ` matching "${inbox.search}"` : ""}`;
 
 	return (
 		<>
@@ -159,13 +188,89 @@ export function NotificationsDialog({
 				title="Notifications"
 				description={`${unreadCount} unread notification${unreadCount !== 1 ? "s" : ""}`}
 				footer={
-					<p className="hidden w-full text-xs text-slate-400 sm:block">
-						J/K navigate · Enter open · E done · S snooze · U read/unread · / search ·
-						Esc close
-					</p>
+					<div className="relative flex w-full flex-col gap-2">
+						<p className="w-full truncate border-t border-slate-200 pt-2 text-xs text-slate-400">
+							{footerSummary}
+						</p>
+						{inbox.selectedIds.length > 0 ? (
+							<div className="pointer-events-none absolute inset-0 flex items-center justify-center">
+								<div
+									role="toolbar"
+									aria-label={`Bulk actions for ${inbox.selectedIds.length} selected notifications`}
+									className="glass-card bg-white/25! pointer-events-auto flex max-w-full flex-wrap items-center gap-1 rounded-full! px-3 py-2 text-slate-700 shadow-lg shadow-slate-900/15"
+								>
+									<span className="inline-flex items-center gap-2 pr-1">
+										<span className="min-w-6 rounded-full border border-[#078FAB]/20 bg-[#078FAB]/10 px-2 py-0.5 text-center text-sm font-semibold text-[#078FAB]">
+											{inbox.selectedIds.length}
+										</span>
+										<span className="text-sm font-medium text-slate-700">
+											selected
+										</span>
+									</span>
+									<BulkActionDivider />
+									<Button
+										size="sm"
+										variant="ghost"
+										className="h-7 px-2 text-xs"
+										onClick={() => inbox.bulkAction(inbox.selectedIds, "read")}
+									>
+										<Check className="mr-1 h-3.5 w-3.5" /> Read
+									</Button>
+									<Button
+										size="sm"
+										variant="ghost"
+										className="h-7 px-2 text-xs"
+										onClick={() =>
+											inbox.bulkAction(inbox.selectedIds, "unread")
+										}
+									>
+										<Bell className="mr-1 h-3.5 w-3.5" /> Unread
+									</Button>
+									<Button
+										size="sm"
+										variant="ghost"
+										className="h-7 px-2 text-xs"
+										onClick={() => inbox.bulkAction(inbox.selectedIds, "done")}
+									>
+										<Check className="mr-1 h-3.5 w-3.5" /> Done
+									</Button>
+									<Button
+										size="sm"
+										variant="ghost"
+										className="h-7 px-2 text-xs text-red-600 hover:text-red-700"
+										onClick={() =>
+											inbox.bulkAction(inbox.selectedIds, "delete")
+										}
+									>
+										<Trash2 className="mr-1 h-3.5 w-3.5" /> Delete
+									</Button>
+									<BulkActionDivider />
+									<button
+										type="button"
+										onClick={() => inbox.setSelectedIds([])}
+										className="inline-flex cursor-pointer items-center gap-1.5 rounded-md px-2 py-1 text-sm font-medium text-slate-700 hover:bg-white/40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0f5384]/40"
+									>
+										<X className="h-3.5 w-3.5" /> Clear
+									</button>
+								</div>
+							</div>
+						) : null}
+					</div>
 				}
 			>
-				<div ref={rootRef} className="-mx-6 flex min-h-0 flex-1 flex-col">
+				<Button
+					variant="ghost"
+					size="icon"
+					className="absolute right-12 top-5 z-20 h-7 w-7 text-slate-500 hover:bg-black/[.05] hover:text-slate-700"
+					aria-label="Notification settings"
+					onClick={() => setShowSettings(true)}
+				>
+					<Settings2 className="h-4 w-4" />
+				</Button>
+				<div
+					ref={rootRef}
+					className="-mx-6 flex h-full min-h-0 flex-1 flex-col overflow-hidden"
+				>
 					<div className="flex shrink-0 items-center gap-3 border-b border-slate-200 px-4 py-2.5">
 						<div className="relative max-w-[420px] flex-1">
 							<Search className="pointer-events-none absolute left-2.5 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
@@ -177,15 +282,6 @@ export function NotificationsDialog({
 								className="h-9 pl-8"
 							/>
 						</div>
-						<Button
-							variant="ghost"
-							size="icon"
-							className="h-9 w-9"
-							aria-label="Notification settings"
-							onClick={() => setShowSettings(true)}
-						>
-							<Settings className="h-4 w-4" />
-						</Button>
 					</div>
 
 					<div className="flex min-h-0 flex-1">
@@ -238,7 +334,6 @@ export function NotificationsDialog({
 								onSelectedIdsChange={inbox.setSelectedIds}
 								timeZone={timeZone}
 								search={inbox.search}
-								onBulkAction={inbox.bulkAction}
 							/>
 						</div>
 						<div

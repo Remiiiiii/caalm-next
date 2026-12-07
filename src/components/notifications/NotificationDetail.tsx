@@ -15,13 +15,18 @@ import type { Notification } from "@/types/notifications";
 import { SnoozeMenu } from "./SnoozeMenu";
 
 type ContextFacts = {
+	entityLabel: string;
 	name: string;
 	department: string | null;
 	dueAt: string | null;
 	daysLeft: number | null;
 	owner: string | null;
 };
-type ContextReminder = { days: number; status: "sent" | "this_one" | "upcoming" };
+type ContextReminder = {
+	days: number;
+	date: string | null;
+	status: "sent" | "this_one" | "upcoming";
+};
 type ContextData =
 	| {
 			unavailable: true;
@@ -87,7 +92,10 @@ export function NotificationDetail({
 
 	const context = data?.data;
 	const isDone = Boolean(notification.doneAt);
-	const unavailable = context && "unavailable" in context && context.unavailable;
+	const unavailable = Boolean(context?.unavailable);
+	// Narrowed in this same expression so TS can tell the data branch apart
+	// from { unavailable: true } — a separately-stored boolean can't do that.
+	const available = context && !context.unavailable ? context : null;
 
 	return (
 		<div className="flex min-h-0 flex-1 flex-col overflow-y-auto p-5">
@@ -117,45 +125,54 @@ export function NotificationDetail({
 				<p className="mt-4 rounded-lg bg-slate-50 p-3 text-sm text-slate-500">
 					This record was deleted or you no longer have access.
 				</p>
-			) : context?.facts ? (
+			) : available?.facts ? (
 				<div className="mt-4 rounded-lg border border-slate-200 p-3 text-sm">
 					<dl className="grid grid-cols-2 gap-x-4 gap-y-1.5">
-						<dt className="text-slate-400">Name</dt>
-						<dd className="text-slate-700">{context.facts.name}</dd>
-						{context.facts.department ? (
+						<dt className="text-[11px] font-semibold uppercase tracking-wide text-slate-400">
+							{available.facts.entityLabel}
+						</dt>
+						<dd className="text-slate-700">{available.facts.name}</dd>
+						{available.facts.department ? (
 							<>
-								<dt className="text-slate-400">Department</dt>
-								<dd className="text-slate-700">{context.facts.department}</dd>
+								<dt className="text-[11px] font-semibold uppercase tracking-wide text-slate-400">
+									Department
+								</dt>
+								<dd className="text-slate-700">{available.facts.department}</dd>
 							</>
 						) : null}
-						{context.facts.dueAt ? (
+						{available.facts.dueAt ? (
 							<>
-								<dt className="text-slate-400">Due</dt>
+								<dt className="text-[11px] font-semibold uppercase tracking-wide text-slate-400">
+									Ends
+								</dt>
 								<dd className="text-slate-700">
-									{formatInTimezone(context.facts.dueAt, "MMM d, yyyy", timeZone)}
-									{context.facts.daysLeft !== null
-										? ` (${context.facts.daysLeft}d left)`
+									{formatInTimezone(available.facts.dueAt, "MMM d, yyyy", timeZone)}
+									{available.facts.daysLeft !== null
+										? ` · ${available.facts.daysLeft} days left`
 										: ""}
 								</dd>
 							</>
 						) : null}
-						{context.facts.owner ? (
+						{available.facts.owner ? (
 							<>
-								<dt className="text-slate-400">Owner</dt>
-								<dd className="text-slate-700">{context.facts.owner}</dd>
+								<dt className="text-[11px] font-semibold uppercase tracking-wide text-slate-400">
+									Owner
+								</dt>
+								<dd className="text-slate-700">{available.facts.owner}</dd>
 							</>
 						) : null}
 					</dl>
 				</div>
 			) : null}
 
-			{!unavailable && context && context.reminders.length > 0 ? (
+			{available && available.reminders.length > 0 ? (
 				<div className="mt-4">
 					<p className="text-xs font-semibold uppercase tracking-wide text-slate-400">
-						Reminder schedule
+						Reminders for this{" "}
+						{available.facts?.entityLabel.toLowerCase() || "record"}
 					</p>
 					<div className="mt-1.5 flex flex-wrap gap-1.5">
-						{context.reminders.map((r) => (
+						{available.reminders.map((r) => (
 							<span
 								key={r.days}
 								className={cn(
@@ -167,53 +184,63 @@ export function NotificationDetail({
 											: "border-slate-200 text-slate-600",
 								)}
 							>
-								{r.days}d
+								{r.days} days ·{" "}
+								{r.status === "this_one"
+									? "this one"
+									: r.status === "sent"
+										? `sent ${r.date ? formatInTimezone(r.date, "MMM d", timeZone) : ""}`
+										: r.date
+											? formatInTimezone(r.date, "MMM d", timeZone)
+											: "upcoming"}
 							</span>
 						))}
 					</div>
 				</div>
 			) : null}
 
-			<div className="mt-auto flex flex-wrap items-center gap-2 pt-5">
-				{!unavailable && context?.actions.primary ? (
-					<Button
-						size="sm"
-						onClick={() => onNavigate(context.actions.primary!.url)}
-						className="gap-1.5"
+			<div className="mt-auto flex flex-wrap items-center gap-3 pt-5 text-sm [&>*:not(:last-child)]:border-r [&>*:not(:last-child)]:border-slate-200 [&>*:not(:last-child)]:pr-3">
+				{available?.actions.primary ? (
+					<button
+						type="button"
+						onClick={() => onNavigate(available.actions.primary!.url)}
+						className="inline-flex items-center gap-1.5 font-medium text-slate-700 hover:underline"
 					>
-						<ExternalLink className="h-3.5 w-3.5" />
-						{context.actions.primary.label}
-					</Button>
+						<ExternalLink className="h-3.5 w-3.5 text-[#0f5384]" />
+						{available.actions.primary.label}
+					</button>
 				) : notification.actionUrl ? (
-					<Button
-						size="sm"
+					<button
+						type="button"
 						onClick={() => onNavigate(notification.actionUrl!)}
-						className="gap-1.5"
+						className="inline-flex items-center gap-1.5 font-medium text-slate-700 hover:underline"
 					>
-						<ExternalLink className="h-3.5 w-3.5" />
+						<ExternalLink className="h-3.5 w-3.5 text-[#0f5384]" />
 						{notification.actionText || "View"}
-					</Button>
+					</button>
 				) : null}
 
 				<SnoozeMenu
 					timeZone={timeZone}
-					dueAt={context?.facts ? context.facts.dueAt : null}
+					dueAt={available?.facts ? available.facts.dueAt : null}
 					onSnooze={onSnooze}
 				/>
 
 				{isDone ? (
-					<Button
-						size="sm"
-						variant="outline"
+					<button
+						type="button"
 						onClick={onMoveToInbox}
-						className="gap-1.5"
+						className="inline-flex items-center gap-1.5 font-medium text-slate-700 hover:text-slate-900"
 					>
-						<Undo2 className="h-3.5 w-3.5" /> Move to Inbox
-					</Button>
+						<Undo2 className="h-3.5 w-3.5 text-emerald-600" /> Move to Inbox
+					</button>
 				) : (
-					<Button size="sm" variant="outline" onClick={onMarkDone} className="gap-1.5">
-						<Check className="h-3.5 w-3.5" /> Mark done
-					</Button>
+					<button
+						type="button"
+						onClick={onMarkDone}
+						className="inline-flex items-center gap-1.5 font-medium text-slate-700 hover:text-slate-900"
+					>
+						<Check className="h-3.5 w-3.5 text-emerald-600" /> Mark done
+					</button>
 				)}
 
 				<DropdownMenu>
@@ -229,7 +256,7 @@ export function NotificationDetail({
 						</DropdownMenuItem>
 						<DropdownMenuItem
 							onSelect={onDelete}
-							className="text-red-600 focus:text-red-600"
+							className="text-red-600 focus:text-red-600 data-[highlighted]:text-red-600"
 						>
 							Delete
 						</DropdownMenuItem>

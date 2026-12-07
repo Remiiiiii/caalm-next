@@ -3,12 +3,20 @@ import { createAdminClient } from "@/lib/appwrite";
 import { appwriteConfig } from "@/lib/appwrite/config";
 import { isTransientAppwriteError } from "@/lib/appwrite/errors";
 import {
+	knownTypeKeys,
 	type NotificationGroup,
 	typeKeysForGroup,
 } from "@/lib/notifications/groups";
 import { CacheManager } from "@/lib/services/cache-manager";
 
 export type NotificationView = "inbox" | "action" | "snoozed" | "done";
+
+/** "other" has no type keys of its own — it's everything not in a named group. */
+function groupFilterQuery(group: NotificationGroup): string {
+	return group === "other"
+		? Query.notEqual("type", knownTypeKeys())
+		: Query.equal("type", typeKeysForGroup(group));
+}
 import type {
 	CreateNotificationRequest,
 	Notification,
@@ -597,7 +605,7 @@ class NotificationService {
 					...this.buildViewFilterQueries(opts.view),
 				];
 				if (opts.group) {
-					q.push(Query.equal("type", typeKeysForGroup(opts.group)));
+					q.push(groupFilterQuery(opts.group));
 				}
 				if (opts.search?.trim()) {
 					const term = opts.search.trim();
@@ -733,13 +741,11 @@ class NotificationService {
 				"tasks",
 				"files",
 				"system",
+				"other",
 			];
 			const groupCounts = await Promise.all(
 				groupKeys.map((g) =>
-					countRows([
-						...this.buildViewFilterQueries(view),
-						Query.equal("type", typeKeysForGroup(g)),
-					]),
+					countRows([...this.buildViewFilterQueries(view), groupFilterQuery(g)]),
 				),
 			);
 			const groups: Partial<Record<NotificationGroup, number>> = {};

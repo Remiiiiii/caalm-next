@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { notificationGroupFor } from "@/lib/notifications/groups";
+import { knownTypeKeys, notificationGroupFor } from "@/lib/notifications/groups";
 
 describe("notificationGroupFor", () => {
 	it("maps every known type key to its group", () => {
@@ -23,15 +23,24 @@ describe("notificationGroupFor", () => {
 		expect(notificationGroupFor("info")).toBe("system");
 	});
 
-	it("falls back to System for an unknown type so nothing disappears", () => {
-		expect(notificationGroupFor("something-nobody-made-yet")).toBe("system");
+	it("falls back to Other for an unknown type so nothing disappears, and never into System", () => {
+		expect(notificationGroupFor("something-nobody-made-yet")).toBe("other");
 	});
 
 	it("uses entityType to disambiguate the retired expiry type", () => {
 		expect(notificationGroupFor("expiry", "contract")).toBe("contracts");
 		expect(notificationGroupFor("expiry", "license")).toBe("licenses");
 		expect(notificationGroupFor("expiry", "audit")).toBe("audits");
-		expect(notificationGroupFor("expiry")).toBe("system");
-		expect(notificationGroupFor("expiry", null)).toBe("system");
+		expect(notificationGroupFor("expiry")).toBe("other");
+		expect(notificationGroupFor("expiry", null)).toBe("other");
+	});
+});
+
+describe("knownTypeKeys", () => {
+	it("lists every type key that maps to a named group (everything but Other)", () => {
+		const keys = knownTypeKeys();
+		expect(keys).toContain("contract-expiry");
+		expect(keys).toContain("info");
+		expect(keys.length).toBeGreaterThan(10);
 	});
 });
