@@ -1,3 +1,5 @@
+import { notificationHrefFor } from "@/lib/notifications/entityLinks";
+
 // Lazy import to avoid initialization errors when Twilio is not configured
 let notificationService: any = null; // eslint-disable-line @typescript-eslint/no-explicit-any
 
@@ -248,9 +250,13 @@ export async function triggerContractExpiryNotification(
 	contractName: string,
 	expiryDate: string,
 	daysUntilExpiry: number,
+	contractId?: string,
 ): Promise<void> {
 	const priority =
 		daysUntilExpiry <= 7 ? "urgent" : daysUntilExpiry <= 30 ? "high" : "medium";
+	const href = contractId
+		? notificationHrefFor("contract", contractId)
+		: null;
 
 	await triggerNotification("contract-expiry", {
 		userId,
@@ -263,8 +269,11 @@ export async function triggerContractExpiryNotification(
 			contractName,
 			expiryDate,
 			daysUntilExpiry,
-			actionUrl: "/contracts",
-			actionText: "View Contracts",
+			entityType: "contract",
+			entityId: contractId,
+			dueAt: expiryDate,
+			actionUrl: href || "/contracts",
+			actionText: href ? "Open contract" : "View Contracts",
 		},
 	});
 }

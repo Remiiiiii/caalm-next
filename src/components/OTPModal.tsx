@@ -54,6 +54,7 @@ const OTPModal = ({
 	onClose,
 	onError,
 	isOpen = true,
+	requestToken = 0,
 }: {
 	accountId?: string;
 	email: string;
@@ -61,6 +62,9 @@ const OTPModal = ({
 	onClose?: () => void;
 	onError?: (error: string) => void;
 	isOpen?: boolean;
+	/** Bump this whenever a fresh OTP is dispatched to reset the modal's
+	 * expired-code banner/timer, even if it was already open. */
+	requestToken?: number;
 }) => {
 	const [otp, setOtp] = useState("");
 	const [error, setError] = useState("");
@@ -72,7 +76,7 @@ const OTPModal = ({
 	const [secondsLeft, setSecondsLeft] = useState(OTP_TTL_SECS);
 	const [resendCooldown, setResendCooldown] = useState(0);
 	const expiresAtRef = useRef<number | null>(null);
-	const hasStartedRef = useRef(false);
+	const lastStartedTokenRef = useRef<number | null>(null);
 	const resendIntervalRef = useRef<ReturnType<typeof setInterval> | null>(null);
 
 	const startCountdown = () => {
@@ -95,13 +99,15 @@ const OTPModal = ({
 	};
 
 	useEffect(() => {
-		if (isOpen && email && !hasStartedRef.current) {
-			hasStartedRef.current = true;
+		if (isOpen && email && lastStartedTokenRef.current !== requestToken) {
+			lastStartedTokenRef.current = requestToken;
 			setHasStarted(true);
+			setError("");
+			setOtp("");
 			startCountdown();
 			startResendCooldown();
 		}
-	}, [isOpen, email]);
+	}, [isOpen, email, requestToken]);
 
 	useEffect(() => {
 		if (!isOpen || !expiresAtRef.current || isLoading) return;

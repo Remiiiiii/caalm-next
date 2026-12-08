@@ -1,0 +1,401 @@
+"use client";
+
+import { Bell, Check, Search, Settings2, Trash2, X } from "lucide-react";
+import { useRouter } from "next/navigation";
+import { useEffect, useMemo, useRef, useState } from "react";
+import NotificationSettings from "@/components/NotificationSettings";
+import { AppDialog } from "@/components/ui/app-dialog";
+import { BulkActionDivider } from "@/components/ui/bulk-action-dock";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { useOrgTimezone } from "@/hooks/useOrgTimezone";
+import { NotificationDetail } from "./NotificationDetail";
+import { NotificationsList } from "./NotificationsList";
+import { NotificationsRail } from "./NotificationsRail";
+import { useNotificationsInbox } from "./useNotificationsInbox";
+
+export function NotificationsDialog({
+	open,
+	onClose,
+	onRefresh,
+	userId,
+}: {
+	open: boolean;
+	onClose: () => void;
+	onRefresh?: () => void;
+	userId?: string;
+}) {
+	const router = useRouter();
+	const timeZone = useOrgTimezone();
+	const inbox = useNotificationsInbox();
+	const [showSettings, setShowSettings] = useState(false);
+	// <1024px only shows one pane at a time: rail -> list -> detail, with a
+	// way back at each step (spec §4.1's "Folders" button + list/detail back).
+	const [mobilePane, setMobilePane] = useState<"rail" | "list" | "detail">(
+		"list",
+	);
+	const searchInputRef = useRef<HTMLInputElement>(null);
+	const rootRef = useRef<HTMLDivElement>(null);
+
+	const prevOpenRef = useRef(false);
+	useEffect(() => {
+		if (open && !prevOpenRef.current) {
+			inbox.refresh();
+			onRefresh?.();
+		}
+		prevOpenRef.current = open;
+		// eslint-disable-next-line react-hooks/exhaustive-deps
+	}, [open]);
+
+	const selectedNotification = useMemo(
+		() => inbox.items.find((n) => n.$id === inbox.selectedId) || null,
+		[inbox.items, inbox.selectedId],
+	);
+
+	const selectAdjacent = (direction: 1 | -1) => {
+		const ids = inbox.items.map((n) => n.$id);
+		if (ids.length === 0) return;
+		const currentIndex = inbox.selectedId ? ids.indexOf(inbox.selectedId) : -1;
+		const nextIndex =
+			currentIndex === -1
+				? 0
+				: Math.min(Math.max(currentIndex + direction, 0), ids.length - 1);
+		inbox.setSelectedId(ids[nextIndex]);
+	};
+
+	const navigate = (url: string) => {
+		onClose();
+		router.push(url);
+	};
+
+	// Keyboard shortcuts (spec §4.6) — active only while the dialog has focus
+	// and no text field is focused; one listener on the dialog root.
+	useEffect(() => {
+		const root = rootRef.current;
+		if (!root || !open) return;
+
+		const handler = (event: KeyboardEvent) => {
+			const target = event.target as HTMLElement | null;
+			const isTextField =
+				target?.tagName === "INPUT" ||
+				target?.tagName === "TEXTAREA" ||
+				target?.isContentEditable;
+
+			if (event.key === "Escape") {
+				if (inbox.selectedId) {
+					inbox.setSelectedId(null);
+				} else {
+					onClose();
+				}
+				return;
+			}
+			if (isTextField) return;
+
+			switch (event.key) {
+				case "j":
+				case "ArrowDown":
+					event.preventDefault();
+					selectAdjacent(1);
+					break;
+				case "k":
+				case "ArrowUp":
+					event.preventDefault();
+					selectAdjacent(-1);
+					break;
+				case "Enter":
+					if (selectedNotification?.actionUrl)
+						navigate(selectedNotification.actionUrl);
+					break;
+				case "e":
+					if (selectedNotification) {
+						void inbox.patchOne(selectedNotification.$id, {
+							done: !selectedNotification.doneAt,
+						});
+					}
+					break;
+				case "u":
+					if (selectedNotification) {
+						void inbox.patchOne(selectedNotification.$id, {
+							read: !selectedNotification.read,
+						});
+					}
+					break;
+				case "x":
+					if (selectedNotification) {
+						const id = selectedNotification.$id;
+						inbox.setSelectedIds(
+							inbox.selectedIds.includes(id)
+								? inbox.selectedIds.filter((i) => i !== id)
+								: [...inbox.selectedIds, id],
+						);
+					}
+					break;
+				case "/":
+					event.preventDefault();
+					searchInputRef.current?.focus();
+					break;
+			}
+		};
+
+		root.addEventListener("keydown", handler);
+		return () => root.removeEventListener("keydown", handler);
+		// eslint-disable-next-line react-hooks/exhaustive-deps
+	}, [
+		open,
+		inbox.items,
+		inbox.selectedId,
+		inbox.selectedIds,
+		selectedNotification,
+	]);
+
+	useEffect(() => {
+		if (selectedNotification) setMobilePane("detail");
+	}, [selectedNotification]);
+
+	const unreadCount = inbox.counts?.inboxUnread ?? 0;
+
+	const VIEW_LABELS: Record<typeof inbox.view, string> = {
+		inbox: "Inbox",
+		action: "Needs action",
+		snoozed: "Snoozed",
+		done: "Done",
+	};
+	const GROUP_LABELS: Record<string, string> = {
+		contracts: "Contracts",
+		licenses: "Licenses",
+		audits: "Audits",
+		compliance: "Compliance",
+		tasks: "Tasks",
+		files: "Files",
+		system: "System",
+		other: "Other",
+	};
+	const footerSummary =
+		inbox.selectedIds.length > 0
+			? `${inbox.selectedIds.length} selected`
+			: `${inbox.items.length} ${inbox.items.length === 1 ? "notification" : "notifications"} in ${VIEW_LABELS[inbox.view]}${inbox.group ? ` · ${GROUP_LABELS[inbox.group]}` : ""}${inbox.search ? ` matching "${inbox.search}"` : ""}`;
+
+	return (
+		<>
+			<AppDialog
+				open={open}
+				onOpenChange={(isOpen) => {
+					if (!isOpen) onClose();
+				}}
+				size="form"
+				className="flex h-[min(880px,92vh)] max-h-[92vh] w-[96vw] max-w-[1200px] flex-col rounded-[24px]"
+				icon={<Bell className="h-5 w-5" aria-hidden />}
+				title="Notifications"
+				description={`${unreadCount} unread notification${unreadCount !== 1 ? "s" : ""}`}
+				footer={
+					<div className="relative flex w-full flex-col gap-2">
+						<p className="w-full truncate border-t border-slate-200 pt-2 text-xs text-slate-400">
+							{footerSummary}
+						</p>
+						{inbox.selectedIds.length > 0 ? (
+							<div className="pointer-events-none absolute inset-0 flex items-center justify-center">
+								<div
+									role="toolbar"
+									aria-label={`Bulk actions for ${inbox.selectedIds.length} selected notifications`}
+									className="glass-card bg-white/25! pointer-events-auto flex max-w-full flex-wrap items-center gap-1 rounded-full! px-3 py-2 text-slate-700 shadow-lg shadow-slate-900/15"
+								>
+									<span className="inline-flex items-center gap-2 pr-1">
+										<span className="min-w-6 rounded-full border border-[#078FAB]/20 bg-[#078FAB]/10 px-2 py-0.5 text-center text-sm font-semibold text-[#078FAB]">
+											{inbox.selectedIds.length}
+										</span>
+										<span className="text-sm font-medium text-slate-700">
+											selected
+										</span>
+									</span>
+									<BulkActionDivider />
+									<Button
+										size="sm"
+										variant="ghost"
+										className="h-7 px-2 text-xs"
+										onClick={() => inbox.bulkAction(inbox.selectedIds, "read")}
+									>
+										<Check className="mr-1 h-3.5 w-3.5" /> Read
+									</Button>
+									<Button
+										size="sm"
+										variant="ghost"
+										className="h-7 px-2 text-xs"
+										onClick={() =>
+											inbox.bulkAction(inbox.selectedIds, "unread")
+										}
+									>
+										<Bell className="mr-1 h-3.5 w-3.5" /> Unread
+									</Button>
+									<Button
+										size="sm"
+										variant="ghost"
+										className="h-7 px-2 text-xs"
+										onClick={() => inbox.bulkAction(inbox.selectedIds, "done")}
+									>
+										<Check className="mr-1 h-3.5 w-3.5" /> Done
+									</Button>
+									<Button
+										size="sm"
+										variant="ghost"
+										className="h-7 px-2 text-xs text-red-600 hover:text-red-700"
+										onClick={() =>
+											inbox.bulkAction(inbox.selectedIds, "delete")
+										}
+									>
+										<Trash2 className="mr-1 h-3.5 w-3.5" /> Delete
+									</Button>
+									<BulkActionDivider />
+									<button
+										type="button"
+										onClick={() => inbox.setSelectedIds([])}
+										className="inline-flex cursor-pointer items-center gap-1.5 rounded-md px-2 py-1 text-sm font-medium text-slate-700 hover:bg-white/40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0f5384]/40"
+									>
+										<X className="h-3.5 w-3.5" /> Clear
+									</button>
+								</div>
+							</div>
+						) : null}
+					</div>
+				}
+			>
+				<Button
+					variant="ghost"
+					size="icon"
+					className="absolute right-12 top-5 z-20 h-7 w-7 text-slate-500 hover:bg-black/[.05] hover:text-slate-700"
+					aria-label="Notification settings"
+					onClick={() => setShowSettings(true)}
+				>
+					<Settings2 className="h-4 w-4" />
+				</Button>
+				<div
+					ref={rootRef}
+					className="-mx-6 flex h-full min-h-0 flex-1 flex-col overflow-hidden"
+				>
+					<div className="flex shrink-0 items-center gap-3 border-b border-slate-200 px-4 py-2.5">
+						<div className="relative max-w-[420px] flex-1">
+							<Search className="pointer-events-none absolute left-2.5 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
+							<Input
+								ref={searchInputRef}
+								value={inbox.search}
+								onChange={(e) => inbox.setSearch(e.target.value)}
+								placeholder="Search notifications..."
+								className="h-9 pl-8"
+							/>
+						</div>
+					</div>
+
+					<div className="flex min-h-0 flex-1">
+						<div
+							className={
+								mobilePane === "rail"
+									? "flex w-full lg:flex lg:w-52.5 lg:shrink-0"
+									: "hidden lg:flex lg:w-52.5 lg:shrink-0"
+							}
+						>
+							<NotificationsRail
+								view={inbox.view}
+								onViewChange={(v) => {
+									inbox.setView(v);
+									setMobilePane("list");
+								}}
+								group={inbox.group}
+								onGroupChange={(g) => {
+									inbox.setGroup(g);
+									setMobilePane("list");
+								}}
+								counts={inbox.counts}
+							/>
+						</div>
+						<div
+							className={
+								mobilePane === "list"
+									? "flex min-h-0 w-full flex-col lg:w-[400px] lg:shrink-0"
+									: "hidden lg:flex lg:w-[400px] lg:shrink-0"
+							}
+						>
+							<button
+								type="button"
+								onClick={() => setMobilePane("rail")}
+								className="shrink-0 border-b border-slate-200 px-4 py-2 text-left text-sm text-[#0f5384] lg:hidden"
+							>
+								☰ Folders
+							</button>
+							<NotificationsList
+								view={inbox.view}
+								items={inbox.items}
+								isLoading={inbox.isLoading}
+								hasMore={inbox.hasMore}
+								onLoadMore={inbox.loadMore}
+								sort={inbox.sort}
+								onSortChange={inbox.setSort}
+								selectedId={inbox.selectedId}
+								onSelect={inbox.setSelectedId}
+								selectedIds={inbox.selectedIds}
+								onSelectedIdsChange={inbox.setSelectedIds}
+								timeZone={timeZone}
+								search={inbox.search}
+							/>
+						</div>
+						<div
+							className={
+								mobilePane === "detail"
+									? "flex min-h-0 flex-1 flex-col"
+									: "hidden lg:flex lg:min-h-0 lg:flex-1 lg:flex-col"
+							}
+						>
+							<button
+								type="button"
+								onClick={() => {
+									setMobilePane("list");
+									inbox.setSelectedId(null);
+								}}
+								className="shrink-0 border-b border-slate-200 px-4 py-2 text-left text-sm text-[#0f5384] lg:hidden"
+							>
+								← Back to list
+							</button>
+							<NotificationDetail
+								notification={selectedNotification}
+								timeZone={timeZone}
+								onMarkRead={(read) =>
+									selectedNotification &&
+									void inbox.patchOne(selectedNotification.$id, { read })
+								}
+								onMarkDone={() =>
+									selectedNotification &&
+									void inbox.patchOne(
+										selectedNotification.$id,
+										{ done: true },
+										"Marked done",
+									)
+								}
+								onMoveToInbox={() =>
+									selectedNotification &&
+									void inbox.patchOne(selectedNotification.$id, { done: false })
+								}
+								onSnooze={(snoozeUntil) =>
+									selectedNotification &&
+									void inbox.patchOne(
+										selectedNotification.$id,
+										{ snoozeUntil },
+										"Snoozed",
+									)
+								}
+								onNavigate={navigate}
+								onDelete={() =>
+									selectedNotification &&
+									void inbox.bulkAction([selectedNotification.$id], "delete")
+								}
+							/>
+						</div>
+					</div>
+				</div>
+			</AppDialog>
+
+			<NotificationSettings
+				open={showSettings}
+				onClose={() => setShowSettings(false)}
+				userId={userId}
+			/>
+		</>
+	);
+}

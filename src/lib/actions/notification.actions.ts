@@ -4,6 +4,7 @@ import { ID, Query } from "node-appwrite";
 import { PERMISSIONS } from "@/constants/permissions";
 import { createAdminClient } from "@/lib/appwrite";
 import { appwriteConfig } from "@/lib/appwrite/config";
+import { notificationHrefFor } from "@/lib/notifications/entityLinks";
 import { hasPermission } from "@/lib/rbac/permissions";
 import { daysUntilExpiry } from "@/lib/renewals/autoRenew";
 import {
@@ -42,6 +43,9 @@ interface CreateNotificationProps {
 	actionUrl?: string;
 	actionText?: string;
 	priority?: "low" | "medium" | "high" | "urgent";
+	entityType?: "contract" | "license" | "audit" | "task" | "ticket" | "file" | "finding";
+	entityId?: string;
+	dueAt?: string;
 }
 
 export const createNotification = async ({
@@ -55,6 +59,9 @@ export const createNotification = async ({
 	actionUrl,
 	actionText,
 	priority,
+	entityType,
+	entityId,
+	dueAt,
 }: CreateNotificationProps) => {
 	const { tablesDB } = await createAdminClient();
 	try {
@@ -81,6 +88,9 @@ export const createNotification = async ({
 		if (actionUrl) data.actionUrl = actionUrl;
 		if (actionText) data.actionText = actionText;
 		if (priority) data.priority = priority;
+		if (entityType) data.entityType = entityType;
+		if (entityId) data.entityId = entityId;
+		if (dueAt) data.dueAt = dueAt;
 
 		const notification = await tablesDB.createRow({
 			databaseId: appwriteConfig.databaseId,
@@ -363,6 +373,9 @@ async function notifyEligibleUsers(params: {
 	channels?: Set<AlertChannel>;
 	recipientIds?: string[];
 	actionUrl?: string;
+	entityType?: "contract" | "license" | "audit";
+	entityId?: string;
+	dueAt?: string;
 	desktopAlert?: {
 		title: string;
 		body: string;
@@ -435,6 +448,9 @@ async function notifyEligibleUsers(params: {
 					triggerType: "scheduled",
 					actionUrl: params.actionUrl,
 					actionText: params.actionUrl ? "View" : undefined,
+					entityType: params.entityType,
+					entityId: params.entityId,
+					dueAt: params.dueAt,
 				});
 				if (notification) created++;
 			}
@@ -606,7 +622,11 @@ export const checkDocumentExpirations = async () => {
 					matchDepartmentOnly: true,
 					channels: alertSettings.channels,
 					recipientIds: alertSettings.recipientIds,
-					actionUrl: "/contracts",
+					actionUrl:
+						notificationHrefFor("contract", meta.entityId) || "/contracts",
+					entityType: "contract",
+					entityId: meta.entityId,
+					dueAt: contract.contractExpiryDate as string,
 					desktopAlert: buildDesktopExpiryAlert({
 						kind: "contract",
 						name: contractName,
@@ -674,7 +694,11 @@ export const checkDocumentExpirations = async () => {
 					viewPermission: PERMISSIONS.LICENSES.VIEW,
 					matchDepartmentOnly: false,
 					channels: parseAlertChannels(null),
-					actionUrl: "/licenses",
+					actionUrl:
+						notificationHrefFor("license", meta.entityId) || "/licenses",
+					entityType: "license",
+					entityId: meta.entityId,
+					dueAt: license.licenseExpiryDate as string,
 					desktopAlert: buildDesktopExpiryAlert({
 						kind: "license",
 						name: licenseName,
@@ -734,7 +758,10 @@ export const checkDocumentExpirations = async () => {
 					viewPermission: PERMISSIONS.AUDIT.VIEW,
 					matchDepartmentOnly: false,
 					channels: parseAlertChannels(null),
-					actionUrl: "/audits",
+					actionUrl: notificationHrefFor("audit", meta.entityId) || "/audits",
+					entityType: "audit",
+					entityId: meta.entityId,
+					dueAt: audit.auditExpiryDate as string,
 					desktopAlert: buildDesktopExpiryAlert({
 						kind: "audit",
 						name: auditName,
