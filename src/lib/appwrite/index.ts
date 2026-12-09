@@ -12,6 +12,7 @@ import {
 } from "node-appwrite";
 import {
 	appwriteConfig,
+	describeTestAppwriteConfig,
 	isAppwriteConfigured,
 	isTestAppwriteConfig,
 } from "./config";
@@ -69,7 +70,7 @@ export const createAdminClient = async () => {
 	// In test environments with test values, throw a specific error that can be caught
 	if (isTestAppwriteConfig()) {
 		const testError = new Error(
-			"Using test Appwrite configuration - Appwrite operations will fail",
+			`Using test Appwrite configuration - Appwrite operations will fail (${describeTestAppwriteConfig()}). Set real NEXT_PUBLIC_APPWRITE_PROJECT and NEXT_APPWRITE_API_KEY GitHub secrets (not empty / not test-*).`,
 		);
 		(testError as any).isTestConfig = true;
 		(testError as any).code = "TEST_CONFIG";

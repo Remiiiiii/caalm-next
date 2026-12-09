@@ -923,6 +923,15 @@ export const isAppwriteConfigured = (): boolean => {
 	);
 };
 
+function looksLikeCiPlaceholder(value: string | undefined): boolean {
+	if (!value) return true;
+	return (
+		value === "test-project-id" ||
+		value === "test-api-key-for-ci" ||
+		value.startsWith("test-")
+	);
+}
+
 /**
  * Check if using test/CI Appwrite configuration values
  */
@@ -931,11 +940,23 @@ export const isTestAppwriteConfig = (): boolean => {
 		return false;
 	}
 
-	// Check if project ID or secret key are test values
 	return (
-		appwriteConfig.projectId === "test-project-id" ||
-		appwriteConfig.secretKey === "test-api-key-for-ci" ||
-		(appwriteConfig.projectId?.startsWith("test-") ?? false) ||
-		(appwriteConfig.secretKey?.startsWith("test-") ?? false)
+		looksLikeCiPlaceholder(appwriteConfig.projectId) ||
+		looksLikeCiPlaceholder(appwriteConfig.secretKey)
 	);
+};
+
+/** Safe diagnostics when CI is stuck on placeholder Appwrite secrets (no secret values). */
+export const describeTestAppwriteConfig = (): string => {
+	const project = appwriteConfig.projectId || "";
+	const key = appwriteConfig.secretKey || "";
+	return [
+		`projectLen=${project.length}`,
+		`projectPrefix=${project.slice(0, 12) || "(empty)"}`,
+		`projectIsPlaceholder=${looksLikeCiPlaceholder(project)}`,
+		`keyLen=${key.length}`,
+		`keyPrefix=${key.slice(0, 12) || "(empty)"}`,
+		`keyIsPlaceholder=${looksLikeCiPlaceholder(key)}`,
+		`endpoint=${appwriteConfig.endpointUrl || "(empty)"}`,
+	].join(" ");
 };
