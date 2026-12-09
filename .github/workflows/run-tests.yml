@@ -99,6 +99,34 @@ jobs:
             sleep 10
           done
 
+      - name: Verify Appwrite E2E secrets are non-empty
+        env:
+          NEXT_PUBLIC_APPWRITE_ENDPOINT: ${{ secrets.NEXT_PUBLIC_APPWRITE_ENDPOINT }}
+          NEXT_PUBLIC_APPWRITE_PROJECT: ${{ secrets.NEXT_PUBLIC_APPWRITE_PROJECT }}
+          NEXT_PUBLIC_APPWRITE_DATABASE: ${{ secrets.NEXT_PUBLIC_APPWRITE_DATABASE }}
+          NEXT_APPWRITE_API_KEY: ${{ secrets.NEXT_APPWRITE_API_KEY }}
+          NEXT_PUBLIC_APPWRITE_PERMISSIONS_COLLECTION: ${{ secrets.NEXT_PUBLIC_APPWRITE_PERMISSIONS_COLLECTION }}
+          NEXT_PUBLIC_APPWRITE_USERS_COLLECTION: ${{ secrets.NEXT_PUBLIC_APPWRITE_USERS_COLLECTION }}
+          PLAYWRIGHT_E2E_USER_ID: ${{ secrets.PLAYWRIGHT_E2E_USER_ID }}
+        run: |
+          missing=0
+          for v in NEXT_PUBLIC_APPWRITE_ENDPOINT NEXT_PUBLIC_APPWRITE_PROJECT NEXT_PUBLIC_APPWRITE_DATABASE NEXT_APPWRITE_API_KEY NEXT_PUBLIC_APPWRITE_PERMISSIONS_COLLECTION NEXT_PUBLIC_APPWRITE_USERS_COLLECTION PLAYWRIGHT_E2E_USER_ID; do
+            eval "val=\${$v-}"
+            if [ -z "$val" ]; then
+              echo "EMPTY or missing: $v"
+              missing=1
+            elif [ "$val" = "test-project-id" ] || [ "$val" = "test-api-key-for-ci" ] || [[ "$val" == test-* ]]; then
+              echo "PLACEHOLDER value: $v (len=${#val}, prefix=${val:0:12})"
+              missing=1
+            else
+              echo "OK: $v (len=${#val}, prefix=${val:0:12})"
+            fi
+          done
+          if [ "$missing" -ne 0 ]; then
+            echo "Fix repository secrets (see GITHUB_SECRETS_SETUP.md). Empty secrets become test-* fallbacks and block E2E preflight."
+            exit 1
+          fi
+
       - name: Run Playwright tests
         id: playwright
         run: pnpm test

@@ -9,19 +9,14 @@ import {
 	DropdownMenuItem,
 	DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
+import { notificationSupportsSnooze } from "@/lib/notifications/groups";
 import { formatInTimezone } from "@/lib/timezone";
 import { cn } from "@/lib/utils";
 import type { Notification } from "@/types/notifications";
+import { NotificationCalendarWidget } from "./NotificationCalendarWidget";
 import { SnoozeMenu } from "./SnoozeMenu";
 
-type ContextFacts = {
-	entityLabel: string;
-	name: string;
-	department: string | null;
-	dueAt: string | null;
-	daysLeft: number | null;
-	owner: string | null;
-};
+type ContextFact = { label: string; value: string; dangerText?: string };
 type ContextReminder = {
 	days: number;
 	date: string | null;
@@ -33,7 +28,8 @@ type ContextData =
 	  }
 	| {
 			unavailable?: false;
-			facts: ContextFacts | null;
+			facts: ContextFact[] | null;
+			dueAt: string | null;
 			reminders: ContextReminder[];
 			actions: {
 				primary: { label: string; url: string } | null;
@@ -125,51 +121,39 @@ export function NotificationDetail({
 				<p className="mt-4 rounded-lg bg-slate-50 p-3 text-sm text-slate-500">
 					This record was deleted or you no longer have access.
 				</p>
-			) : available?.facts ? (
+			) : available?.facts && available.facts.length > 0 ? (
 				<div className="mt-4 rounded-lg border border-slate-200 p-3 text-sm">
 					<dl className="grid grid-cols-2 gap-x-4 gap-y-1.5">
-						<dt className="text-[11px] font-semibold uppercase tracking-wide text-slate-400">
-							{available.facts.entityLabel}
-						</dt>
-						<dd className="text-slate-700">{available.facts.name}</dd>
-						{available.facts.department ? (
-							<>
+						{available.facts.map((fact) => (
+							<div className="contents" key={fact.label}>
 								<dt className="text-[11px] font-semibold uppercase tracking-wide text-slate-400">
-									Department
-								</dt>
-								<dd className="text-slate-700">{available.facts.department}</dd>
-							</>
-						) : null}
-						{available.facts.dueAt ? (
-							<>
-								<dt className="text-[11px] font-semibold uppercase tracking-wide text-slate-400">
-									Ends
+									{fact.label}
 								</dt>
 								<dd className="text-slate-700">
-									{formatInTimezone(available.facts.dueAt, "MMM d, yyyy", timeZone)}
-									{available.facts.daysLeft !== null
-										? ` · ${available.facts.daysLeft} days left`
-										: ""}
+									{fact.value}
+									{fact.dangerText ? (
+										<>
+											{" · "}
+											<span className="font-bold text-red-600">
+												{fact.dangerText}
+											</span>
+										</>
+									) : null}
 								</dd>
-							</>
-						) : null}
-						{available.facts.owner ? (
-							<>
-								<dt className="text-[11px] font-semibold uppercase tracking-wide text-slate-400">
-									Owner
-								</dt>
-								<dd className="text-slate-700">{available.facts.owner}</dd>
-							</>
-						) : null}
+							</div>
+						))}
 					</dl>
 				</div>
+			) : null}
+
+			{available?.dueAt && !Number.isNaN(new Date(available.dueAt).getTime()) ? (
+				<NotificationCalendarWidget date={new Date(available.dueAt)} />
 			) : null}
 
 			{available && available.reminders.length > 0 ? (
 				<div className="mt-4">
 					<p className="text-xs font-semibold uppercase tracking-wide text-slate-400">
-						Reminders for this{" "}
-						{available.facts?.entityLabel.toLowerCase() || "record"}
+						Reminders for this {available.facts?.[0]?.label.toLowerCase() || "record"}
 					</p>
 					<div className="mt-1.5 flex flex-wrap gap-1.5">
 						{available.reminders.map((r) => (
@@ -219,11 +203,13 @@ export function NotificationDetail({
 					</button>
 				) : null}
 
-				<SnoozeMenu
-					timeZone={timeZone}
-					dueAt={available?.facts ? available.facts.dueAt : null}
-					onSnooze={onSnooze}
-				/>
+				{notificationSupportsSnooze(notification.type, notification.metadata) ? (
+					<SnoozeMenu
+						timeZone={timeZone}
+						dueAt={available?.dueAt ?? null}
+						onSnooze={onSnooze}
+					/>
+				) : null}
 
 				{isDone ? (
 					<button

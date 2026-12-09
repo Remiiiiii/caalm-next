@@ -301,8 +301,10 @@ async function dispatchChannelAlerts(params: {
 	title: string;
 	message: string;
 	smsMessage: string;
+	buildEmailHtml?: (firstName: string) => string;
 }): Promise<void> {
-	const { user, channels, title, message, smsMessage } = params;
+	const { user, channels, title, message, smsMessage, buildEmailHtml } =
+		params;
 	if (!user.accountId) return;
 
 	if (channels.has("email") && user.email) {
@@ -315,11 +317,22 @@ async function dispatchChannelAlerts(params: {
 				});
 			} else {
 				const { mailgunService } = await import("@/lib/services/mailgun");
+				const { escapeHtml } = await import("@/lib/email/signature");
+				const { renderBrandedEmail } = await import(
+					"@/lib/email/brand-layout"
+				);
+				const firstName = (user.fullName || "there").split(" ")[0];
+				const html =
+					buildEmailHtml?.(firstName) ??
+					renderBrandedEmail(
+						`Hello ${escapeHtml(firstName)},`,
+						`<p style="margin:0;color:rgba(255,255,255,.9);font-size:15px;line-height:1.55;">${escapeHtml(message)}</p>`,
+					);
 				await mailgunService.sendEmail({
 					to: user.email,
 					subject: title,
 					text: message,
-					html: `<p>${message}</p>`,
+					html,
 				});
 			}
 		} catch (error) {
@@ -376,6 +389,7 @@ async function notifyEligibleUsers(params: {
 	entityType?: "contract" | "license" | "audit";
 	entityId?: string;
 	dueAt?: string;
+	buildEmailHtml?: (firstName: string) => string;
 	desktopAlert?: {
 		title: string;
 		body: string;
@@ -461,6 +475,7 @@ async function notifyEligibleUsers(params: {
 				title: params.title,
 				message: params.message,
 				smsMessage: params.smsMessage,
+				buildEmailHtml: params.buildEmailHtml,
 			});
 
 			// Native desktop Web Push (opt-in via Settings → Desktop alerts)
@@ -555,6 +570,9 @@ export const checkDocumentExpirations = async () => {
 		const { buildDesktopExpiryAlert } = await import(
 			"@/lib/push/notifications-server"
 		);
+		const { formatEmailDateLabel, renderExpiryReminderEmail } = await import(
+			"@/lib/email/brand-layout"
+		);
 
 		type ExpiryJob = () => Promise<number>;
 
@@ -609,6 +627,9 @@ export const checkDocumentExpirations = async () => {
 				channels: parseAlertChannels(null),
 				recipientIds: [],
 			};
+			const contractActionUrl =
+				notificationHrefFor("contract", meta.entityId) || "/contracts";
+			const expiresAtLabel = formatEmailDateLabel(expirySlice);
 
 			contractJobs.push(() =>
 				notifyEligibleUsers({
@@ -622,11 +643,21 @@ export const checkDocumentExpirations = async () => {
 					matchDepartmentOnly: true,
 					channels: alertSettings.channels,
 					recipientIds: alertSettings.recipientIds,
-					actionUrl:
-						notificationHrefFor("contract", meta.entityId) || "/contracts",
+					actionUrl: contractActionUrl,
 					entityType: "contract",
 					entityId: meta.entityId,
 					dueAt: contract.contractExpiryDate as string,
+					buildEmailHtml: (firstName) =>
+						renderExpiryReminderEmail({
+							firstName,
+							entityKind: "contract",
+							entityName: contractName,
+							department: departmentLabel,
+							daysUntil,
+							expiresAtLabel,
+							actionUrl: contractActionUrl,
+							autoRenew,
+						}),
 					desktopAlert: buildDesktopExpiryAlert({
 						kind: "contract",
 						name: contractName,
@@ -684,6 +715,10 @@ export const checkDocumentExpirations = async () => {
 				autoRenew,
 			});
 
+			const licenseActionUrl =
+				notificationHrefFor("license", meta.entityId) || "/licenses";
+			const licenseExpiresAtLabel = formatEmailDateLabel(expirySlice);
+
 			licenseJobs.push(() =>
 				notifyEligibleUsers({
 					title,
@@ -694,11 +729,20 @@ export const checkDocumentExpirations = async () => {
 					viewPermission: PERMISSIONS.LICENSES.VIEW,
 					matchDepartmentOnly: false,
 					channels: parseAlertChannels(null),
-					actionUrl:
-						notificationHrefFor("license", meta.entityId) || "/licenses",
+					actionUrl: licenseActionUrl,
 					entityType: "license",
 					entityId: meta.entityId,
 					dueAt: license.licenseExpiryDate as string,
+					buildEmailHtml: (firstName) =>
+						renderExpiryReminderEmail({
+							firstName,
+							entityKind: "license",
+							entityName: licenseName,
+							daysUntil,
+							expiresAtLabel: licenseExpiresAtLabel,
+							actionUrl: licenseActionUrl,
+							autoRenew,
+						}),
 					desktopAlert: buildDesktopExpiryAlert({
 						kind: "license",
 						name: licenseName,
@@ -748,6 +792,10 @@ export const checkDocumentExpirations = async () => {
 				autoRenew: false,
 			});
 
+			const auditActionUrl =
+				notificationHrefFor("audit", meta.entityId) || "/audits";
+			const auditExpiresAtLabel = formatEmailDateLabel(expirySlice);
+
 			auditJobs.push(() =>
 				notifyEligibleUsers({
 					title,
@@ -758,10 +806,19 @@ export const checkDocumentExpirations = async () => {
 					viewPermission: PERMISSIONS.AUDIT.VIEW,
 					matchDepartmentOnly: false,
 					channels: parseAlertChannels(null),
-					actionUrl: notificationHrefFor("audit", meta.entityId) || "/audits",
+					actionUrl: auditActionUrl,
 					entityType: "audit",
 					entityId: meta.entityId,
 					dueAt: audit.auditExpiryDate as string,
+					buildEmailHtml: (firstName) =>
+						renderExpiryReminderEmail({
+							firstName,
+							entityKind: "audit",
+							entityName: auditName,
+							daysUntil,
+							expiresAtLabel: auditExpiresAtLabel,
+							actionUrl: auditActionUrl,
+						}),
 					desktopAlert: buildDesktopExpiryAlert({
 						kind: "audit",
 						name: auditName,

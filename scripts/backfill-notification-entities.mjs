@@ -3,9 +3,14 @@
  * Backfill entityType/entityId/dueAt on existing notification rows by parsing
  * their legacy `metadata` JSON blob.
  *
- * Two shapes seen in metadata (see notifications-split-view-implementation-spec.md §2):
- *   { entityType, entityId, daysUntil }   -> maps directly, plus dueAt from expiryDate if present
- *   { contractName, expiryDate, ... }     -> sets dueAt only (no id to link)
+ * Shapes seen in metadata (see notifications-split-view-implementation-spec.md §2):
+ *   { entityType, entityId, daysUntil }    -> maps directly, plus dueAt from expiryDate if present
+ *   { contractName, expiryDate, ... }      -> sets dueAt only (no id to link)
+ *   { contractId, dueAt?, ... }            -> approval-SLA notifications (ApprovalSlaService);
+ *                                              entityType "contract", entityId = contractId
+ *   { licenseId, ... }                     -> same, entityType "license"
+ * A row with both a contractId/licenseId AND a fileId (file-shared-in-contract-context)
+ * is left alone — the id isn't necessarily the notification's real subject.
  * Anything else is left alone.
  *
  * Usage:
@@ -26,10 +31,11 @@ const TABLE_ID =
 	process.env.NEXT_PUBLIC_APPWRITE_NOTIFICATIONS_COLLECTION || "notifications";
 const ENDPOINT = (
 	process.env.NEXT_PUBLIC_APPWRITE_ENDPOINT ||
-	"https://fra.cloud.appwrite.io/v1"
+	"https://nyc.cloud.appwrite.io/v1"
 ).replace(/\/$/, "");
 const PROJECT = process.env.NEXT_PUBLIC_APPWRITE_PROJECT;
-const API_KEY = process.env.NEXT_APPWRITE_API_KEY || process.env.NEXT_APPWRITE_KEY;
+const API_KEY =
+	process.env.NEXT_APPWRITE_API_KEY || process.env.NEXT_APPWRITE_KEY;
 
 const APPLY = process.argv.includes("--apply");
 const PAGE = 100;
@@ -82,7 +88,10 @@ function deriveUpdate(row) {
 	const meta = parseMetadata(row.metadata);
 	if (!meta || typeof meta !== "object") return null;
 
-	if (typeof meta.entityType === "string" && typeof meta.entityId === "string") {
+	if (
+		typeof meta.entityType === "string" &&
+		typeof meta.entityId === "string"
+	) {
 		const data = { entityType: meta.entityType, entityId: meta.entityId };
 		if (typeof meta.expiryDate === "string") data.dueAt = meta.expiryDate;
 		return data;
@@ -90,6 +99,23 @@ function deriveUpdate(row) {
 
 	if (typeof meta.expiryDate === "string") {
 		return { dueAt: meta.expiryDate };
+	}
+
+	// Approval-SLA notifications (ApprovalSlaService): metadata carries
+	// contractId/licenseId directly, never entityType/entityId. Skip the rare
+	// row that also names a fileId — that id isn't necessarily this
+	// notification's real subject.
+	if (typeof meta.fileId !== "string") {
+		if (typeof meta.contractId === "string") {
+			const data = { entityType: "contract", entityId: meta.contractId };
+			if (typeof meta.dueAt === "string") data.dueAt = meta.dueAt;
+			return data;
+		}
+		if (typeof meta.licenseId === "string") {
+			const data = { entityType: "license", entityId: meta.licenseId };
+			if (typeof meta.dueAt === "string") data.dueAt = meta.dueAt;
+			return data;
+		}
 	}
 
 	return null;

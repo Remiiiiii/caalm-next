@@ -170,10 +170,21 @@ export function NotificationsDialog({
 		system: "System",
 		other: "Other",
 	};
+	// Use the server-side view/group counts (also what drives the bell badge and
+	// rail), not inbox.items.length, which is only how many pages have loaded so
+	// far and understates the real total once there's more than one page.
+	const groupCounts = inbox.counts?.groups;
+	const viewTotal = groupCounts
+		? inbox.group
+			? (groupCounts[inbox.group] ?? inbox.items.length)
+			: Object.values(groupCounts).reduce((sum, n) => sum + (n ?? 0), 0)
+		: inbox.items.length;
 	const footerSummary =
 		inbox.selectedIds.length > 0
 			? `${inbox.selectedIds.length} selected`
-			: `${inbox.items.length} ${inbox.items.length === 1 ? "notification" : "notifications"} in ${VIEW_LABELS[inbox.view]}${inbox.group ? ` · ${GROUP_LABELS[inbox.group]}` : ""}${inbox.search ? ` matching "${inbox.search}"` : ""}`;
+			: inbox.search
+				? `${inbox.items.length} ${inbox.items.length === 1 ? "notification" : "notifications"} matching "${inbox.search}"`
+				: `${viewTotal} ${viewTotal === 1 ? "notification" : "notifications"} in ${VIEW_LABELS[inbox.view]}${inbox.group ? ` · ${GROUP_LABELS[inbox.group]}` : ""}`;
 
 	return (
 		<>

@@ -11,11 +11,15 @@ import { CacheManager } from "@/lib/services/cache-manager";
 
 export type NotificationView = "inbox" | "action" | "snoozed" | "done";
 
-/** "other" has no type keys of its own — it's everything not in a named group. */
-function groupFilterQuery(group: NotificationGroup): string {
+/**
+ * "other" has no type keys of its own — it's everything not in a named group.
+ * Appwrite's `notEqual` requires exactly one value, so excluding every known
+ * type takes one `notEqual` query per key (implicitly AND'd together).
+ */
+function groupFilterQuery(group: NotificationGroup): string[] {
 	return group === "other"
-		? Query.notEqual("type", knownTypeKeys())
-		: Query.equal("type", typeKeysForGroup(group));
+		? knownTypeKeys().map((key) => Query.notEqual("type", key))
+		: [Query.equal("type", typeKeysForGroup(group))];
 }
 import type {
 	CreateNotificationRequest,
@@ -113,7 +117,28 @@ class NotificationService {
 	 * Helper method to resolve both document $id and accountId for a user
 	 * This ensures we can query notifications regardless of which ID format is used
 	 */
+	private resolveUserIdsL1 = new Map<
+		string,
+		{ value: { docId: string; accountId: string | null }; expiry: number }
+	>();
+
 	private async resolveUserIds(
+		userId: string,
+	): Promise<{ docId: string; accountId: string | null }> {
+		const cached = this.resolveUserIdsL1.get(userId);
+		if (cached && Date.now() < cached.expiry) {
+			return cached.value;
+		}
+
+		const resolved = await this.resolveUserIdsUncached(userId);
+		this.resolveUserIdsL1.set(userId, {
+			value: resolved,
+			expiry: Date.now() + 15_000,
+		});
+		return resolved;
+	}
+
+	private async resolveUserIdsUncached(
 		userId: string,
 	): Promise<{ docId: string; accountId: string | null }> {
 		const tablesDB = await this.getTablesDB();
@@ -605,7 +630,7 @@ class NotificationService {
 					...this.buildViewFilterQueries(opts.view),
 				];
 				if (opts.group) {
-					q.push(groupFilterQuery(opts.group));
+					q.push(...groupFilterQuery(opts.group));
 				}
 				if (opts.search?.trim()) {
 					const term = opts.search.trim();
@@ -709,16 +734,16 @@ class NotificationService {
 			const tableId = appwriteConfig.notificationsCollectionId || "notifications";
 
 			const countRows = async (queries: string[]) => {
-				let total = 0;
-				for (const uid of uids) {
-					const res = await tablesDB.listRows({
-						databaseId,
-						tableId,
-						queries: [Query.equal("userId", uid), ...queries, Query.limit(1)],
-					});
-					total += res.total;
-				}
-				return total;
+				const results = await Promise.all(
+					uids.map((uid) =>
+						tablesDB.listRows({
+							databaseId,
+							tableId,
+							queries: [Query.equal("userId", uid), ...queries, Query.limit(1)],
+						}),
+					),
+				);
+				return results.reduce((total, res) => total + res.total, 0);
 			};
 
 			const [inboxUnread, actionUnread, snoozedTotal] = await Promise.all([
@@ -745,7 +770,10 @@ class NotificationService {
 			];
 			const groupCounts = await Promise.all(
 				groupKeys.map((g) =>
-					countRows([...this.buildViewFilterQueries(view), groupFilterQuery(g)]),
+					countRows([
+						...this.buildViewFilterQueries(view),
+						...groupFilterQuery(g),
+					]),
 				),
 			);
 			const groups: Partial<Record<NotificationGroup, number>> = {};
@@ -1467,49 +1495,14 @@ class NotificationService {
 	}
 
 	// Utility Methods
+	/**
+	 * Same "unread" definition as the inbox dialog's inboxUnread count (excludes
+	 * snoozed/done rows) so the bell badge and the dialog never disagree.
+	 */
 	async getUnreadCount(userId: string): Promise<number> {
 		try {
-			const tablesDB = await this.getTablesDB();
-			const { docId, accountId } = await this.resolveUserIds(userId);
-
-			const userIds = [docId];
-			if (accountId && accountId !== docId) {
-				userIds.push(accountId);
-			}
-
-			const seen = new Set<string>();
-			let totalUnread = 0;
-
-			for (const uid of userIds) {
-				const response = await tablesDB.listRows({
-					databaseId: appwriteConfig.databaseId || "default-db",
-					tableId: appwriteConfig.notificationsCollectionId || "notifications",
-					queries: [
-						Query.equal("userId", uid),
-						Query.orderDesc("$createdAt"),
-						Query.limit(200),
-					],
-				});
-
-				for (const row of response.rows || []) {
-					const normalized = normalizeNotificationRow(
-						row as Record<string, unknown>,
-					);
-					const id = String(normalized.$id ?? "");
-					if (!id || seen.has(id)) continue;
-					seen.add(id);
-					// Match dialog logic: anything other than explicit true is unread
-					if (!isNotificationRead(normalized)) {
-						totalUnread += 1;
-					}
-				}
-			}
-
-			console.log(
-				`[SERVER] NotificationService.getUnreadCount - userId: ${userId}, docId: ${docId}, accountId: ${accountId}, total unread: ${totalUnread}`,
-			);
-
-			return totalUnread;
+			const { inboxUnread } = await this.getNotificationCounts(userId, "inbox");
+			return inboxUnread;
 		} catch (error: unknown) {
 			if (isRecoverableNotificationBackendError(error)) {
 				console.warn(

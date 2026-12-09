@@ -75,6 +75,11 @@ export default function SharedFileViewerPage() {
 
 				const data = (await res.json()) as SharedFilePayload;
 
+				if (data.type === "contract") {
+					router.replace(data.url);
+					return;
+				}
+
 				if (!cancelled) {
 					setFile(data);
 

@@ -1,5 +1,6 @@
 "use client";
 
+import { useSearchParams } from "next/navigation";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import useSWR from "swr";
 import { TaskDetailSheet } from "@/components/tasks/TaskDetailSheet";
@@ -136,6 +137,17 @@ export default function TeamTasksPage() {
 	const tasks = data?.data?.tasks || [];
 	const counts = data?.meta?.counts || EMPTY_COUNTS;
 	const openTask = tasks.find((t) => t.$id === openTaskId) || null;
+
+	// A task-assigned notification links here with ?taskId=... to auto-open
+	// that task's sheet once the list has loaded.
+	const searchParams = useSearchParams();
+	useEffect(() => {
+		const taskId = searchParams.get("taskId");
+		if (taskId && tasks.some((t) => t.$id === taskId)) {
+			setOpenTaskId(taskId);
+		}
+		// eslint-disable-next-line react-hooks/exhaustive-deps
+	}, [searchParams, tasks]);
 
 	const patchTask = useCallback(
 		async (taskId: string, body: Record<string, unknown>) => {

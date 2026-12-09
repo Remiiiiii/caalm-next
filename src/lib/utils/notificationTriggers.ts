@@ -754,13 +754,14 @@ export async function triggerTaskAssignedNotification({
 	const dueLabel = formatDate(dueDate);
 	const title = `Task assigned: ${taskTitle}`;
 	const message = `${assignedBy} assigned you "${taskTitle}" due ${dueLabel}.`;
+	const actionUrl = `/team/tasks?taskId=${encodeURIComponent(taskId)}`;
 	const metadata = {
 		taskTitle,
 		dueDate,
 		assignedBy,
 		taskId,
 		eventId,
-		actionUrl: "/team/tasks",
+		actionUrl,
 		actionText: "View Tasks",
 		priority: "high",
 	};
@@ -778,8 +779,11 @@ export async function triggerTaskAssignedNotification({
 			triggerType: "automatic",
 			triggeredBy: "system",
 			metadata,
-			actionUrl: "/team/tasks",
+			actionUrl,
 			actionText: "View Tasks",
+			entityType: "task",
+			entityId: taskId,
+			dueAt: dueDate,
 			priority: "high",
 		});
 		return;
@@ -800,7 +804,7 @@ export async function triggerTaskAssignedNotification({
 		type: "info",
 		priority: "high",
 		triggerType: "automatic",
-		actionUrl: "/team/tasks",
+		actionUrl,
 		actionText: "View Tasks",
 		metadata: JSON.stringify(metadata),
 	});

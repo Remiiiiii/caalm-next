@@ -91,6 +91,7 @@ export async function notifySuspiciousSignInAttempt(params: {
 
 	try {
 		const { mailgunService } = await import("@/lib/services/mailgun");
+		const { renderBrandedEmail } = await import("@/lib/email/brand-layout");
 		await mailgunService.sendEmail({
 			to: email,
 			subject: "Security alert: Sign-in attempts on your CAALM account",
@@ -106,17 +107,18 @@ If this was not you, we recommend:
 
 This message was sent automatically. Your unused email verification codes for this attempt have been invalidated.
 
-— CAALM Solutions`,
-			html: `<p>Hello ${name},</p>
-<p>Someone tried to sign in to your CAALM account and failed <strong>${where}</strong> too many times.</p>
-<p>If this was you, wait a few minutes and sign in again with a new verification code.</p>
-<p>If this was not you:</p>
-<ul>
+CAALM Solutions`,
+			html: renderBrandedEmail(
+				`Hello ${name},`,
+				`<p style="margin: 0 0 14px 0; color: rgba(255,255,255,.9); font-size: 15px; line-height: 1.55;">Someone tried to sign in to your CAALM account and failed <strong style="color:#ffffff;">${where}</strong> too many times.</p>
+<p style="margin: 0 0 14px 0; color: rgba(255,255,255,.9); font-size: 15px; line-height: 1.55;">If this was you, wait a few minutes and sign in again with a new verification code.</p>
+<p style="margin: 0 0 8px 0; color: rgba(255,255,255,.9); font-size: 15px;">If this was not you:</p>
+<ul style="margin: 0 0 14px 0; padding-left: 20px; color: rgba(255,255,255,.85); font-size: 14px;">
 <li>Do not share codes from your email or authenticator app</li>
 <li>Contact support if you keep seeing these alerts</li>
 </ul>
-<p>Unused email verification codes for this attempt have been invalidated.</p>
-<p>— CAALM Solutions</p>`,
+<p style="margin: 0; color: rgba(255,255,255,.7); font-size: 13px;">Unused email verification codes for this attempt have been invalidated.</p>`,
+			),
 		});
 	} catch (error) {
 		console.error("[lockout] Failed to send security email:", error);
