@@ -2,10 +2,11 @@
  * Shared branded shell for recipient-facing transactional emails.
  * Matches the OTP / contract-expiry grid design: white logo banner,
  * teal→navy grid body, dark sign-off bar.
+ *
+ * No Node fs: this module is pulled through server actions that client
+ * components import, and Turbopack rejects browser bundles that touch fs.
  */
 
-import { existsSync, readFileSync } from "fs";
-import { join } from "path";
 import { escapeHtml } from "@/lib/email/signature";
 
 export const BRAND_GRADIENT =
@@ -14,20 +15,15 @@ export const BRAND_GRADIENT =
 /** Public origin for images in outbound mail (clients cannot load localhost). */
 const PUBLIC_EMAIL_ASSET_ORIGIN = "https://www.caalmsolutions.com";
 
-const BRAND_GRID_RELATIVE_PATH = "public/assets/images/email-grid-bg.jpg";
-
 /**
  * CSS grid + teal→navy wash. Always paints even when the JPG is missing.
- * Perspective JPG layers on top when present (data URI or remote URL).
+ * Perspective JPG layers on top when the public URL loads.
  */
 const BRAND_GRID_CSS_FALLBACK = [
 	"repeating-linear-gradient(0deg, rgba(255,255,255,.08) 0px, rgba(255,255,255,.08) 1px, transparent 1px, transparent 40px)",
 	"repeating-linear-gradient(90deg, rgba(255,255,255,.08) 0px, rgba(255,255,255,.08) 1px, transparent 1px, transparent 40px)",
 	"linear-gradient(135deg, #0bc7d4 0%, #0f5384 55%, #0b2545 100%)",
 ].join(", ");
-
-/** Cached so OTP / expiry sends do not re-read the JPG from disk. */
-let cachedGridDataUri: string | null | undefined;
 
 function appUrl(): string {
 	return (
@@ -56,29 +52,8 @@ function emailAssetUrl(path: string): string {
 	return `${origin}${normalized}`;
 }
 
-/**
- * Prefer inlining the perspective grid JPG. Production currently 404s the
- * public URL, and localhost is unreachable from mail clients.
- */
-function brandGridDataUri(): string | null {
-	if (cachedGridDataUri !== undefined) return cachedGridDataUri;
-	try {
-		const filePath = join(process.cwd(), BRAND_GRID_RELATIVE_PATH);
-		if (!existsSync(filePath)) {
-			cachedGridDataUri = null;
-			return null;
-		}
-		const bytes = readFileSync(filePath);
-		cachedGridDataUri = `data:image/jpeg;base64,${bytes.toString("base64")}`;
-		return cachedGridDataUri;
-	} catch {
-		cachedGridDataUri = null;
-		return null;
-	}
-}
-
 function brandGridImageUrl(): string {
-	return brandGridDataUri() ?? emailAssetUrl("/assets/images/email-grid-bg.jpg");
+	return emailAssetUrl("/assets/images/email-grid-bg.jpg");
 }
 
 /**
@@ -129,18 +104,13 @@ function logoHeaderHtml(): string {
 export function renderGridEmail(bodyHtml: string): string {
 	const gridUrl = brandGridImageUrl();
 	const gridBg = brandGridBackgroundCss();
-	// Outlook uses the HTML background attr for https URLs. Skip for data URIs
-	// so we do not double-embed ~190KB of base64 in every message.
-	const backgroundAttr = gridUrl.startsWith("data:")
-		? ""
-		: ` background="${gridUrl}"`;
 	return `
       <div style="max-width: 560px; margin: 0 auto;">
       <div style="border-radius: 12px; overflow: hidden; box-shadow: 0 4px 16px rgba(15, 83, 132, 0.18); border: 1px solid rgba(15, 83, 132, 0.25);">
         ${logoHeaderHtml()}
         <table role="presentation" cellpadding="0" cellspacing="0" border="0" width="100%" style="width: 100%; background-color: #0f5384;">
           <tr>
-            <td${backgroundAttr} bgcolor="#0f5384" style="padding: 36px 32px 28px 32px; font-family: Arial, sans-serif; color: #ffffff; background-color: #0f5384; background-image: ${gridBg}; background-repeat: no-repeat; background-position: center top; background-size: cover;">
+            <td background="${gridUrl}" bgcolor="#0f5384" style="padding: 36px 32px 28px 32px; font-family: Arial, sans-serif; color: #ffffff; background-color: #0f5384; background-image: ${gridBg}; background-repeat: no-repeat; background-position: center top; background-size: cover;">
               ${bodyHtml}
             </td>
           </tr>
