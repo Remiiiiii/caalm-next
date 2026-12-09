@@ -1,12 +1,19 @@
 import { type NextRequest, NextResponse } from "next/server";
+import { parseWorkflowState } from "@/lib/approvals/ContractApprovalWorkflowService";
 import { PERMISSIONS } from "@/constants/permissions";
 import { getCurrentUser } from "@/lib/actions/user.actions";
 import { createAdminClient } from "@/lib/appwrite";
 import { appwriteConfig } from "@/lib/appwrite/config";
+import { getDocumentAiSummary } from "@/lib/notifications/documentAiSummary";
 import {
 	notificationHrefFor,
 	primaryActionLabelFor,
 } from "@/lib/notifications/entityLinks";
+import {
+	approvalFactsFromMetadata,
+	type Fact,
+	factsFromMetadata,
+} from "@/lib/notifications/metadataFacts";
 import {
 	ownsNotification,
 	toNotificationSessionUser,
@@ -15,6 +22,7 @@ import { daysUntilExpiry } from "@/lib/renewals/autoRenew";
 import { getNoticeThresholds } from "@/lib/renewals/expiryNotice";
 import { hasPermission } from "@/lib/rbac/permissions";
 import { notificationService } from "@/lib/services/notificationService";
+import { formatInTimezone } from "@/lib/timezone";
 import { getOrganizationTimezone } from "@/lib/timezone/org";
 
 const ENTITY_CONFIG: Record<
@@ -56,7 +64,11 @@ export async function GET(
 	{ params }: { params: Promise<{ notificationId: string }> },
 ) {
 	try {
-		const currentUser = await getCurrentUser();
+		const { notificationId } = await params;
+		const [currentUser, notification] = await Promise.all([
+			getCurrentUser(),
+			notificationService.getNotificationById(notificationId),
+		]);
 		if (!currentUser) {
 			return NextResponse.json(
 				{ error: "Authentication required" },
@@ -65,9 +77,6 @@ export async function GET(
 		}
 		const session = toNotificationSessionUser(currentUser);
 
-		const { notificationId } = await params;
-		const notification =
-			await notificationService.getNotificationById(notificationId);
 		if (!notification || !ownsNotification(notification, session)) {
 			return NextResponse.json(
 				{ error: "Notification not found" },
@@ -77,13 +86,17 @@ export async function GET(
 
 		const entityType = notification.entityType;
 		const entityId = notification.entityId;
+		const config = entityType ? ENTITY_CONFIG[entityType] : undefined;
 
-		// No linked record: fall back to whatever the notification itself stored.
-		if (!entityType || !entityId) {
+		// No linked record, or an entity type we don't look up a live record for
+		// (task/ticket/file/finding) — fall back to whatever the notification
+		// itself stored, rather than wrongly reporting the record as deleted.
+		if (!entityType || !entityId || !config) {
 			return NextResponse.json({
 				success: true,
 				data: {
-					facts: null,
+					facts: factsFromMetadata(notification.type, notification.metadata),
+					dueAt: notification.dueAt || null,
 					reminders: [],
 					actions: {
 						primary: notification.actionUrl
@@ -93,11 +106,6 @@ export async function GET(
 					},
 				},
 			});
-		}
-
-		const config = ENTITY_CONFIG[entityType];
-		if (!config) {
-			return NextResponse.json({ success: true, data: { unavailable: true } });
 		}
 
 		const allowed = await hasPermission(
@@ -127,9 +135,15 @@ export async function GET(
 			return NextResponse.json({ success: true, data: { unavailable: true } });
 		}
 
-		const timeZone = await getOrganizationTimezone(
-			typeof record.orgId === "string" ? record.orgId : null,
-		);
+		const isDocumentEntity = entityType === "contract" || entityType === "license";
+		const [timeZone, documentSummary] = await Promise.all([
+			getOrganizationTimezone(
+				typeof record.orgId === "string" ? record.orgId : null,
+			),
+			isDocumentEntity
+				? getDocumentAiSummary(entityType, entityId)
+				: Promise.resolve(null),
+		]);
 		const expiry = record[config.expiryField] as string | undefined;
 		const daysLeft = expiry
 			? daysUntilExpiry(expiry, new Date(), timeZone)
@@ -138,16 +152,55 @@ export async function GET(
 			record.renewalNoticeDays as number | string | null,
 		);
 
-		const facts = {
-			entityLabel: entityType.charAt(0).toUpperCase() + entityType.slice(1),
-			name: (record[config.nameField] as string) || "Untitled",
-			department: (record.department as string) || null,
-			dueAt: expiry || null,
-			daysLeft,
-			owner: Array.isArray(record.assignedManagers)
-				? (record.assignedManagers as string[])[0] || null
-				: null,
-		};
+		const entityLabel = entityType.charAt(0).toUpperCase() + entityType.slice(1);
+		const owner = Array.isArray(record.assignedManagers)
+			? (record.assignedManagers as string[])[0] || null
+			: null;
+		const facts: Fact[] = [
+			{ label: entityLabel, value: (record[config.nameField] as string) || "Untitled" },
+		];
+		if (record.department) {
+			facts.push({ label: "Department", value: String(record.department) });
+		}
+		if (expiry) {
+			const isExpired = daysLeft !== null && daysLeft < 0;
+			facts.push({
+				label: "Ends",
+				value: formatInTimezone(expiry, "MMM d, yyyy", timeZone),
+				...(daysLeft !== null
+					? isExpired
+						? { dangerText: `${Math.abs(daysLeft)} days ago` }
+						: { value: `${formatInTimezone(expiry, "MMM d, yyyy", timeZone)} · ${daysLeft} days left` }
+					: {}),
+			});
+		}
+		if (owner) {
+			facts.push({ label: "Owner", value: owner });
+		}
+		if (isDocumentEntity) {
+			if (documentSummary) {
+				facts.push({ label: "Summary", value: documentSummary });
+			}
+			const workflowState = parseWorkflowState(
+				record.approvalWorkflowState as string | null | undefined,
+			);
+			if (workflowState) {
+				const currentStep = workflowState.steps[workflowState.currentStepIndex];
+				const completedCount = workflowState.steps.filter(
+					(s) => s.status === "complete",
+				).length;
+				facts.push({
+					label: "Approval stage",
+					value:
+						currentStep?.label || String(record.currentApprovalStage || "—"),
+				});
+				facts.push({
+					label: "Progress",
+					value: `${completedCount} of ${workflowState.steps.length} steps complete`,
+				});
+			}
+		}
+		facts.push(...approvalFactsFromMetadata(notification.metadata));
 
 		const expiryDate = expiry ? new Date(expiry) : null;
 		const reminders = thresholds
@@ -170,12 +223,16 @@ export async function GET(
 				};
 			});
 
-		const href = notificationHrefFor(entityType, entityId);
+		// Audits have no standalone detail page to deep-link to, so there's no
+		// "Open audit" action — unlike contracts/licenses.
+		const href =
+			entityType === "audit" ? null : notificationHrefFor(entityType, entityId);
 
 		return NextResponse.json({
 			success: true,
 			data: {
 				facts,
+				dueAt: expiry || null,
 				reminders,
 				actions: {
 					primary: href

@@ -73,6 +73,12 @@ export const appwriteConfig = {
 		"test-contracts-enterprise-metadata",
 	),
 
+	/** AI-generated contract/license document summaries, captured once at upload. */
+	documentAiSummariesCollectionId: getTestFallback(
+		"NEXT_PUBLIC_APPWRITE_DOCUMENT_AI_SUMMARIES_COLLECTION",
+		"test-document-ai-summaries",
+	),
+
 	contractExtensionsCollectionId: getTestFallback(
 		"NEXT_PUBLIC_APPWRITE_CONTRACT_EXTENSIONS_COLLECTION",
 		"test-contract-extensions",

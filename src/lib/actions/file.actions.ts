@@ -621,6 +621,13 @@ export const uploadFile = async ({
 				data: contractDocument as Record<string, unknown>,
 			});
 
+			if (metadata?.aiSummary) {
+				const { saveDocumentAiSummary } = await import(
+					"@/lib/notifications/documentAiSummary"
+				);
+				await saveDocumentAiSummary("contract", contract.$id, metadata.aiSummary);
+			}
+
 			const grantFundId = clampAppwriteString(metadata?.fundId, 64);
 			if (grantFundId) {
 				const { assertFundInOrg } = await import("@/lib/funds");
@@ -1078,6 +1085,7 @@ export const uploadFile = async ({
 							bucketFile.name,
 							contractExpiryDate,
 							daysUntilExpiry,
+							contract.$id,
 						);
 					}
 				} catch (error) {
@@ -1137,6 +1145,7 @@ export const uploadFile = async ({
 				// Create license using LicenseService.
 				// Force pending-review on document upload — extracted/form status
 				// must not skip the review → active flow.
+				const aiSummary = (licenseMetadata as { aiSummary?: string }).aiSummary;
 				const licenseData = {
 					...licenseMetadata,
 					status: "pending-review",
@@ -1148,6 +1157,8 @@ export const uploadFile = async ({
 					licenseOwnerId: ownerId,
 					createdBy: ownerId,
 				};
+				// Not a licenses-collection concern — persisted separately below.
+				delete (licenseData as { aiSummary?: string }).aiSummary;
 
 				const license = await LicenseService.createLicense(
 					ownerId,
@@ -1155,6 +1166,13 @@ export const uploadFile = async ({
 				);
 
 				console.log("✅ License created successfully:", license.$id);
+
+				if (aiSummary) {
+					const { saveDocumentAiSummary } = await import(
+						"@/lib/notifications/documentAiSummary"
+					);
+					await saveDocumentAiSummary("license", license.$id, aiSummary);
+				}
 
 				// Initialize multi-step approval workflow (pending-review → exec → active)
 				try {
@@ -1987,8 +2005,8 @@ export const updateFileUsers = async ({
 
 							const emailHtml = renderBrandedEmail(
 								"Document Shared with You",
-								`<p style="color: #666; font-size: 16px;">${sharerName} <span style="color: #888;">(${sharerEmail})</span> shared the document <strong>"${fileName}"</strong> with you in CAALM.</p>
-                <p style="color: #666; font-size: 16px;">You can now view and access this document in your account.</p>
+								`<p style="margin: 0 0 14px 0; color: rgba(255,255,255,.9); font-size: 15px; line-height: 1.55;">${sharerName} <span style="color: rgba(255,255,255,.65);">(${sharerEmail})</span> shared the document <strong style="color:#ffffff;">"${fileName}"</strong> with you in CAALM.</p>
+                <p style="margin: 0 0 8px 0; color: rgba(255,255,255,.9); font-size: 15px; line-height: 1.55;">You can now view and access this document in your account.</p>
                 ${brandButton(fileUrl, "View Document")}`,
 							);
 

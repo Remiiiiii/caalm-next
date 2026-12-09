@@ -49,6 +49,16 @@ const TICKET_NOTIFICATION_TYPES = [
 		enabled: true,
 		description: "In-app alert when a ticket pull request is ready for review",
 	},
+	{
+		type_key: "ticket-completed",
+		label: "Ticket Completed",
+		icon: "check-circle",
+		color_classes: "text-green-600",
+		bg_color_classes: "bg-green-50",
+		priority: "medium" as const,
+		enabled: true,
+		description: "Notice for the submitter when their ticket is resolved/closed",
+	},
 ] as const;
 
 let ticketTypesEnsured: Promise<void> | null = null;
@@ -240,18 +250,83 @@ export async function notifyTicketSubmitter(input: {
 
 	try {
 		const { mailgunService } = await import("@/lib/services/mailgun");
+		const { brandButton, renderBrandedEmail } = await import(
+			"@/lib/email/brand-layout"
+		);
+		const { escapeHtml } = await import("@/lib/email/signature");
 		await mailgunService.sendEmail({
 			to: email,
 			subject: title,
 			text: `${message}\n\nOpen in CAALM: ${caalmUrl}`,
-			html: `<p>Your support ticket was received.</p>
-<p><strong>Ticket number:</strong> ${ticketNumber}</p>
-<p><strong>Title:</strong> ${input.ticket.title}</p>
-<p>Save this number if you need to follow up.</p>
-<p><a href="${caalmUrl}">View ticket in CAALM</a></p>`,
+			html: renderBrandedEmail(
+				"Your support ticket was received",
+				`<div style="background: rgba(255,255,255,.08); border: 1px solid rgba(255,255,255,.14); border-radius: 14px; padding: 16px 18px; margin: 0 0 8px 0; color: rgba(255,255,255,.9); font-size: 14px; line-height: 1.55;">
+<p style="margin: 0;"><strong>Ticket number:</strong> ${escapeHtml(ticketNumber)}</p>
+<p style="margin: 8px 0 0 0;"><strong>Title:</strong> ${escapeHtml(input.ticket.title)}</p>
+</div>
+<p style="margin: 14px 0 0 0; color: rgba(255,255,255,.7); font-size: 13px;">Save this number if you need to follow up.</p>
+${brandButton(caalmUrl, "View ticket in CAALM")}`,
+			),
 		});
 	} catch (error) {
 		console.warn("[tickets] submitter email notification failed", error);
+	}
+}
+
+/** Submitter notice when their ticket is resolved/closed, however it closed. */
+export async function notifyTicketSubmitterOnCompletion(input: {
+	ticket: Ticket;
+}): Promise<void> {
+	await ensureTicketNotificationTypes();
+
+	const ticketNumber = input.ticket.ticketNumber || input.ticket.$id;
+	const caalmUrl = `/tickets/${input.ticket.$id}`;
+	const title = `Ticket resolved: ${ticketNumber}`;
+	const message = `Your ticket "${input.ticket.title}" (${ticketNumber}) has been resolved.`;
+
+	try {
+		await notificationService.createNotification({
+			type: "ticket-completed",
+			title,
+			message,
+			userId: input.ticket.submittedByUserId,
+			priority: "medium",
+			actionUrl: caalmUrl,
+			actionText: "View ticket",
+			metadata: {
+				ticketId: input.ticket.$id,
+				ticketNumber,
+			},
+		});
+	} catch (error) {
+		console.warn("[tickets] submitter completion notification failed", error);
+	}
+
+	const profile = await resolveUserProfile(input.ticket.submittedByUserId);
+	const email = profile?.email?.trim();
+	if (!email) return;
+
+	try {
+		const { mailgunService } = await import("@/lib/services/mailgun");
+		const { brandButton, renderBrandedEmail } = await import(
+			"@/lib/email/brand-layout"
+		);
+		const { escapeHtml } = await import("@/lib/email/signature");
+		await mailgunService.sendEmail({
+			to: email,
+			subject: title,
+			text: `${message}\n\nOpen in CAALM: ${caalmUrl}`,
+			html: renderBrandedEmail(
+				"Your support ticket was resolved",
+				`<div style="background: rgba(255,255,255,.08); border: 1px solid rgba(255,255,255,.14); border-radius: 14px; padding: 16px 18px; margin: 0 0 8px 0; color: rgba(255,255,255,.9); font-size: 14px; line-height: 1.55;">
+<p style="margin: 0;"><strong>Ticket number:</strong> ${escapeHtml(ticketNumber)}</p>
+<p style="margin: 8px 0 0 0;"><strong>Title:</strong> ${escapeHtml(input.ticket.title)}</p>
+</div>
+${brandButton(caalmUrl, "View ticket in CAALM")}`,
+			),
+		});
+	} catch (error) {
+		console.warn("[tickets] submitter completion email failed", error);
 	}
 }
 
@@ -304,13 +379,25 @@ export async function notifyTicketStaff(input: {
 		if (recipient.email) {
 			try {
 				const { mailgunService } = await import("@/lib/services/mailgun");
+				const { brandButton, renderBrandedEmail } = await import(
+					"@/lib/email/brand-layout"
+				);
+				const { escapeHtml } = await import("@/lib/email/signature");
 				await mailgunService.sendEmail({
 					to: recipient.email,
 					subject: title,
 					text: `${message}\n\nTicket: ${ticketNumber}\nCAALM: ${caalmUrl}\nGitHub: ${githubUrl || "n/a"}`,
-					html: `<p>${message}</p><p><strong>${ticketNumber}</strong></p><p><a href="${caalmUrl}">Open in CAALM</a>${
-						githubUrl ? ` · <a href="${githubUrl}">Open on GitHub</a>` : ""
-					}</p>`,
+					html: renderBrandedEmail(
+						"",
+						`<p style="margin: 0 0 12px 0; color: rgba(255,255,255,.9); font-size: 15px; line-height: 1.55;">${escapeHtml(message)}</p>
+<p style="margin: 0 0 8px 0; color: #ffffff; font-size: 14px; font-weight: 700;">${escapeHtml(ticketNumber)}</p>
+${brandButton(caalmUrl, "Open in CAALM")}
+${
+	githubUrl
+		? `<p style="margin: 0; text-align: center;"><a href="${escapeHtml(githubUrl)}" style="color: #0BC7D4; font-size: 13px;">Open on GitHub</a></p>`
+		: ""
+}`,
+					),
 				});
 			} catch (error) {
 				console.warn("[tickets] email notification failed", error);

@@ -25,6 +25,7 @@ vi.mock("@/lib/tickets/ticket-events.repository", () => ({
 vi.mock("@/lib/tickets/ticket-notification.service", () => ({
 	notifyTicketStaff: vi.fn(),
 	notifyTicketSubmitter: vi.fn(),
+	notifyTicketSubmitterOnCompletion: vi.fn(),
 }));
 
 import { closeTicket } from "@/lib/tickets/ticket-close.service";

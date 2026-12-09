@@ -1,5 +1,5 @@
 import { type NextRequest, NextResponse } from "next/server";
-import { Client, Databases, ID, Storage } from "node-appwrite";
+import { Client, ID, Storage, TablesDB } from "node-appwrite";
 import { InputFile } from "node-appwrite/file";
 import { getCurrentUser } from "@/lib/actions/user.actions";
 import { appwriteConfig } from "@/lib/appwrite/config";
@@ -15,7 +15,7 @@ const client = new Client()
 	.setKey(appwriteConfig.secretKey!);
 
 const storage = new Storage(client);
-const databases = new Databases(client);
+const tablesDB = new TablesDB(client);
 
 const AVATAR_FILE_ID_RE = /^[A-Za-z0-9._-]{1,36}$/;
 
@@ -24,6 +24,14 @@ function toBuffer(fileContent: unknown): Buffer {
 	if (fileContent instanceof ArrayBuffer) return Buffer.from(fileContent);
 	if (fileContent instanceof Uint8Array) return Buffer.from(fileContent);
 	return Buffer.from(fileContent as ArrayBuffer);
+}
+
+function dbId(): string {
+	return appwriteConfig.databaseId!;
+}
+
+function usersTableId(): string {
+	return appwriteConfig.usersCollectionId!;
 }
 
 export async function GET(request: NextRequest) {
@@ -81,7 +89,6 @@ export async function POST(request: NextRequest) {
 	}
 
 	try {
-		// Check if required Appwrite config is available
 		if (
 			!appwriteConfig.profilePicturesBucketId ||
 			!appwriteConfig.databaseId ||
@@ -111,7 +118,6 @@ export async function POST(request: NextRequest) {
 			return NextResponse.json({ error: "Forbidden" }, { status: 403 });
 		}
 
-		// Validate file type
 		if (!file.type.startsWith("image/")) {
 			return NextResponse.json(
 				{ error: "Only image files are allowed" },
@@ -119,7 +125,6 @@ export async function POST(request: NextRequest) {
 			);
 		}
 
-		// Validate file size (max 5MB)
 		if (file.size > 5 * 1024 * 1024) {
 			return NextResponse.json(
 				{ error: "File size must be less than 5MB" },
@@ -127,13 +132,12 @@ export async function POST(request: NextRequest) {
 			);
 		}
 
-		// Delete existing profile picture if it exists
 		try {
-			const user = await databases.getDocument(
-				appwriteConfig.databaseId!,
-				appwriteConfig.usersCollectionId!,
-				userId,
-			);
+			const user = await tablesDB.getRow({
+				databaseId: dbId(),
+				tableId: usersTableId(),
+				rowId: userId,
+			});
 
 			const existingImageId = resolveStoredAvatarFileId(
 				user as unknown as {
@@ -147,7 +151,7 @@ export async function POST(request: NextRequest) {
 					existingImageId,
 				);
 			}
-		} catch (_error) {
+		} catch {
 			// User might not exist or no existing profile picture - continue with upload
 		}
 
@@ -162,29 +166,26 @@ export async function POST(request: NextRequest) {
 			inputFile,
 		);
 
-		// Get user data for cache invalidation
-		const userDoc = await databases.getDocument(
-			appwriteConfig.databaseId!,
-			appwriteConfig.usersCollectionId!,
-			userId,
-		);
+		const userDoc = await tablesDB.getRow({
+			databaseId: dbId(),
+			tableId: usersTableId(),
+			rowId: userId,
+		});
 
-		// Store file ID in avatar field (text); profileImageId is deprecated.
-		await databases.updateDocument(
-			appwriteConfig.databaseId!,
-			appwriteConfig.usersCollectionId!,
-			userId,
-			{
+		await tablesDB.updateRow({
+			databaseId: dbId(),
+			tableId: usersTableId(),
+			rowId: userId,
+			data: {
 				avatar: uploadedFile.$id,
 			},
-		);
+		});
 
-		// Invalidate user cache to ensure updated profile picture is reflected
 		await CacheManager.invalidateUsers(
-			userDoc.email,
+			String(userDoc.email || ""),
 			userId,
-			userDoc.accountId,
-			userDoc.fullName,
+			String(userDoc.accountId || ""),
+			String(userDoc.fullName || ""),
 		);
 
 		return NextResponse.json({
@@ -227,12 +228,11 @@ export async function DELETE(request: NextRequest) {
 			return NextResponse.json({ error: "Forbidden" }, { status: 403 });
 		}
 
-		// Get user document to find current profile image ID
-		const user = await databases.getDocument(
-			appwriteConfig.databaseId!,
-			appwriteConfig.usersCollectionId!,
-			userId,
-		);
+		const user = await tablesDB.getRow({
+			databaseId: dbId(),
+			tableId: usersTableId(),
+			rowId: userId,
+		});
 
 		const existingImageId = resolveStoredAvatarFileId(
 			user as unknown as {
@@ -241,31 +241,25 @@ export async function DELETE(request: NextRequest) {
 			},
 		);
 		if (existingImageId) {
-			// Delete file from storage
 			await storage.deleteFile(
 				appwriteConfig.profilePicturesBucketId!,
 				existingImageId,
 			);
 
-			// Get user data for cache invalidation before update
-			const userDoc = user;
-
-			// Clear avatar field (profileImageId is deprecated)
-			await databases.updateDocument(
-				appwriteConfig.databaseId!,
-				appwriteConfig.usersCollectionId!,
-				userId,
-				{
+			await tablesDB.updateRow({
+				databaseId: dbId(),
+				tableId: usersTableId(),
+				rowId: userId,
+				data: {
 					avatar: null,
 				},
-			);
+			});
 
-			// Invalidate user cache to ensure updated profile picture is reflected
 			await CacheManager.invalidateUsers(
-				userDoc.email,
+				String(user.email || ""),
 				userId,
-				userDoc.accountId,
-				userDoc.fullName,
+				String(user.accountId || ""),
+				String(user.fullName || ""),
 			);
 		}
 

@@ -34,9 +34,9 @@ export async function sendSigningInvitation(
 		text: `${body}\n\nReview and sign:\n${link}\n\nIf you were not expecting this, you can ignore the email.`,
 		html: renderBrandedEmail(
 			"",
-			`<p style="color: #666; font-size: 16px;">${body.replaceAll("\n", "<br/>")}</p>
+			`<p style="margin: 0 0 8px 0; color: rgba(255,255,255,.9); font-size: 15px; line-height: 1.55;">${body.replaceAll("\n", "<br/>")}</p>
       ${brandButton(link, "Review and sign")}
-      <p style="color: #999; font-size: 13px;">If you were not expecting this, you can ignore the email.</p>`,
+      <p style="margin: 0; color: rgba(255,255,255,.65); font-size: 12px;">If you were not expecting this, you can ignore the email.</p>`,
 		),
 	});
 }
@@ -53,7 +53,7 @@ export async function sendEnvelopeCompletedNotice(
 		text: `"${title}" has been fully signed and is now active.`,
 		html: renderBrandedEmail(
 			"",
-			`<p style="color: #666; font-size: 16px;"><strong>${title}</strong> has been fully signed and is now active.</p>`,
+			`<p style="margin: 0; color: rgba(255,255,255,.9); font-size: 15px; line-height: 1.55;"><strong style="color:#ffffff;">${title}</strong> has been fully signed and is now active.</p>`,
 		),
 	});
 }
