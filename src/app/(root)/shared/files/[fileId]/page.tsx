@@ -16,6 +16,10 @@ import {
 	getFilePreviewKind,
 	usesMediaPreview,
 } from "@/lib/files/filePreviewKind";
+import {
+	SHARED_FILE_GONE_MESSAGE,
+	messageForSharedFilePreviewStatus,
+} from "@/lib/files/sharedFilePreviewMessages";
 
 type SharedFilePayload = {
 	$id: string;
@@ -68,9 +72,14 @@ export default function SharedFileViewerPage() {
 				const res = await fetch(`/api/files/shared/${fileId}`);
 
 				if (!res.ok) {
-					const body = await res.json().catch(() => ({}));
-
-					throw new Error(body.error || "Unable to open this document");
+					const body = (await res.json().catch(() => ({}))) as {
+						error?: string;
+					};
+					throw new Error(
+						typeof body.error === "string" && body.error.trim()
+							? body.error
+							: messageForSharedFilePreviewStatus(res.status),
+					);
 				}
 
 				const data = (await res.json()) as SharedFilePayload;
@@ -138,13 +147,15 @@ export default function SharedFileViewerPage() {
 	if (error || !file) {
 		return (
 			<div className="flex min-h-[50vh] w-full flex-col items-center justify-center gap-4 px-4 text-center">
-				<p className="text-slate-700">{error || "Document not found"}</p>
+				<p className="text-slate-700">
+					{error || SHARED_FILE_GONE_MESSAGE}
+				</p>
 				<Button
 					type="button"
 					className="primary-btn px-4"
-					onClick={() => router.push("/uploads")}
+					onClick={() => router.back()}
 				>
-					Back to uploads
+					Go back
 				</Button>
 			</div>
 		);

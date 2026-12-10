@@ -284,12 +284,16 @@ const ProfilePicture: React.FC<ProfilePictureProps> = ({
 	const avatarContent = profileImageUrl ? (
 		<div
 			className={cn(
-				"rounded-full overflow-hidden relative shrink-0 bg-[#d1d5db]",
+				"rounded-full overflow-hidden relative shrink-0",
 				config.container,
 				className,
 			)}
 			style={{
-				background: profileImageLoaded ? AVATAR_PHOTO_RING_GRADIENT : undefined,
+				// Longhand only: match Avatar (no shorthand `background` vs `backgroundColor`)
+				backgroundImage: profileImageLoaded
+					? AVATAR_PHOTO_RING_GRADIENT
+					: "none",
+				backgroundColor: profileImageLoaded ? "transparent" : "#d1d5db",
 				padding: AVATAR_PHOTO_RING_PAD,
 				width: sizePx[size],
 				height: sizePx[size],

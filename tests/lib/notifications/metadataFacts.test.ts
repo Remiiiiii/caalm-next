@@ -27,14 +27,57 @@ describe("factsFromMetadata", () => {
 		]);
 	});
 
-	it("extracts file facts", () => {
+	it("extracts file share facts with access and type", () => {
 		const metadata = JSON.stringify({
 			fileName: "Screenshot.png",
+			fileType: "Image",
+			fileSizeLabel: "120.5 KB",
 			sharedByName: "Victor Ramirez",
+			sharedBy: "u1",
+			accessLabel: "Can view",
+			department: "Executive",
+			sharedOn: "2026-07-29",
 		});
 		expect(factsFromMetadata("file_shared", metadata)).toEqual([
 			{ label: "File", value: "Screenshot.png" },
-			{ label: "Shared by", value: "Victor Ramirez" },
+			{ label: "Type", value: "Image" },
+			{ label: "Size", value: "120.5 KB" },
+			{
+				label: "Shared by",
+				value: "Victor Ramirez",
+				ownerId: "u1",
+				ownerImageUrl: null,
+			},
+			{ label: "Access", value: "Can view" },
+			{ label: "Department", value: "Executive" },
+			{ label: "Shared on", value: "2026-07-29" },
+		]);
+	});
+
+	it("extracts new user request facts for approvers", () => {
+		const metadata = JSON.stringify({
+			userFullName: "Jimmy Hendricks",
+			userEmail: "jimmy@example.com",
+			userId: "u2",
+			department: "Administration",
+			organization: "default_organization",
+			requestedAccess: "CAALM account",
+			requestStatus: "Pending review",
+			requestedOn: "2026-08-11",
+		});
+		expect(factsFromMetadata("new-user-request", metadata)).toEqual([
+			{
+				label: "Name",
+				value: "Jimmy Hendricks",
+				ownerId: "u2",
+				ownerImageUrl: null,
+			},
+			{ label: "Email", value: "jimmy@example.com" },
+			{ label: "Department", value: "Administration" },
+			{ label: "Organization", value: "default_organization" },
+			{ label: "Requested access", value: "CAALM account" },
+			{ label: "Status", value: "Pending review" },
+			{ label: "Requested on", value: "2026-08-11" },
 		]);
 	});
 
@@ -62,6 +105,34 @@ describe("factsFromMetadata", () => {
 		expect(factsFromMetadata("contract-deleted", metadata)).toEqual([
 			{ label: "Contract", value: "Test Grant Agreement" },
 			{ label: "Department", value: "Executive" },
+		]);
+	});
+
+	it("extracts rich ticket facts for IT notifications", () => {
+		const metadata = JSON.stringify({
+			ticketId: "t1",
+			ticketNumber: "TKT-2026-0004",
+			severity: "low",
+			status: "OPEN",
+			category: "Hardware",
+			department: "IT",
+			lane: "help",
+			submittedByName: "Victor Ramirez",
+			submittedByUserId: "u1",
+		});
+		expect(factsFromMetadata("ticket-created", metadata)).toEqual([
+			{ label: "Ticket", value: "TKT-2026-0004" },
+			{ label: "Category", value: "Hardware" },
+			{ label: "Department", value: "IT" },
+			{ label: "Type", value: "Help" },
+			{ label: "Priority", value: "low" },
+			{ label: "Status", value: "OPEN" },
+			{
+				label: "Submitted by",
+				value: "Victor Ramirez",
+				ownerId: "u1",
+			},
+			{ label: "Assigned to", value: "Unassigned" },
 		]);
 	});
 

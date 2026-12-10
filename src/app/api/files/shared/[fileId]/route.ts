@@ -3,6 +3,11 @@ import { PERMISSIONS } from "@/constants/permissions";
 import { getCurrentUser } from "@/lib/actions/user.actions";
 import { createAdminClient } from "@/lib/appwrite";
 import { appwriteConfig } from "@/lib/appwrite/config";
+import {
+	SHARED_FILE_AUTH_MESSAGE,
+	SHARED_FILE_DENIED_MESSAGE,
+	SHARED_FILE_GONE_MESSAGE,
+} from "@/lib/files/sharedFilePreview";
 import { hasPermission } from "@/lib/rbac/permissions";
 import { constructFileUrl } from "@/lib/utils";
 
@@ -17,7 +22,7 @@ export async function GET(
 		const user = await getCurrentUser();
 		if (!user) {
 			return NextResponse.json(
-				{ error: "Authentication required" },
+				{ error: SHARED_FILE_AUTH_MESSAGE },
 				{ status: 401 },
 			);
 		}
@@ -52,7 +57,10 @@ export async function GET(
 				PERMISSIONS.CONTRACTS.VIEW,
 			);
 			if (!allowed) {
-				return NextResponse.json({ error: "Access denied" }, { status: 403 });
+				return NextResponse.json(
+					{ error: SHARED_FILE_DENIED_MESSAGE },
+					{ status: 403 },
+				);
 			}
 			return NextResponse.json({
 				$id: contractDoc.$id,
@@ -83,7 +91,10 @@ export async function GET(
 		const isShared = userEmail.length > 0 && sharedEmails.includes(userEmail);
 
 		if (!isOwner && !isShared) {
-			return NextResponse.json({ error: "Access denied" }, { status: 403 });
+			return NextResponse.json(
+				{ error: SHARED_FILE_DENIED_MESSAGE },
+				{ status: 403 },
+			);
 		}
 
 		const bucketFileId = fileDoc.bucketFileId
@@ -108,6 +119,9 @@ export async function GET(
 		});
 	} catch (error) {
 		console.error("[GET /api/files/shared/[fileId]]", error);
-		return NextResponse.json({ error: "File not found" }, { status: 404 });
+		return NextResponse.json(
+			{ error: SHARED_FILE_GONE_MESSAGE },
+			{ status: 404 },
+		);
 	}
 }
