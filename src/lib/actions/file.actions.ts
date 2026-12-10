@@ -1611,6 +1611,58 @@ export const updateFileUsers = async ({
 			actionUrl: viewDocumentPath,
 			actionText: shareViewActionText,
 		};
+		const fileSizeBytes =
+			typeof fileDoc?.size === "number"
+				? fileDoc.size
+				: typeof fileDoc?.size === "string" && fileDoc.size.trim()
+					? Number(fileDoc.size)
+					: null;
+		const fileSizeLabel =
+			typeof fileSizeBytes === "number" &&
+			Number.isFinite(fileSizeBytes) &&
+			fileSizeBytes > 0
+				? (() => {
+						const k = 1024;
+						const sizes = ["Bytes", "KB", "MB", "GB"];
+						const i = Math.min(
+							sizes.length - 1,
+							Math.floor(Math.log(fileSizeBytes) / Math.log(k)),
+						);
+						return `${Number.parseFloat((fileSizeBytes / k ** i).toFixed(2))} ${sizes[i]}`;
+					})()
+				: null;
+		const fileTypeLabel = (() => {
+			const raw = String(fileDoc?.type || "").toLowerCase();
+			if (raw === "image") return "Image";
+			if (raw === "video" || raw === "audio") return "Media";
+			if (raw === "document") return "Document";
+			if (isContract) return "Contract";
+			const ext = String(fileDoc?.extension || "").trim();
+			return ext ? ext.toUpperCase() : "File";
+		})();
+		const shareDepartment =
+			(typeof contractDoc?.department === "string" &&
+				contractDoc.department.trim()) ||
+			(typeof fileDoc?.department === "string" && fileDoc.department.trim()) ||
+			(typeof currentUser.department === "string" &&
+				currentUser.department.trim()) ||
+			null;
+		const sharedOn = new Date().toISOString().slice(0, 10);
+		const sharerName = currentUser.fullName || currentUser.name || "A user";
+		const sharerEmail = currentUser.email || "";
+		const fileShareMetadata = {
+			fileId: actualFileDocumentId,
+			contractId: isContract ? fileId : undefined,
+			fileName,
+			fileType: fileTypeLabel,
+			fileSizeLabel,
+			extension: fileDoc?.extension || null,
+			sharedBy: currentUser.$id,
+			sharedByName: sharerName,
+			accessLabel: "Can view",
+			department: shareDepartment,
+			sharedOn,
+		};
 
 		// Send notifications and emails to newly added users
 		if (newUsers.length > 0) {
@@ -1632,11 +1684,6 @@ export const updateFileUsers = async ({
 							recipientUser$id: recipientUser?.$id,
 							recipientEmail: recipientUser?.email,
 						});
-
-						// Get sharer info
-						const sharerName =
-							currentUser.fullName || currentUser.name || "A user";
-						const sharerEmail = currentUser.email || "";
 
 						// Create notification if user exists in system and has $id (document ID)
 						if (recipientUserId && recipientUser?.$id) {
@@ -1695,13 +1742,7 @@ export const updateFileUsers = async ({
 													type: "file_shared",
 													priority: "medium",
 													...viewDocumentAction,
-													metadata: {
-														fileId: actualFileDocumentId,
-														contractId: isContract ? fileId : undefined,
-														fileName,
-														sharedBy: currentUser.$id,
-														sharedByName: sharerName,
-													},
+													metadata: fileShareMetadata,
 												});
 											// Set flag immediately after successful creation to prevent fallback
 											// Even if cache invalidation fails later, the notification is already created
@@ -1848,13 +1889,7 @@ export const updateFileUsers = async ({
 												orgId: orgId, // REQUIRED field - must be included
 												actionUrl: viewDocumentAction.actionUrl,
 												actionText: viewDocumentAction.actionText,
-												metadata: JSON.stringify({
-													fileId: actualFileDocumentId,
-													contractId: isContract ? fileId : undefined,
-													fileName,
-													sharedBy: currentUser.$id,
-													sharedByName: sharerName,
-												}),
+												metadata: JSON.stringify(fileShareMetadata),
 											};
 
 											const notification = await tablesDB.createRow({

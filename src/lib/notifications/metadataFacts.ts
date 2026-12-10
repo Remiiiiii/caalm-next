@@ -1,4 +1,18 @@
-export type Fact = { label: string; value: string; dangerText?: string };
+import { ticketFactsFromMetadata } from "@/lib/notifications/ticketFacts";
+
+export type Fact = {
+	label: string;
+	value: string;
+	/** Expired / overdue secondary (shown in red). */
+	dangerText?: string;
+	/** Soft secondary after · (e.g. "13 days left" on Ends). */
+	subText?: string;
+	/** Owner lookup key; `value` is the display name, never the raw id. */
+	ownerId?: string;
+	ownerImageUrl?: string | null;
+	progressCompleted?: number;
+	progressTotal?: number;
+};
 
 function str(v: unknown): string | null {
 	return typeof v === "string" && v.trim() ? v.trim() : null;
@@ -37,10 +51,30 @@ export function factsFromMetadata(
 			push("Assigned by", metadata.assignedBy);
 			break;
 		case "file-uploaded":
-		case "file_shared":
+		case "file_shared": {
 			push("File", metadata.fileName);
-			push("Shared by", metadata.sharedByName);
+			push("Type", metadata.fileType || metadata.type);
+			push("Size", metadata.fileSizeLabel);
+			const sharedByName = str(metadata.sharedByName);
+			const sharedById = str(metadata.sharedBy);
+			if (sharedByName && sharedById) {
+				facts.push({
+					label: "Shared by",
+					value: sharedByName,
+					ownerId: sharedById,
+					ownerImageUrl:
+						typeof metadata.sharedByImageUrl === "string"
+							? metadata.sharedByImageUrl
+							: null,
+				});
+			} else {
+				push("Shared by", sharedByName);
+			}
+			push("Access", metadata.accessLabel || "Can view");
+			push("Department", metadata.department);
+			push("Shared on", metadata.sharedOn);
 			break;
+		}
 		case "meeting_invite":
 		case "event_reminder":
 			push("Meeting", metadata.title);
@@ -55,16 +89,43 @@ export function factsFromMetadata(
 			);
 			push("Organizer", metadata.organizerName);
 			break;
-		case "new-user-request":
-			push("Name", metadata.userFullName);
+		case "new-user-request": {
+			const requesterName = str(metadata.userFullName);
+			const requesterId = str(metadata.userId);
+			if (requesterName && requesterId) {
+				facts.push({
+					label: "Name",
+					value: requesterName,
+					ownerId: requesterId,
+					ownerImageUrl:
+						typeof metadata.userImageUrl === "string"
+							? metadata.userImageUrl
+							: null,
+				});
+			} else {
+				push("Name", requesterName);
+			}
 			push("Email", metadata.userEmail);
+			push("Department", metadata.department);
+			push("Organization", metadata.organization);
+			push("Requested access", metadata.requestedAccess || "CAALM account");
+			push("Status", metadata.requestStatus || "Pending review");
+			push("Requested on", metadata.requestedOn);
 			break;
+		}
 		case "ticket-created":
 		case "ticket-received":
 		case "ticket-completed":
+		case "ticket-pr-opened": {
+			// GitHub is omitted here; the context route re-builds ticket facts
+			// with includeGithub only for IT department viewers.
+			const ticketFacts = ticketFactsFromMetadata(metadataRaw, {
+				includeGithub: false,
+			});
+			if (ticketFacts) return ticketFacts;
 			push("Ticket", metadata.ticketNumber);
-			push("GitHub", metadata.githubUrl);
 			break;
+		}
 		case "contract-deleted":
 			push("Contract", metadata.documentName);
 			push("Department", metadata.department);

@@ -9,6 +9,7 @@ import {
 	notificationService,
 } from "@/lib/services/notificationService";
 import { getUsersByRoleNames } from "@/lib/utils/get-users-by-role";
+import { ticketNotificationMetadata } from "@/lib/notifications/ticketFacts";
 import type { Ticket } from "./ticket.types";
 
 type StaffRecipient = {
@@ -230,10 +231,9 @@ export async function notifyTicketSubmitter(input: {
 			priority: "medium",
 			actionUrl: caalmUrl,
 			actionText: "View ticket",
-			metadata: {
-				ticketId: input.ticket.$id,
-				ticketNumber,
-			},
+			entityType: "ticket",
+			entityId: input.ticket.$id,
+			metadata: ticketNotificationMetadata(input.ticket),
 		});
 	} catch (error) {
 		console.warn("[tickets] submitter in-app notification failed", error);
@@ -293,10 +293,9 @@ export async function notifyTicketSubmitterOnCompletion(input: {
 			priority: "medium",
 			actionUrl: caalmUrl,
 			actionText: "View ticket",
-			metadata: {
-				ticketId: input.ticket.$id,
-				ticketNumber,
-			},
+			entityType: "ticket",
+			entityId: input.ticket.$id,
+			metadata: ticketNotificationMetadata(input.ticket),
 		});
 	} catch (error) {
 		console.warn("[tickets] submitter completion notification failed", error);
@@ -366,10 +365,11 @@ export async function notifyTicketStaff(input: {
 				priority: input.ticket.severity === "critical" ? "high" : "medium",
 				actionUrl: caalmUrl,
 				actionText: "Open ticket",
+				entityType: "ticket",
+				entityId: input.ticket.$id,
 				metadata: {
-					ticketId: input.ticket.$id,
-					ticketNumber,
-					githubUrl,
+					...ticketNotificationMetadata(input.ticket),
+					githubUrl: githubUrl || null,
 				},
 			});
 		} catch (error) {

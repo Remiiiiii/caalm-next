@@ -2,17 +2,56 @@
 
 import { Bell, Check, Search, Settings2, Trash2, X } from "lucide-react";
 import { useRouter } from "next/navigation";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import DocumentViewer from "@/components/DocumentViewer";
+import FilePreviewDialog, {
+	type FilePreviewDialogFile,
+} from "@/components/files/FilePreviewDialog";
 import NotificationSettings from "@/components/NotificationSettings";
 import { AppDialog } from "@/components/ui/app-dialog";
 import { BulkActionDivider } from "@/components/ui/bulk-action-dock";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { useToast } from "@/components/ui/use-toast";
 import { useOrgTimezone } from "@/hooks/useOrgTimezone";
+import { toUserFacingErrorMessage } from "@/lib/errors/user-facing";
+import {
+	getFilePreviewKind,
+	usesMediaPreview,
+} from "@/lib/files/filePreviewKind";
+import { sharedFileIdFromUrl } from "@/lib/files/fileShareNotification";
 import { NotificationDetail } from "./NotificationDetail";
 import { NotificationsList } from "./NotificationsList";
 import { NotificationsRail } from "./NotificationsRail";
 import { useNotificationsInbox } from "./useNotificationsInbox";
+
+/** Sit above AppDialog (z-50) so closing the viewer leaves notifications open. */
+const PREVIEW_ABOVE_NOTIFICATIONS_Z = "z-[100000]";
+
+type SharedFilePayload = {
+	$id: string;
+	name: string;
+	type: string;
+	extension?: string;
+	size: number;
+	url: string;
+	$createdAt: string;
+	contractExpiryDate?: string | null;
+	description?: string;
+	owner?: string | null;
+};
+
+type DocumentViewerFile = {
+	id: string;
+	name: string;
+	type: string;
+	size: string;
+	url: string;
+	createdAt: string;
+	expiresAt?: string;
+	createdBy: string;
+	description?: string;
+};
 
 export function NotificationsDialog({
 	open,
@@ -26,9 +65,17 @@ export function NotificationsDialog({
 	userId?: string;
 }) {
 	const router = useRouter();
+	const { toast } = useToast();
 	const timeZone = useOrgTimezone();
 	const inbox = useNotificationsInbox();
 	const [showSettings, setShowSettings] = useState(false);
+	const [mediaPreview, setMediaPreview] = useState<FilePreviewDialogFile | null>(
+		null,
+	);
+	const [mediaPreviewOpen, setMediaPreviewOpen] = useState(false);
+	const [documentPreview, setDocumentPreview] =
+		useState<DocumentViewerFile | null>(null);
+	const [documentPreviewOpen, setDocumentPreviewOpen] = useState(false);
 	// <1024px only shows one pane at a time: rail -> list -> detail, with a
 	// way back at each step (spec §4.1's "Folders" button + list/detail back).
 	const [mobilePane, setMobilePane] = useState<"rail" | "list" | "detail">(
@@ -36,6 +83,13 @@ export function NotificationsDialog({
 	);
 	const searchInputRef = useRef<HTMLInputElement>(null);
 	const rootRef = useRef<HTMLDivElement>(null);
+	const previewOpen =
+		(mediaPreviewOpen && Boolean(mediaPreview)) ||
+		(documentPreviewOpen && Boolean(documentPreview));
+	// Ref so Radix dismiss (Escape / outside click on the preview portal)
+	// can see the live preview state inside onOpenChange.
+	const previewOpenRef = useRef(previewOpen);
+	previewOpenRef.current = previewOpen;
 
 	const prevOpenRef = useRef(false);
 	useEffect(() => {
@@ -63,10 +117,95 @@ export function NotificationsDialog({
 		inbox.setSelectedId(ids[nextIndex]);
 	};
 
-	const navigate = (url: string) => {
-		onClose();
-		router.push(url);
-	};
+	const closeFilePreview = useCallback(() => {
+		setMediaPreviewOpen(false);
+		setMediaPreview(null);
+		setDocumentPreviewOpen(false);
+		setDocumentPreview(null);
+	}, []);
+
+	const openSharedFilePreview = useCallback(
+		async (fileId: string) => {
+			try {
+				const res = await fetch(`/api/files/shared/${fileId}`, {
+					cache: "no-store",
+				});
+				const body = (await res.json().catch(() => ({}))) as SharedFilePayload & {
+					error?: string;
+				};
+				if (!res.ok) {
+					throw new Error(
+						typeof body.error === "string"
+							? body.error
+							: "Unable to open this document",
+					);
+				}
+
+				if (body.type === "contract") {
+					onClose();
+					router.push(body.url || `/contracts/${body.$id}`);
+					return;
+				}
+
+				const kind = getFilePreviewKind({
+					name: body.name,
+					type: body.type,
+					extension: body.extension,
+				});
+
+				if (usesMediaPreview(kind)) {
+					setDocumentPreviewOpen(false);
+					setDocumentPreview(null);
+					setMediaPreview({
+						name: body.name,
+						url: body.url,
+						type: body.type,
+						extension: body.extension,
+					});
+					setMediaPreviewOpen(true);
+					return;
+				}
+
+				setMediaPreviewOpen(false);
+				setMediaPreview(null);
+				setDocumentPreview({
+					id: body.$id,
+					name: body.name,
+					type: body.extension || body.type || "pdf",
+					size: String(body.size ?? "Unknown"),
+					url: body.url,
+					createdAt: body.$createdAt,
+					expiresAt: body.contractExpiryDate || undefined,
+					createdBy: body.owner || "Unknown",
+					description: body.description || "",
+				});
+				setDocumentPreviewOpen(true);
+			} catch (error) {
+				toast({
+					title: "Preview failed",
+					description: toUserFacingErrorMessage(
+						error,
+						"I couldn't open that file. Please try again.",
+					),
+					variant: "destructive",
+				});
+			}
+		},
+		[onClose, router, toast],
+	);
+
+	const navigate = useCallback(
+		(url: string) => {
+			const sharedFileId = sharedFileIdFromUrl(url);
+			if (sharedFileId) {
+				void openSharedFilePreview(sharedFileId);
+				return;
+			}
+			onClose();
+			router.push(url);
+		},
+		[onClose, openSharedFilePreview, router],
+	);
 
 	// Keyboard shortcuts (spec §4.6) — active only while the dialog has focus
 	// and no text field is focused; one listener on the dialog root.
@@ -82,6 +221,8 @@ export function NotificationsDialog({
 				target?.isContentEditable;
 
 			if (event.key === "Escape") {
+				// File preview owns Escape while it is open above this dialog.
+				if (previewOpen) return;
 				if (inbox.selectedId) {
 					inbox.setSelectedId(null);
 				} else {
@@ -142,6 +283,7 @@ export function NotificationsDialog({
 		// eslint-disable-next-line react-hooks/exhaustive-deps
 	}, [
 		open,
+		previewOpen,
 		inbox.items,
 		inbox.selectedId,
 		inbox.selectedIds,
@@ -191,6 +333,9 @@ export function NotificationsDialog({
 			<AppDialog
 				open={open}
 				onOpenChange={(isOpen) => {
+					// Preview is portaled above this dialog; Radix treats its
+					// clicks/Escape as "outside" and would close notifications.
+					if (!isOpen && previewOpenRef.current) return;
 					if (!isOpen) onClose();
 				}}
 				size="form"
@@ -407,6 +552,23 @@ export function NotificationsDialog({
 				onClose={() => setShowSettings(false)}
 				userId={userId}
 			/>
+
+			<FilePreviewDialog
+				open={mediaPreviewOpen && Boolean(mediaPreview)}
+				onOpenChange={(next) => {
+					if (!next) closeFilePreview();
+				}}
+				file={mediaPreview}
+			/>
+
+			{documentPreview ? (
+				<DocumentViewer
+					isOpen={documentPreviewOpen}
+					onClose={closeFilePreview}
+					overlayClassName={PREVIEW_ABOVE_NOTIFICATIONS_Z}
+					file={documentPreview}
+				/>
+			) : null}
 		</>
 	);
 }

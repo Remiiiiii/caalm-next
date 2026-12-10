@@ -104,13 +104,15 @@ const Avatar: React.FC<AvatarProps> = ({
 			{hasRemoteImage ? (
 				<div
 					className={cn(
-						"rounded-full overflow-hidden relative shrink-0 bg-[#d1d5db]",
+						"rounded-full overflow-hidden relative shrink-0",
 						sizeClasses[size],
 					)}
 					style={{
-						background: showRemoteImage
+						// Longhand only: avoid mixing `background` with `backgroundColor` across photo/initials re-renders
+						backgroundImage: showRemoteImage
 							? AVATAR_PHOTO_RING_GRADIENT
-							: undefined,
+							: "none",
+						backgroundColor: showRemoteImage ? "transparent" : "#d1d5db",
 						padding: AVATAR_PHOTO_RING_PAD,
 					}}
 				>
@@ -146,7 +148,10 @@ const Avatar: React.FC<AvatarProps> = ({
 						"rounded-full flex items-center justify-center text-white font-medium shrink-0",
 						sizeClasses[size],
 					)}
-					style={{ backgroundColor: avatarColor }}
+					style={{
+						backgroundImage: "none",
+						backgroundColor: avatarColor,
+					}}
 				>
 					{initials}
 				</div>
