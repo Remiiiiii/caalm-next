@@ -390,6 +390,21 @@ export async function triggerNewUserRequestNotification(
 		const { getAllSuperAdmins, getAllAdmins } = await import(
 			"./get-users-by-role"
 		);
+		const { getUserByEmail } = await import("@/lib/actions/user.actions");
+		const requester = await getUserByEmail(userEmail).catch(() => null);
+		const requestedOn = new Date().toISOString().slice(0, 10);
+		const requestMetadata = {
+			userEmail,
+			userFullName,
+			userId: requester?.$id || null,
+			department: requester?.department || requester?.departmentLabel || null,
+			organization: requester?.orgId || "default_organization",
+			requestedAccess: "CAALM account",
+			requestStatus: "Pending review",
+			requestedOn,
+			actionUrl: "/dashboard",
+			actionText: "Review Request",
+		};
 		const recipients = [
 			...(await getAllSuperAdmins()),
 			...(await getAllAdmins()),
@@ -404,12 +419,7 @@ export async function triggerNewUserRequestNotification(
 				userId: recipient.$id || recipient.accountId,
 				title: "New User Request",
 				message: `${userFullName} (${userEmail}) has requested access to CAALM Solutions.`,
-				metadata: {
-					userEmail,
-					userFullName,
-					actionUrl: "/dashboard",
-					actionText: "Review Request",
-				},
+				metadata: requestMetadata,
 			});
 		}
 
@@ -760,13 +770,14 @@ export async function triggerTaskAssignedNotification({
 	const dueLabel = formatDate(dueDate);
 	const title = `Task assigned: ${taskTitle}`;
 	const message = `${assignedBy} assigned you "${taskTitle}" due ${dueLabel}.`;
+	const actionUrl = `/team/tasks?taskId=${encodeURIComponent(taskId)}`;
 	const metadata = {
 		taskTitle,
 		dueDate,
 		assignedBy,
 		taskId,
 		eventId,
-		actionUrl: "/team/tasks",
+		actionUrl,
 		actionText: "View Tasks",
 		priority: "high",
 	};
@@ -784,8 +795,11 @@ export async function triggerTaskAssignedNotification({
 			triggerType: "automatic",
 			triggeredBy: "system",
 			metadata,
-			actionUrl: "/team/tasks",
+			actionUrl,
 			actionText: "View Tasks",
+			entityType: "task",
+			entityId: taskId,
+			dueAt: dueDate,
 			priority: "high",
 		});
 		return;
@@ -806,7 +820,7 @@ export async function triggerTaskAssignedNotification({
 		type: "info",
 		priority: "high",
 		triggerType: "automatic",
-		actionUrl: "/team/tasks",
+		actionUrl,
 		actionText: "View Tasks",
 		metadata: JSON.stringify(metadata),
 	});

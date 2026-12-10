@@ -2152,6 +2152,84 @@ button[data-state="active"] > span {
 	color: #fff !important;
 }
 
+/*
+ * Notification detail-pane calendar: same full-width grid as the sidebar
+ * mini-cal, but no today/selected gradient badge — this is a read-only range
+ * widget (today -> due date highlighted via a modifier border instead).
+ */
+.caalm-notif-cal {
+	--rdp-accent-color: #03afbf;
+	--rdp-day-width: calc(100% / 7);
+	--rdp-day-height: auto;
+	--rdp-day_button-width: 100%;
+	--rdp-day_button-height: 100%;
+	width: 100% !important;
+	max-width: 100% !important;
+	margin: 0;
+}
+
+.caalm-notif-cal .rdp-months,
+.caalm-notif-cal .rdp-month {
+	width: 100% !important;
+	max-width: 100% !important;
+}
+
+.caalm-notif-cal .rdp-month_grid {
+	width: 100%;
+	table-layout: fixed;
+}
+
+.caalm-notif-cal .rdp-weekdays,
+.caalm-notif-cal .rdp-week {
+	width: 100%;
+}
+
+.caalm-notif-cal .rdp-weekday,
+.caalm-notif-cal .rdp-day {
+	width: calc(100% / 7) !important;
+	box-sizing: border-box;
+}
+
+.caalm-notif-cal .rdp-day {
+	height: auto !important;
+	aspect-ratio: 1;
+	padding: 2px;
+}
+
+.caalm-notif-cal .rdp-day_button {
+	width: 100% !important;
+	height: 100% !important;
+	max-width: none !important;
+	aspect-ratio: 1;
+	border-radius: 0 !important;
+}
+
+.caalm-notif-cal .rdp-weekday {
+	font-size: 0.65rem;
+	font-weight: 500;
+	color: #64748b;
+}
+
+.caalm-notif-cal .rdp-month_caption {
+	margin-bottom: 0.375rem;
+}
+
+/*
+ * Due/expiry day + grayed-out (post-expiry) days: plain CSS, not a Tailwind
+ * arbitrary-variant class on the modifier, because `.rdp-day_button`'s own
+ * color/font-weight rule above is set directly on the button, so a class on
+ * its parent `.rdp-day` cell can't reach it through inheritance.
+ */
+.caalm-notif-cal .caalm-notif-due .rdp-day_button {
+	background-color: #dbeafe !important;
+	color: #2563eb !important;
+	font-weight: 600 !important;
+}
+
+.caalm-notif-cal .caalm-notif-expired-past .rdp-day_button {
+	color: #cbd5e1 !important;
+}
+
 /* Dashboard calendar widget: full-width grid + soft selected/today badge */
 .rdp-root.caalm-dashboard-cal,
 .caalm-dashboard-cal {

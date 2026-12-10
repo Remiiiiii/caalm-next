@@ -6,8 +6,12 @@ import {
 
 describe("notificationHrefFor", () => {
 	it("builds a deep link for every known entity type", () => {
-		expect(notificationHrefFor("contract", "abc")).toBe("/contracts/abc");
-		expect(notificationHrefFor("license", "abc")).toBe("/licenses/abc");
+		expect(notificationHrefFor("contract", "abc")).toBe(
+			"/contracts/abc/details",
+		);
+		expect(notificationHrefFor("license", "abc")).toBe(
+			"/licenses/abc/details",
+		);
 		expect(notificationHrefFor("audit", "abc")).toBe("/audits/abc");
 		expect(notificationHrefFor("task", "abc")).toBe("/tasks/abc");
 		expect(notificationHrefFor("ticket", "abc")).toBe(

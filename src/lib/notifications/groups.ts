@@ -37,8 +37,8 @@ export const GROUP_DOT_CLASS: Record<NotificationGroup, string> = {
 	audits: "bg-orange-500/70",
 	compliance: "bg-rose-500/70",
 	tasks: "bg-teal-500/70",
-	files: "bg-slate-400/70",
-	system: "bg-zinc-500/70",
+	files: "bg-fuchsia-500/70",
+	system: "bg-amber-500/70",
 	other: "bg-neutral-400/70",
 };
 
@@ -70,4 +70,49 @@ export function typeKeysForGroup(group: NotificationGroup): string[] {
 	return Object.entries(GROUP_BY_TYPE)
 		.filter(([, g]) => g === group)
 		.map(([type]) => type);
+}
+
+/**
+ * Snooze defers a notification to resurface later — only meaningful when there's
+ * still something to come back to. These type keys are one-time/historical: the
+ * event already concluded (a deletion, a completed task, an upload ack, an invite
+ * that went out), so there's nothing a later reminder would add.
+ */
+const NO_SNOOZE_TYPES = new Set([
+	"task-completed",
+	"file-uploaded",
+	"file_shared",
+	"contract-deleted",
+	"license-deleted",
+	"user-invited",
+	"system-update",
+	"performance-metric",
+	"calendar_shared",
+	"ticket-created",
+	"ticket-received",
+	"ticket-completed",
+]);
+
+/**
+ * Whether this notification's CTA represents a pending/future action worth
+ * deferring (due-date reminders, approvals still awaiting someone, assigned
+ * work) vs. a closed/informational record. Approval-pipeline notifications are
+ * all stored as type "info" (see approvalFactsFromMetadata), so for those we
+ * look at metadata: an "activatedAt" fact means the contract/license is already
+ * fully active — nothing left to act on — so no snooze.
+ */
+export function notificationSupportsSnooze(
+	type: string,
+	metadataRaw?: string | null,
+): boolean {
+	if (NO_SNOOZE_TYPES.has(type)) return false;
+	if (type === "info" && metadataRaw) {
+		try {
+			const metadata = JSON.parse(metadataRaw) as Record<string, unknown>;
+			if (metadata.activatedAt) return false;
+		} catch {
+			/* ignore malformed metadata */
+		}
+	}
+	return true;
 }

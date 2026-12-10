@@ -122,9 +122,9 @@ class MailgunService {
 
 		const html = renderBrandedEmail(
 			`Hello ${firstName},`,
-			`<p style="color: #666; font-size: 16px;">Welcome to CAALM Solutions! Your account has been successfully created.</p>
-      <p style="color: #666; font-size: 16px;">You can now access all our features and start managing your contracts and documents.</p>
-      <p style="color: #666; font-size: 16px;">If you have any questions, please don't hesitate to contact our support team.</p>`,
+			`<p style="margin: 0 0 14px 0; color: rgba(255,255,255,.9); font-size: 15px; line-height: 1.55;">Welcome to CAALM Solutions! Your account has been successfully created.</p>
+      <p style="margin: 0 0 14px 0; color: rgba(255,255,255,.9); font-size: 15px; line-height: 1.55;">You can now access all our features and start managing your contracts and documents.</p>
+      <p style="margin: 0; color: rgba(255,255,255,.7); font-size: 14px; line-height: 1.55;">If you have any questions, please don't hesitate to contact our support team.</p>`,
 		);
 
 		return this.sendEmail({
@@ -141,16 +141,16 @@ class MailgunService {
 
 		const html = renderBrandedEmail(
 			`Hello ${fullName},`,
-			`<p style="color: #666; font-size: 16px;">Thank you for signing up with CAALM Solutions! Your account request has been received and is currently under review.</p>
-      <div style="background-color: #e3f2fd; padding: 15px; border-radius: 6px; margin: 15px 0; border-left: 4px solid #078FAB;">
-        <p style="color: #1976d2; font-size: 14px; margin: 0;"><strong>What happens next?</strong></p>
-        <ul style="color: #666; font-size: 14px; margin: 10px 0 0 0; padding-left: 20px;">
+			`<p style="margin: 0 0 14px 0; color: rgba(255,255,255,.9); font-size: 15px; line-height: 1.55;">Thank you for signing up with CAALM Solutions! Your account request has been received and is currently under review.</p>
+      <div style="background: rgba(255,255,255,.08); border: 1px solid rgba(255,255,255,.14); border-radius: 14px; padding: 16px 18px; margin: 16px 0;">
+        <p style="color: #ffffff; font-size: 14px; margin: 0;"><strong>What happens next?</strong></p>
+        <ul style="color: rgba(255,255,255,.85); font-size: 14px; margin: 10px 0 0 0; padding-left: 20px;">
           <li>Our team will review your request</li>
           <li>You'll receive an invitation link within 24-48 hours</li>
           <li>Click the link to complete your account setup</li>
         </ul>
       </div>
-      <p style="color: #666; font-size: 16px;">If you have any questions, please don't hesitate to contact our support team.</p>`,
+      <p style="margin: 0; color: rgba(255,255,255,.7); font-size: 14px; line-height: 1.55;">If you have any questions, please don't hesitate to contact our support team.</p>`,
 		);
 
 		return this.sendEmail({
@@ -170,12 +170,12 @@ class MailgunService {
 		const text = `A new user has requested access to CAALM Solutions.\n\nName: ${userFullName}\nEmail: ${userEmail}\n\nReview and invite them from your dashboard when ready.\n\nCAALM Solutions`;
 		const html = renderBrandedEmail(
 			"New User Request",
-			`<p style="color: #666; font-size: 16px;">A new user has requested access to CAALM Solutions.</p>
-      <div style="background-color: #e3f2fd; padding: 15px; border-radius: 6px; margin: 15px 0; border-left: 4px solid #078FAB;">
-        <p style="color: #333; margin: 0;"><strong>Name:</strong> ${userFullName}</p>
-        <p style="color: #333; margin: 8px 0 0 0;"><strong>Email:</strong> ${userEmail}</p>
+			`<p style="margin: 0 0 14px 0; color: rgba(255,255,255,.9); font-size: 15px; line-height: 1.55;">A new user has requested access to CAALM Solutions.</p>
+      <div style="background: rgba(255,255,255,.08); border: 1px solid rgba(255,255,255,.14); border-radius: 14px; padding: 16px 18px; margin: 16px 0;">
+        <p style="color: #ffffff; margin: 0;"><strong>Name:</strong> ${userFullName}</p>
+        <p style="color: #ffffff; margin: 8px 0 0 0;"><strong>Email:</strong> ${userEmail}</p>
       </div>
-      <p style="color: #666; font-size: 14px;">Review and invite them from your dashboard when ready.</p>`,
+      <p style="margin: 0; color: rgba(255,255,255,.7); font-size: 14px;">Review and invite them from your dashboard when ready.</p>`,
 		);
 
 		return this.sendEmail({
@@ -199,14 +199,14 @@ class MailgunService {
 
 		const html = renderBrandedEmail(
 			`Hello ${fullName},`,
-			`<p style="color: #666; font-size: 16px;">You have been invited to join CAALM Solutions as a <strong>${capitalizedRole}</strong> in the <strong>${department}</strong> department.</p>
+			`<p style="margin: 0 0 8px 0; color: rgba(255,255,255,.9); font-size: 15px; line-height: 1.55;">You have been invited to join CAALM Solutions as a <strong style="color:#ffffff;">${capitalizedRole}</strong> in the <strong style="color:#ffffff;">${department}</strong> department.</p>
       ${brandButton(inviteLink, "Accept Invitation")}
-      <div style="background-color: #fff3cd; padding: 15px; border-radius: 6px; margin: 15px 0; border-left: 4px solid #ffc107;">
-        <p style="color: #856404; font-size: 14px; margin: 0;"><strong>⏰ Important:</strong> This invitation will expire in 7 days.</p>
+      <div style="background: rgba(255,193,7,.12); border: 1px solid rgba(255,193,7,.35); border-radius: 14px; padding: 14px 16px; margin: 8px 0 16px 0;">
+        <p style="color: #ffe08a; font-size: 14px; margin: 0;"><strong>Important:</strong> This invitation will expire in 7 days.</p>
       </div>
-      <p style="color: #666; font-size: 14px;">If the button doesn't work, copy and paste this link into your browser:</p>
-      <p style="color: #078FAB; font-size: 12px; word-break: break-all; background-color: #f8f9fa; padding: 10px; border-radius: 4px;">${inviteLink}</p>
-      <p style="color: #666; font-size: 16px;">If you have any questions, please don't hesitate to contact our support team.</p>`,
+      <p style="margin: 0 0 8px 0; color: rgba(255,255,255,.7); font-size: 13px;">If the button doesn't work, copy and paste this link into your browser:</p>
+      <p style="color: #0BC7D4; font-size: 12px; word-break: break-all; background: rgba(255,255,255,.08); padding: 10px; border-radius: 8px; margin: 0 0 14px 0;">${inviteLink}</p>
+      <p style="margin: 0; color: rgba(255,255,255,.7); font-size: 14px;">If you have any questions, please don't hesitate to contact our support team.</p>`,
 		);
 
 		return this.sendEmail({
@@ -223,16 +223,16 @@ class MailgunService {
 
 		const html = renderBrandedEmail(
 			"Thank you for your interest!",
-			`<p style="color: #666; font-size: 16px;">We've added you to our early access list. You'll be among the first to know when we launch our AI-powered contract management platform.</p>
-      <div style="background-color: #e3f2fd; padding: 15px; border-radius: 6px; margin: 15px 0; border-left: 4px solid #078FAB;">
-        <p style="color: #1976d2; font-size: 14px; margin: 0;"><strong>What to expect:</strong></p>
-        <ul style="color: #666; font-size: 14px; margin: 10px 0 0 0; padding-left: 20px;">
+			`<p style="margin: 0 0 14px 0; color: rgba(255,255,255,.9); font-size: 15px; line-height: 1.55;">We've added you to our early access list. You'll be among the first to know when we launch our AI-powered contract management platform.</p>
+      <div style="background: rgba(255,255,255,.08); border: 1px solid rgba(255,255,255,.14); border-radius: 14px; padding: 16px 18px; margin: 16px 0;">
+        <p style="color: #ffffff; font-size: 14px; margin: 0;"><strong>What to expect:</strong></p>
+        <ul style="color: rgba(255,255,255,.85); font-size: 14px; margin: 10px 0 0 0; padding-left: 20px;">
           <li>Early access to the platform</li>
           <li>Exclusive launch updates</li>
           <li>Priority support during beta</li>
         </ul>
       </div>
-      <p style="color: #666; font-size: 16px;">We're excited to have you on board!</p>`,
+      <p style="margin: 0; color: rgba(255,255,255,.9); font-size: 15px;">We're excited to have you on board!</p>`,
 		);
 
 		return this.sendEmail({
@@ -249,9 +249,9 @@ class MailgunService {
 
 		const html = renderBrandedEmail(
 			"Signup Details",
-			`<p style="color: #666; font-size: 16px;"><strong>Email:</strong> ${email}</p>
-      <p style="color: #666; font-size: 16px;"><strong>Timestamp:</strong> ${new Date().toLocaleString()}</p>
-      <p style="color: #666; font-size: 16px;">This person has expressed interest in our platform and should be added to the early access list.</p>`,
+			`<p style="margin: 0 0 10px 0; color: rgba(255,255,255,.9); font-size: 15px;"><strong>Email:</strong> ${email}</p>
+      <p style="margin: 0 0 14px 0; color: rgba(255,255,255,.9); font-size: 15px;"><strong>Timestamp:</strong> ${new Date().toLocaleString()}</p>
+      <p style="margin: 0; color: rgba(255,255,255,.7); font-size: 14px;">This person has expressed interest in our platform and should be added to the early access list.</p>`,
 		);
 
 		// Send to support email

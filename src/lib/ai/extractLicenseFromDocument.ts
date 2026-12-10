@@ -134,6 +134,7 @@ Rules:
 - issuingAuthority: the government agency or issuer (not the licensee organization).
 - autoRenew: true/false only when clearly stated.
 - Put narrative license scope into "description"; put inspection notes into "notes".
+- aiSummary: a short 1-2 sentence plain-English summary of what this license/permit is and its key terms (issuer, holder, scope, expiry), written so someone reading a notification with no other context understands it at a glance.
 
 DOCUMENT TEXT:
 ${documentText.slice(0, 28000)}${documentText.length > 28000 ? "\n... (truncated)" : ""}`;

@@ -33,9 +33,22 @@ export function notificationHrefFor(
 	entityId: string | undefined | null,
 ): string | null {
 	if (!entityType || !entityId) return null;
-	const base = HREF_BY_TYPE[entityType as NotificationEntityType];
+	const kind = entityType as NotificationEntityType;
+	if (kind === "contract") return `/contracts/${entityId}/details`;
+	if (kind === "license") return `/licenses/${entityId}/details`;
+	const base = HREF_BY_TYPE[kind];
 	if (!base) return null;
 	return `${base}/${entityId}`;
+}
+
+/** Canonical contract document details page (not list, not alert query). */
+export function contractDetailsHref(contractId: string): string {
+	return `/contracts/${contractId}/details`;
+}
+
+/** Canonical license document details page. */
+export function licenseDetailsHref(licenseId: string): string {
+	return `/licenses/${licenseId}/details`;
 }
 
 export function primaryActionLabelFor(

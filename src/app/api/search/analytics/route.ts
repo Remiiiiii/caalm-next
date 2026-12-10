@@ -22,14 +22,14 @@ export async function POST(request: NextRequest) {
 			);
 		}
 
-		const { databases } = await createAdminClient();
+		const { tablesDB } = await createAdminClient();
 
 		// Log search analytics
-		const searchLog = await databases.createDocument(
-			appwriteConfig.databaseId,
-			"search_analytics",
-			ID.unique(),
-			{
+		const searchLog = await tablesDB.createRow({
+			databaseId: appwriteConfig.databaseId,
+			tableId: "search_analytics",
+			rowId: ID.unique(),
+			data: {
 				userId,
 				query: query.trim(),
 				filters: filters || {},
@@ -42,7 +42,7 @@ export async function POST(request: NextRequest) {
 					request.headers.get("x-real-ip") ||
 					"unknown",
 			},
-		);
+		});
 
 		return NextResponse.json({ success: true, logId: searchLog.$id });
 	} catch (error) {

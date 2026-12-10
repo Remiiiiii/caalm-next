@@ -134,6 +134,8 @@ export interface RenewalRecord {
 }
 
 export interface LicenseMetadataPayload {
+	/** AI-generated summary from upload extraction, persisted to document_ai_summaries (not a Licenses column). */
+	aiSummary?: string;
 	// Required fields
 	licenseName?: string;
 	licenseNumber?: string;
