@@ -34,13 +34,21 @@ function DocumentsNavIcon({
 	width: number;
 	height: number;
 }) {
+	// Same as other nav icons: set both style axes so Next does not warn
+	// when CSS (e.g. max-w-none) touches only one dimension.
+	const sizeStyle = {
+		width: `${width}px`,
+		height: `${height}px`,
+	} as const;
+
 	return (
 		<Image
 			src="/assets/icons/files-documents.svg"
 			alt="Documents"
-			width={20}
-			height={20}
+			width={width}
+			height={height}
 			className="shrink-0 max-w-none object-contain"
+			style={sizeStyle}
 		/>
 	);
 }
