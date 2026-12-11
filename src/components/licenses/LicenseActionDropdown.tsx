@@ -9,7 +9,6 @@ import {
 	Info,
 	KeyRound,
 	Loader2,
-	Minimize2,
 	Pencil,
 	PenLine,
 	RefreshCw,
@@ -53,7 +52,6 @@ import {
 } from "../../../constants";
 import LicenseAllocationDialog from "./LicenseAllocationDialog";
 import LicenseApprovalFlowDialog from "./LicenseApprovalFlowDialog";
-import LicenseDetailView from "./LicenseDetailView";
 import LicenseForm from "./LicenseForm";
 import LicenseRenewalDialog from "./LicenseRenewalDialog";
 
@@ -159,7 +157,6 @@ const LicenseActionDropdown = ({
 	const [action, setAction] = useState<ActionType | null>(null);
 	const [isLoading, setIsLoading] = useState(false);
 	const [downloading, setDownloading] = useState(false);
-	const [showDetail, setShowDetail] = useState(false);
 	const [showEdit, setShowEdit] = useState(false);
 	const [showAllocate, setShowAllocate] = useState(false);
 	const [showRenew, setShowRenew] = useState(false);
@@ -467,8 +464,7 @@ const LicenseActionDropdown = ({
 									onSelect={() => {
 										setAction(actionItem);
 										if (actionItem.value === "details") {
-											setShowDetail(true);
-											setIsModalOpen(true);
+											router.push(`/licenses/${license.$id}/details`);
 										} else if (actionItem.value === "edit") {
 											setShowEdit(true);
 											setIsModalOpen(true);
@@ -550,43 +546,6 @@ const LicenseActionDropdown = ({
 					})}
 				</AppDropdownMenuContent>
 			</DropdownMenu>
-
-			{/* View Details Dialog - matches ActionDropdown Details */}
-			{showDetail && (
-				<AppDialog
-					open={showDetail}
-					onOpenChange={setShowDetail}
-					size="form"
-					className="max-h-[90vh] max-w-[800px] shadow-xl"
-					icon={<Info className="h-5 w-5" />}
-					title="License Details"
-					description="View license information"
-					footer={
-						<>
-							<span className="mr-auto text-sm text-slate-500">
-								License details and metadata
-							</span>
-							<Button
-								type="button"
-								variant="ghost"
-								className={ghostCancelClass}
-								onClick={(e) => closeAllModals(e)}
-							>
-								<Minimize2 className="h-4 w-4" />
-								Close
-							</Button>
-						</>
-					}
-				>
-					<LicenseDetailView
-						license={license}
-						onEdit={() => {
-							setShowDetail(false);
-							setShowEdit(true);
-						}}
-					/>
-				</AppDialog>
-			)}
 
 			{/* Edit Dialog */}
 			{showEdit && (

@@ -2,6 +2,7 @@
 
 import { Loader2 } from "lucide-react";
 import Image from "next/image";
+import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useLicensesView } from "@/components/LicensesView";
 import {
@@ -112,8 +113,8 @@ export default function LicensesTableView({
 		toggleSelected,
 		selectAll,
 		clearSelection,
-		setPreviewLicense,
 	} = useLicensesView();
+	const router = useRouter();
 	const { toast } = useToast();
 	const [ownerNames, setOwnerNames] = useState<Record<string, string>>({});
 	const visibleIds = useMemo(() => licenses.map((l) => l.$id), [licenses]);
@@ -477,7 +478,7 @@ export default function LicensesTableView({
 							selectedIds.includes(license.$id) &&
 								"bg-blue/10 [&>td:first-child]:relative [&>td:first-child]:before:absolute [&>td:first-child]:before:inset-y-0 [&>td:first-child]:before:left-0 [&>td:first-child]:before:w-0.5 [&>td:first-child]:before:bg-[#0f5384]",
 						)}
-						onClick={() => setPreviewLicense(license)}
+						onClick={() => router.push(`/licenses/${license.$id}/details`)}
 					>
 						<TableCell
 							className="py-4 pl-4 pr-2"

@@ -1,0 +1,317 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+</head>
+<body>
+<title>Participant Row Overflow Fix</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700;800&family=IBM+Plex+Mono:wght@500&display=swap">
+
+<style>
+:root{
+  --page-bg:#EEF2F6; --ink:#1C2733; --sub:#5E7080; --micro:#8A97A3; --line:#E2E8ED;
+  --navy:#0F5384; --teal:#078FAB;
+  --stage-bg:#0B1420; --stage-panel:#101D2C; --stage-line:#20344A; --stage-ink:#E7EEF4; --stage-sub:#8FA3B8; --accent:#19B6D4;
+}
+*,*::before,*::after{box-sizing:border-box;}
+body{
+  margin:0; background:var(--page-bg); color:var(--ink); font-family:'Poppins',system-ui,sans-serif; font-size:13px;
+  padding-block:32px; padding-left:max(18px, env(safe-area-inset-left,0px)); padding-right:max(18px, env(safe-area-inset-right,0px));
+}
+h1{font-size:18px; font-weight:700; text-align:center; margin:0 0 6px;}
+.lede{text-align:center; color:var(--sub); font-size:12.5px; margin:0 0 28px; max-width:72ch; margin-inline:auto;}
+.mono{font-family:'IBM Plex Mono',monospace;}
+
+.wrap{max-width:900px; margin:0 auto; display:flex; flex-direction:column; gap:30px;}
+.block-label{display:flex; align-items:center; gap:8px; font-size:11px; font-weight:700; text-transform:uppercase; letter-spacing:.05em; color:var(--micro);}
+.block-label .tag{padding:2px 8px; border-radius:99px; font-size:9.5px;}
+.tag.bad{background:#FBE7E7; color:#B23B3B;}
+.tag.good{background:#E3F4EC; color:#1F8F6B;}
+
+.stage-frame{background:var(--stage-bg); border-radius:14px; padding:14px; border:1px solid var(--stage-line); width:460px; max-width:100%;}
+
+/* ===== shared participant chip (UNCHANGED design; container colors per spec) ===== */
+.prow-chip{
+  flex:0 0 auto; width:112px; background:var(--stage-panel); border:1px solid var(--stage-line); border-radius:10px;
+  padding:10px 8px 9px; display:flex; flex-direction:column; align-items:center; gap:7px;
+}
+.prow-chip .av{width:30px; height:30px; border-radius:99px; background:#2B3F54; display:flex; align-items:center; justify-content:center;}
+.prow-chip .av svg{width:16px; height:16px; color:var(--stage-sub);}
+.prow-chip .name{font-size:11px; font-weight:600; color:var(--stage-ink); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; max-width:100%;}
+.prow-chip .role{font-size:9px; font-weight:700; letter-spacing:.04em; text-transform:uppercase; padding:2px 8px; border-radius:99px;}
+.role.observer{background:#263447; color:var(--stage-sub);}
+.role.facilitator{background:rgba(184,120,30,.18); color:#D99A3F;}
+.role.interviewee{background:rgba(25,182,212,.16); color:var(--accent);}
+
+/* No participant row shows a scrollbar, in any engine. */
+.prow-before,.prow-after{scrollbar-width:none; -ms-overflow-style:none;}
+.prow-before::-webkit-scrollbar,.prow-after::-webkit-scrollbar{display:none; width:0; height:0;}
+
+/* ===== BEFORE: naked overflow scroll, cuts a chip mid-card ===== */
+.prow-before{display:flex; gap:10px; overflow-x:auto; padding-bottom:4px; cursor:grab; user-select:none;}
+
+/* ===== AFTER: snap scroll + edge fade + hover chevrons ===== */
+.prow-after-outer{position:relative;}
+.prow-after{
+  display:flex; gap:10px; overflow-x:auto; padding:2px 2px 4px; cursor:grab; user-select:none;
+  scroll-snap-type:x mandatory; scroll-padding-inline:2px; overscroll-behavior-x:contain;
+}
+.prow-after.dragging{scroll-snap-type:none; cursor:grabbing;}
+.prow-after .prow-chip{scroll-snap-align:start;}
+.fade{position:absolute; top:0; bottom:4px; width:36px; pointer-events:none; opacity:0; transition:opacity .15s ease; z-index:1;}
+.fade.left{left:0; background:linear-gradient(90deg, var(--stage-bg), transparent);}
+.fade.right{right:0; background:linear-gradient(270deg, var(--stage-bg), transparent);}
+.fade.show{opacity:1;}
+.navbtn{
+  position:absolute; top:50%; transform:translateY(-50%); width:26px; height:26px; border-radius:99px; padding:0; z-index:2;
+  background:rgba(16,29,44,.92); border:1px solid var(--stage-line); color:var(--stage-ink);
+  display:flex; align-items:center; justify-content:center; cursor:pointer; opacity:0; transition:opacity .15s ease;
+}
+.prow-after-outer:hover .navbtn, .navbtn:focus-visible{opacity:1;}
+.navbtn:focus-visible{outline:2px solid var(--accent); outline-offset:2px;}
+.navbtn.left{left:-6px;} .navbtn.right{right:-6px;}
+.navbtn svg{width:13px; height:13px;}
+.navbtn[disabled]{display:none;}
+
+@media (prefers-reduced-motion: reduce){
+  .fade,.navbtn{transition:none;}
+}
+
+.callout{max-width:900px; margin:0 auto; background:#fff; border:1px solid var(--line); border-radius:12px; padding:16px 20px; font-size:12px; color:var(--sub); box-shadow:0 1px 2px rgba(20,35,50,.06);}
+.callout b{color:var(--ink);}
+.callout ul{margin:8px 0 0; padding-left:18px;}
+.callout li{margin-bottom:5px;}
+</style>
+
+<h1>Participant row &mdash; overflow fix</h1>
+<p class="lede">Same chips in the same order. Only the row's container behavior changed: how it scrolls, where it stops, and how it shows there's more.</p>
+
+<div class="wrap">
+
+  <div>
+    <div class="block-label"><span class="tag bad">Current</span> plain overflow-x: scroll &mdash; stops mid-chip</div>
+    <div class="stage-frame">
+      <div class="prow-before" id="rowBefore">
+        <div class="prow-chip"><div class="av"><svg viewBox="0 0 24 24" fill="currentColor"><circle cx="12" cy="8" r="4"/><path d="M4 20c0-4 3.6-7 8-7s8 3 8 7"/></svg></div><div class="name">Sam Okonk&hellip;</div><div class="role observer">Observer</div></div>
+        <div class="prow-chip"><div class="av"><svg viewBox="0 0 24 24" fill="currentColor"><circle cx="12" cy="8" r="4"/><path d="M4 20c0-4 3.6-7 8-7s8 3 8 7"/></svg></div><div class="name">Jimmy Hend&hellip;</div><div class="role facilitator">Facilitator</div></div>
+        <div class="prow-chip"><div class="av"><svg viewBox="0 0 24 24" fill="currentColor"><circle cx="12" cy="8" r="4"/><path d="M4 20c0-4 3.6-7 8-7s8 3 8 7"/></svg></div><div class="name">Elena Voss</div><div class="role interviewee">Interviewee</div></div>
+        <div class="prow-chip"><div class="av"><svg viewBox="0 0 24 24" fill="currentColor"><circle cx="12" cy="8" r="4"/><path d="M4 20c0-4 3.6-7 8-7s8 3 8 7"/></svg></div><div class="name">Jordan Hale</div><div class="role interviewee">Interviewee</div></div>
+        <div class="prow-chip"><div class="av"><svg viewBox="0 0 24 24" fill="currentColor"><circle cx="12" cy="8" r="4"/><path d="M4 20c0-4 3.6-7 8-7s8 3 8 7"/></svg></div><div class="name">Emery Walsh</div><div class="role interviewee">Interviewee</div></div>
+        <div class="prow-chip"><div class="av"><svg viewBox="0 0 24 24" fill="currentColor"><circle cx="12" cy="8" r="4"/><path d="M4 20c0-4 3.6-7 8-7s8 3 8 7"/></svg></div><div class="name">Finley Ade&hellip;</div><div class="role interviewee">Interviewee</div></div>
+        <div class="prow-chip"><div class="av"><svg viewBox="0 0 24 24" fill="currentColor"><circle cx="12" cy="8" r="4"/><path d="M4 20c0-4 3.6-7 8-7s8 3 8 7"/></svg></div><div class="name">Priya Nair</div><div class="role interviewee">Interviewee</div></div>
+      </div>
+    </div>
+  </div>
+
+  <div>
+    <div class="block-label"><span class="tag good">Redesigned</span> scroll-snap + edge fade + hover chevrons</div>
+    <div class="stage-frame">
+      <div class="prow-after-outer" id="rowAfterOuter">
+        <div class="fade left" id="fadeLeft" aria-hidden="true"></div>
+        <div class="fade right" id="fadeRight" aria-hidden="true"></div>
+        <!-- Left chevron is created only after the row scrolls past the first participant. -->
+        <button type="button" class="navbtn right" id="navRight" aria-label="Show next participant" aria-controls="rowAfter"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button>
+        <div class="prow-after" id="rowAfter" role="list" aria-label="Participants">
+          <div class="prow-chip" role="listitem"><div class="av"><svg viewBox="0 0 24 24" fill="currentColor"><circle cx="12" cy="8" r="4"/><path d="M4 20c0-4 3.6-7 8-7s8 3 8 7"/></svg></div><div class="name">Sam Okonk&hellip;</div><div class="role observer">Observer</div></div>
+          <div class="prow-chip" role="listitem"><div class="av"><svg viewBox="0 0 24 24" fill="currentColor"><circle cx="12" cy="8" r="4"/><path d="M4 20c0-4 3.6-7 8-7s8 3 8 7"/></svg></div><div class="name">Jimmy Hend&hellip;</div><div class="role facilitator">Facilitator</div></div>
+          <div class="prow-chip" role="listitem"><div class="av"><svg viewBox="0 0 24 24" fill="currentColor"><circle cx="12" cy="8" r="4"/><path d="M4 20c0-4 3.6-7 8-7s8 3 8 7"/></svg></div><div class="name">Elena Voss</div><div class="role interviewee">Interviewee</div></div>
+          <div class="prow-chip" role="listitem"><div class="av"><svg viewBox="0 0 24 24" fill="currentColor"><circle cx="12" cy="8" r="4"/><path d="M4 20c0-4 3.6-7 8-7s8 3 8 7"/></svg></div><div class="name">Jordan Hale</div><div class="role interviewee">Interviewee</div></div>
+          <div class="prow-chip" role="listitem"><div class="av"><svg viewBox="0 0 24 24" fill="currentColor"><circle cx="12" cy="8" r="4"/><path d="M4 20c0-4 3.6-7 8-7s8 3 8 7"/></svg></div><div class="name">Emery Walsh</div><div class="role interviewee">Interviewee</div></div>
+          <div class="prow-chip" role="listitem"><div class="av"><svg viewBox="0 0 24 24" fill="currentColor"><circle cx="12" cy="8" r="4"/><path d="M4 20c0-4 3.6-7 8-7s8 3 8 7"/></svg></div><div class="name">Finley Ade&hellip;</div><div class="role interviewee">Interviewee</div></div>
+          <div class="prow-chip" role="listitem"><div class="av"><svg viewBox="0 0 24 24" fill="currentColor"><circle cx="12" cy="8" r="4"/><path d="M4 20c0-4 3.6-7 8-7s8 3 8 7"/></svg></div><div class="name">Priya Nair</div><div class="role interviewee">Interviewee</div></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+</div>
+
+<div class="callout">
+  <b>What changes, and what doesn't:</b>
+  <ul>
+    <li><b>Chips are untouched.</b> Same order (observer, facilitator, then interviewees), same avatar, name truncation and role pills. Each chip sits on <span class="mono">#101D2C</span> with a 1px <span class="mono">#20344A</span> border. The person icon here stands in for the avatar production already renders.</li>
+    <li><b>The row always rests on a whole chip.</b> <span class="mono">scroll-snap-type: x mandatory</span> on the row and <span class="mono">scroll-snap-align: start</span> on each chip keep a full chip flush to the left edge after a scroll, trackpad swipe, click-drag, mouse wheel or chevron click. The end of the track is padded so the last stop also lands on a chip edge.</li>
+    <li><b>36px edge fades</b> show on whichever side still has hidden chips and fade in or out over 150ms. The right fade shows at rest whenever the row overflows. The left fade appears only after the row leaves the start.</li>
+    <li><b>Hover chevrons</b> page one chip (width plus gap) per click. The right chevron shows until the last chip is in view. The left chevron isn't rendered at rest; it appears only once the row has moved past the first participant, and goes away again on return.</li>
+    <li><b>No scrollbar</b> renders on either row.</li>
+  </ul>
+</div>
+
+<script>
+/* BEFORE row: the original behavior, kept as-is for comparison. */
+(function(el){
+  var isDown = false, startX = 0, startScroll = 0;
+  el.addEventListener('mousedown', function(e){ isDown = true; startX = e.pageX; startScroll = el.scrollLeft; el.style.cursor = 'grabbing'; });
+  window.addEventListener('mouseup', function(){ isDown = false; el.style.cursor = ''; });
+  window.addEventListener('mousemove', function(e){ if(!isDown) return; e.preventDefault(); el.scrollLeft = startScroll - (e.pageX - startX); });
+  el.addEventListener('wheel', function(e){
+    if(Math.abs(e.deltaY) > Math.abs(e.deltaX)){ el.scrollLeft += e.deltaY; e.preventDefault(); }
+  }, {passive:false});
+})(document.getElementById('rowBefore'));
+
+/* AFTER row: snap-aware participant row. */
+(function(){
+  var outer = document.getElementById('rowAfterOuter');
+  var row = document.getElementById('rowAfter');
+  var navRight = document.getElementById('navRight');
+  var fadeLeft = document.getElementById('fadeLeft');
+  var fadeRight = document.getElementById('fadeRight');
+  var chips = Array.prototype.slice.call(row.querySelectorAll('.prow-chip'));
+  var navLeft = null;
+  var reduceMotion = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  var behavior = reduceMotion ? 'auto' : 'smooth';
+  var EPS = 1;
+
+  function padStart(){ return parseFloat(getComputedStyle(row).scrollPaddingLeft) || 0; }
+
+  /* Scroll offsets where each chip sits flush to the left edge. */
+  function snapPoints(){
+    var rowLeft = row.getBoundingClientRect().left, pad = padStart(), sl = row.scrollLeft;
+    return chips.map(function(c){ return Math.round(c.getBoundingClientRect().left - rowLeft + sl - pad); });
+  }
+  function maxScroll(){ return row.scrollWidth - row.clientWidth; }
+
+  /* Pad the track end so the furthest scroll position is itself a chip edge,
+     so the row can't come to rest with the leftmost chip cut off. */
+  function fitEnd(){
+    var last = chips[chips.length - 1];
+    last.style.marginRight = '0px';
+    var pts = snapPoints(), max = maxScroll();
+    if (max <= EPS) { update(); return; }
+    var target = pts.filter(function(p){ return p >= max - EPS; })[0];
+    if (target === undefined) target = pts[pts.length - 1];
+    var extra = Math.max(0, Math.ceil(target - max));
+    last.style.marginRight = extra + 'px';
+    update();
+  }
+
+  function nearestIndex(pts, x){
+    var best = 0;
+    for (var i = 1; i < pts.length; i++) if (Math.abs(pts[i] - x) < Math.abs(pts[best] - x)) best = i;
+    return best;
+  }
+  function currentIndex(){ return nearestIndex(snapPoints(), row.scrollLeft); }
+
+  function goTo(i){
+    var pts = snapPoints();
+    i = Math.max(0, Math.min(pts.length - 1, i));
+    row.scrollTo({left: Math.min(pts[i], maxScroll()), behavior: behavior});
+  }
+  function step(dir){ goTo(currentIndex() + dir); }
+
+  /* Left chevron exists only once the view has moved past the first participant. */
+  function ensureLeft(show){
+    if (show && !navLeft) {
+      navLeft = document.createElement('button');
+      navLeft.type = 'button';
+      navLeft.className = 'navbtn left';
+      navLeft.setAttribute('aria-label', 'Show previous participant');
+      navLeft.setAttribute('aria-controls', 'rowAfter');
+      navLeft.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg>';
+      navLeft.addEventListener('click', function(){ step(-1); });
+      outer.insertBefore(navLeft, navRight);
+    } else if (!show && navLeft) {
+      if (document.activeElement === navLeft) navRight.disabled ? row.focus() : navRight.focus();
+      navLeft.remove();
+      navLeft = null;
+    }
+  }
+
+  function update(){
+    var max = maxScroll();
+    var overflows = max > EPS;
+    var atStart = row.scrollLeft <= EPS;
+    var atEnd = !overflows || row.scrollLeft >= max - EPS;
+    fadeLeft.classList.toggle('show', overflows && !atStart);
+    fadeRight.classList.toggle('show', overflows && !atEnd);
+    ensureLeft(overflows && !atStart);
+    navRight.disabled = atEnd;
+  }
+
+  /* Safety net: whenever scrolling stops off a snap point, settle on the nearest chip. */
+  var settleTimer = null, dragging = false;
+  function settle(){
+    if (dragging) return;
+    var pts = snapPoints(), x = row.scrollLeft, max = maxScroll();
+    var aligned = pts.some(function(p){ return Math.abs(Math.min(p, max) - x) <= EPS; });
+    if (!aligned) goTo(nearestIndex(pts, x));
+  }
+  function onScroll(){
+    update();
+    clearTimeout(settleTimer);
+    settleTimer = setTimeout(settle, 140);
+  }
+  row.addEventListener('scroll', onScroll, {passive:true});
+  if ('onscrollend' in window) row.addEventListener('scrollend', function(){ clearTimeout(settleTimer); settle(); });
+
+  navRight.addEventListener('click', function(){ step(1); });
+
+  /* Click-drag (mouse only; touch uses native scrolling). Snap is paused while
+     dragging, then the row glides to the nearest chip on release. */
+  var startX = 0, startScroll = 0, moved = false;
+  row.addEventListener('pointerdown', function(e){
+    if (e.pointerType !== 'mouse' || e.button !== 0) return;
+    dragging = true; moved = false; startX = e.clientX; startScroll = row.scrollLeft;
+    row.classList.add('dragging');
+    row.setPointerCapture(e.pointerId);
+  });
+  row.addEventListener('pointermove', function(e){
+    if (!dragging) return;
+    var dx = e.clientX - startX;
+    if (Math.abs(dx) > 3) moved = true;
+    row.scrollLeft = startScroll - dx;
+  });
+  function endDrag(e){
+    if (!dragging) return;
+    dragging = false;
+    try { row.releasePointerCapture(e.pointerId); } catch (_) {}
+    var pts = snapPoints(), x = row.scrollLeft, i = nearestIndex(pts, x);
+    /* Favor the drag direction once it's moved a fifth of a chip. */
+    var stepW = pts.length > 1 ? pts[1] - pts[0] : 1;
+    if (moved && Math.abs(x - startScroll) > stepW * 0.2) {
+      var dir = x > startScroll ? 1 : -1;
+      if ((pts[i] - x) * dir < 0) i += dir;
+    }
+    i = Math.max(0, Math.min(pts.length - 1, i));
+    var target = Math.min(pts[i], maxScroll());
+    if (Math.abs(target - x) <= EPS) { row.classList.remove('dragging'); return; }
+    row.scrollTo({left: target, behavior: behavior});
+    var done = false;
+    function restore(){ if (done) return; done = true; row.classList.remove('dragging'); row.removeEventListener('scrollend', restore); }
+    row.addEventListener('scrollend', restore);
+    setTimeout(restore, 500);
+  }
+  row.addEventListener('pointerup', endDrag);
+  row.addEventListener('pointercancel', endDrag);
+  row.addEventListener('click', function(e){ if (moved) { e.preventDefault(); e.stopPropagation(); moved = false; } }, true);
+  row.addEventListener('dragstart', function(e){ e.preventDefault(); });
+
+  /* Vertical mouse wheel maps to one chip per notch. Horizontal trackpad
+     swipes are left to the browser, which snaps them natively. */
+  var wheelAcc = 0, wheelLock = 0;
+  row.addEventListener('wheel', function(e){
+    if (Math.abs(e.deltaY) <= Math.abs(e.deltaX)) return;
+    var max = maxScroll(), x = row.scrollLeft, dir = e.deltaY > 0 ? 1 : -1;
+    var canMove = dir > 0 ? x < max - EPS : x > EPS;
+    if (!canMove) { wheelAcc = 0; return; } /* let the page scroll at the ends */
+    e.preventDefault();
+    var now = Date.now();
+    if (now < wheelLock) return;
+    wheelAcc += e.deltaMode === 1 ? e.deltaY * 40 : e.deltaY;
+    if (Math.abs(wheelAcc) >= 40) {
+      wheelAcc = 0;
+      wheelLock = now + 260;
+      step(dir);
+    }
+  }, {passive:false});
+
+  window.addEventListener('resize', fitEnd);
+  if (document.fonts && document.fonts.ready) document.fonts.ready.then(fitEnd);
+  fitEnd();
+})();
+</script>
+
+</body>
+</html>

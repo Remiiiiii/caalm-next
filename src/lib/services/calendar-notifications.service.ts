@@ -2,6 +2,7 @@ import { ID, Query } from "node-appwrite";
 import { getCalendarEventById } from "@/lib/actions/calendar.actions";
 import { getUserByAccountId, getUserById } from "@/lib/actions/user.actions";
 import { createAdminClient } from "@/lib/appwrite";
+import { brandButton, renderBrandedEmail } from "@/lib/email/brand-layout";
 import { getUserDefaultOrganization } from "@/lib/rbac/permissions";
 import { zonedWallTimeToUtc } from "@/lib/timezone";
 import { getOrganizationTimezone } from "@/lib/timezone/org";
@@ -205,12 +206,17 @@ export const sendReminderNotification = async (
 			priority: "medium",
 			actionUrl: `/calendar?eventId=${reminder.eventId}`,
 			actionText: "View Event",
+			dueAt: eventStartDate || undefined,
 			metadata: {
 				eventId: reminder.eventId,
 				reminderId: reminder.$id,
 				eventTitle,
 				eventStartDate,
 				eventStartTime,
+				// Canonical fact-building keys (shared with meeting_invite/escalation).
+				title: eventTitle,
+				date: eventStartDate,
+				startTime: eventStartTime,
 			},
 		});
 		console.log(
@@ -235,10 +241,15 @@ export const sendReminderNotification = async (
 					if (userEmail) {
 						// Use mailgun service for email
 						const { mailgunService } = await import("./mailgun");
+						const { escapeHtml } = await import("@/lib/email/signature");
 						await mailgunService.sendEmail({
 							to: userEmail,
 							subject: `[CAALM] Event Reminder: ${eventTitle}`,
 							text: message,
+							html: renderBrandedEmail(
+								"Event Reminder",
+								`<p style="margin: 0; color: rgba(255,255,255,.9); font-size: 15px; line-height: 1.55;">${escapeHtml(message)}</p>`,
+							),
 						});
 						console.log(
 							"[SERVER] sendReminderNotification] Sent email notification",
@@ -608,20 +619,12 @@ export const sendCalendarSharedNotification = async (
 
 				const emailText = `Hello,\n\n${ownerName} shared the calendar "${calendarName}" with you.\n\nYou can now view and manage events in this shared calendar.\n\nView Calendar: ${calendarUrl}\n\nBest regards,\nCAALM Solutions Team`;
 
-				const emailHtml = `
-      <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto; padding: 20px;">
-        <h2 style="color: #078FAB; text-align: center;">CAALM Solutions</h2>
-        <div style="background-color: #f8f9fa; padding: 20px; border-radius: 8px; margin: 20px 0;">
-          <h3 style="color: #333; margin-top: 0;">I'd like to share my calendar with you</h3>
-          <p style="color: #666; font-size: 16px;">${ownerName} <span style="color: #888;">(${ownerEmail})</span> shared the <strong>"${calendarName}"</strong> calendar with you in CAALM.</p>
-          <p style="color: #666; font-size: 16px;">You can now view events and their details in this calendar.</p>
-          <div style="text-align: center; margin: 30px 0;">
-            <a href="${calendarUrl}" style="background-color: #078FAB; color: white; padding: 12px 24px; text-decoration: none; border-radius: 6px; display: inline-block; font-weight: bold;">View Calendar</a>
-          </div>
-        </div>
-        <p style="color: #999; font-size: 12px; text-align: center;">Best regards,<br>CAALM Solutions Team</p>
-      </div>
-    `;
+				const emailHtml = renderBrandedEmail(
+					"I'd like to share my calendar with you",
+					`<p style="margin: 0 0 14px 0; color: rgba(255,255,255,.9); font-size: 15px; line-height: 1.55;">${ownerName} <span style="color: rgba(255,255,255,.65);">(${ownerEmail})</span> shared the <strong style="color:#ffffff;">"${calendarName}"</strong> calendar with you in CAALM.</p>
+          <p style="margin: 0 0 8px 0; color: rgba(255,255,255,.9); font-size: 15px; line-height: 1.55;">You can now view events and their details in this calendar.</p>
+          ${brandButton(calendarUrl, "View Calendar")}`,
+				);
 
 				await mailgunService.sendEmail({
 					to: recipientEmail,
@@ -786,6 +789,7 @@ export const sendMeetingInviteNotification = async (
 					priority: "medium",
 					actionUrl: calendarUrl,
 					actionText: "View Calendar",
+					dueAt: details.date || undefined,
 					metadata: {
 						eventId: details.eventId,
 						title: details.title,
@@ -828,25 +832,17 @@ export const sendMeetingInviteNotification = async (
 					.filter((line) => line !== null)
 					.join("\n");
 
-				const emailHtml = `
-      <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto; padding: 20px;">
-        <h2 style="color: #078FAB; text-align: center;">CAALM Solutions</h2>
-        <div style="background-color: #f8f9fa; padding: 20px; border-radius: 8px; margin: 20px 0;">
-          <h3 style="color: #333; margin-top: 0;">You're invited to a meeting</h3>
-          <p style="color: #666; font-size: 16px;"><strong>${details.organizerName}</strong> invited you to <strong>“${details.title}”</strong>.</p>
-          <ul style="color: #666; font-size: 15px; line-height: 1.6;">
-            <li><strong>Date:</strong> ${details.date}</li>
-            <li><strong>Time:</strong> ${timeRange}</li>
-            ${agenda ? `<li><strong>Agenda:</strong> ${agenda}</li>` : ""}
-            ${location ? `<li><strong>Location:</strong> ${location}</li>` : ""}
-          </ul>
-          <div style="text-align: center; margin: 30px 0;">
-            <a href="${calendarUrl}" style="background-color: #078FAB; color: white; padding: 12px 24px; text-decoration: none; border-radius: 6px; display: inline-block; font-weight: bold;">View Calendar</a>
+				const emailHtml = renderBrandedEmail(
+					"You're invited to a meeting",
+					`<p style="margin: 0 0 14px 0; color: rgba(255,255,255,.9); font-size: 15px; line-height: 1.55;"><strong style="color:#ffffff;">${details.organizerName}</strong> invited you to <strong style="color:#ffffff;">“${details.title}”</strong>.</p>
+          <div style="background: rgba(255,255,255,.08); border: 1px solid rgba(255,255,255,.14); border-radius: 14px; padding: 14px 18px; margin: 0 0 8px 0; color: rgba(255,255,255,.9); font-size: 14px; line-height: 1.6;">
+            <div><strong>Date:</strong> ${details.date}</div>
+            <div style="margin-top: 6px;"><strong>Time:</strong> ${timeRange}</div>
+            ${agenda ? `<div style="margin-top: 6px;"><strong>Agenda:</strong> ${agenda}</div>` : ""}
+            ${location ? `<div style="margin-top: 6px;"><strong>Location:</strong> ${location}</div>` : ""}
           </div>
-        </div>
-        <p style="color: #999; font-size: 12px; text-align: center;">Best regards,<br>CAALM Solutions Team</p>
-      </div>
-    `;
+          ${brandButton(calendarUrl, "View Calendar")}`,
+				);
 
 				await mailgunService.sendEmail({
 					to: recipientEmail,
@@ -1167,6 +1163,12 @@ async function sendEscalationNotification(input: {
 	eventId: string;
 	reason: string;
 	channels: NotificationChannel[];
+	eventDate?: string;
+	eventStartTime?: string;
+	eventEndTime?: string;
+	createdByName?: string;
+	location?: string;
+	description?: string;
 }): Promise<void> {
 	const message = `${input.reason}: "${input.eventTitle}"`;
 	const { email, phone } = await resolveUserContact(input.userId);
@@ -1180,9 +1182,20 @@ async function sendEscalationNotification(input: {
 			priority: "high",
 			actionUrl: `/calendar?eventId=${input.eventId}`,
 			actionText: "View Event",
+			dueAt: input.eventDate || undefined,
 			metadata: {
 				eventId: input.eventId,
 				escalation: true,
+				// Shares the meeting_invite/event_reminder fact shape (title/date/
+				// startTime/endTime/organizerName) so the detail pane shows the
+				// same calendar widget + event details without a new branch.
+				title: input.eventTitle,
+				date: input.eventDate,
+				startTime: input.eventStartTime,
+				endTime: input.eventEndTime,
+				organizerName: input.createdByName,
+				location: input.location,
+				description: input.description,
 			},
 		});
 	} catch (error) {
@@ -1196,10 +1209,15 @@ async function sendEscalationNotification(input: {
 		try {
 			if (channel === "email" && email) {
 				const { mailgunService } = await import("./mailgun");
+				const { escapeHtml } = await import("@/lib/email/signature");
 				await mailgunService.sendEmail({
 					to: email,
 					subject: `[CAALM] Calendar escalation: ${input.eventTitle}`,
 					text: message,
+					html: renderBrandedEmail(
+						"Calendar escalation",
+						`<p style="margin: 0; color: rgba(255,255,255,.9); font-size: 15px; line-height: 1.55;">${escapeHtml(message)}</p>`,
+					),
 				});
 			} else if (channel === "sms" && phone) {
 				await notificationService.sendSMSNotification(input.userId, {
@@ -1334,6 +1352,12 @@ export async function processMissedReminderEscalations(): Promise<number> {
 						eventId: reminder.eventId,
 						reason: `Missed reminder for upcoming event`,
 						channels: rule.escalationChannels,
+						eventDate: event.startDate,
+						eventStartTime: event.startTime,
+						eventEndTime: event.endTime,
+						createdByName: event.createdBy,
+						location: event.location,
+						description: event.description,
 					});
 				}
 			}
@@ -1405,6 +1429,12 @@ export async function processDueEscalationJobs(): Promise<{
 					eventId: String(job.eventId || ""),
 					reason,
 					channels,
+					eventDate: event?.startDate,
+					eventStartTime: event?.startTime,
+					eventEndTime: event?.endTime,
+					createdByName: event?.createdBy,
+					location: event?.location,
+					description: event?.description,
 				});
 			}
 

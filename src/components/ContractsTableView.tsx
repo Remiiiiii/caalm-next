@@ -2,6 +2,7 @@
 
 import { Loader2 } from "lucide-react";
 import Image from "next/image";
+import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useContractsView } from "@/components/ContractsViewContext";
 import { ContractApprovalStatusCell } from "@/components/contracts/ContractApprovalStatusCell";
@@ -158,8 +159,8 @@ export default function ContractsTableView({
 		selectAll,
 		clearSelection,
 		density,
-		setPreviewFile,
 	} = useContractsView();
+	const router = useRouter();
 	const [ownerUsers, setOwnerUsers] = useState<Record<string, AppUser>>({});
 	const [loadingOwners, setLoadingOwners] = useState<Record<string, boolean>>(
 		{},
@@ -617,7 +618,9 @@ export default function ContractsTableView({
 							selectedIds.includes(file.$id) &&
 								"bg-blue/10 [&>td:first-child]:relative [&>td:first-child]:before:absolute [&>td:first-child]:before:inset-y-0 [&>td:first-child]:before:left-0 [&>td:first-child]:before:w-0.5 [&>td:first-child]:before:bg-[#0f5384]",
 						)}
-						onClick={() => setPreviewFile(file)}
+						onClick={() =>
+							router.push(`/contracts/${file.contractId || file.$id}/details`)
+						}
 					>
 						<TableCell
 							className={cn(rowPad, "pl-4 pr-2")}

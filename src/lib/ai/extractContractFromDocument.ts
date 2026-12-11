@@ -101,6 +101,7 @@ Rules:
 - assignToDepartment: best-fit among IT, Finance, Administration, Legal, Operations, Sales, Marketing, Executive, Engineering.
 - Booleans (hipaaRequired, auditRightsGranted, backgroundCheckRequired, insuranceRequired, autoRenew, indemnificationIncluded): true/false only when clearly stated.
 - Put long narrative clauses into the matching text fields (keyObligations, regulatoryRequirements, etc.).
+- aiSummary: a short 1-2 sentence plain-English summary of what this contract is and its key terms (parties, purpose, amount, term), written so someone reading a notification with no other context understands it at a glance.
 
 DOCUMENT TEXT:
 ${documentText.slice(0, 28000)}${documentText.length > 28000 ? "\n... (truncated)" : ""}`;

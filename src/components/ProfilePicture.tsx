@@ -18,6 +18,7 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { useAuth } from "@/contexts/AuthContext";
 import { useToast } from "@/hooks/use-toast";
+import { PROFILE_AVATAR_PLACEHOLDER } from "@/lib/user/displayAvatar";
 import {
 	cn,
 	getProfilePictureUrl,
@@ -64,7 +65,8 @@ function resolveProfileImageUrl(
 	if (
 		prefUrl &&
 		prefUrl.startsWith("/api/user/profile-picture") &&
-		!prefUrl.includes("avatar-placeholder")
+		!prefUrl.includes("avatar-placeholder") &&
+		!prefUrl.includes("/assets/images/user.png")
 	) {
 		return prefUrl;
 	}
@@ -82,8 +84,10 @@ const ProfilePicture: React.FC<ProfilePictureProps> = ({
 	const [profileImageUrl, setProfileImageUrl] = useState<string | null>(() =>
 		resolveProfileImageUrl(user as ProfileImageUser | null),
 	);
+	const [profileImageLoaded, setProfileImageLoaded] = useState(false);
 	const [uploadedImageUrl, setUploadedImageUrl] = useState<string | null>(null);
 	const fileInputRef = useRef<HTMLInputElement>(null);
+	const lastImageUrlRef = useRef<string | null>(profileImageUrl);
 	const { toast } = useToast();
 	const { refreshUser } = useAuth();
 
@@ -111,14 +115,16 @@ const ProfilePicture: React.FC<ProfilePictureProps> = ({
 	// Keep local URL in sync with user record (prefs URL, avatar file id, etc.)
 	useEffect(() => {
 		const imageUrl = resolveProfileImageUrl(user as ProfileImageUser | null);
+		const nextUrl = imageUrl || uploadedImageUrl || null;
 
-		if (imageUrl) {
-			setProfileImageUrl(imageUrl);
-			if (uploadedImageUrl && uploadedImageUrl === imageUrl) {
-				setUploadedImageUrl(null);
-			}
-		} else {
-			setProfileImageUrl(uploadedImageUrl || null);
+		if (lastImageUrlRef.current !== nextUrl) {
+			lastImageUrlRef.current = nextUrl;
+			setProfileImageLoaded(false);
+			setProfileImageUrl(nextUrl);
+		}
+
+		if (imageUrl && uploadedImageUrl && uploadedImageUrl === imageUrl) {
+			setUploadedImageUrl(null);
 		}
 	}, [user, uploadedImageUrl]);
 
@@ -189,6 +195,7 @@ const ProfilePicture: React.FC<ProfilePictureProps> = ({
 			const result = await response.json();
 
 			// Set the uploaded image URL immediately from the API response
+			setProfileImageLoaded(false);
 			setUploadedImageUrl(result.imageUrl);
 			setProfileImageUrl(result.imageUrl);
 
@@ -282,31 +289,43 @@ const ProfilePicture: React.FC<ProfilePictureProps> = ({
 				className,
 			)}
 			style={{
-				background: AVATAR_PHOTO_RING_GRADIENT,
+				// Longhand only: match Avatar (no shorthand `background` vs `backgroundColor`)
+				backgroundImage: profileImageLoaded
+					? AVATAR_PHOTO_RING_GRADIENT
+					: "none",
+				backgroundColor: profileImageLoaded ? "transparent" : "#d1d5db",
 				padding: AVATAR_PHOTO_RING_PAD,
 				width: sizePx[size],
 				height: sizePx[size],
 			}}
 		>
+			{!profileImageLoaded && (
+				// eslint-disable-next-line @next/next/no-img-element -- static local placeholder
+				<img
+					src={PROFILE_AVATAR_PLACEHOLDER}
+					alt=""
+					aria-hidden
+					className="rounded-full pointer-events-none absolute inset-0 m-auto h-[85%] w-[85%] object-contain"
+				/>
+			)}
+			{/* eslint-disable-next-line @next/next/no-img-element -- remote Appwrite / CDN URLs */}
 			<img
+				ref={(node) => {
+					if (node?.complete && node.naturalWidth > 0) {
+						setProfileImageLoaded(true);
+					}
+				}}
 				src={profileImageUrl}
 				alt={(user as ProfileImageUser).fullName || user.name || "Profile"}
 				className={cn(
-					"h-full w-full rounded-full object-cover",
+					"relative h-full w-full rounded-full object-cover",
 					AVATAR_PHOTO_INNER_BORDER,
+					profileImageLoaded ? "opacity-100" : "opacity-0",
 				)}
 				referrerPolicy="no-referrer"
-				onError={(e: any) => {
-					console.error("ProfilePicture: Image failed to load:", {
-						src: profileImageUrl,
-						errorType: e.type,
-						target: e.target,
-						currentSrc: e.target?.currentSrc,
-						naturalWidth: e.target?.naturalWidth,
-						naturalHeight: e.target?.naturalHeight,
-					});
-					console.error("Full error event:", e);
-					// Fallback to showing avatar if image fails
+				onLoad={() => setProfileImageLoaded(true)}
+				onError={() => {
+					setProfileImageLoaded(false);
 					setProfileImageUrl(null);
 				}}
 			/>
