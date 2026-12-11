@@ -30,7 +30,11 @@ const TODO_STUB_PR_NUMBERS: Record<number, number> = {
 	7: 309,
 	8: 310,
 	9: 311,
-	10: 312,
+	// Section 10's stub PR (312) merged with only the marker file before the
+	// real implementation landed; GitHub won't accept more commits onto a
+	// merged PR, so the real work shipped as a new PR (336) on the same
+	// branch. Repointed here so the board tracks the PR with the real diff.
+	10: 336,
 	11: 313,
 	12: 314,
 	13: 315,

@@ -143,6 +143,12 @@ function getFallbackTriggers(): Record<string, NotificationTrigger> {
 			defaultTitle: "Obligation reminder",
 			defaultMessage: "A contract obligation is due soon.",
 		},
+		"trial-expiry-warning": {
+			type: "trial-expiry-warning",
+			priority: "high" as const,
+			defaultTitle: "Trial ending soon",
+			defaultMessage: "Your organization's trial has 7 days left.",
+		},
 		"task-completed": {
 			type: "task-completed",
 			priority: "low" as const,
