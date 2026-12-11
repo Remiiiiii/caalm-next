@@ -1,0 +1,12 @@
+{
+  "title": "AI Usage Page for Pilot and Subscription Organizations",
+  "sourceRef": "Generated from a prompt on the Todo Roadmap page",
+  "description": "Who: App users in organizations on the 90-day pilot program or a paid subscription, who need to track their own AI consumption. What: Build an AI usage page that shows current usage against plan limits in real time, with a percentage used, a breakdown of usage by period, and the remaining allowance, designed using https://cursor.com/v2/usage as the layout reference. Where: The page is reachable from two entry points: the AI usage section in Settings, and the AI usage percentage button in the notifications area, which opens the same page when clicked. Why: Users need to see how much of their AI allowance they have consumed so they can adjust their usage before hitting limits unexpectedly. When: Data refreshes in real time while the page is open, and the page is available to all pilot and subscription organizations at release. How: Add a usage route and page component backed by the existing usage data source, show plan-specific limits (pilot limits and the 90-day pilot window for pilot orgs, subscription limits for paying orgs), poll or subscribe for live updates, and wire both the Settings link and the notifications percentage button to navigate to the page.",
+  "acceptanceCriteria": [
+    "Clicking the AI usage percentage button in notifications opens the AI usage page, and the AI usage entry in Settings opens the same page.",
+    "The page displays current usage, plan limit, percentage used, and remaining allowance for both pilot organizations (including days left in the 90-day pilot) and subscription organizations.",
+    "Usage figures update without a manual page reload within a defined refresh interval (for example, within 30 seconds of new usage occurring).",
+    "The percentage shown on the page matches the percentage shown on the notifications button for the same user at the same time."
+  ],
+  "testSuiteRef": "tests/roadmap/todo/28-1.test.ts"
+}
