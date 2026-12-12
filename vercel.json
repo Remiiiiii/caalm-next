@@ -58,6 +58,14 @@
 		{
 			"path": "/api/cron/trial-expiry-warning",
 			"schedule": "0 8 * * *"
+		},
+		{
+			"path": "/api/cron/inactivity-nudge",
+			"schedule": "0 6 * * *"
+		},
+		{
+			"path": "/api/cron/inactivity-email-campaign",
+			"schedule": "0 6 * * *"
 		}
 	]
 }

@@ -5,6 +5,7 @@
  */
 
 import Anthropic from "@anthropic-ai/sdk";
+import { extractJsonObjectFromModelText } from "@/lib/ai/contractTypeSuggestionSchema";
 import { claudeModel } from "@/lib/assistant/claudeChat";
 import type { RoadmapCatalogSection } from "../types";
 
@@ -16,6 +17,30 @@ function getClient(): Anthropic {
 
 export class TodoSectionGenerationError extends Error {}
 
+type ParsedTodoSectionFields = {
+	title?: unknown;
+	taskTitle?: unknown;
+	description?: unknown;
+	acceptanceCriteria?: unknown;
+};
+
+/** Parse model text into the expected section fields (fences / noise stripped). */
+export function parseTodoSectionModelJson(raw: string): ParsedTodoSectionFields {
+	const payload = extractJsonObjectFromModelText(raw);
+	if (!payload.includes("{")) {
+		throw new TodoSectionGenerationError(
+			"The model did not return a usable section. Try rephrasing the prompt.",
+		);
+	}
+	try {
+		return JSON.parse(payload) as ParsedTodoSectionFields;
+	} catch {
+		throw new TodoSectionGenerationError(
+			"The model returned malformed JSON. Try rephrasing the prompt.",
+		);
+	}
+}
+
 /**
  * Generates one new section (title + a single task with a Who/What/Where/
  * Why/When/How description and acceptance criteria) from a free-text prompt.
@@ -25,7 +50,9 @@ export async function generateTodoSectionFromPrompt(
 	prompt: string,
 ): Promise<Omit<RoadmapCatalogSection, "sectionNumber" | "sourceRef">> {
 	const client = getClient();
-	const systemInstruction = `You turn a developer's backlog idea into one roadmap section for an internal IT dashboard. Write a short, concrete title, and one task description formatted as "Who: ... What: ... Where: ... Why: ... When: ... How: ...", each sentence plain and specific — no filler. Also write 2-4 concrete, checkable acceptance criteria. Respond with ONLY JSON of this exact shape, no prose outside the JSON:
+	const systemInstruction = `You turn a developer's backlog idea into one roadmap section for an internal IT dashboard. Write a short, concrete title, and one task description formatted as "Who: ... What: ... Where: ... Why: ... When: ... How: ...", each clause plain and specific (no filler). Also write 2-4 concrete, checkable acceptance criteria.
+
+Respond with ONLY a single JSON object (no markdown fences, no prose before or after). Every string value must be one line: no raw newlines inside strings; escape double quotes with \\". Exact shape:
 {
   "title": "...",
   "taskTitle": "...",
@@ -35,7 +62,7 @@ export async function generateTodoSectionFromPrompt(
 
 	const response = await client.messages.create({
 		model: claudeModel(),
-		max_tokens: 1200,
+		max_tokens: 2048,
 		system: systemInstruction,
 		messages: [{ role: "user", content: prompt }],
 	});
@@ -43,26 +70,26 @@ export async function generateTodoSectionFromPrompt(
 		.filter((block): block is Anthropic.TextBlock => block.type === "text")
 		.map((block) => block.text)
 		.join("");
-	const start = text.indexOf("{");
-	const end = text.lastIndexOf("}");
-	if (start === -1 || end === -1) {
+
+	if (response.stop_reason === "max_tokens") {
+		console.error(
+			"[SERVER] generateTodoSectionFromPrompt: truncated response",
+			text.slice(0, 500),
+		);
 		throw new TodoSectionGenerationError(
-			"The model did not return a usable section — try rephrasing the prompt.",
+			"The model response was cut off. Try a shorter prompt.",
 		);
 	}
 
-	let parsed: {
-		title?: unknown;
-		taskTitle?: unknown;
-		description?: unknown;
-		acceptanceCriteria?: unknown;
-	};
+	let parsed: ParsedTodoSectionFields;
 	try {
-		parsed = JSON.parse(text.slice(start, end + 1));
-	} catch {
-		throw new TodoSectionGenerationError(
-			"The model returned malformed JSON — try rephrasing the prompt.",
+		parsed = parseTodoSectionModelJson(text);
+	} catch (error) {
+		console.error(
+			"[SERVER] generateTodoSectionFromPrompt: parse failed",
+			text.slice(0, 800),
 		);
+		throw error;
 	}
 
 	if (
@@ -77,7 +104,7 @@ export async function generateTodoSectionFromPrompt(
 		!parsed.acceptanceCriteria.every((item) => typeof item === "string")
 	) {
 		throw new TodoSectionGenerationError(
-			"The model's response was missing a required field — try rephrasing the prompt.",
+			"The model's response was missing a required field. Try rephrasing the prompt.",
 		);
 	}
 

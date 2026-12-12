@@ -29,6 +29,7 @@ import {
 import useSWR from "swr";
 import Avatar from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
+import { useAuth } from "@/contexts/AuthContext";
 import {
 	DropdownMenu,
 	DropdownMenuContent,
@@ -50,6 +51,7 @@ import { TICKET_SEVERITIES, TICKET_STATUSES } from "@/lib/tickets/ticket.types";
 import { formatInTimezone } from "@/lib/timezone";
 import { cn } from "@/lib/utils";
 import type { Notification } from "@/types/notifications";
+import { InactivityNudgeWidget } from "./InactivityNudgeWidget";
 import { NotificationCalendarWidget } from "./NotificationCalendarWidget";
 import { SnoozeMenu } from "./SnoozeMenu";
 
@@ -419,6 +421,7 @@ export function NotificationDetail({
 		notification ? `/api/notifications/${notification.$id}/context` : null,
 		fetcher,
 	);
+	const { user: currentUser } = useAuth();
 
 	if (!notification) {
 		return (
@@ -486,6 +489,14 @@ export function NotificationDetail({
 
 			{showCalendar && dueDate ? (
 				<NotificationCalendarWidget date={dueDate} />
+			) : null}
+
+			{notification.type === "inactivity-nudge" ? (
+				<InactivityNudgeWidget
+					notification={notification}
+					timeZone={timeZone}
+					firstName={currentUser?.name?.split(" ")[0] || "there"}
+				/>
 			) : null}
 
 			{available && available.reminders.length > 0 ? (

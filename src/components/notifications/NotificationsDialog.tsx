@@ -1,6 +1,6 @@
 "use client";
 
-import { Bell, Check, Search, Settings2, Trash2, X } from "lucide-react";
+import { Bell, Check, Settings2, Trash2, X } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import DocumentViewer from "@/components/DocumentViewer";
@@ -11,7 +11,7 @@ import NotificationSettings from "@/components/NotificationSettings";
 import { AppDialog } from "@/components/ui/app-dialog";
 import { BulkActionDivider } from "@/components/ui/bulk-action-dock";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
+import { SearchField } from "@/components/ui/search-field";
 import { useToast } from "@/components/ui/use-toast";
 import { useOrgTimezone } from "@/hooks/useOrgTimezone";
 import { toUserFacingErrorMessage } from "@/lib/errors/user-facing";
@@ -69,9 +69,8 @@ export function NotificationsDialog({
 	const timeZone = useOrgTimezone();
 	const inbox = useNotificationsInbox();
 	const [showSettings, setShowSettings] = useState(false);
-	const [mediaPreview, setMediaPreview] = useState<FilePreviewDialogFile | null>(
-		null,
-	);
+	const [mediaPreview, setMediaPreview] =
+		useState<FilePreviewDialogFile | null>(null);
 	const [mediaPreviewOpen, setMediaPreviewOpen] = useState(false);
 	const [documentPreview, setDocumentPreview] =
 		useState<DocumentViewerFile | null>(null);
@@ -130,7 +129,9 @@ export function NotificationsDialog({
 				const res = await fetch(`/api/files/shared/${fileId}`, {
 					cache: "no-store",
 				});
-				const body = (await res.json().catch(() => ({}))) as SharedFilePayload & {
+				const body = (await res
+					.json()
+					.catch(() => ({}))) as SharedFilePayload & {
 					error?: string;
 				};
 				if (!res.ok) {
@@ -428,16 +429,14 @@ export function NotificationsDialog({
 					className="-mx-6 flex h-full min-h-0 flex-1 flex-col overflow-hidden"
 				>
 					<div className="flex shrink-0 items-center gap-3 border-b border-slate-200 px-4 py-2.5">
-						<div className="relative max-w-[420px] flex-1">
-							<Search className="pointer-events-none absolute left-2.5 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
-							<Input
-								ref={searchInputRef}
-								value={inbox.search}
-								onChange={(e) => inbox.setSearch(e.target.value)}
-								placeholder="Search notifications..."
-								className="h-9 pl-8"
-							/>
-						</div>
+						<SearchField
+							ref={searchInputRef}
+							value={inbox.search}
+							onChange={(e) => inbox.setSearch(e.target.value)}
+							placeholder="Search notifications..."
+							className="pl-8!"
+							containerClassName="h-9 max-w-[420px] flex-1"
+						/>
 					</div>
 
 					<div className="flex min-h-0 flex-1">
