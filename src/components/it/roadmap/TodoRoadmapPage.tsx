@@ -32,7 +32,7 @@ export function TodoRoadmapPage() {
 			}
 			toast({
 				title: "Section added",
-				description: `${data.prTitle} — opened PR #${data.prNumber}.`,
+				description: `${data.prTitle}. Opened PR #${data.prNumber}.`,
 				icon: <LayersPlus className="h-4 w-4" />,
 			});
 			setPrompt("");
