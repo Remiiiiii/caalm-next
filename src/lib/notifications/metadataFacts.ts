@@ -12,6 +12,8 @@ export type Fact = {
 	ownerImageUrl?: string | null;
 	progressCompleted?: number;
 	progressTotal?: number;
+	/** Overrides the default "X of Y" text under the progress bar. */
+	progressLabel?: string;
 };
 
 function str(v: unknown): string | null {
@@ -134,6 +136,38 @@ export function factsFromMetadata(
 			push("License", metadata.documentName);
 			push("Department", metadata.department);
 			break;
+		case "ai-usage-threshold": {
+			push("Organization", metadata.organizationName);
+			push("Plan", metadata.planLabel);
+			const used = Number(metadata.used);
+			const limit = Number(metadata.limit);
+			if (Number.isFinite(used) && Number.isFinite(limit) && limit > 0) {
+				const pct = Math.round((used / limit) * 100);
+				facts.push({
+					label: "Usage",
+					value: `${used} of ${limit} AI extractions`,
+					progressCompleted: used,
+					progressTotal: limit,
+					progressLabel: `${pct}% used`,
+				});
+			}
+			push(metadata.isTrial ? "Trial ends" : "Renews", metadata.renewsAt);
+			break;
+		}
+		case "trial-expiry-warning": {
+			push("Organization", metadata.organizationName);
+			push(
+				"Days left",
+				metadata.daysRemaining != null
+					? String(metadata.daysRemaining)
+					: metadata.thresholdDays != null
+						? String(metadata.thresholdDays)
+						: null,
+			);
+			push("Trial ends", metadata.trialEndsAt);
+			push("What happens next", "Paid features stop unless you choose a plan");
+			break;
+		}
 		default:
 			// Unmapped type: still try the handful of keys producers reuse most.
 			push("Department", metadata.department);

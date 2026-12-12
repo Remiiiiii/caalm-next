@@ -83,3 +83,10 @@ export const TIER_LIMITS: Record<
 /** Growth self-serve pilot (Stripe trial). AI cap is tighter during trial. */
 export const PILOT_TRIAL_DAYS = 90;
 export const PILOT_AI_EXTRACTIONS_PER_MONTH = 100;
+
+/** Monthly list price by tier (from public/PRICING.md). Enterprise is custom, no fixed price. */
+export const TIER_MONTHLY_PRICE_USD: Record<PricingTier, number | null> = {
+	starter: 79,
+	growth: 449,
+	enterprise: null,
+};

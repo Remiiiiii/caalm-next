@@ -12,11 +12,13 @@ import {
 	notificationHrefFor,
 	primaryActionLabelFor,
 } from "@/lib/notifications/entityLinks";
+import { resolveCalendarDueAt } from "@/lib/notifications/calendarDueAt";
 import {
 	approvalFactsFromMetadata,
 	type Fact,
 	factsFromMetadata,
 } from "@/lib/notifications/metadataFacts";
+import { TRIAL_EXPIRY_WARNING_TYPE_KEY } from "@/lib/billing/trial-expiry-notification-types";
 import {
 	ownsNotification,
 	toNotificationSessionUser,
@@ -208,11 +210,12 @@ export async function GET(
 				notification.metadata,
 				notification.$createdAt,
 			);
+			const dueAt = await resolveNotificationDueAt(notification);
 			return NextResponse.json({
 				success: true,
 				data: {
 					facts,
-					dueAt: notification.dueAt || null,
+					dueAt,
 					reminders: [],
 					actions: {
 						primary: resolveMetadataPrimaryAction(notification),
@@ -393,14 +396,57 @@ export async function GET(
 }
 
 function parseMetadata(
-	metadataRaw?: string | null,
+	metadataRaw?: string | Record<string, unknown> | null,
 ): Record<string, unknown> | null {
 	if (!metadataRaw) return null;
+	if (typeof metadataRaw === "object" && !Array.isArray(metadataRaw)) {
+		return metadataRaw;
+	}
+	if (typeof metadataRaw !== "string") return null;
 	try {
 		return JSON.parse(metadataRaw) as Record<string, unknown>;
 	} catch {
 		return null;
 	}
+}
+
+/**
+ * Calendar highlight date for non-entity notifications. Falls back to the
+ * org's currentPeriodEnd for legacy trial-expiry rows that never stored dueAt.
+ */
+async function resolveNotificationDueAt(notification: {
+	type: string;
+	dueAt?: string | null;
+	metadata?: string | null;
+	message?: string | null;
+	title?: string | null;
+}): Promise<string | null> {
+	const fromFields = resolveCalendarDueAt({
+		dueAt: notification.dueAt,
+		metadata: notification.metadata,
+		message: notification.message,
+		title: notification.title,
+	});
+	if (fromFields) return fromFields;
+
+	if (notification.type !== TRIAL_EXPIRY_WARNING_TYPE_KEY) return null;
+
+	const metadata = parseMetadata(notification.metadata);
+	const organizationId =
+		typeof metadata?.organizationId === "string"
+			? metadata.organizationId.trim()
+			: "";
+	if (!organizationId) return null;
+
+	try {
+		const { getOrganization } = await import("@/lib/rbac/organizations");
+		const org = await getOrganization(organizationId);
+		const end = org?.currentPeriodEnd;
+		if (end && !Number.isNaN(new Date(end).getTime())) return end;
+	} catch {
+		/* org missing or unreadable — calendar stays hidden */
+	}
+	return null;
 }
 
 /** Footer open action: stored actionUrl, or file previewer from metadata.fileId. */
