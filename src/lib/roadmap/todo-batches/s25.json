@@ -1,0 +1,12 @@
+{
+  "title": "Contracts Approvals Page UI Revamp",
+  "sourceRef": "Generated from a prompt on the Todo Roadmap page",
+  "description": "Who: A frontend developer, with a designer reviewing, for contract approvers and proposal submitters who use the internal IT dashboard. What: Redesign the layout and visual components of the proposals and approvals page so that pending proposals, approval status, and available actions are easy to scan and act on. Where: The /contracts/approvals route in the internal IT dashboard. Why: The current page is hard to scan, which slows down reviews and makes it easy to miss proposals that need a decision. When: Scheduled for the next available sprint, with a design review before implementation starts and a release after QA sign-off. How: Audit the current page and list its pain points, agree on a mockup with the design reviewer, rebuild the page using the dashboard's existing shared components and styles, keep all current data sources and approval actions unchanged, and test on desktop and tablet screen sizes.",
+  "acceptanceCriteria": [
+    "The /contracts/approvals page shows proposals in a redesigned list or table with status, submitter, and date visible without opening a proposal.",
+    "Approve and reject actions work exactly as before the redesign, with no changes to the underlying API calls or permissions.",
+    "The page renders correctly with no layout breakage on desktop and tablet widths, and shows clear empty and loading states.",
+    "The design reviewer signs off on the final implementation against the agreed mockup before release."
+  ],
+  "testSuiteRef": "tests/roadmap/todo/25-1.test.ts"
+}
