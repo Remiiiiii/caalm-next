@@ -1,16 +1,9 @@
 import { describe, expect, it } from "vitest";
-<<<<<<< Updated upstream
-=======
 import type { GitHubPullRequestSummary } from "../github-pr-match";
->>>>>>> Stashed changes
 import {
 	extractDoneWhenItems,
 	extractSpecDescription,
 	parseTitle,
-<<<<<<< Updated upstream
-} from "./sync-from-github";
-
-=======
 	preferTodoSectionPrCandidates,
 } from "./sync-from-github";
 
@@ -27,7 +20,6 @@ function stubPr(
 	};
 }
 
->>>>>>> Stashed changes
 describe("parseTitle", () => {
 	it("extracts the section number and title", () => {
 		expect(parseTitle("TODO 23.1 Sidebar color consistency")).toEqual({
@@ -93,9 +85,6 @@ describe("extractSpecDescription", () => {
 		expect(description).not.toContain("## Done when");
 	});
 });
-<<<<<<< Updated upstream
-=======
-
 describe("preferTodoSectionPrCandidates", () => {
 	it("keeps the open PR when a closed stub shares the same section number", () => {
 		const preferred = preferTodoSectionPrCandidates([
@@ -114,4 +103,3 @@ describe("preferTodoSectionPrCandidates", () => {
 		expect(preferred[0]!.pr.number).toBe(339);
 	});
 });
->>>>>>> Stashed changes
