@@ -145,6 +145,42 @@ async function sectionFromPr(
 	return sectionFromPrBody(pr, sectionNumber, fallbackTitle, taskCode);
 }
 
+type TodoSectionPrCandidate = {
+	pr: GitHubPullRequestSummary;
+	sectionNumber: number;
+	title: string;
+};
+
+/**
+ * When a section was re-stubbed (wrong branch closed, new PR opened under the
+ * same TODO N.M title), keep one PR per sectionNumber: open beats closed /
+ * merged, then higher PR number.
+ */
+export function preferTodoSectionPrCandidates(
+	candidates: TodoSectionPrCandidate[],
+): TodoSectionPrCandidate[] {
+	const bestBySection = new Map<number, TodoSectionPrCandidate>();
+	for (const candidate of candidates) {
+		const current = bestBySection.get(candidate.sectionNumber);
+		if (!current || todoSectionPrCandidateBeats(candidate, current)) {
+			bestBySection.set(candidate.sectionNumber, candidate);
+		}
+	}
+	return [...bestBySection.values()].sort(
+		(a, b) => a.sectionNumber - b.sectionNumber,
+	);
+}
+
+function todoSectionPrCandidateBeats(
+	next: TodoSectionPrCandidate,
+	current: TodoSectionPrCandidate,
+): boolean {
+	const nextOpen = next.pr.state === "open" ? 1 : 0;
+	const currentOpen = current.pr.state === "open" ? 1 : 0;
+	if (nextOpen !== currentOpen) return nextOpen > currentOpen;
+	return next.pr.number > current.pr.number;
+}
+
 let cache: { fetchedAt: number; sections: RoadmapCatalogSection[] } | null =
 	null;
 const CACHE_MS = 30_000;
@@ -170,11 +206,7 @@ export async function syncTodoSectionsFromGitHub(options?: {
 	const byNumber = new Map<number, GitHubPullRequestSummary>();
 	for (const pr of [...open, ...closed]) byNumber.set(pr.number, pr);
 
-	const candidates: Array<{
-		pr: GitHubPullRequestSummary;
-		sectionNumber: number;
-		title: string;
-	}> = [];
+	const candidates: TodoSectionPrCandidate[] = [];
 	for (const pr of byNumber.values()) {
 		if (STATIC_PR_NUMBERS.has(pr.number)) continue;
 		if (!isTodoRoadmapBranch(pr.headRef)) continue;
@@ -187,9 +219,10 @@ export async function syncTodoSectionsFromGitHub(options?: {
 		});
 	}
 
+	const preferred = preferTodoSectionPrCandidates(candidates);
 	const sections = (
 		await Promise.all(
-			candidates.map(({ pr, sectionNumber, title }) =>
+			preferred.map(({ pr, sectionNumber, title }) =>
 				sectionFromPr(pr, sectionNumber, title),
 			),
 		)

@@ -1,0 +1,12 @@
+{
+    "testSuiteRef":  "tests/roadmap/todo/23-1.test.ts",
+    "title":  "Sidebar color consistency",
+    "sourceRef":  "Generated from a prompt on the Todo Roadmap page.",
+    "description":  "Who: A frontend developer, reviewed by the dashboard design owner. What: Make the icon and the text of every sidebar item and sub-item use one shared color, so the icon never differs from its label. Where: The main sidebar navigation component and its sub-item (nested menu) styles in the IT dashboard. Why: Icons and labels currently render in different colors, which looks inconsistent and makes the active and hover states hard to read. When: Next UI polish pass; no dependencies on other roadmap items. How: Remove hard-coded icon colors, set icons to inherit the label color (CSS currentColor or a shared color variable), and apply the same rule to default, hover, active, and disabled states for both top-level items and sub-items.",
+    "acceptanceCriteria":  [
+                               "For every sidebar item and sub-item, the computed color of the icon equals the computed color of its text in the default, hover, active, and disabled states.",
+                               "No hard-coded icon color values remain in the sidebar styles; icons inherit color from the label or a shared variable.",
+                               "Changing the shared text color variable (or the label color) in one place updates both text and icons in the sidebar and sub-items.",
+                               "The change causes no layout shifts and no regressions in the sidebar in light and dark themes, if both are supported."
+                           ]
+}
