@@ -1,11 +1,6 @@
 "use client";
 
-import {
-	AlertTriangle,
-	CheckCircle2,
-	Inbox,
-	Clock as SnoozeIcon,
-} from "lucide-react";
+import { AlertTriangle, CheckCircle2, Inbox, Timer } from "lucide-react";
 import {
 	GROUP_DOT_CLASS,
 	type NotificationGroup,
@@ -69,7 +64,7 @@ export function NotificationsRail({
 			case "action":
 				return <AlertTriangle className="h-4 w-4" />;
 			case "snoozed":
-				return <SnoozeIcon className="h-4 w-4" />;
+				return <Timer className="h-4 w-4" />;
 			case "done":
 				return <CheckCircle2 className="h-4 w-4" />;
 		}

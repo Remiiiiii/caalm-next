@@ -39,7 +39,11 @@ import {
 	TicketSeverityPill,
 	TicketStatusPill,
 } from "@/components/tickets/TicketStatusPill";
-import { notificationSupportsSnooze } from "@/lib/notifications/groups";
+import { resolveCalendarDueAt } from "@/lib/notifications/calendarDueAt";
+import {
+	notificationSupportsSnooze,
+	notificationTypeLabel,
+} from "@/lib/notifications/groups";
 import type { Fact } from "@/lib/notifications/metadataFacts";
 import type { TicketSeverity, TicketStatus } from "@/lib/tickets/ticket.types";
 import { TICKET_SEVERITIES, TICKET_STATUSES } from "@/lib/tickets/ticket.types";
@@ -296,12 +300,13 @@ function FactValue({ fact }: { fact: Fact }) {
 	}
 
 	if (
-		key === "progress" &&
 		typeof fact.progressCompleted === "number" &&
 		typeof fact.progressTotal === "number" &&
 		fact.progressTotal > 0
 	) {
 		const pct = Math.round((fact.progressCompleted / fact.progressTotal) * 100);
+		const label =
+			fact.progressLabel ?? `${fact.progressCompleted} of ${fact.progressTotal}`;
 		return (
 			<div className="flex min-w-0 flex-col gap-1.5">
 				<div
@@ -314,9 +319,7 @@ function FactValue({ fact }: { fact: Fact }) {
 						style={{ width: `${Math.max(0, Math.min(100, pct))}%` }}
 					/>
 				</div>
-				<span className="tabular-nums text-slate-700">
-					{fact.progressCompleted} of {fact.progressTotal}
-				</span>
+				<span className="tabular-nums text-slate-700">{label}</span>
 			</div>
 		);
 	}
@@ -431,12 +434,26 @@ export function NotificationDetail({
 	// Narrowed in this same expression so TS can tell the data branch apart
 	// from { unavailable: true } — a separately-stored boolean can't do that.
 	const available = context && !context.unavailable ? context : null;
+	const dueRaw =
+		available?.dueAt ??
+		resolveCalendarDueAt({
+			dueAt: notification.dueAt,
+			metadata: notification.metadata,
+			message: notification.message,
+			title: notification.title,
+		});
+	const dueDate = dueRaw ? new Date(dueRaw) : null;
+	const showCalendar = Boolean(dueDate && !Number.isNaN(dueDate.getTime()));
 
 	return (
 		<div className="flex min-h-0 flex-1 flex-col overflow-y-auto p-5">
 			<div className="flex items-center gap-2 text-xs text-slate-500">
 				<span className="rounded-full border border-slate-200 bg-slate-50 px-2 py-0.5">
-					{notification.type.replace(/[-_]/g, " ")}
+					{notificationTypeLabel(
+						notification.type,
+						notification.entityType,
+						notification.title,
+					)}
 				</span>
 				{notification.priority === "high" ||
 				notification.priority === "urgent" ? (
@@ -467,9 +484,8 @@ export function NotificationDetail({
 				<NotificationFactsPane facts={available.facts} />
 			) : null}
 
-			{available?.dueAt &&
-			!Number.isNaN(new Date(available.dueAt).getTime()) ? (
-				<NotificationCalendarWidget date={new Date(available.dueAt)} />
+			{showCalendar && dueDate ? (
+				<NotificationCalendarWidget date={dueDate} />
 			) : null}
 
 			{available && available.reminders.length > 0 ? (
@@ -532,7 +548,7 @@ export function NotificationDetail({
 				) ? (
 					<SnoozeMenu
 						timeZone={timeZone}
-						dueAt={available?.dueAt ?? null}
+						dueAt={dueRaw}
 						onSnooze={onSnooze}
 					/>
 				) : null}

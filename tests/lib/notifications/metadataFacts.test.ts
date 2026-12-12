@@ -54,6 +54,62 @@ describe("factsFromMetadata", () => {
 		]);
 	});
 
+	it("extracts trial-expiry-warning facts for billing admins", () => {
+		const metadata = JSON.stringify({
+			organizationName: "Acme Co",
+			daysRemaining: 7,
+			trialEndsAt: "2026-04-17T00:00:00.000Z",
+		});
+		expect(factsFromMetadata("trial-expiry-warning", metadata)).toEqual([
+			{ label: "Organization", value: "Acme Co" },
+			{ label: "Days left", value: "7" },
+			{ label: "Trial ends", value: "2026-04-17T00:00:00.000Z" },
+			{
+				label: "What happens next",
+				value: "Paid features stop unless you choose a plan",
+			},
+		]);
+	});
+
+	it("extracts ai-usage-threshold facts with a usage progress bar and percentage", () => {
+		const metadata = JSON.stringify({
+			organizationName: "Acme Co",
+			planLabel: "Growth $449/mo",
+			used: 375,
+			limit: 500,
+			isTrial: false,
+			renewsAt: "Dec 30, 2026",
+		});
+		expect(factsFromMetadata("ai-usage-threshold", metadata)).toEqual([
+			{ label: "Organization", value: "Acme Co" },
+			{ label: "Plan", value: "Growth $449/mo" },
+			{
+				label: "Usage",
+				value: "375 of 500 AI extractions",
+				progressCompleted: 375,
+				progressTotal: 500,
+				progressLabel: "75% used",
+			},
+			{ label: "Renews", value: "Dec 30, 2026" },
+		]);
+	});
+
+	it("labels ai-usage-threshold renewal as Trial ends for trialing orgs", () => {
+		const metadata = JSON.stringify({
+			organizationName: "Acme Co",
+			planLabel: "Growth Trial",
+			used: 50,
+			limit: 100,
+			isTrial: true,
+			renewsAt: "Dec 30, 2026",
+		});
+		const facts = factsFromMetadata("ai-usage-threshold", metadata);
+		expect(facts).toContainEqual({
+			label: "Trial ends",
+			value: "Dec 30, 2026",
+		});
+	});
+
 	it("extracts new user request facts for approvers", () => {
 		const metadata = JSON.stringify({
 			userFullName: "Jimmy Hendricks",

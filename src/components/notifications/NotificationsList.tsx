@@ -9,13 +9,10 @@ import {
 	DropdownMenuItem,
 	DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
+import { notificationTypeLabel } from "@/lib/notifications/groups";
 import type { Notification } from "@/types/notifications";
 import { NotificationListRow } from "./NotificationListRow";
 import type { NotificationSortKey, NotificationView } from "./useNotificationsInbox";
-
-function typeLabelFor(type: string): string {
-	return type.replace(/[-_]/g, " ").replace(/\b\w/g, (c) => c.toUpperCase());
-}
 
 const SORT_LABELS: Record<NotificationSortKey, string> = {
 	newest: "Newest first",
@@ -151,7 +148,11 @@ export function NotificationsList({
 							selected={selectedId === notification.$id}
 							checked={selectedIds.includes(notification.$id)}
 							onToggleChecked={toggleChecked}
-							typeLabel={typeLabelFor(notification.type)}
+							typeLabel={notificationTypeLabel(
+								notification.type,
+								notification.entityType,
+								notification.title,
+							)}
 							timeZone={timeZone}
 							onSelect={onSelect}
 						/>

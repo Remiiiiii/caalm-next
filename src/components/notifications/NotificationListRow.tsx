@@ -36,7 +36,11 @@ export function NotificationListRow({
 	timeZone: string;
 	onSelect: (id: string) => void;
 }) {
-	const group = notificationGroupFor(notification.type, notification.entityType);
+	const group = notificationGroupFor(
+		notification.type,
+		notification.entityType,
+		notification.title,
+	);
 
 	return (
 		<li

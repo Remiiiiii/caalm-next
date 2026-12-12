@@ -237,7 +237,7 @@ export const TODO_ROADMAP_CATALOG: RoadmapCatalogSection[] = [
 		10,
 		"7-day trial-left notification",
 		spec(
-			"Users on an active trial subscription",
+			"Organization Admins and Super Admins on an active trial subscription",
 			"Add a notification that fires when a trial has 7 days remaining, delivered through the existing notification pipeline (not a one-off banner)",
 			"Billing/subscription status (src/app/api/billing/subscription/route.ts), the notification creation pipeline the app already uses for other alerts",
 			"Trials currently lapse without warning, costing conversions that a simple heads-up would recover",
@@ -245,8 +245,8 @@ export const TODO_ROADMAP_CATALOG: RoadmapCatalogSection[] = [
 			"Add a scheduled check (cron/job) comparing trial end date to now, and create a notification through the existing notification-creation path when the 7-day threshold is crossed",
 		),
 		[
-			"A trial account with exactly 7 days left receives one notification through the standard notification center, not a duplicate per day",
-			"An account that already converted or isn't trialing never receives this notification",
+			"A trial org with exactly 7 days left notifies Organization Admins and Super Admins once through the standard notification center, not a duplicate per day",
+			"Non-admin members never receive this notification; orgs that already converted or aren't trialing never receive it either",
 		],
 	),
 	t(

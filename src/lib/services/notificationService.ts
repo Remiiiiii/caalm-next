@@ -3,6 +3,8 @@ import { createAdminClient } from "@/lib/appwrite";
 import { appwriteConfig } from "@/lib/appwrite/config";
 import { isTransientAppwriteError } from "@/lib/appwrite/errors";
 import {
+	ambiguousTypeKeys,
+	entityTypesForGroup,
 	knownTypeKeys,
 	type NotificationGroup,
 	typeKeysForGroup,
@@ -15,11 +17,88 @@ export type NotificationView = "inbox" | "action" | "snoozed" | "done";
  * "other" has no type keys of its own — it's everything not in a named group.
  * Appwrite's `notEqual` requires exactly one value, so excluding every known
  * type takes one `notEqual` query per key (implicitly AND'd together).
+ *
+ * Named groups also match legacy ambiguous rows (`info` / `success` /
+ * `warning`) when `entityType` points at that domain (e.g. task → Tasks).
  */
 function groupFilterQuery(group: NotificationGroup): string[] {
-	return group === "other"
-		? knownTypeKeys().map((key) => Query.notEqual("type", key))
-		: [Query.equal("type", typeKeysForGroup(group))];
+	if (group === "other") {
+		return knownTypeKeys().map((key) => Query.notEqual("type", key));
+	}
+
+	const typeKeys = typeKeysForGroup(group);
+	const entityTypes = entityTypesForGroup(group);
+	const ambiguous = ambiguousTypeKeys();
+
+	if (typeKeys.length === 0 && entityTypes.length === 0 && group !== "system") {
+		return [Query.equal("type", "__none__")];
+	}
+
+	const clauses: string[] = [];
+	if (typeKeys.length > 0) {
+		clauses.push(Query.equal("type", typeKeys));
+	}
+
+	if (entityTypes.length > 0) {
+		clauses.push(
+			Query.and([
+				Query.equal("type", ambiguous),
+				Query.equal("entityType", entityTypes),
+			]),
+		);
+	}
+
+	// Legacy rows with only a title (no entityType) — e.g. "Task assigned: …"
+	if (group === "tasks") {
+		clauses.push(
+			Query.and([
+				Query.equal("type", ambiguous),
+				Query.search("title", "Task"),
+			]),
+		);
+	}
+	if (group === "files") {
+		clauses.push(
+			Query.and([
+				Query.equal("type", ambiguous),
+				Query.search("title", "shared with you"),
+			]),
+		);
+	}
+
+	// Generic info/success/warning with no domain entity still live under System
+	if (group === "system") {
+		const domainEntityTypes = [
+			"contract",
+			"license",
+			"audit",
+			"task",
+			"file",
+			"finding",
+		];
+		clauses.push(
+			Query.and([
+				Query.equal("type", ambiguous),
+				Query.isNull("entityType"),
+			]),
+		);
+		clauses.push(
+			Query.and([
+				Query.equal("type", ambiguous),
+				...domainEntityTypes.map((entity) =>
+					Query.notEqual("entityType", entity),
+				),
+			]),
+		);
+	}
+
+	if (clauses.length === 0) {
+		return [Query.equal("type", "__none__")];
+	}
+	if (clauses.length === 1) {
+		return [clauses[0]];
+	}
+	return [Query.or(clauses)];
 }
 import type {
 	CreateNotificationRequest,

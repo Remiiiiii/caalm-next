@@ -1,4 +1,5 @@
 import { notificationHrefFor } from "@/lib/notifications/entityLinks";
+import { ensureTaskNotificationTypes } from "@/lib/notifications/task-notification-types";
 
 // Lazy import to avoid initialization errors when Twilio is not configured
 let notificationService: any = null; // eslint-disable-line @typescript-eslint/no-explicit-any
@@ -701,14 +702,10 @@ export async function triggerTaskStatusChangedNotification({
 		actionText: "View Tasks",
 	};
 
+	await ensureTaskNotificationTypes();
+
 	const service = await getNotificationService();
-	const triggers = await getNotificationTriggers();
-	const type =
-		newStatus === "done" && triggers["task-completed"]
-			? "task-completed"
-			: triggers["task-assigned"]
-				? "task-assigned"
-				: "info";
+	const type = newStatus === "done" ? "task-completed" : "task-assigned";
 
 	try {
 		await service.createNotification({
@@ -721,6 +718,8 @@ export async function triggerTaskStatusChangedNotification({
 			metadata,
 			actionUrl: "/team/tasks",
 			actionText: "View Tasks",
+			entityType: "task",
+			entityId: taskId,
 			priority:
 				newStatus === "done" || newStatus === "blocked" ? "high" : "medium",
 		});
@@ -739,12 +738,14 @@ export async function triggerTaskStatusChangedNotification({
 		userId,
 		title,
 		message,
-		type: "info",
+		type,
 		priority:
 			newStatus === "done" || newStatus === "blocked" ? "high" : "medium",
 		triggerType: "automatic",
 		actionUrl: "/team/tasks",
 		actionText: "View Tasks",
+		entityType: "task",
+		entityId: taskId,
 		metadata: JSON.stringify(metadata),
 	});
 }
@@ -782,9 +783,10 @@ export async function triggerTaskAssignedNotification({
 		priority: "high",
 	};
 
+	await ensureTaskNotificationTypes();
+
 	const service = await getNotificationService();
-	const triggers = await getNotificationTriggers();
-	const type = triggers["task-assigned"] ? "task-assigned" : "info";
+	const type = "task-assigned";
 
 	try {
 		await service.createNotification({
@@ -817,11 +819,13 @@ export async function triggerTaskAssignedNotification({
 		userId,
 		title,
 		message,
-		type: "info",
+		type,
 		priority: "high",
 		triggerType: "automatic",
 		actionUrl,
 		actionText: "View Tasks",
+		entityType: "task",
+		entityId: taskId,
 		metadata: JSON.stringify(metadata),
 	});
 }
