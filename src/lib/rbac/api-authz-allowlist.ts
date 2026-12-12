@@ -271,6 +271,12 @@ export const API_AUTHZ_ALLOWLIST: readonly ApiAuthzAllowEntry[] = [
 		reason:
 			"Voice-agent worker shared secret (x-voice-agent-secret); no user session",
 	},
+	{
+		path: "users/inactivity-email-resubscribe/[token]",
+		class: "token",
+		reason:
+			"Public 'Keep Me Subscribed' click-through from the inactivity sunset email via HMAC token (mirrors preferences/[token]); no user session",
+	},
 ] as const;
 
 export const API_AUTHZ_ALLOWLIST_PATHS = new Set(
