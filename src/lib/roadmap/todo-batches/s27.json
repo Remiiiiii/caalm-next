@@ -1,0 +1,12 @@
+{
+  "title": "Team Tasks page revamp",
+  "sourceRef": "Generated from a prompt on the Todo Roadmap page",
+  "description": "Who: The developer who owns the dashboard, with Claude drafting the spec. What: Produce a written spec for revamping the UI and functionality of the Team Tasks page, covering the current state, proposed changes, and priorities. Where: The /team/tasks page of the internal IT dashboard (http://localhost:3000/team/tasks in local development); the spec is saved in the project's docs folder. Why: The page needs a UI and functionality update, and agreeing on a scoped spec first avoids building the wrong changes. When: Before any implementation work on the page begins. How: Claude reviews the current page and its code, lists UI and functionality problems, proposes changes with a priority for each, and flags open questions; the developer reviews and approves the spec.",
+  "acceptanceCriteria": [
+    "A spec document exists in the project docs folder and includes a current-state summary of the /team/tasks page (layout, features, known problems).",
+    "The spec lists proposed UI changes and proposed functionality changes separately, each with a one-sentence rationale and a priority (must, should, or could).",
+    "The spec has an explicit out-of-scope list and a list of open questions for the developer to answer.",
+    "The developer has reviewed the spec and marked it approved, or recorded requested changes, before implementation tickets are created."
+  ],
+  "testSuiteRef": "tests/roadmap/todo/27-1.test.ts"
+}
