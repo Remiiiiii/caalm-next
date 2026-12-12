@@ -1,4 +1,9 @@
 import { type NextRequest, NextResponse } from "next/server";
+import { getCurrentUser } from "@/lib/actions/user.actions";
+import {
+	ownsNotification,
+	toNotificationSessionUser,
+} from "@/lib/notifications/session";
 import { notificationService } from "@/lib/services/notificationService";
 
 export async function PUT(
@@ -7,10 +12,28 @@ export async function PUT(
 ) {
 	const { notificationId } = await params;
 	try {
+		const currentUser = await getCurrentUser();
+		if (!currentUser) {
+			return NextResponse.json(
+				{ success: false, error: "Authentication required" },
+				{ status: 401 },
+			);
+		}
+		const session = toNotificationSessionUser(currentUser);
+
 		if (!notificationId) {
 			return NextResponse.json(
 				{ success: false, error: "Notification ID is required" },
 				{ status: 400 },
+			);
+		}
+
+		const existing =
+			await notificationService.getNotificationById(notificationId);
+		if (!existing || !ownsNotification(existing, session)) {
+			return NextResponse.json(
+				{ success: false, error: "Notification not found" },
+				{ status: 404 },
 			);
 		}
 

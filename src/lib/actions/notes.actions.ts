@@ -37,8 +37,16 @@ export interface UpdateNoteParams {
 	calendarTime?: string | null;
 }
 
-function asNote(doc: unknown): Note {
-	return doc as Note;
+function dbId(): string {
+	return appwriteConfig.databaseId || "";
+}
+
+function notesTableId(): string {
+	return appwriteConfig.notesCollectionId || "";
+}
+
+function asNote(row: unknown): Note {
+	return row as Note;
 }
 
 // Create a new note
@@ -54,7 +62,7 @@ export async function createNote(params: CreateNoteParams): Promise<Note> {
 			calendarTime: params.calendarTime,
 		});
 
-		const { databases } = await createAdminClient();
+		const { tablesDB } = await createAdminClient();
 
 		const payload: Record<string, string> = {
 			title: params.title,
@@ -68,12 +76,12 @@ export async function createNote(params: CreateNoteParams): Promise<Note> {
 			payload.calendarTime = pin.calendarTime;
 		}
 
-		const note = await databases.createDocument(
-			appwriteConfig.databaseId!,
-			appwriteConfig.notesCollectionId!,
-			ID.unique(),
-			payload,
-		);
+		const note = await tablesDB.createRow({
+			databaseId: dbId(),
+			tableId: notesTableId(),
+			rowId: ID.unique(),
+			data: payload,
+		});
 
 		revalidatePath("/dashboard");
 		revalidatePath("/calendar");
@@ -87,19 +95,19 @@ export async function createNote(params: CreateNoteParams): Promise<Note> {
 // Get all notes for a user
 export async function getUserNotes(userId: string): Promise<Note[]> {
 	try {
-		const { databases } = await createAdminClient();
+		const { tablesDB } = await createAdminClient();
 
-		const response = await databases.listDocuments(
-			appwriteConfig.databaseId!,
-			appwriteConfig.notesCollectionId!,
-			[
+		const response = await tablesDB.listRows({
+			databaseId: dbId(),
+			tableId: notesTableId(),
+			queries: [
 				Query.equal("userId", userId),
 				Query.orderDesc("$updatedAt"),
 				Query.limit(100),
 			],
-		);
+		});
 
-		return response.documents as unknown as Note[];
+		return response.rows as unknown as Note[];
 	} catch (error) {
 		console.error("Error fetching user notes:", error);
 		throw error;
@@ -114,12 +122,12 @@ export async function getCalendarPinnedNotes(
 	month: number,
 ): Promise<Note[]> {
 	const { start, end } = monthDateRange(year, month);
-	const { databases } = await createAdminClient();
+	const { tablesDB } = await createAdminClient();
 
-	const response = await databases.listDocuments(
-		appwriteConfig.databaseId!,
-		appwriteConfig.notesCollectionId!,
-		[
+	const response = await tablesDB.listRows({
+		databaseId: dbId(),
+		tableId: notesTableId(),
+		queries: [
 			Query.equal("userId", userId),
 			Query.equal("orgId", orgId),
 			Query.greaterThanEqual("calendarDate", start),
@@ -127,9 +135,9 @@ export async function getCalendarPinnedNotes(
 			Query.orderAsc("calendarDate"),
 			Query.limit(200),
 		],
-	);
+	});
 
-	const notes = response.documents as unknown as Note[];
+	const notes = response.rows as unknown as Note[];
 	return notes.sort((a, b) => {
 		const dateCmp = (a.calendarDate || "").localeCompare(b.calendarDate || "");
 		if (dateCmp !== 0) return dateCmp;
@@ -140,7 +148,7 @@ export async function getCalendarPinnedNotes(
 // Update a note
 export async function updateNote(params: UpdateNoteParams): Promise<Note> {
 	try {
-		const { databases } = await createAdminClient();
+		const { tablesDB } = await createAdminClient();
 
 		const updateData: Record<string, string | null> = {};
 		if (params.title !== undefined) updateData.title = params.title;
@@ -158,12 +166,12 @@ export async function updateNote(params: UpdateNoteParams): Promise<Note> {
 			updateData.calendarTime = pin.calendarTime;
 		}
 
-		const note = await databases.updateDocument(
-			appwriteConfig.databaseId!,
-			appwriteConfig.notesCollectionId!,
-			params.noteId,
-			updateData,
-		);
+		const note = await tablesDB.updateRow({
+			databaseId: dbId(),
+			tableId: notesTableId(),
+			rowId: params.noteId,
+			data: updateData,
+		});
 
 		revalidatePath("/dashboard");
 		revalidatePath("/calendar");
@@ -177,13 +185,13 @@ export async function updateNote(params: UpdateNoteParams): Promise<Note> {
 // Delete a note
 export async function deleteNote(noteId: string): Promise<void> {
 	try {
-		const { databases } = await createAdminClient();
+		const { tablesDB } = await createAdminClient();
 
-		await databases.deleteDocument(
-			appwriteConfig.databaseId!,
-			appwriteConfig.notesCollectionId!,
-			noteId,
-		);
+		await tablesDB.deleteRow({
+			databaseId: dbId(),
+			tableId: notesTableId(),
+			rowId: noteId,
+		});
 
 		revalidatePath("/dashboard");
 		revalidatePath("/calendar");
@@ -196,13 +204,13 @@ export async function deleteNote(noteId: string): Promise<void> {
 // Get notes count for a user
 export async function getUserNotesCount(userId: string): Promise<number> {
 	try {
-		const { databases } = await createAdminClient();
+		const { tablesDB } = await createAdminClient();
 
-		const response = await databases.listDocuments(
-			appwriteConfig.databaseId!,
-			appwriteConfig.notesCollectionId!,
-			[Query.equal("userId", userId), Query.select(["$id"])],
-		);
+		const response = await tablesDB.listRows({
+			databaseId: dbId(),
+			tableId: notesTableId(),
+			queries: [Query.equal("userId", userId), Query.select(["$id"])],
+		});
 
 		return response.total;
 	} catch (error) {

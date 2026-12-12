@@ -687,6 +687,19 @@ export function parseWorkflowState(
 	}
 }
 
+/**
+ * Everyone who appears anywhere in this workflow — uploader, department
+ * managers, internal/executive approvers — so progression notifications can
+ * reach the whole flow instead of only the current step's assignees.
+ */
+export function allWorkflowParticipantIds(
+	state: ApprovalWorkflowState | null | undefined,
+	extraIds: Array<string | undefined | null> = [],
+): string[] {
+	const fromSteps = state?.steps?.flatMap((s) => s.assigneeUserIds) || [];
+	return uniqueIds([...fromSteps, ...extraIds]);
+}
+
 export function serializeWorkflowState(state: ApprovalWorkflowState): string {
 	return JSON.stringify(state);
 }
@@ -1345,10 +1358,9 @@ export async function initializeOnUpload({
 
 	const current = state.steps[state.currentStepIndex];
 	const uploader = String(contract.contractOwnerId || contract.owner || "");
-	const recipients = uniqueIds([
-		...(current?.assigneeUserIds || []),
-		...(departmentManagerIds || []).filter((id) => id !== uploader),
-	]);
+	// Everyone in the flow — not just the current step's assignees — so
+	// everyone knows a new contract has entered review.
+	const recipients = allWorkflowParticipantIds(state, [uploader]);
 
 	if (recipients.length > 0) {
 		await appendNotification(state, {
@@ -1455,16 +1467,19 @@ export async function decide({
 	if (decision === "rejected") {
 		current.status = "rejected";
 		nextStatus = "inactive";
+		// Everyone in the flow, not just the uploader, so the whole chain knows
+		// the contract stopped progressing.
+		const rejectedRecipients = allWorkflowParticipantIds(state, [uploader]);
 		await appendNotification(state, {
 			type: "rejected",
-			recipientUserIds: uploader ? [uploader] : [],
+			recipientUserIds: rejectedRecipients,
 			stepId: current.id,
 			actorUserId: viewerUserId,
 			label: "Rejection notice",
 		});
-		if (uploader) {
+		if (rejectedRecipients.length > 0) {
 			await notifyUsers(
-				[uploader],
+				rejectedRecipients,
 				"info",
 				`Contract rejected: ${contract.contractName || "Contract"}`,
 				notes || "Your contract was rejected during approval.",
@@ -1474,16 +1489,17 @@ export async function decide({
 	} else if (decision === "changes_requested") {
 		current.status = "changes_requested";
 		nextStatus = "action-required";
+		const changesRecipients = allWorkflowParticipantIds(state, [uploader]);
 		await appendNotification(state, {
 			type: "changes_requested",
-			recipientUserIds: uploader ? [uploader] : [],
+			recipientUserIds: changesRecipients,
 			stepId: current.id,
 			actorUserId: viewerUserId,
 			label: "Changes requested",
 		});
-		if (uploader) {
+		if (changesRecipients.length > 0) {
 			await notifyUsers(
-				[uploader],
+				changesRecipients,
 				"info",
 				`Changes requested: ${contract.contractName || "Contract"}`,
 				notes || "Please update the contract and resubmit.",
@@ -1528,7 +1544,11 @@ export async function decide({
 			const managerIds = await resolveManagerIdsFromNamesOrIds(
 				contract.assignedManagers as string[] | undefined,
 			);
-			const recipients = uniqueIds([uploader, ...managerIds]);
+			// Everyone in the flow, not just the uploader + department managers.
+			const recipients = allWorkflowParticipantIds(state, [
+				uploader,
+				...managerIds,
+			]);
 			await appendNotification(state, {
 				type: "executive_approved",
 				recipientUserIds: recipients,
@@ -1536,6 +1556,10 @@ export async function decide({
 				actorUserId: viewerUserId,
 				label: "Executive approved",
 			});
+			const [approverRow, ownerRow] = await Promise.all([
+				lookupUserRow(viewerUserId),
+				lookupUserRow(uploader),
+			]);
 			await notifyUsers(
 				recipients,
 				"info",
@@ -1545,7 +1569,16 @@ export async function decide({
 				nextStatus === "pending-signature"
 					? `"${contract.contractName || "Contract"}" is approved and waiting for e-signature.`
 					: `"${contract.contractName || "Contract"}" is now active.`,
-				{ contractId, actionUrl: "/contracts", actionText: "View Contracts" },
+				{
+					contractId,
+					approvedByName: approverRow?.fullName || "Unknown",
+					approvedById: viewerUserId,
+					approvedByDepartment: approverRow?.department || null,
+					ownerName: ownerRow?.fullName || "Unknown",
+					ownerId: uploader,
+					ownerDepartment: ownerRow?.department || null,
+					activatedAt: new Date().toISOString(),
+				},
 			);
 		} else if (nextStep && !siblingsIncomplete) {
 			if (nextStep.kind === "awaiting_executive") {
@@ -1565,17 +1598,15 @@ export async function decide({
 					state.currentStepIndex = upgraded.currentStepIndex;
 					state.derivedAt = upgraded.derivedAt;
 					const execStep = state.steps[state.currentStepIndex];
+					const execRecipients = allWorkflowParticipantIds(state, [uploader]);
 					await appendNotification(state, {
 						type: "stage_advanced",
-						recipientUserIds: uniqueIds([
-							...(execStep?.assigneeUserIds || []),
-							uploader,
-						]),
+						recipientUserIds: execRecipients,
 						stepId: execStep?.id,
 						label: "Stage advanced",
 					});
 					await notifyUsers(
-						execStep?.assigneeUserIds || [],
+						execRecipients,
 						"info",
 						`Approval needed: ${contract.contractName || "Contract"}`,
 						`"${contract.contractName || "A contract"}" is ready for ${execStep?.label}.`,
@@ -1609,24 +1640,15 @@ export async function decide({
 				}
 			} else {
 				// advanceWorkflowAfterApprove already marked next (or parallel group) current
-				const notifyAssignees = uniqueIds(
-					state.steps
-						.filter(
-							(s) =>
-								s.status === "current" &&
-								(!nextStep.parallelGroupId ||
-									s.parallelGroupId === nextStep.parallelGroupId),
-						)
-						.flatMap((s) => s.assigneeUserIds),
-				);
+				const stageRecipients = allWorkflowParticipantIds(state, [uploader]);
 				await appendNotification(state, {
 					type: "stage_advanced",
-					recipientUserIds: uniqueIds([...notifyAssignees, uploader]),
+					recipientUserIds: stageRecipients,
 					stepId: nextStep.id,
 					label: "Stage advanced",
 				});
 				await notifyUsers(
-					notifyAssignees,
+					stageRecipients,
 					"info",
 					`Approval needed: ${contract.contractName || "Contract"}`,
 					`"${contract.contractName || "A contract"}" is ready for ${nextStep.label}.`,
@@ -1761,6 +1783,10 @@ export async function reassignCurrentStep({
 		detail: `${previousAssignees.join(",") || "(none)"} → ${assigneeUserIds.join(",")}`,
 		label: `Reassigned: ${trimmedReason}`,
 	});
+	const [reassignerRow, ...assigneeRows] = await Promise.all([
+		lookupUserRow(viewerUserId),
+		...assigneeUserIds.map((id) => lookupUserRow(id)),
+	]);
 	await notifyUsers(
 		nextCurrent?.assigneeUserIds || [],
 		"info",
@@ -1768,8 +1794,18 @@ export async function reassignCurrentStep({
 		`You were assigned to "${nextCurrent?.label}" for "${contract.contractName || "a contract"}".`,
 		{
 			contractId,
-			actionUrl: "/contracts/approvals",
-			actionText: "Open Approvals",
+			reassignedByName: reassignerRow?.fullName || "Unknown",
+			reassignedById: viewerUserId,
+			reassignedByDepartment: reassignerRow?.department || null,
+			assigneeNames: assigneeRows
+				.map((r) => r?.fullName || "Unknown")
+				.join(", "),
+			assigneeIds: assigneeUserIds.join(", "),
+			assigneeDepartments: [
+				...new Set(assigneeRows.map((r) => r?.department).filter(Boolean)),
+			].join(", "),
+			reassignReason: trimmedReason,
+			reassignedAt: new Date().toISOString(),
 		},
 	);
 

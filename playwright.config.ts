@@ -84,6 +84,18 @@ export default defineConfig({
 		env: {
 			PLAYWRIGHT_TEST: "true",
 			RATE_LIMIT_ENABLED: "false",
+			// Explicit so CI secrets always reach `next build` / `next start`
+			// (Playwright also merges process.env; this makes the critical ones obvious).
+			CI: process.env.CI || "",
+			NEXT_PUBLIC_APPWRITE_ENDPOINT: process.env.NEXT_PUBLIC_APPWRITE_ENDPOINT || "",
+			NEXT_PUBLIC_APPWRITE_PROJECT: process.env.NEXT_PUBLIC_APPWRITE_PROJECT || "",
+			NEXT_PUBLIC_APPWRITE_DATABASE: process.env.NEXT_PUBLIC_APPWRITE_DATABASE || "",
+			NEXT_APPWRITE_API_KEY: process.env.NEXT_APPWRITE_API_KEY || "",
+			NEXT_PUBLIC_APPWRITE_PERMISSIONS_COLLECTION:
+				process.env.NEXT_PUBLIC_APPWRITE_PERMISSIONS_COLLECTION || "",
+			NEXT_PUBLIC_APPWRITE_USERS_COLLECTION:
+				process.env.NEXT_PUBLIC_APPWRITE_USERS_COLLECTION || "",
+			PLAYWRIGHT_E2E_USER_ID: process.env.PLAYWRIGHT_E2E_USER_ID || "",
 		},
 	},
 });

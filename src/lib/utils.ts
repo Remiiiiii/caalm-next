@@ -1,6 +1,7 @@
 import { type ClassValue, clsx } from "clsx";
 import { twMerge } from "tailwind-merge";
 import { formatInTimezone } from "@/lib/timezone";
+import { isUsableAvatarUrl } from "@/lib/user/displayAvatar";
 
 export function cn(...inputs: ClassValue[]) {
 	return twMerge(clsx(inputs));
@@ -394,13 +395,14 @@ export const resolveAvatarDisplayUrl = (
 	if (
 		!avatarValue ||
 		avatarValue.includes("avatar-placeholder") ||
+		avatarValue.includes("/assets/images/user.png") ||
 		avatarValue.includes("3d-illustration-person-with-sunglasses")
 	) {
 		return null;
 	}
 
 	if (/^https?:\/\//i.test(avatarValue) || avatarValue.startsWith("/")) {
-		return avatarValue;
+		return isUsableAvatarUrl(avatarValue) ? avatarValue : null;
 	}
 
 	return null;

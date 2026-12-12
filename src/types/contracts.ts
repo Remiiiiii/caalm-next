@@ -62,6 +62,8 @@ export interface ContractEnterpriseMetadata {
 export interface ContractMetadataPayload {
 	/** Fund a grant contract is booked against (required on save for grant contracts). */
 	fundId?: string | null;
+	/** AI-generated summary from upload extraction, persisted to document_ai_summaries (not a Contracts column). */
+	aiSummary?: string;
 	contractName?: string;
 	contractType?: string;
 	contractCategory?: string;

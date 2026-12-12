@@ -116,7 +116,6 @@ import {
 } from "lucide-react";
 import { usePathname, useRouter } from "next/navigation";
 import { ShareInput } from "@/components/ActionsModalContent";
-import ContractPreviewSheet from "@/components/contracts/ContractPreviewSheet";
 import { SendForSignatureDialog } from "@/components/esign/SendForSignatureDialog";
 import { TransferOwnershipDialog } from "@/components/ownership/TransferOwnershipDialog";
 import { PERMISSIONS } from "@/constants/permissions";
@@ -714,21 +713,9 @@ const ActionDropdown = ({
 				</AppDialog>
 			);
 		}
-		// Details dialog
+		// Details opens the dedicated page — no dialog shell.
 		if (value === "details") {
-			return (
-				<AppDialog
-					open={isModalOpen}
-					onOpenChange={handleModalOpenChange}
-					size="form"
-					className="max-h-[90vh] w-[calc(100%-1.5rem)] sm:w-full max-w-[1180px] shadow-xl"
-					icon={<Info className="h-5 w-5" />}
-					title={file.contractName || file.name || "Details"}
-					description="Contract and file details"
-				>
-					<ContractPreviewSheet file={file} />
-				</AppDialog>
-			);
+			return null;
 		}
 		// Share dialog
 		if (value === "share") {
@@ -1180,8 +1167,13 @@ const ActionDropdown = ({
 										if (id) router.push(`/esign/prepare/contract/${id}`);
 										return;
 									}
+									if (actionItem.value === "details") {
+										const id = file.contractId || file.$id;
+										if (id) router.push(`/contracts/${id}/details`);
+										return;
+									}
 									if (
-										["assign", "rename", "delete", "share", "details"].includes(
+										["assign", "rename", "delete", "share"].includes(
 											actionItem.value,
 										)
 									) {

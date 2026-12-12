@@ -222,7 +222,9 @@ export async function listOrganizations(): Promise<Organization[]> {
 	const result = await tablesDB.listRows({
 		databaseId: appwriteConfig.databaseId || "default-db",
 		tableId: "organizations",
-		queries: [],
+		// Without an explicit limit, Appwrite defaults to 25 rows and every
+		// org past that is silently dropped for every caller of this helper.
+		queries: [Query.limit(1000)],
 	});
 
 	return result.rows.map((org: any) => ({

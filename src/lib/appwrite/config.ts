@@ -73,6 +73,12 @@ export const appwriteConfig = {
 		"test-contracts-enterprise-metadata",
 	),
 
+	/** AI-generated contract/license document summaries, captured once at upload. */
+	documentAiSummariesCollectionId: getTestFallback(
+		"NEXT_PUBLIC_APPWRITE_DOCUMENT_AI_SUMMARIES_COLLECTION",
+		"test-document-ai-summaries",
+	),
+
 	contractExtensionsCollectionId: getTestFallback(
 		"NEXT_PUBLIC_APPWRITE_CONTRACT_EXTENSIONS_COLLECTION",
 		"test-contract-extensions",
@@ -354,6 +360,30 @@ export const appwriteConfig = {
 	reviewReportsCollectionId: getTestFallback(
 		"NEXT_PUBLIC_APPWRITE_REVIEW_REPORTS_COLLECTION",
 		"69c4b201001f4e8c2108",
+	),
+
+	/** Audit Lab live-session roster (name: review_session_participants) */
+	reviewSessionParticipantsCollectionId: getTestFallback(
+		"NEXT_PUBLIC_APPWRITE_REVIEW_SESSION_PARTICIPANTS_COLLECTION",
+		"69c4b201001f4e8c2109",
+	),
+
+	/** Audit Lab per-turn transcript rows (name: review_transcript_turns) */
+	reviewTranscriptTurnsCollectionId: getTestFallback(
+		"NEXT_PUBLIC_APPWRITE_REVIEW_TRANSCRIPT_TURNS_COLLECTION",
+		"69c4b201001f4e8c210a",
+	),
+
+	/** Audit Lab evidence files/records, independent of which requirement they support (name: audit_lab_evidence_items) */
+	auditLabEvidenceItemsCollectionId: getTestFallback(
+		"NEXT_PUBLIC_APPWRITE_AUDIT_LAB_EVIDENCE_ITEMS_COLLECTION",
+		"69c4b201001f4e8c210b",
+	),
+
+	/** Audit Lab evidence-item-to-requirement joins (name: audit_lab_evidence_links) */
+	auditLabEvidenceLinksCollectionId: getTestFallback(
+		"NEXT_PUBLIC_APPWRITE_AUDIT_LAB_EVIDENCE_LINKS_COLLECTION",
+		"69c4b201001f4e8c210c",
 	),
 
 	/** Audit report files (name: caalm-audit-documents) */
@@ -893,6 +923,15 @@ export const isAppwriteConfigured = (): boolean => {
 	);
 };
 
+function looksLikeCiPlaceholder(value: string | undefined): boolean {
+	if (!value) return true;
+	return (
+		value === "test-project-id" ||
+		value === "test-api-key-for-ci" ||
+		value.startsWith("test-")
+	);
+}
+
 /**
  * Check if using test/CI Appwrite configuration values
  */
@@ -901,11 +940,23 @@ export const isTestAppwriteConfig = (): boolean => {
 		return false;
 	}
 
-	// Check if project ID or secret key are test values
 	return (
-		appwriteConfig.projectId === "test-project-id" ||
-		appwriteConfig.secretKey === "test-api-key-for-ci" ||
-		(appwriteConfig.projectId?.startsWith("test-") ?? false) ||
-		(appwriteConfig.secretKey?.startsWith("test-") ?? false)
+		looksLikeCiPlaceholder(appwriteConfig.projectId) ||
+		looksLikeCiPlaceholder(appwriteConfig.secretKey)
 	);
+};
+
+/** Safe diagnostics when CI is stuck on placeholder Appwrite secrets (no secret values). */
+export const describeTestAppwriteConfig = (): string => {
+	const project = appwriteConfig.projectId || "";
+	const key = appwriteConfig.secretKey || "";
+	return [
+		`projectLen=${project.length}`,
+		`projectPrefix=${project.slice(0, 12) || "(empty)"}`,
+		`projectIsPlaceholder=${looksLikeCiPlaceholder(project)}`,
+		`keyLen=${key.length}`,
+		`keyPrefix=${key.slice(0, 12) || "(empty)"}`,
+		`keyIsPlaceholder=${looksLikeCiPlaceholder(key)}`,
+		`endpoint=${appwriteConfig.endpointUrl || "(empty)"}`,
+	].join(" ");
 };

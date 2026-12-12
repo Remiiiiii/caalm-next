@@ -101,25 +101,24 @@ export async function DELETE(request: NextRequest) {
 			);
 		}
 
-		const { databases } = await createAdminClient();
+		const { tablesDB } = await createAdminClient();
 
 		// Verify the search belongs to the user
-		const search = await databases.getDocument(
-			appwriteConfig.databaseId,
-			"saved_searches",
-			searchId,
-		);
+		const search = await tablesDB.getRow({
+			databaseId: appwriteConfig.databaseId,
+			tableId: "saved_searches",
+			rowId: searchId,
+		});
 
 		if (search.userId !== userId) {
 			return NextResponse.json({ error: "Unauthorized" }, { status: 403 });
 		}
 
-		// Delete the saved search
-		await databases.deleteDocument(
-			appwriteConfig.databaseId,
-			"saved_searches",
-			searchId,
-		);
+		await tablesDB.deleteRow({
+			databaseId: appwriteConfig.databaseId,
+			tableId: "saved_searches",
+			rowId: searchId,
+		});
 
 		return NextResponse.json({ success: true });
 	} catch (error) {

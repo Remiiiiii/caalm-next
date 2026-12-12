@@ -64,6 +64,7 @@ Domain actions still use keys like `contracts.view`, `contracts.edit`, `licenses
 
 ## Related
 
+- [Troubleshoot Ask CAALM](/docs/ask-caalm/troubleshooting)
 - [Contracts](/docs/reference/contracts)
 - [Licenses](/docs/reference/licenses)
 - [Permissions catalog](/docs/reference/permissions-catalog)

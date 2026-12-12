@@ -29,6 +29,12 @@ export const API_AUTHZ_ALLOWLIST: readonly ApiAuthzAllowEntry[] = [
 		reason: "Marketing waitlist signup; no authenticated session",
 	},
 	{
+		path: "docs/feedback",
+		class: "public",
+		reason:
+			"Docs 'Did this answer your question?' reactions; docs are public. Accepts only a known slug and one of three reactions; proxy rate limit applies",
+	},
+	{
 		path: "demo-request",
 		class: "public",
 		reason: "Public demo lead form; email OTP is the gate before scheduling",
