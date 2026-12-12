@@ -60,29 +60,25 @@ export const useNotifications = (userId?: string): UseNotificationsReturn => {
 		error,
 		isLoading,
 		mutate: mutateNotifications,
-	} = useSWR(
-		currentUserId ? `/api/notifications?userId=${currentUserId}` : null,
-		fetcher,
-		{
-			refreshInterval: 60000,
-			revalidateOnFocus: false,
-			revalidateOnReconnect: true,
-			revalidateOnMount: true,
-			dedupingInterval: 10000,
-			revalidateIfStale: true,
-			keepPreviousData: true,
-		},
-	);
+	} = useSWR(currentUserId ? "/api/notifications" : null, fetcher, {
+		refreshInterval: 60000,
+		revalidateOnFocus: false,
+		revalidateOnReconnect: true,
+		revalidateOnMount: true,
+		dedupingInterval: 10000,
+		revalidateIfStale: true,
+		keepPreviousData: true,
+	});
 
 	const { data: stats } = useSWR(
-		currentUserId ? `/api/notifications/stats?userId=${currentUserId}` : null,
+		currentUserId ? "/api/notifications/stats" : null,
 		fetcher,
 	);
 
 	const markAsRead = async (notificationId: string) => {
 		const previousNotifications = notifications;
 		const previousUnreadKey = currentUserId
-			? `/api/notifications/unread-count?userId=${currentUserId}`
+			? "/api/notifications/unread-count"
 			: null;
 
 		void mutateNotifications(
@@ -111,7 +107,7 @@ export const useNotifications = (userId?: string): UseNotificationsReturn => {
 					throw new Error("Failed to mark notification as read");
 				}
 				if (currentUserId) {
-					void mutate(`/api/notifications/stats?userId=${currentUserId}`);
+					void mutate(`/api/notifications/stats`);
 					void mutateNotifications();
 				}
 			})
@@ -127,7 +123,7 @@ export const useNotifications = (userId?: string): UseNotificationsReturn => {
 	const markAsUnread = async (notificationId: string) => {
 		const previousNotifications = notifications;
 		const previousUnreadKey = currentUserId
-			? `/api/notifications/unread-count?userId=${currentUserId}`
+			? `/api/notifications/unread-count`
 			: null;
 
 		void mutateNotifications(
@@ -158,7 +154,7 @@ export const useNotifications = (userId?: string): UseNotificationsReturn => {
 					throw new Error("Failed to mark notification as unread");
 				}
 				if (currentUserId) {
-					void mutate(`/api/notifications/stats?userId=${currentUserId}`);
+					void mutate(`/api/notifications/stats`);
 					void mutateNotifications();
 				}
 			})
@@ -174,7 +170,7 @@ export const useNotifications = (userId?: string): UseNotificationsReturn => {
 	const markAllAsRead = async () => {
 		const previousNotifications = notifications;
 		const previousUnreadKey = currentUserId
-			? `/api/notifications/unread-count?userId=${currentUserId}`
+			? `/api/notifications/unread-count`
 			: null;
 
 		void mutateNotifications(
@@ -192,14 +188,14 @@ export const useNotifications = (userId?: string): UseNotificationsReturn => {
 
 		try {
 			const response = await fetch(
-				`/api/notifications/read-all?userId=${currentUserId}`,
+				`/api/notifications/read-all`,
 				{ method: "PUT" },
 			);
 			if (!response.ok) {
 				throw new Error("Failed to mark all as read");
 			}
 			if (currentUserId) {
-				void mutate(`/api/notifications/stats?userId=${currentUserId}`);
+				void mutate(`/api/notifications/stats`);
 			}
 		} catch (error) {
 			console.error("Failed to mark all notifications as read:", error);
@@ -243,11 +239,11 @@ export const useNotifications = (userId?: string): UseNotificationsReturn => {
 
 			// Revalidate stats and unread count immediately (bypass cache)
 			await Promise.all([
-				mutate(`/api/notifications/stats?userId=${currentUserId}`, undefined, {
+				mutate(`/api/notifications/stats`, undefined, {
 					revalidate: true,
 				}),
 				mutate(
-					`/api/notifications/unread-count?userId=${currentUserId}`,
+					`/api/notifications/unread-count`,
 					undefined,
 					{ revalidate: true },
 				),
@@ -273,8 +269,8 @@ export const useNotifications = (userId?: string): UseNotificationsReturn => {
 			});
 
 			// Revalidate notifications
-			mutate(`/api/notifications?userId=${currentUserId}`);
-			mutate(`/api/notifications/stats?userId=${currentUserId}`);
+			mutate(`/api/notifications`);
+			mutate(`/api/notifications/stats`);
 		} catch (error) {
 			console.error("Failed to create notification:", error);
 			throw error;
@@ -479,7 +475,7 @@ export const useUnreadCount = (userId?: string) => {
 
 	const { data, error, isLoading, mutate } = useSWR(
 		currentUserId
-			? `/api/notifications/unread-count?userId=${currentUserId}`
+			? `/api/notifications/unread-count`
 			: null,
 		unreadCountFetcher,
 		{
@@ -528,7 +524,7 @@ export const useRecentNotifications = ({
 
 	const { data, error, isLoading } = useSWR(
 		currentUserId
-			? `/api/notifications/recent?userId=${currentUserId}&limit=${limit}`
+			? `/api/notifications/recent?limit=${limit}`
 			: null,
 		fetcher,
 		{

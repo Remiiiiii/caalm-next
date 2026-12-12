@@ -35,6 +35,7 @@ import {
 	LayoutDashboard,
 	Lock,
 	Map as MapIcon,
+	MessageSquareWarning,
 	Monitor,
 	Network,
 	Newspaper,
@@ -111,6 +112,7 @@ const IT_LUCIDE_ICONS: Record<ITNavIconKey, LucideIcon> = {
 	newspaper: Newspaper,
 	circlePlus: CirclePlus,
 	inbox: Inbox,
+	messageSquareWarning: MessageSquareWarning,
 };
 
 type ITNavIconProps = {

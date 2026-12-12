@@ -1,6 +1,7 @@
 "use client";
 
 import Image from "next/image";
+import { useRouter } from "next/navigation";
 import {
 	createContext,
 	type ReactNode,
@@ -11,9 +12,8 @@ import {
 	useRef,
 	useState,
 } from "react";
-import EqualHeightGrid from "@/components/EqualHeightGrid";
+import EqualHeightGrid from "./EqualHeightGrid";
 import LicenseCard from "@/components/licenses/LicenseCard";
-import LicensePreviewSheet from "@/components/licenses/LicensePreviewSheet";
 import { PageIndex } from "@/components/ui/page-index";
 import {
 	deserializeLicenseFilters,
@@ -291,7 +291,8 @@ export default function LicensesView({
 	pageSize: externalPageSize,
 	onPageChange,
 }: LicensesViewProps) {
-	const { view, previewLicense, setPreviewLicense } = useLicensesView();
+	const router = useRouter();
+	const { view } = useLicensesView();
 	const [internalPage, setInternalPage] = useState(1);
 	const itemsPerPage = externalPageSize ?? 12;
 	const serverPaginated = typeof onPageChange === "function";
@@ -387,7 +388,9 @@ export default function LicensesView({
 							<div key={license.$id} className="min-w-0 h-full">
 								<LicenseCard
 									license={license}
-									onClick={() => setPreviewLicense(license)}
+									onClick={() =>
+										router.push(`/licenses/${license.$id}/details`)
+									}
 									onRefresh={onRefresh}
 									onLicenseRemoved={onLicenseRemoved}
 								/>
@@ -408,14 +411,6 @@ export default function LicensesView({
 					/>
 				</>
 			)}
-			<LicensePreviewSheet
-				license={previewLicense}
-				open={Boolean(previewLicense)}
-				onOpenChange={(open) => {
-					if (!open) setPreviewLicense(null);
-				}}
-				onUpdated={onRefresh}
-			/>
 		</>
 	);
 }

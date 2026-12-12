@@ -66,6 +66,7 @@ export const EXTRACTABLE_CONTRACT_FIELDS = [
 	"disputeResolutionMethod",
 	"projectDescription",
 	"attachmentReferences",
+	"aiSummary",
 ] as const;
 
 export type ExtractableContractField =
@@ -152,6 +153,7 @@ const rawExtractionSchema = z
 		disputeResolutionMethod: optionalString,
 		projectDescription: optionalString,
 		attachmentReferences: optionalString,
+		aiSummary: optionalString,
 		overallConfidence: optionalConfidence,
 		fieldConfidence: z.record(z.string(), z.coerce.number()).optional(),
 	})
@@ -354,6 +356,7 @@ export function parseContractExtractionJson(
 	if (data.contractName) fields.contractName = data.contractName;
 	if (data.contractNumber) fields.contractNumber = data.contractNumber;
 	if (data.description) fields.description = data.description;
+	if (data.aiSummary) fields.aiSummary = data.aiSummary;
 
 	const dept = mapEnum(data.assignToDepartment, DEPARTMENT_MAP);
 	if (dept) fields.assignToDepartment = dept;
@@ -514,7 +517,8 @@ export function buildFormPatchFromExtraction(
 
 	for (const [key, value] of Object.entries(fields)) {
 		if (value === undefined || value === "") continue;
-		if (key === "lifecycleStatus") continue;
+		// Not a contract form field — persisted separately to document_ai_summaries.
+		if (key === "lifecycleStatus" || key === "aiSummary") continue;
 		if (
 			key === "startDate" ||
 			key === "executionDate" ||

@@ -1,18 +1,56 @@
 import { type NextRequest, NextResponse } from "next/server";
+import { getCurrentUser } from "@/lib/actions/user.actions";
+import type { NotificationGroup } from "@/lib/notifications/groups";
+import {
+	isAuthorizedCron,
+	toNotificationSessionUser,
+} from "@/lib/notifications/session";
 import { broadcastNotificationToUser } from "@/lib/notifications/broadcastNotification";
 import { CACHE_KEYS, CACHE_TTLS } from "@/lib/services/cache-keys";
 import CacheManager from "@/lib/services/cache-manager";
-import { notificationService } from "@/lib/services/notificationService";
+import {
+	notificationService,
+	type NotificationView,
+} from "@/lib/services/notificationService";
 import type {
 	CreateNotificationRequest,
 	NotificationFilters,
 	NotificationSort,
 } from "@/types/notifications";
 
+const VALID_VIEWS: NotificationView[] = ["inbox", "action", "snoozed", "done"];
+
 export async function GET(request: NextRequest) {
 	try {
+		const currentUser = await getCurrentUser();
+		if (!currentUser) {
+			return NextResponse.json(
+				{ error: "Authentication required" },
+				{ status: 401 },
+			);
+		}
+		const userId = toNotificationSessionUser(currentUser).accountId;
+
 		const { searchParams } = new URL(request.url);
-		const userId = searchParams.get("userId") || searchParams.get("user_id");
+
+		// Split-view inbox querying (spec §7.1) — additive, only kicks in when
+		// `view` is present, so the current dialog's page/limit path is untouched.
+		const viewParam = searchParams.get("view");
+		if (viewParam && VALID_VIEWS.includes(viewParam as NotificationView)) {
+			const { items, nextCursor } =
+				await notificationService.getNotificationsForView(userId, {
+					view: viewParam as NotificationView,
+					group: (searchParams.get("group") as NotificationGroup) || undefined,
+					search: searchParams.get("q") || undefined,
+					sort:
+						(searchParams.get("sort") as "newest" | "oldest" | "priority") ||
+						undefined,
+					cursor: searchParams.get("cursor"),
+					limit: parseInt(searchParams.get("limit") || "30", 10),
+				});
+			return NextResponse.json({ success: true, items, nextCursor });
+		}
+
 		const page = parseInt(searchParams.get("page") || "1", 10);
 		const limit = parseInt(searchParams.get("limit") || "20", 10);
 		const search = searchParams.get("search") || undefined;
@@ -22,16 +60,6 @@ export async function GET(request: NextRequest) {
 		const sortField = searchParams.get("sortField") || "date";
 		const sortDirection = searchParams.get("sortDirection") || "desc";
 		const isRead = searchParams.get("is_read");
-
-		if (!userId) {
-			return NextResponse.json(
-				{
-					error: "Missing required parameter: user_id",
-					message: "user_id is required for notifications endpoint",
-				},
-				{ status: 400 },
-			);
-		}
 
 		// Build filters
 		const filters: NotificationFilters = {};
@@ -122,6 +150,15 @@ export async function GET(request: NextRequest) {
 }
 
 export async function POST(request: NextRequest) {
+	// Server-to-server only: producers call notificationService directly;
+	// this HTTP path is for cron/internal callers, never the browser.
+	if (!isAuthorizedCron(request)) {
+		return NextResponse.json(
+			{ error: "Authentication required" },
+			{ status: 401 },
+		);
+	}
+
 	// Define body outside try block so it's accessible in catch
 	let body: CreateNotificationRequest | null = null;
 

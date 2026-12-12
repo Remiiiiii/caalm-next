@@ -41,6 +41,7 @@ export const EXTRACTABLE_LICENSE_FIELDS = [
 	"notes",
 	"subDepartment",
 	"businessUnit",
+	"aiSummary",
 ] as const;
 
 export type ExtractableLicenseField =
@@ -93,6 +94,7 @@ const rawExtractionSchema = z
 		notes: optionalString,
 		subDepartment: optionalString,
 		businessUnit: optionalString,
+		aiSummary: optionalString,
 		overallConfidence: optionalConfidence,
 		fieldConfidence: z.record(z.string(), z.coerce.number()).optional(),
 	})
@@ -375,6 +377,7 @@ export function parseLicenseExtractionJson(
 	if (data.notes) fields.notes = data.notes;
 	if (data.subDepartment) fields.subDepartment = data.subDepartment;
 	if (data.businessUnit) fields.businessUnit = data.businessUnit;
+	if (data.aiSummary) fields.aiSummary = data.aiSummary;
 
 	for (const key of Object.keys(fields) as ExtractableLicenseField[]) {
 		const value = fields[key];
@@ -500,6 +503,8 @@ export function buildFormPatchFromLicenseExtraction(
 		if (value === undefined || value === "") continue;
 		// Uploads always start as pending-review; ignore document status labels
 		if (key === "status") continue;
+		// Not a license form field — persisted separately to document_ai_summaries.
+		if (key === "aiSummary") continue;
 		if (
 			key === "issueDate" ||
 			key === "licenseExpiryDate" ||

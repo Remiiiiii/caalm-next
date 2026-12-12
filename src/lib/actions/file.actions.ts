@@ -8,6 +8,7 @@ import { LicenseService } from "@/lib/api/licenses/services/LicenseService";
 import { createAdminClient } from "@/lib/appwrite";
 import { appwriteConfig } from "@/lib/appwrite/config";
 import { writeRowWithSchemaDriftRecovery } from "@/lib/appwrite/schemaDriftRecovery";
+import { brandButton, renderBrandedEmail } from "@/lib/email/brand-layout";
 import { extractExpiryDateFromFile } from "@/lib/files/extract-expiry";
 import {
 	getFileShareNotificationTitle,
@@ -620,6 +621,13 @@ export const uploadFile = async ({
 				data: contractDocument as Record<string, unknown>,
 			});
 
+			if (metadata?.aiSummary) {
+				const { saveDocumentAiSummary } = await import(
+					"@/lib/notifications/documentAiSummary"
+				);
+				await saveDocumentAiSummary("contract", contract.$id, metadata.aiSummary);
+			}
+
 			const grantFundId = clampAppwriteString(metadata?.fundId, 64);
 			if (grantFundId) {
 				const { assertFundInOrg } = await import("@/lib/funds");
@@ -1077,6 +1085,7 @@ export const uploadFile = async ({
 							bucketFile.name,
 							contractExpiryDate,
 							daysUntilExpiry,
+							contract.$id,
 						);
 					}
 				} catch (error) {
@@ -1136,6 +1145,7 @@ export const uploadFile = async ({
 				// Create license using LicenseService.
 				// Force pending-review on document upload — extracted/form status
 				// must not skip the review → active flow.
+				const aiSummary = (licenseMetadata as { aiSummary?: string }).aiSummary;
 				const licenseData = {
 					...licenseMetadata,
 					status: "pending-review",
@@ -1147,6 +1157,8 @@ export const uploadFile = async ({
 					licenseOwnerId: ownerId,
 					createdBy: ownerId,
 				};
+				// Not a licenses-collection concern — persisted separately below.
+				delete (licenseData as { aiSummary?: string }).aiSummary;
 
 				const license = await LicenseService.createLicense(
 					ownerId,
@@ -1154,6 +1166,13 @@ export const uploadFile = async ({
 				);
 
 				console.log("✅ License created successfully:", license.$id);
+
+				if (aiSummary) {
+					const { saveDocumentAiSummary } = await import(
+						"@/lib/notifications/documentAiSummary"
+					);
+					await saveDocumentAiSummary("license", license.$id, aiSummary);
+				}
 
 				// Initialize multi-step approval workflow (pending-review → exec → active)
 				try {
@@ -1592,6 +1611,58 @@ export const updateFileUsers = async ({
 			actionUrl: viewDocumentPath,
 			actionText: shareViewActionText,
 		};
+		const fileSizeBytes =
+			typeof fileDoc?.size === "number"
+				? fileDoc.size
+				: typeof fileDoc?.size === "string" && fileDoc.size.trim()
+					? Number(fileDoc.size)
+					: null;
+		const fileSizeLabel =
+			typeof fileSizeBytes === "number" &&
+			Number.isFinite(fileSizeBytes) &&
+			fileSizeBytes > 0
+				? (() => {
+						const k = 1024;
+						const sizes = ["Bytes", "KB", "MB", "GB"];
+						const i = Math.min(
+							sizes.length - 1,
+							Math.floor(Math.log(fileSizeBytes) / Math.log(k)),
+						);
+						return `${Number.parseFloat((fileSizeBytes / k ** i).toFixed(2))} ${sizes[i]}`;
+					})()
+				: null;
+		const fileTypeLabel = (() => {
+			const raw = String(fileDoc?.type || "").toLowerCase();
+			if (raw === "image") return "Image";
+			if (raw === "video" || raw === "audio") return "Media";
+			if (raw === "document") return "Document";
+			if (isContract) return "Contract";
+			const ext = String(fileDoc?.extension || "").trim();
+			return ext ? ext.toUpperCase() : "File";
+		})();
+		const shareDepartment =
+			(typeof contractDoc?.department === "string" &&
+				contractDoc.department.trim()) ||
+			(typeof fileDoc?.department === "string" && fileDoc.department.trim()) ||
+			(typeof currentUser.department === "string" &&
+				currentUser.department.trim()) ||
+			null;
+		const sharedOn = new Date().toISOString().slice(0, 10);
+		const sharerName = currentUser.fullName || currentUser.name || "A user";
+		const sharerEmail = currentUser.email || "";
+		const fileShareMetadata = {
+			fileId: actualFileDocumentId,
+			contractId: isContract ? fileId : undefined,
+			fileName,
+			fileType: fileTypeLabel,
+			fileSizeLabel,
+			extension: fileDoc?.extension || null,
+			sharedBy: currentUser.$id,
+			sharedByName: sharerName,
+			accessLabel: "Can view",
+			department: shareDepartment,
+			sharedOn,
+		};
 
 		// Send notifications and emails to newly added users
 		if (newUsers.length > 0) {
@@ -1613,11 +1684,6 @@ export const updateFileUsers = async ({
 							recipientUser$id: recipientUser?.$id,
 							recipientEmail: recipientUser?.email,
 						});
-
-						// Get sharer info
-						const sharerName =
-							currentUser.fullName || currentUser.name || "A user";
-						const sharerEmail = currentUser.email || "";
 
 						// Create notification if user exists in system and has $id (document ID)
 						if (recipientUserId && recipientUser?.$id) {
@@ -1676,13 +1742,7 @@ export const updateFileUsers = async ({
 													type: "file_shared",
 													priority: "medium",
 													...viewDocumentAction,
-													metadata: {
-														fileId: actualFileDocumentId,
-														contractId: isContract ? fileId : undefined,
-														fileName,
-														sharedBy: currentUser.$id,
-														sharedByName: sharerName,
-													},
+													metadata: fileShareMetadata,
 												});
 											// Set flag immediately after successful creation to prevent fallback
 											// Even if cache invalidation fails later, the notification is already created
@@ -1829,13 +1889,7 @@ export const updateFileUsers = async ({
 												orgId: orgId, // REQUIRED field - must be included
 												actionUrl: viewDocumentAction.actionUrl,
 												actionText: viewDocumentAction.actionText,
-												metadata: JSON.stringify({
-													fileId: actualFileDocumentId,
-													contractId: isContract ? fileId : undefined,
-													fileName,
-													sharedBy: currentUser.$id,
-													sharedByName: sharerName,
-												}),
+												metadata: JSON.stringify(fileShareMetadata),
 											};
 
 											const notification = await tablesDB.createRow({
@@ -1984,20 +2038,12 @@ export const updateFileUsers = async ({
 							const emailSubject = `[CAALM] Document Shared: ${fileName}`;
 							const emailText = `Hello ${recipientName},\n\n${sharerName} (${sharerEmail}) shared the document "${fileName}" with you.\n\nYou can now access this document in your CAALM account.\n\nView Document: ${fileUrl}\n\nBest regards,\nCAALM Solutions Team`;
 
-							const emailHtml = `
-                <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto; padding: 20px;">
-                  <h2 style="color: #078FAB; text-align: center;">CAALM Solutions</h2>
-                  <div style="background-color: #f8f9fa; padding: 20px; border-radius: 8px; margin: 20px 0;">
-                    <h3 style="color: #333; margin-top: 0;">Document Shared with You</h3>
-                    <p style="color: #666; font-size: 16px;">${sharerName} <span style="color: #888;">(${sharerEmail})</span> shared the document <strong>"${fileName}"</strong> with you in CAALM.</p>
-                    <p style="color: #666; font-size: 16px;">You can now view and access this document in your account.</p>
-                    <div style="text-align: center; margin: 30px 0;">
-                      <a href="${fileUrl}" style="background-color: #078FAB; color: white; padding: 12px 24px; text-decoration: none; border-radius: 6px; display: inline-block; font-weight: bold;">View Document</a>
-                    </div>
-                  </div>
-                  <p style="color: #999; font-size: 12px; text-align: center;">Best regards,<br>CAALM Solutions Team</p>
-                </div>
-              `;
+							const emailHtml = renderBrandedEmail(
+								"Document Shared with You",
+								`<p style="margin: 0 0 14px 0; color: rgba(255,255,255,.9); font-size: 15px; line-height: 1.55;">${sharerName} <span style="color: rgba(255,255,255,.65);">(${sharerEmail})</span> shared the document <strong style="color:#ffffff;">"${fileName}"</strong> with you in CAALM.</p>
+                <p style="margin: 0 0 8px 0; color: rgba(255,255,255,.9); font-size: 15px; line-height: 1.55;">You can now view and access this document in your account.</p>
+                ${brandButton(fileUrl, "View Document")}`,
+							);
 
 							await mailgunService.sendEmail({
 								to: email,

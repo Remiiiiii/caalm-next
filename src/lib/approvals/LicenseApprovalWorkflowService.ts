@@ -13,6 +13,7 @@ import {
 	userIdentityKeys,
 } from "@/lib/approvals/assigneeIdentity";
 import {
+	allWorkflowParticipantIds,
 	applyActiveDelegations,
 	applyReassignToCurrentStep,
 	assertClaimAllowed,
@@ -534,10 +535,9 @@ export async function initializeLicenseOnUpload({
 
 	const current = state.steps[state.currentStepIndex];
 	const uploader = String(license.licenseOwnerId || license.createdBy || "");
-	const recipients = uniqueIds([
-		...(current?.assigneeUserIds || []),
-		...(departmentManagerIds || []).filter((id) => id !== uploader),
-	]);
+	// Everyone in the flow — not just the current step's assignees — so
+	// everyone knows a new license has entered review.
+	const recipients = allWorkflowParticipantIds(state, [uploader]);
 
 	if (recipients.length > 0) {
 		await appendNotification(state, {
@@ -641,16 +641,17 @@ export async function decideLicense({
 	if (decision === "rejected") {
 		current.status = "rejected";
 		nextStatus = "inactive";
+		const rejectedRecipients = allWorkflowParticipantIds(state, [uploader]);
 		await appendNotification(state, {
 			type: "rejected",
-			recipientUserIds: uploader ? [uploader] : [],
+			recipientUserIds: rejectedRecipients,
 			stepId: current.id,
 			actorUserId: viewerUserId,
 			label: "Rejection notice",
 		});
-		if (uploader) {
+		if (rejectedRecipients.length > 0) {
 			await notifyUsers(
-				[uploader],
+				rejectedRecipients,
 				"info",
 				`License rejected: ${license.licenseName || "License"}`,
 				notes || "Your license was rejected during approval.",
@@ -660,16 +661,17 @@ export async function decideLicense({
 	} else if (decision === "changes_requested") {
 		current.status = "changes_requested";
 		nextStatus = "action-required";
+		const changesRecipients = allWorkflowParticipantIds(state, [uploader]);
 		await appendNotification(state, {
 			type: "changes_requested",
-			recipientUserIds: uploader ? [uploader] : [],
+			recipientUserIds: changesRecipients,
 			stepId: current.id,
 			actorUserId: viewerUserId,
 			label: "Changes requested",
 		});
-		if (uploader) {
+		if (changesRecipients.length > 0) {
 			await notifyUsers(
-				[uploader],
+				changesRecipients,
 				"info",
 				`Changes requested: ${license.licenseName || "License"}`,
 				notes || "Please update the license and resubmit.",
@@ -713,7 +715,10 @@ export async function decideLicense({
 			const managerIds = await resolveManagerIdsFromNamesOrIds(
 				license.assignedManagers as string[] | undefined,
 			);
-			const recipients = uniqueIds([uploader, ...managerIds]);
+			const recipients = allWorkflowParticipantIds(state, [
+				uploader,
+				...managerIds,
+			]);
 			await appendNotification(state, {
 				type: "executive_approved",
 				recipientUserIds: recipients,
@@ -721,6 +726,10 @@ export async function decideLicense({
 				actorUserId: viewerUserId,
 				label: "Executive approved",
 			});
+			const [approverRow, ownerRow] = await Promise.all([
+				lookupUserRow(viewerUserId),
+				lookupUserRow(uploader),
+			]);
 			await notifyUsers(
 				recipients,
 				"info",
@@ -730,7 +739,16 @@ export async function decideLicense({
 				nextStatus === "pending-signature"
 					? `"${license.licenseName || "License"}" is approved and waiting for e-signature.`
 					: `"${license.licenseName || "License"}" is now active.`,
-				{ licenseId, actionUrl: "/licenses", actionText: "View Licenses" },
+				{
+					licenseId,
+					approvedByName: approverRow?.fullName || "Unknown",
+					approvedById: viewerUserId,
+					approvedByDepartment: approverRow?.department || null,
+					ownerName: ownerRow?.fullName || "Unknown",
+					ownerId: uploader,
+					ownerDepartment: ownerRow?.department || null,
+					activatedAt: new Date().toISOString(),
+				},
 			);
 		} else if (nextStep && !siblingsIncomplete) {
 			if (nextStep.kind === "awaiting_executive") {
@@ -750,17 +768,15 @@ export async function decideLicense({
 					state.currentStepIndex = upgraded.currentStepIndex;
 					state.derivedAt = upgraded.derivedAt;
 					const execStep = state.steps[state.currentStepIndex];
+					const execRecipients = allWorkflowParticipantIds(state, [uploader]);
 					await appendNotification(state, {
 						type: "stage_advanced",
-						recipientUserIds: uniqueIds([
-							...(execStep?.assigneeUserIds || []),
-							uploader,
-						]),
+						recipientUserIds: execRecipients,
 						stepId: execStep?.id,
 						label: "Stage advanced",
 					});
 					await notifyUsers(
-						execStep?.assigneeUserIds || [],
+						execRecipients,
 						"info",
 						`Approval needed: ${license.licenseName || "License"}`,
 						`"${license.licenseName || "A license"}" is ready for ${execStep?.label}.`,
@@ -793,24 +809,15 @@ export async function decideLicense({
 					);
 				}
 			} else {
-				const notifyAssignees = uniqueIds(
-					state.steps
-						.filter(
-							(s) =>
-								s.status === "current" &&
-								(!nextStep.parallelGroupId ||
-									s.parallelGroupId === nextStep.parallelGroupId),
-						)
-						.flatMap((s) => s.assigneeUserIds),
-				);
+				const stageRecipients = allWorkflowParticipantIds(state, [uploader]);
 				await appendNotification(state, {
 					type: "stage_advanced",
-					recipientUserIds: uniqueIds([...notifyAssignees, uploader]),
+					recipientUserIds: stageRecipients,
 					stepId: nextStep.id,
 					label: "Stage advanced",
 				});
 				await notifyUsers(
-					notifyAssignees,
+					stageRecipients,
 					"info",
 					`Approval needed: ${license.licenseName || "License"}`,
 					`"${license.licenseName || "A license"}" is ready for ${nextStep.label}.`,
@@ -904,6 +911,10 @@ export async function reassignLicenseCurrentStep({
 		detail: `${previousAssignees.join(",") || "(none)"} → ${assigneeUserIds.join(",")}`,
 		label: `Reassigned: ${trimmedReason}`,
 	});
+	const [reassignerRow, ...assigneeRows] = await Promise.all([
+		lookupUserRow(viewerUserId),
+		...assigneeUserIds.map((id) => lookupUserRow(id)),
+	]);
 	await notifyUsers(
 		nextCurrent?.assigneeUserIds || [],
 		"info",
@@ -911,8 +922,18 @@ export async function reassignLicenseCurrentStep({
 		`You were assigned to "${nextCurrent?.label}" for "${license.licenseName || "a license"}".`,
 		{
 			licenseId,
-			actionUrl: "/licenses/approvals",
-			actionText: "Open Approvals",
+			reassignedByName: reassignerRow?.fullName || "Unknown",
+			reassignedById: viewerUserId,
+			reassignedByDepartment: reassignerRow?.department || null,
+			assigneeNames: assigneeRows
+				.map((r) => r?.fullName || "Unknown")
+				.join(", "),
+			assigneeIds: assigneeUserIds.join(", "),
+			assigneeDepartments: [
+				...new Set(assigneeRows.map((r) => r?.department).filter(Boolean)),
+			].join(", "),
+			reassignReason: trimmedReason,
+			reassignedAt: new Date().toISOString(),
 		},
 	);
 

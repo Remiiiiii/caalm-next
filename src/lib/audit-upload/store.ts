@@ -16,7 +16,6 @@ import type {
 	AuditResponseStance,
 	ControlDeficiencyType,
 	ProcessingLogEntry,
-	ReconciliationResult,
 } from "./types";
 
 type FindingExtras = {
@@ -205,13 +204,17 @@ export async function findDocumentByHash(
 	orgId: string,
 	contentHash: string,
 ): Promise<AuditDocumentRecord | null> {
-	const { databases } = await createAdminClient();
-	const result = await databases.listDocuments(db(), documentsId(), [
-		Query.equal("orgId", orgId),
-		Query.equal("contentHash", contentHash),
-		Query.limit(5),
-	]);
-	const mapped = result.documents
+	const { tablesDB } = await createAdminClient();
+	const result = await tablesDB.listRows({
+		databaseId: db(),
+		tableId: documentsId(),
+		queries: [
+			Query.equal("orgId", orgId),
+			Query.equal("contentHash", contentHash),
+			Query.limit(5),
+		],
+	});
+	const mapped = result.rows
 		.map((row) => mapDocument(row as unknown as Record<string, unknown>))
 		.find((doc) => !doc.deletedAt);
 	return mapped ?? null;
@@ -220,12 +223,12 @@ export async function findDocumentByHash(
 export async function createAuditDocument(
 	data: Omit<AuditDocumentRecord, "$id" | "$createdAt" | "$updatedAt">,
 ): Promise<AuditDocumentRecord> {
-	const { databases } = await createAdminClient();
-	const created = await databases.createDocument(
-		db(),
-		documentsId(),
-		ID.unique(),
-		{
+	const { tablesDB } = await createAdminClient();
+	const created = await tablesDB.createRow({
+		databaseId: db(),
+		tableId: documentsId(),
+		rowId: ID.unique(),
+		data: {
 			orgId: data.orgId,
 			uploadedBy: data.uploadedBy,
 			fileName: data.fileName,
@@ -240,7 +243,7 @@ export async function createAuditDocument(
 			errorMessage: data.errorMessage,
 			deletedAt: data.deletedAt,
 		},
-	);
+	});
 	return mapDocument(created as unknown as Record<string, unknown>);
 }
 
@@ -249,9 +252,13 @@ export async function getAuditDocument(
 	id: string,
 	options?: { includeDeleted?: boolean },
 ): Promise<AuditDocumentRecord | null> {
-	const { databases } = await createAdminClient();
+	const { tablesDB } = await createAdminClient();
 	try {
-		const row = await databases.getDocument(db(), documentsId(), id);
+		const row = await tablesDB.getRow({
+			databaseId: db(),
+			tableId: documentsId(),
+			rowId: id,
+		});
 		const mapped = mapDocument(row as unknown as Record<string, unknown>);
 		if (mapped.orgId !== orgId) return null;
 		if (mapped.deletedAt && !options?.includeDeleted) return null;
@@ -278,13 +285,17 @@ export async function listAuditDocuments(
 			? "active"
 			: (limitOrOptions.scope ?? "active");
 
-	const { databases } = await createAdminClient();
-	const result = await databases.listDocuments(db(), documentsId(), [
-		Query.equal("orgId", orgId),
-		Query.orderDesc("$createdAt"),
-		Query.limit(limit),
-	]);
-	return result.documents
+	const { tablesDB } = await createAdminClient();
+	const result = await tablesDB.listRows({
+		databaseId: db(),
+		tableId: documentsId(),
+		queries: [
+			Query.equal("orgId", orgId),
+			Query.orderDesc("$createdAt"),
+			Query.limit(limit),
+		],
+	});
+	return result.rows
 		.map((row) => mapDocument(row as unknown as Record<string, unknown>))
 		.filter((doc) =>
 			scope === "removed" ? Boolean(doc.deletedAt) : !doc.deletedAt,
@@ -305,7 +316,7 @@ export async function updateAuditDocument(
 		>
 	>,
 ): Promise<AuditDocumentRecord> {
-	const { databases } = await createAdminClient();
+	const { tablesDB } = await createAdminClient();
 	const data: Record<string, unknown> = {};
 	if (patch.status) data.status = patch.status;
 	if (patch.processingLog) data.processingLog = stringify(patch.processingLog);
@@ -313,7 +324,12 @@ export async function updateAuditDocument(
 	if (patch.metadata !== undefined) data.metadata = stringify(patch.metadata);
 	if (patch.errorMessage !== undefined) data.errorMessage = patch.errorMessage;
 	if (patch.deletedAt !== undefined) data.deletedAt = patch.deletedAt;
-	const updated = await databases.updateDocument(db(), documentsId(), id, data);
+	const updated = await tablesDB.updateRow({
+		databaseId: db(),
+		tableId: documentsId(),
+		rowId: id,
+		data,
+	});
 	return mapDocument(updated as unknown as Record<string, unknown>);
 }
 
@@ -334,12 +350,12 @@ export async function appendProcessingLog(
 export async function createFinding(
 	data: Omit<AuditFindingRecord, "$id" | "$createdAt" | "$updatedAt">,
 ): Promise<AuditFindingRecord> {
-	const { databases } = await createAdminClient();
-	const created = await databases.createDocument(
-		db(),
-		findingsId(),
-		ID.unique(),
-		{
+	const { tablesDB } = await createAdminClient();
+	const created = await tablesDB.createRow({
+		databaseId: db(),
+		tableId: findingsId(),
+		rowId: ID.unique(),
+		data: {
 			orgId: data.orgId,
 			documentId: data.documentId,
 			title: data.title,
@@ -373,7 +389,7 @@ export async function createFinding(
 			riskAcceptedBy: data.riskAcceptedBy,
 			riskAcceptedAt: data.riskAcceptedAt,
 		},
-	);
+	});
 	return mapFinding(created as unknown as Record<string, unknown>);
 }
 
@@ -381,9 +397,13 @@ export async function getFinding(
 	orgId: string,
 	id: string,
 ): Promise<AuditFindingRecord | null> {
-	const { databases } = await createAdminClient();
+	const { tablesDB } = await createAdminClient();
 	try {
-		const row = await databases.getDocument(db(), findingsId(), id);
+		const row = await tablesDB.getRow({
+			databaseId: db(),
+			tableId: findingsId(),
+			rowId: id,
+		});
 		const mapped = mapFinding(row as unknown as Record<string, unknown>);
 		return mapped.orgId === orgId ? mapped : null;
 	} catch {
@@ -397,7 +417,7 @@ export async function listFindings(filters: {
 	status?: AuditFindingStatus;
 	limit?: number;
 }): Promise<AuditFindingRecord[]> {
-	const { databases } = await createAdminClient();
+	const { tablesDB } = await createAdminClient();
 	const queries = [
 		Query.equal("orgId", filters.orgId),
 		Query.orderDesc("$createdAt"),
@@ -406,8 +426,12 @@ export async function listFindings(filters: {
 	if (filters.documentId)
 		queries.push(Query.equal("documentId", filters.documentId));
 	if (filters.status) queries.push(Query.equal("status", filters.status));
-	const result = await databases.listDocuments(db(), findingsId(), queries);
-	return result.documents.map((row) =>
+	const result = await tablesDB.listRows({
+		databaseId: db(),
+		tableId: findingsId(),
+		queries,
+	});
+	return result.rows.map((row) =>
 		mapFinding(row as unknown as Record<string, unknown>),
 	);
 }
@@ -426,7 +450,7 @@ export async function updateFinding(
 		>
 	>,
 ): Promise<AuditFindingRecord> {
-	const { databases } = await createAdminClient();
+	const { tablesDB } = await createAdminClient();
 	const data: Record<string, unknown> = {};
 	if (patch.status) data.status = patch.status;
 	if (patch.reconciliation !== undefined) {
@@ -441,7 +465,12 @@ export async function updateFinding(
 		data.riskAcceptedBy = patch.riskAcceptedBy;
 	if (patch.riskAcceptedAt !== undefined)
 		data.riskAcceptedAt = patch.riskAcceptedAt;
-	const updated = await databases.updateDocument(db(), findingsId(), id, data);
+	const updated = await tablesDB.updateRow({
+		databaseId: db(),
+		tableId: findingsId(),
+		rowId: id,
+		data,
+	});
 	return mapFinding(updated as unknown as Record<string, unknown>);
 }
 
@@ -451,21 +480,26 @@ export async function createCap(
 		"$id" | "$createdAt" | "$updatedAt" | "canClose" | "closeBlocker"
 	>,
 ): Promise<AuditCapRecord> {
-	const { databases } = await createAdminClient();
-	const created = await databases.createDocument(db(), capsId(), ID.unique(), {
-		orgId: data.orgId,
-		documentId: data.documentId,
-		findingId: data.findingId,
-		title: data.title,
-		rootCause: data.rootCause,
-		assigneeId: data.assigneeId,
-		status: data.status,
-		dueAt: data.dueAt,
-		escalationTier: data.escalationTier,
-		verificationEvidence: data.verificationEvidence,
-		evidenceAttachments: stringify(data.evidenceAttachments ?? []),
-		tasks: stringify(data.tasks ?? []),
-		closedAt: data.closedAt,
+	const { tablesDB } = await createAdminClient();
+	const created = await tablesDB.createRow({
+		databaseId: db(),
+		tableId: capsId(),
+		rowId: ID.unique(),
+		data: {
+			orgId: data.orgId,
+			documentId: data.documentId,
+			findingId: data.findingId,
+			title: data.title,
+			rootCause: data.rootCause,
+			assigneeId: data.assigneeId,
+			status: data.status,
+			dueAt: data.dueAt,
+			escalationTier: data.escalationTier,
+			verificationEvidence: data.verificationEvidence,
+			evidenceAttachments: stringify(data.evidenceAttachments ?? []),
+			tasks: stringify(data.tasks ?? []),
+			closedAt: data.closedAt,
+		},
 	});
 	return mapCap(created as unknown as Record<string, unknown>);
 }
@@ -474,9 +508,13 @@ export async function getCap(
 	orgId: string,
 	id: string,
 ): Promise<AuditCapRecord | null> {
-	const { databases } = await createAdminClient();
+	const { tablesDB } = await createAdminClient();
 	try {
-		const row = await databases.getDocument(db(), capsId(), id);
+		const row = await tablesDB.getRow({
+			databaseId: db(),
+			tableId: capsId(),
+			rowId: id,
+		});
 		const mapped = mapCap(row as unknown as Record<string, unknown>);
 		return mapped.orgId === orgId ? mapped : null;
 	} catch {
@@ -490,7 +528,7 @@ export async function listCaps(filters: {
 	status?: AuditCapStatus;
 	limit?: number;
 }): Promise<AuditCapRecord[]> {
-	const { databases } = await createAdminClient();
+	const { tablesDB } = await createAdminClient();
 	const queries = [
 		Query.equal("orgId", filters.orgId),
 		Query.orderDesc("$createdAt"),
@@ -499,8 +537,12 @@ export async function listCaps(filters: {
 	if (filters.documentId)
 		queries.push(Query.equal("documentId", filters.documentId));
 	if (filters.status) queries.push(Query.equal("status", filters.status));
-	const result = await databases.listDocuments(db(), capsId(), queries);
-	return result.documents.map((row) =>
+	const result = await tablesDB.listRows({
+		databaseId: db(),
+		tableId: capsId(),
+		queries,
+	});
+	return result.rows.map((row) =>
 		mapCap(row as unknown as Record<string, unknown>),
 	);
 }
@@ -522,7 +564,7 @@ export async function updateCap(
 		>
 	>,
 ): Promise<AuditCapRecord> {
-	const { databases } = await createAdminClient();
+	const { tablesDB } = await createAdminClient();
 	const payload: Record<string, unknown> = { ...patch };
 	if (patch.evidenceAttachments !== undefined) {
 		payload.evidenceAttachments = stringify(patch.evidenceAttachments);
@@ -530,19 +572,28 @@ export async function updateCap(
 	if (patch.tasks !== undefined) {
 		payload.tasks = stringify(patch.tasks);
 	}
-	const updated = await databases.updateDocument(db(), capsId(), id, payload);
+	const updated = await tablesDB.updateRow({
+		databaseId: db(),
+		tableId: capsId(),
+		rowId: id,
+		data: payload,
+	});
 	return mapCap(updated as unknown as Record<string, unknown>);
 }
 
 export async function listOpenCapsAllOrgs(
 	limit = 200,
 ): Promise<AuditCapRecord[]> {
-	const { databases } = await createAdminClient();
-	const result = await databases.listDocuments(db(), capsId(), [
-		Query.equal("status", ["open", "in_progress", "escalated", "overdue"]),
-		Query.limit(limit),
-	]);
-	return result.documents.map((row) =>
+	const { tablesDB } = await createAdminClient();
+	const result = await tablesDB.listRows({
+		databaseId: db(),
+		tableId: capsId(),
+		queries: [
+			Query.equal("status", ["open", "in_progress", "escalated", "overdue"]),
+			Query.limit(limit),
+		],
+	});
+	return result.rows.map((row) =>
 		mapCap(row as unknown as Record<string, unknown>),
 	);
 }
@@ -550,17 +601,17 @@ export async function listOpenCapsAllOrgs(
 export async function createFeedback(
 	data: Omit<AuditFeedbackRecord, "$id" | "$createdAt">,
 ): Promise<AuditFeedbackRecord> {
-	const { databases } = await createAdminClient();
-	const created = await databases.createDocument(
-		db(),
-		feedbackId(),
-		ID.unique(),
-		{
+	const { tablesDB } = await createAdminClient();
+	const created = await tablesDB.createRow({
+		databaseId: db(),
+		tableId: feedbackId(),
+		rowId: ID.unique(),
+		data: {
 			orgId: data.orgId,
 			documentId: data.documentId,
 			report: stringify(data.report),
 		},
-	);
+	});
 	return {
 		$id: created.$id,
 		orgId: data.orgId,
@@ -574,14 +625,18 @@ export async function getFeedbackForDocument(
 	orgId: string,
 	documentId: string,
 ): Promise<AuditFeedbackRecord | null> {
-	const { databases } = await createAdminClient();
-	const result = await databases.listDocuments(db(), feedbackId(), [
-		Query.equal("orgId", orgId),
-		Query.equal("documentId", documentId),
-		Query.orderDesc("$createdAt"),
-		Query.limit(1),
-	]);
-	const row = result.documents[0];
+	const { tablesDB } = await createAdminClient();
+	const result = await tablesDB.listRows({
+		databaseId: db(),
+		tableId: feedbackId(),
+		queries: [
+			Query.equal("orgId", orgId),
+			Query.equal("documentId", documentId),
+			Query.orderDesc("$createdAt"),
+			Query.limit(1),
+		],
+	});
+	const row = result.rows[0];
 	if (!row) return null;
 	return {
 		$id: row.$id,
@@ -598,17 +653,25 @@ export async function softDeleteDocumentChildren(
 ): Promise<void> {
 	const findings = await listFindings({ orgId, documentId, limit: 200 });
 	const caps = await listCaps({ orgId, documentId, limit: 200 });
-	const { databases } = await createAdminClient();
+	const { tablesDB } = await createAdminClient();
 	await Promise.all([
 		...findings.map((finding) =>
-			databases.updateDocument(db(), findingsId(), finding.$id, {
-				status: "closed",
+			tablesDB.updateRow({
+				databaseId: db(),
+				tableId: findingsId(),
+				rowId: finding.$id,
+				data: { status: "closed" },
 			}),
 		),
 		...caps.map((cap) =>
-			databases.updateDocument(db(), capsId(), cap.$id, {
-				status: "closed",
-				closedAt: new Date().toISOString(),
+			tablesDB.updateRow({
+				databaseId: db(),
+				tableId: capsId(),
+				rowId: cap.$id,
+				data: {
+					status: "closed",
+					closedAt: new Date().toISOString(),
+				},
 			}),
 		),
 	]);

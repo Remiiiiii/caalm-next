@@ -22,7 +22,7 @@ const ROLE_PERMISSIONS_TABLE = "role_permissions";
 
 const ENDPOINT = (
 	process.env.NEXT_PUBLIC_APPWRITE_ENDPOINT ||
-	"https://fra.cloud.appwrite.io/v1"
+	"https://nyc.cloud.appwrite.io/v1"
 ).replace(/\/$/, "");
 const PROJECT = process.env.NEXT_PUBLIC_APPWRITE_PROJECT;
 const API_KEY = process.env.NEXT_APPWRITE_API_KEY;

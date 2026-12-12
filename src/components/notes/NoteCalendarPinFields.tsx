@@ -286,7 +286,7 @@ export function NoteTimePicker({
 
 	return (
 		<div className="space-y-1.5">
-			<Popover open={open} onOpenChange={setOpen}>
+			<Popover open={open} onOpenChange={setOpen} modal={false}>
 				<PopoverTrigger asChild>
 					<Button
 						id={id}
@@ -307,6 +307,7 @@ export function NoteTimePicker({
 				<PopoverContent
 					align="start"
 					className="w-auto rounded-xl border border-slate-200 bg-white p-3 shadow-lg"
+					onPointerDown={(event) => event.stopPropagation()}
 				>
 					<div className="flex gap-2">
 						<TimeColumn

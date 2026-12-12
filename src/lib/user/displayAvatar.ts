@@ -1,4 +1,8 @@
+/** Shown while a real profile photo is still loading. */
+export const PROFILE_AVATAR_PLACEHOLDER = "/assets/images/user.png";
+
 const PLACEHOLDER_PATHS = new Set([
+	PROFILE_AVATAR_PLACEHOLDER,
 	"/assets/images/avatar-placeholder.png",
 	"/assets/images/avatar.png",
 ]);

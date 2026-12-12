@@ -2,7 +2,104 @@ import { Query } from "node-appwrite";
 import { createAdminClient } from "@/lib/appwrite";
 import { appwriteConfig } from "@/lib/appwrite/config";
 import { isTransientAppwriteError } from "@/lib/appwrite/errors";
+import {
+	ambiguousTypeKeys,
+	entityTypesForGroup,
+	knownTypeKeys,
+	type NotificationGroup,
+	typeKeysForGroup,
+} from "@/lib/notifications/groups";
 import { CacheManager } from "@/lib/services/cache-manager";
+
+export type NotificationView = "inbox" | "action" | "snoozed" | "done";
+
+/**
+ * "other" has no type keys of its own — it's everything not in a named group.
+ * Appwrite's `notEqual` requires exactly one value, so excluding every known
+ * type takes one `notEqual` query per key (implicitly AND'd together).
+ *
+ * Named groups also match legacy ambiguous rows (`info` / `success` /
+ * `warning`) when `entityType` points at that domain (e.g. task → Tasks).
+ */
+function groupFilterQuery(group: NotificationGroup): string[] {
+	if (group === "other") {
+		return knownTypeKeys().map((key) => Query.notEqual("type", key));
+	}
+
+	const typeKeys = typeKeysForGroup(group);
+	const entityTypes = entityTypesForGroup(group);
+	const ambiguous = ambiguousTypeKeys();
+
+	if (typeKeys.length === 0 && entityTypes.length === 0 && group !== "system") {
+		return [Query.equal("type", "__none__")];
+	}
+
+	const clauses: string[] = [];
+	if (typeKeys.length > 0) {
+		clauses.push(Query.equal("type", typeKeys));
+	}
+
+	if (entityTypes.length > 0) {
+		clauses.push(
+			Query.and([
+				Query.equal("type", ambiguous),
+				Query.equal("entityType", entityTypes),
+			]),
+		);
+	}
+
+	// Legacy rows with only a title (no entityType) — e.g. "Task assigned: …"
+	if (group === "tasks") {
+		clauses.push(
+			Query.and([
+				Query.equal("type", ambiguous),
+				Query.search("title", "Task"),
+			]),
+		);
+	}
+	if (group === "files") {
+		clauses.push(
+			Query.and([
+				Query.equal("type", ambiguous),
+				Query.search("title", "shared with you"),
+			]),
+		);
+	}
+
+	// Generic info/success/warning with no domain entity still live under System
+	if (group === "system") {
+		const domainEntityTypes = [
+			"contract",
+			"license",
+			"audit",
+			"task",
+			"file",
+			"finding",
+		];
+		clauses.push(
+			Query.and([
+				Query.equal("type", ambiguous),
+				Query.isNull("entityType"),
+			]),
+		);
+		clauses.push(
+			Query.and([
+				Query.equal("type", ambiguous),
+				...domainEntityTypes.map((entity) =>
+					Query.notEqual("entityType", entity),
+				),
+			]),
+		);
+	}
+
+	if (clauses.length === 0) {
+		return [Query.equal("type", "__none__")];
+	}
+	if (clauses.length === 1) {
+		return [clauses[0]];
+	}
+	return [Query.or(clauses)];
+}
 import type {
 	CreateNotificationRequest,
 	Notification,
@@ -99,7 +196,28 @@ class NotificationService {
 	 * Helper method to resolve both document $id and accountId for a user
 	 * This ensures we can query notifications regardless of which ID format is used
 	 */
+	private resolveUserIdsL1 = new Map<
+		string,
+		{ value: { docId: string; accountId: string | null }; expiry: number }
+	>();
+
 	private async resolveUserIds(
+		userId: string,
+	): Promise<{ docId: string; accountId: string | null }> {
+		const cached = this.resolveUserIdsL1.get(userId);
+		if (cached && Date.now() < cached.expiry) {
+			return cached.value;
+		}
+
+		const resolved = await this.resolveUserIdsUncached(userId);
+		this.resolveUserIdsL1.set(userId, {
+			value: resolved,
+			expiry: Date.now() + 15_000,
+		});
+		return resolved;
+	}
+
+	private async resolveUserIdsUncached(
 		userId: string,
 	): Promise<{ docId: string; accountId: string | null }> {
 		const tablesDB = await this.getTablesDB();
@@ -331,8 +449,12 @@ class NotificationService {
 					const accountIdQuery = [Query.equal("userId", accountId)];
 					// Apply same filters
 					if (filters?.search) {
-						accountIdQuery.push(Query.search("title", filters.search));
-						accountIdQuery.push(Query.search("message", filters.search));
+						accountIdQuery.push(
+							Query.or([
+								Query.search("title", filters.search),
+								Query.search("message", filters.search),
+							]),
+						);
 					}
 					if (filters?.type && filters.type !== "all") {
 						accountIdQuery.push(Query.equal("type", filters.type));
@@ -361,8 +483,12 @@ class NotificationService {
 
 			// Apply filters
 			if (filters?.search) {
-				queries.push(Query.search("title", filters.search));
-				queries.push(Query.search("message", filters.search));
+				queries.push(
+					Query.or([
+						Query.search("title", filters.search),
+						Query.search("message", filters.search),
+					]),
+				);
 			}
 
 			if (filters?.type && filters.type !== "all") {
@@ -520,6 +646,227 @@ class NotificationService {
 		}
 	}
 
+/** `view` filter fragments shared by getNotificationsForView() and getNotificationCounts(). */
+	private buildViewFilterQueries(view: NotificationView): string[] {
+		const nowIso = new Date().toISOString();
+		switch (view) {
+			case "inbox":
+				return [
+					Query.isNull("doneAt"),
+					Query.or([
+						Query.isNull("snoozedUntil"),
+						Query.lessThanEqual("snoozedUntil", nowIso),
+					]),
+				];
+			case "action":
+				return [
+					Query.isNull("doneAt"),
+					Query.or([
+						Query.isNull("snoozedUntil"),
+						Query.lessThanEqual("snoozedUntil", nowIso),
+					]),
+					Query.equal("priority", ["high", "urgent"]),
+					Query.or([Query.isNotNull("entityId"), Query.isNotNull("actionUrl")]),
+				];
+			case "snoozed":
+				return [Query.greaterThan("snoozedUntil", nowIso)];
+			case "done": {
+				const ninetyDaysAgo = new Date(
+					Date.now() - 90 * 24 * 60 * 60 * 1000,
+				).toISOString();
+				return [
+					Query.isNotNull("doneAt"),
+					Query.greaterThanEqual("doneAt", ninetyDaysAgo),
+				];
+			}
+		}
+	}
+
+	/**
+	 * View-based querying for the split-view inbox (spec §7.1). Additive: the
+	 * legacy getNotifications() above is untouched so the current dialog keeps
+	 * working until it's rebuilt on this method.
+	 */
+	async getNotificationsForView(
+		userId: string,
+		opts: {
+			view: NotificationView;
+			group?: NotificationGroup;
+			search?: string;
+			sort?: "newest" | "oldest" | "priority";
+			cursor?: string | null;
+			limit?: number;
+		},
+	): Promise<{ items: Notification[]; nextCursor: string | null }> {
+		const limit = Math.min(Math.max(opts.limit || 30, 1), 100);
+		try {
+			const tablesDB = await this.getTablesDB();
+			const { docId, accountId } = await this.resolveUserIds(userId);
+
+			const buildQuery = (uid: string) => {
+				const q = [
+					Query.equal("userId", uid),
+					...this.buildViewFilterQueries(opts.view),
+				];
+				if (opts.group) {
+					q.push(...groupFilterQuery(opts.group));
+				}
+				if (opts.search?.trim()) {
+					const term = opts.search.trim();
+					q.push(
+						Query.or([Query.search("title", term), Query.search("message", term)]),
+					);
+				}
+				q.push(Query.limit(500)); // merged+sorted in memory below, same as getNotifications()
+				return q;
+			};
+
+			const [docRows, accountRows] = await Promise.all([
+				tablesDB.listRows({
+					databaseId: appwriteConfig.databaseId || "default-db",
+					tableId: appwriteConfig.notificationsCollectionId || "notifications",
+					queries: buildQuery(docId),
+				}),
+				accountId && accountId !== docId
+					? tablesDB
+							.listRows({
+								databaseId: appwriteConfig.databaseId || "default-db",
+								tableId:
+									appwriteConfig.notificationsCollectionId || "notifications",
+								queries: buildQuery(accountId),
+							})
+							.catch(() => ({ rows: [] }))
+					: Promise.resolve({ rows: [] }),
+			]);
+
+			const seen = new Set<string>();
+			const merged = [...docRows.rows, ...accountRows.rows]
+				.map((row) => normalizeNotificationRow(row as Record<string, unknown>))
+				.filter((n) => {
+					const id = String((n as { $id?: string }).$id || "");
+					if (!id || seen.has(id)) return false;
+					seen.add(id);
+					return true;
+				}) as unknown as Notification[];
+
+			const sort = opts.sort || "newest";
+			if (sort === "priority") {
+				const order: Record<string, number> = {
+					urgent: 4,
+					high: 3,
+					medium: 2,
+					low: 1,
+				};
+				merged.sort(
+					(a, b) =>
+						(order[b.priority || "low"] || 1) - (order[a.priority || "low"] || 1),
+				);
+			} else {
+				merged.sort((a, b) => {
+					const diff =
+						new Date(a.$createdAt).getTime() - new Date(b.$createdAt).getTime();
+					return sort === "oldest" ? diff : -diff;
+				});
+			}
+
+			let startIndex = 0;
+			if (opts.cursor) {
+				try {
+					const lastId = Buffer.from(opts.cursor, "base64").toString("utf8");
+					const foundAt = merged.findIndex((n) => n.$id === lastId);
+					if (foundAt >= 0) startIndex = foundAt + 1;
+				} catch {
+					startIndex = 0;
+				}
+			}
+
+			const page = merged.slice(startIndex, startIndex + limit);
+			const hasMore = startIndex + limit < merged.length;
+			const nextCursor =
+				hasMore && page.length > 0
+					? Buffer.from(page[page.length - 1].$id).toString("base64")
+					: null;
+
+			return { items: page, nextCursor };
+		} catch (error) {
+			console.error("Failed to fetch notifications for view:", error);
+			return { items: [], nextCursor: null };
+		}
+	}
+
+	/** Bell-badge and left-menu counts for the split-view inbox (spec §7.2). */
+	async getNotificationCounts(
+		userId: string,
+		view: NotificationView = "inbox",
+	): Promise<{
+		inboxUnread: number;
+		actionUnread: number;
+		snoozedTotal: number;
+		groups: Partial<Record<NotificationGroup, number>>;
+	}> {
+		const empty = { inboxUnread: 0, actionUnread: 0, snoozedTotal: 0, groups: {} };
+		try {
+			const tablesDB = await this.getTablesDB();
+			const { docId, accountId } = await this.resolveUserIds(userId);
+			const uids = accountId && accountId !== docId ? [docId, accountId] : [docId];
+			const databaseId = appwriteConfig.databaseId || "default-db";
+			const tableId = appwriteConfig.notificationsCollectionId || "notifications";
+
+			const countRows = async (queries: string[]) => {
+				const results = await Promise.all(
+					uids.map((uid) =>
+						tablesDB.listRows({
+							databaseId,
+							tableId,
+							queries: [Query.equal("userId", uid), ...queries, Query.limit(1)],
+						}),
+					),
+				);
+				return results.reduce((total, res) => total + res.total, 0);
+			};
+
+			const [inboxUnread, actionUnread, snoozedTotal] = await Promise.all([
+				countRows([
+					...this.buildViewFilterQueries("inbox"),
+					Query.equal("read", false),
+				]),
+				countRows([
+					...this.buildViewFilterQueries("action"),
+					Query.equal("read", false),
+				]),
+				countRows(this.buildViewFilterQueries("snoozed")),
+			]);
+
+			const groupKeys: NotificationGroup[] = [
+				"contracts",
+				"licenses",
+				"audits",
+				"compliance",
+				"tasks",
+				"files",
+				"system",
+				"other",
+			];
+			const groupCounts = await Promise.all(
+				groupKeys.map((g) =>
+					countRows([
+						...this.buildViewFilterQueries(view),
+						...groupFilterQuery(g),
+					]),
+				),
+			);
+			const groups: Partial<Record<NotificationGroup, number>> = {};
+			groupKeys.forEach((g, i) => {
+				groups[g] = groupCounts[i];
+			});
+
+			return { inboxUnread, actionUnread, snoozedTotal, groups };
+		} catch (error) {
+			console.error("Failed to fetch notification counts:", error);
+			return empty;
+		}
+	}
+
 	async getNotification(id: string): Promise<Notification> {
 		try {
 			const tablesDB = await this.getTablesDB();
@@ -672,6 +1019,15 @@ class NotificationService {
 			}
 			if (notification.metadata) {
 				notificationData.metadata = JSON.stringify(notification.metadata);
+			}
+			if (notification.entityType) {
+				notificationData.entityType = notification.entityType;
+			}
+			if (notification.entityId) {
+				notificationData.entityId = notification.entityId;
+			}
+			if (notification.dueAt) {
+				notificationData.dueAt = notification.dueAt;
 			}
 
 			console.log(
@@ -852,6 +1208,22 @@ class NotificationService {
 		} catch (error) {
 			console.error("Failed to update notification:", error);
 			throw new Error("Failed to update notification");
+		}
+	}
+
+	async getNotificationById(id: string): Promise<Notification | null> {
+		try {
+			const tablesDB = await this.getTablesDB();
+			const response = await tablesDB.getRow({
+				databaseId: appwriteConfig.databaseId || "default-db",
+				tableId: appwriteConfig.notificationsCollectionId || "notifications",
+				rowId: id,
+			});
+			return normalizeNotificationRow(
+				response as unknown as Record<string, unknown>,
+			) as unknown as Notification;
+		} catch (_error) {
+			return null;
 		}
 	}
 
@@ -1171,6 +1543,16 @@ class NotificationService {
 				typeof metadata?.actionText === "string"
 					? metadata.actionText
 					: undefined;
+			const entityType =
+				typeof metadata?.entityType === "string"
+					? metadata.entityType
+					: undefined;
+			const entityId =
+				typeof metadata?.entityId === "string"
+					? metadata.entityId
+					: undefined;
+			const dueAt =
+				typeof metadata?.dueAt === "string" ? metadata.dueAt : undefined;
 			return await this.createNotification({
 				userId,
 				title,
@@ -1181,6 +1563,9 @@ class NotificationService {
 				metadata,
 				actionUrl,
 				actionText,
+				entityType: entityType as CreateNotificationRequest["entityType"],
+				entityId,
+				dueAt,
 			});
 		} catch (error) {
 			console.error("Failed to trigger automatic notification:", error);
@@ -1189,49 +1574,14 @@ class NotificationService {
 	}
 
 	// Utility Methods
+	/**
+	 * Same "unread" definition as the inbox dialog's inboxUnread count (excludes
+	 * snoozed/done rows) so the bell badge and the dialog never disagree.
+	 */
 	async getUnreadCount(userId: string): Promise<number> {
 		try {
-			const tablesDB = await this.getTablesDB();
-			const { docId, accountId } = await this.resolveUserIds(userId);
-
-			const userIds = [docId];
-			if (accountId && accountId !== docId) {
-				userIds.push(accountId);
-			}
-
-			const seen = new Set<string>();
-			let totalUnread = 0;
-
-			for (const uid of userIds) {
-				const response = await tablesDB.listRows({
-					databaseId: appwriteConfig.databaseId || "default-db",
-					tableId: appwriteConfig.notificationsCollectionId || "notifications",
-					queries: [
-						Query.equal("userId", uid),
-						Query.orderDesc("$createdAt"),
-						Query.limit(200),
-					],
-				});
-
-				for (const row of response.rows || []) {
-					const normalized = normalizeNotificationRow(
-						row as Record<string, unknown>,
-					);
-					const id = String(normalized.$id ?? "");
-					if (!id || seen.has(id)) continue;
-					seen.add(id);
-					// Match dialog logic: anything other than explicit true is unread
-					if (!isNotificationRead(normalized)) {
-						totalUnread += 1;
-					}
-				}
-			}
-
-			console.log(
-				`[SERVER] NotificationService.getUnreadCount - userId: ${userId}, docId: ${docId}, accountId: ${accountId}, total unread: ${totalUnread}`,
-			);
-
-			return totalUnread;
+			const { inboxUnread } = await this.getNotificationCounts(userId, "inbox");
+			return inboxUnread;
 		} catch (error: unknown) {
 			if (isRecoverableNotificationBackendError(error)) {
 				console.warn(

@@ -88,6 +88,7 @@ import { useUnifiedDashboardData } from "@/hooks/useUnifiedDashboardData";
 import { useUpdateExpiredOnce } from "@/hooks/useUpdateExpiredOnce";
 import { isDemoMode } from "@/lib/config/demo-mode";
 import {
+	EXPIRY_ALERT_MODAL_PREF_EVENT,
 	isExpiryAlertModalEnabled,
 	setExpiryAlertModalEnabled,
 } from "@/lib/expiry/expiry-alert-pref";
@@ -271,8 +272,16 @@ const ExecutiveDashboard = ({ user }: ExecutiveDashboardProps) => {
 	const showDevExpiryTest = process.env.NODE_ENV === "development";
 	const showDemoExpiryTest = isDemoMode();
 	const [expiryAlertModalOn, setExpiryAlertModalOn] = useState(true);
+	// Stay aligned with Settings → Notification Preferences (same localStorage key).
 	useEffect(() => {
-		setExpiryAlertModalOn(isExpiryAlertModalEnabled());
+		const syncPref = () => setExpiryAlertModalOn(isExpiryAlertModalEnabled());
+		syncPref();
+		window.addEventListener(EXPIRY_ALERT_MODAL_PREF_EVENT, syncPref);
+		window.addEventListener("storage", syncPref);
+		return () => {
+			window.removeEventListener(EXPIRY_ALERT_MODAL_PREF_EVENT, syncPref);
+			window.removeEventListener("storage", syncPref);
+		};
 	}, []);
 
 	// Desktop push View → /dashboard?expiryEntity=contract|license&expiryId=…

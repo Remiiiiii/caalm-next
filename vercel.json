@@ -1,7 +1,9 @@
 {
 	"$schema": "https://openapi.vercel.sh/vercel.json",
 	"git": {
-		"deploymentEnabled": true
+		"deploymentEnabled": {
+			"main": false
+		}
 	},
 	"ignoreCommand": "bash scripts/vercel-ignored-build.sh",
 	"crons": [
@@ -51,6 +53,10 @@
 		},
 		{
 			"path": "/api/cron/poll-news-feeds",
+			"schedule": "0 8 * * *"
+		},
+		{
+			"path": "/api/cron/trial-expiry-warning",
 			"schedule": "0 8 * * *"
 		}
 	]
