@@ -38,6 +38,14 @@ export async function getOrGenerateDailyBrief(
 	);
 }
 
+/** Reads today's cached brief without generating one. Null if nothing is cached yet. */
+export async function getCachedDailyBrief(
+	orgId: string,
+	division: string,
+): Promise<DailyBrief | null> {
+	return cache.get<DailyBrief>(cacheKey(orgId, division));
+}
+
 /**
  * Patches one priority in the cached brief in place, so an approve/resolve
  * action updates the Daily Brief immediately instead of waiting for the next

@@ -117,22 +117,62 @@ function fallbackWhatThisMeans(
 	return lines;
 }
 
+/**
+ * Real action set per item. "approve" / "request_changes" / "claim" call
+ * straight into the actual ContractApprovalWorkflowService routes
+ * (perform-action.ts) — the server enforces the same assignee/override
+ * rules it always has, so a button showing here is an offer to try the real
+ * action, not a guarantee the clicking user is eligible for it. Reassigning
+ * to a specific named person isn't a button here: it needs a user picker
+ * that already exists at /contracts/approvals, so that stays a plain link.
+ */
 function buildActionsFor(
 	contract: DepartmentContractAtRisk,
 	owner: string | null,
+	isPendingReview: boolean,
 ): DailyBriefPriority["actions"] {
+	const href = "/contracts/approvals";
 	const actions: DailyBriefPriority["actions"] = [];
-	actions.push({
-		id: `view-${contract.$id}`,
-		label: owner ? `Review with ${owner}` : "Review contract",
-		kind: "navigate",
-		href: "/contracts/approvals",
-	});
-	actions.push({
-		id: `resolve-${contract.$id}`,
-		label: "Mark resolved",
-		kind: "resolve",
-	});
+
+	if (isPendingReview) {
+		actions.push({
+			id: `approve-${contract.$id}`,
+			label: "Approve",
+			kind: "approve",
+			href,
+		});
+		actions.push({
+			id: `changes-${contract.$id}`,
+			label: "Request changes",
+			kind: "request_changes",
+			href,
+		});
+		if (!owner) {
+			actions.push({
+				id: `claim-${contract.$id}`,
+				label: "Claim this step",
+				kind: "claim",
+				href,
+			});
+		}
+	} else {
+		actions.push({
+			id: `view-${contract.$id}`,
+			label: "Review contract",
+			kind: "navigate",
+			href,
+		});
+	}
+
+	if (owner) {
+		actions.push({
+			id: `remind-${contract.$id}`,
+			label: `Remind ${owner}`,
+			kind: "remind",
+			href,
+		});
+	}
+
 	return actions;
 }
 
@@ -166,6 +206,7 @@ export function buildDailyBriefPriorities(
 		const scope = scopeFor(contract.status, contract.daysUntilExpiry);
 		const resolution = findResolution(contract.contractName, recentActivity);
 		const hasMoney = typeof contract.amount === "number" && contract.amount > 0;
+		const isPendingReview = isPendingReviewStatus(contract.status);
 
 		priorities.push({
 			id: contract.$id,
@@ -187,15 +228,16 @@ export function buildDailyBriefPriorities(
 				},
 			],
 			assignee: owner,
+			ownerUserId: contract.owner ?? null,
 			deadlineLabel: deadline,
 			relatedEvent: null,
 			why: fallbackWhy(contract.status, contract.daysUntilExpiry, hasMoney),
 			whatThisMeans: fallbackWhatThisMeans(owner, deadline),
-			actions: resolution ? [] : buildActionsFor(contract, owner),
+			actions: resolution
+				? []
+				: buildActionsFor(contract, owner, isPendingReview),
 			source: {
-				kind: isPendingReviewStatus(contract.status)
-					? "contract_review"
-					: "contract_expiry",
+				kind: isPendingReview ? "contract_review" : "contract_expiry",
 				refId: contract.$id,
 			},
 		});

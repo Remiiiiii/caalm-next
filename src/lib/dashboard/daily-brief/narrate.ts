@@ -57,10 +57,10 @@ Rules:
 - Never use vague group language ("the two oldest items", "some accounts") — refer to the item by the title you were given.
 - "why": one sentence, concrete, plain English.
 - "whatThisMeans": 1-3 short bullets.
-- "actionLabels": 0-2 short, concrete button labels for what the viewer could click to move this forward (e.g. "Remind {owner}", "Assign owner"). Use the owner's name from the facts if one is given; otherwise never invent a name.
+- Do not suggest actions — the buttons for this item are generated separately from real system data.
 
 Respond with ONLY a single JSON object (no markdown fences, no prose before or after), exactly:
-{"items":[{"id":"...","why":"...","whatThisMeans":["..."],"actionLabels":["..."]}]}`;
+{"items":[{"id":"...","why":"...","whatThisMeans":["..."]}]}`;
 
 /**
  * Replaces the deterministic `why` / `whatThisMeans` / action labels on each
@@ -128,15 +128,6 @@ export async function narrateDailyBriefPriorities(
 			...priority,
 			why: narration.why,
 			whatThisMeans: narration.whatThisMeans,
-			actions:
-				narration.actionLabels.length > 0
-					? narration.actionLabels.map((label, index) => ({
-							id: `${priority.id}-action-${index}`,
-							label,
-							kind: "navigate" as const,
-							href: priority.entities[0]?.href,
-						}))
-					: priority.actions,
 		};
 	});
 }

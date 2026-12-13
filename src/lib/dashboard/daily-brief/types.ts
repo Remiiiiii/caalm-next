@@ -23,12 +23,24 @@ export interface DailyBriefRelatedEvent {
 	time: string;
 }
 
+/**
+ * "approve" / "request_changes" / "claim" call straight into the real
+ * ContractApprovalWorkflowService routes. "remind" sends a real notification
+ * to the owner. "navigate" is a plain link — used where the real action
+ * needs more than one click (e.g. reassigning to a specific named person
+ * needs a user picker that lives at /contracts/approvals, not here).
+ */
+export type DailyBriefActionKind =
+	| "approve"
+	| "request_changes"
+	| "claim"
+	| "remind";
+
 export interface DailyBriefAction {
 	id: string;
-	/** Button label, e.g. "Assign owner" or "Reassign 2 items to Ayaan Khan". */
+	/** Button label, e.g. "Approve" or "Remind Elena Vance". */
 	label: string;
-	/** "navigate": link to the system of record. "resolve": marks this priority resolved in place. */
-	kind: "navigate" | "resolve";
+	kind: DailyBriefActionKind | "navigate";
 	href?: string;
 }
 
@@ -47,6 +59,8 @@ export interface DailyBriefPriority {
 	financialImpact: string | null;
 	entities: DailyBriefEntity[];
 	assignee: string | null;
+	/** Raw assignee id (accountId), for actions that need to address them — `assignee` is the display name. */
+	ownerUserId: string | null;
 	deadlineLabel: string;
 	relatedEvent: DailyBriefRelatedEvent | null;
 	why: string;

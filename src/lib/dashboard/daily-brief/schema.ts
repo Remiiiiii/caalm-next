@@ -12,7 +12,6 @@ const dailyBriefNarrationItemSchema = z.object({
 	id: z.string().min(1),
 	why: z.string().min(1).max(400),
 	whatThisMeans: z.array(z.string().min(1).max(200)).min(1).max(4),
-	actionLabels: z.array(z.string().min(1).max(80)).min(0).max(4),
 });
 
 export const dailyBriefNarrationSchema = z.object({

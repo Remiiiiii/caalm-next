@@ -1,9 +1,11 @@
 "use client";
 
-import { X } from "lucide-react";
 import Link from "next/link";
+import { useState } from "react";
 import type {
 	DailyBrief,
+	DailyBriefAction,
+	DailyBriefActionKind,
 	DailyBriefPriority,
 } from "@/lib/dashboard/daily-brief/types";
 import { cn } from "@/lib/utils";
@@ -26,14 +28,74 @@ function PriorityPill({ children }: { children: React.ReactNode }) {
 	);
 }
 
+function ActionButton({
+	action,
+	pending,
+	onRun,
+}: {
+	action: DailyBriefAction;
+	pending: boolean;
+	onRun: (kind: DailyBriefActionKind) => void;
+}) {
+	if (action.kind === "navigate") {
+		return (
+			<Link
+				href={action.href || "#"}
+				className="inline-flex items-center gap-1 rounded-md border border-[#0f5384]/25 px-3 py-1.5 text-xs font-semibold text-[#0f5384] hover:bg-[#0f5384]/5"
+			>
+				{action.label}
+			</Link>
+		);
+	}
+
+	const isPrimary = action.kind === "approve";
+	return (
+		<button
+			type="button"
+			disabled={pending}
+			className={cn(
+				isPrimary
+					? "btn-primary cursor-pointer px-3 text-xs disabled:cursor-not-allowed disabled:opacity-60"
+					: "inline-flex items-center gap-1 rounded-md border border-[#0f5384]/25 px-3 py-1.5 text-xs font-semibold text-[#0f5384] hover:bg-[#0f5384]/5 disabled:cursor-not-allowed disabled:opacity-60",
+			)}
+			onClick={() => onRun(action.kind as DailyBriefActionKind)}
+		>
+			{pending ? "Working…" : action.label}
+		</button>
+	);
+}
+
 function PriorityRow({
 	priority,
-	onResolve,
+	onAction,
 }: {
 	priority: DailyBriefPriority;
-	onResolve: (itemId: string) => void;
+	onAction: (
+		itemId: string,
+		kind: DailyBriefActionKind,
+	) => Promise<{ ok: boolean; message?: string }>;
 }) {
 	const resolved = priority.status === "RESOLVED";
+	const [pendingKind, setPendingKind] = useState<DailyBriefActionKind | null>(
+		null,
+	);
+	const [feedback, setFeedback] = useState<{
+		tone: "success" | "error";
+		text: string;
+	} | null>(null);
+
+	const handleRun = async (kind: DailyBriefActionKind) => {
+		setPendingKind(kind);
+		setFeedback(null);
+		const result = await onAction(priority.id, kind);
+		setPendingKind(null);
+		if (result.message) {
+			setFeedback({
+				tone: result.ok ? "success" : "error",
+				text: result.message,
+			});
+		}
+	};
 
 	return (
 		<div
@@ -107,26 +169,14 @@ function PriorityRow({
 
 				{!resolved && priority.actions.length > 0 ? (
 					<div className="flex flex-wrap items-center gap-2">
-						{priority.actions.map((action) =>
-							action.kind === "resolve" ? (
-								<button
-									key={action.id}
-									type="button"
-									className="btn-primary cursor-pointer px-3 text-xs"
-									onClick={() => onResolve(priority.id)}
-								>
-									{action.label}
-								</button>
-							) : (
-								<Link
-									key={action.id}
-									href={action.href || "#"}
-									className="inline-flex items-center gap-1 rounded-md border border-[#0f5384]/25 px-3 py-1.5 text-xs font-semibold text-[#0f5384] hover:bg-[#0f5384]/5"
-								>
-									{action.label}
-								</Link>
-							),
-						)}
+						{priority.actions.map((action) => (
+							<ActionButton
+								key={action.id}
+								action={action}
+								pending={pendingKind === action.kind}
+								onRun={handleRun}
+							/>
+						))}
 						{priority.relatedEvent ? (
 							<span className="inline-flex items-center gap-1 rounded-md border border-[#078fab]/25 bg-[#078fab]/5 px-2.5 py-1 text-[11.5px] font-medium text-[#078fab]">
 								📅 Discuss in {priority.relatedEvent.time}{" "}
@@ -135,54 +185,58 @@ function PriorityRow({
 						) : null}
 					</div>
 				) : null}
+
+				{feedback ? (
+					<p
+						className={cn(
+							"mt-2 text-xs font-medium",
+							feedback.tone === "success" ? "text-[#0f9d74]" : "text-red",
+						)}
+					>
+						{feedback.text}
+					</p>
+				) : null}
 			</div>
 		</div>
 	);
 }
 
-export function DailyBriefDropdown({
+export function DailyBriefContent({
 	brief,
-	onResolve,
-	onClose,
+	onAction,
 }: {
 	brief: DailyBrief;
-	onResolve: (itemId: string) => void;
-	onClose: () => void;
+	onAction: (
+		itemId: string,
+		kind: DailyBriefActionKind,
+	) => Promise<{ ok: boolean; message?: string }>;
 }) {
 	return (
-		<div
-			className="absolute left-0 right-0 top-full z-30 overflow-hidden rounded-b-2xl bg-white shadow-[0_24px_48px_-12px_rgba(15,23,42,0.28)]"
-			data-testid="daily-brief-dropdown"
-		>
-			<div className="flex items-center justify-between gap-2 px-7 pb-1 pt-6">
-				<h2 className="text-[16px] font-bold text-slate-800">
-					Today&apos;s priorities
-				</h2>
-				<button
-					type="button"
-					aria-label="Close today's priorities"
-					onClick={onClose}
-					className="rounded-md p-1 text-slate-400 hover:bg-slate-100 hover:text-slate-600"
-				>
-					<X className="h-4 w-4" />
-				</button>
+		<div data-testid="daily-brief-dropdown">
+			<div className="mb-4 rounded-xl border border-slate-200 bg-slate-50 px-4 py-3">
+				<p className="text-[13px] text-slate-700">{brief.summary}</p>
+				<div className="mt-2 flex items-center gap-2 text-xs text-slate-500">
+					<span className="font-bold text-slate-700">
+						{brief.scoreBreakdown.score}% compliance
+					</span>
+					<span>·</span>
+					<span>{brief.scoreBreakdown.summary}</span>
+				</div>
 			</div>
-			<div className="px-7 pb-7 pt-3">
-				{brief.priorities.length === 0 ? (
-					<p className="py-4 text-sm text-slate-500">
-						Nothing urgent today — all tracked items are resolved or on
-						schedule.
-					</p>
-				) : (
-					brief.priorities.map((priority) => (
-						<PriorityRow
-							key={priority.id}
-							priority={priority}
-							onResolve={onResolve}
-						/>
-					))
-				)}
-			</div>
+
+			{brief.priorities.length === 0 ? (
+				<p className="py-4 text-sm text-slate-500">
+					Nothing urgent today — all tracked items are resolved or on schedule.
+				</p>
+			) : (
+				brief.priorities.map((priority) => (
+					<PriorityRow
+						key={priority.id}
+						priority={priority}
+						onAction={onAction}
+					/>
+				))
+			)}
 		</div>
 	);
 }

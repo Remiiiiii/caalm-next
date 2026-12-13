@@ -1,3 +1,4 @@
+import { NextResponse } from "next/server";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import {
 	buildDailyBriefPriorities,
@@ -12,6 +13,7 @@ import {
 	narrateDailyBriefPriorities,
 	summarizeDailyBrief,
 } from "@/lib/dashboard/daily-brief/narrate";
+import { performDailyBriefAction } from "@/lib/dashboard/daily-brief/perform-action";
 import { secondsUntilNextLocalMidnight } from "@/lib/dashboard/daily-brief/time";
 import type { DailyBriefPriority } from "@/lib/dashboard/daily-brief/types";
 import type {
@@ -236,6 +238,60 @@ describe("buildDailyBriefPriorities", () => {
 		expect(priorities[0]?.id).toBe("review");
 		expect(priorities[0]?.scope).toBe("TODAY_HARD_DEADLINE");
 	});
+
+	it("offers Approve/Request changes/Remind for a pending review with a known owner", () => {
+		const [p] = buildDailyBriefPriorities({
+			contractsAtRisk: [
+				contract({ status: "pending-review", owner: "user_1" }),
+			],
+			recentActivity: [],
+			ownerDisplayNames: { user_1: "Elena Vance" },
+			now,
+		});
+		expect(p.ownerUserId).toBe("user_1");
+		expect(p.actions.map((a) => a.kind)).toEqual([
+			"approve",
+			"request_changes",
+			"remind",
+		]);
+		expect(p.actions.find((a) => a.kind === "remind")?.label).toBe(
+			"Remind Elena Vance",
+		);
+	});
+
+	it("offers a Claim action instead of Remind when a pending review has no owner yet", () => {
+		const [p] = buildDailyBriefPriorities({
+			contractsAtRisk: [
+				contract({ status: "pending-review", owner: undefined }),
+			],
+			recentActivity: [],
+			ownerDisplayNames: {},
+			now,
+		});
+		expect(p.ownerUserId).toBeNull();
+		expect(p.actions.map((a) => a.kind)).toEqual([
+			"approve",
+			"request_changes",
+			"claim",
+		]);
+	});
+
+	it("only offers a navigate action for an expiring (non-review) contract with no owner", () => {
+		const [p] = buildDailyBriefPriorities({
+			contractsAtRisk: [contract({ status: "active", daysUntilExpiry: 20 })],
+			recentActivity: [],
+			ownerDisplayNames: {},
+			now,
+		});
+		expect(p.actions).toEqual([
+			{
+				id: `view-${p.id}`,
+				label: "Review contract",
+				kind: "navigate",
+				href: "/contracts/approvals",
+			},
+		]);
+	});
 });
 
 function priority(
@@ -253,6 +309,7 @@ function priority(
 		financialImpact: null,
 		entities: [{ label: "Acme MSA", href: "/contracts/approvals" }],
 		assignee: null,
+		ownerUserId: null,
 		deadlineLabel: "Due in 10 days",
 		relatedEvent: null,
 		actions: [{ id: "a1", label: "Review contract", kind: "navigate" }],
@@ -291,7 +348,7 @@ describe("narrateDailyBriefPriorities", () => {
 		expect(result[0]?.why).toBe("fallback why");
 	});
 
-	it("merges a valid model response onto the matching open item by id", async () => {
+	it("merges a valid model response onto the matching open item by id, leaving the real actions untouched", async () => {
 		const generate = vi.fn(async () =>
 			JSON.stringify({
 				items: [
@@ -299,19 +356,19 @@ describe("narrateDailyBriefPriorities", () => {
 						id: "c1",
 						why: "Auto-renewal locks pricing for 12 months if missed.",
 						whatThisMeans: ["Legal review open 5 days"],
-						actionLabels: ["Remind Elena Vance"],
 					},
 				],
 			}),
 		);
-		const result = await narrateDailyBriefPriorities([priority()], {
+		const original = priority();
+		const result = await narrateDailyBriefPriorities([original], {
 			generate,
 		});
 		expect(result[0]?.why).toBe(
 			"Auto-renewal locks pricing for 12 months if missed.",
 		);
 		expect(result[0]?.whatThisMeans).toEqual(["Legal review open 5 days"]);
-		expect(result[0]?.actions[0]?.label).toBe("Remind Elena Vance");
+		expect(result[0]?.actions).toEqual(original.actions);
 	});
 
 	it("keeps the fallback copy when the model call throws", async () => {
@@ -489,5 +546,126 @@ describe("generateDailyBrief", () => {
 		expect(brief.scoreBreakdown.potentialLiftPts).toBe(0);
 		expect(brief.scoreBreakdown.summary).toContain("at or above");
 		expect(brief.priorities).toHaveLength(0);
+	});
+});
+
+const baseActionParams = {
+	contractId: "contract_1",
+	ownerUserId: "user_1",
+	title: "Acme MSA",
+	actingUserId: "actor_1",
+	href: "/contracts/approvals",
+};
+
+describe("performDailyBriefAction", () => {
+	it("calls the real decide route with decision=approved for kind=approve", async () => {
+		const decide = vi.fn(async (request: Request) => {
+			const body = await request.json();
+			expect(body.decision).toBe("approved");
+			return NextResponse.json({ success: true, data: {} });
+		});
+		const result = await performDailyBriefAction(
+			{ ...baseActionParams, kind: "approve" },
+			{ decide: decide as never },
+		);
+		expect(decide).toHaveBeenCalledTimes(1);
+		expect(result).toEqual({ ok: true, resolved: true, message: "Approved." });
+	});
+
+	it("calls the real decide route with decision=changes_requested for kind=request_changes", async () => {
+		const decide = vi.fn(async (request: Request) => {
+			const body = await request.json();
+			expect(body.decision).toBe("changes_requested");
+			return NextResponse.json({ success: true, data: {} });
+		});
+		const result = await performDailyBriefAction(
+			{ ...baseActionParams, kind: "request_changes" },
+			{ decide: decide as never },
+		);
+		expect(result.ok).toBe(true);
+		expect(result).toMatchObject({ resolved: true });
+	});
+
+	it("surfaces the real route's error and status when the viewer isn't eligible to decide", async () => {
+		const decide = vi.fn(
+			async () =>
+				NextResponse.json(
+					{ error: "You cannot decide the current approval step" },
+					{ status: 403 },
+				) as never,
+		);
+		const result = await performDailyBriefAction(
+			{ ...baseActionParams, kind: "approve" },
+			{ decide: decide as never },
+		);
+		expect(result).toEqual({
+			ok: false,
+			error: "You cannot decide the current approval step",
+			status: 403,
+		});
+	});
+
+	it("calls the real claim route for kind=claim and does not mark the item resolved", async () => {
+		const claim = vi.fn(async () =>
+			NextResponse.json({ success: true, data: {} }),
+		);
+		const result = await performDailyBriefAction(
+			{ ...baseActionParams, kind: "claim" },
+			{ claim: claim as never },
+		);
+		expect(claim).toHaveBeenCalledTimes(1);
+		expect(result).toEqual({
+			ok: true,
+			resolved: false,
+			message: "Step claimed — you can now approve or request changes.",
+		});
+	});
+
+	it("sends a real reminder for kind=remind without resolving the item", async () => {
+		const sendReminder = vi.fn(async () => undefined);
+		const result = await performDailyBriefAction(
+			{ ...baseActionParams, kind: "remind" },
+			{ sendReminder },
+		);
+		expect(sendReminder).toHaveBeenCalledWith({
+			ownerUserId: "user_1",
+			title: "Acme MSA",
+			href: "/contracts/approvals",
+			actingUserId: "actor_1",
+		});
+		expect(result).toEqual({
+			ok: true,
+			resolved: false,
+			message: "Reminder sent.",
+		});
+	});
+
+	it("refuses to remind when there's no owner on file", async () => {
+		const sendReminder = vi.fn(async () => undefined);
+		const result = await performDailyBriefAction(
+			{ ...baseActionParams, ownerUserId: null, kind: "remind" },
+			{ sendReminder },
+		);
+		expect(sendReminder).not.toHaveBeenCalled();
+		expect(result).toEqual({
+			ok: false,
+			error: "No owner to remind.",
+			status: 400,
+		});
+	});
+
+	it("reports a failed reminder as an error instead of throwing", async () => {
+		const sendReminder = vi.fn(async () => {
+			throw new Error("notification service down");
+		});
+		const result = await performDailyBriefAction(
+			{ ...baseActionParams, kind: "remind" },
+			{ sendReminder },
+		);
+		expect(result).toEqual({
+			ok: false,
+			error: "Could not send the reminder.",
+			status: 500,
+		});
 	});
 });
