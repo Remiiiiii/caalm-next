@@ -50,7 +50,12 @@ export function AiExtractionReviewPanel({
 	overallConfidence,
 	filledCount = 0,
 	lowConfidenceFields = [],
-}: AiExtractionStatusProps) {
+	summary,
+	onSummaryChange,
+}: AiExtractionStatusProps & {
+	summary?: string;
+	onSummaryChange?: (value: string) => void;
+}) {
 	if (!isRealExtractionMethod(method)) return null;
 
 	const hasLow = lowConfidenceFields.length > 0;
@@ -89,6 +94,24 @@ export function AiExtractionReviewPanel({
 							%): {lowConfidenceFields.join(", ")}
 						</p>
 					)}
+					{onSummaryChange ? (
+						<div className="pt-1.5">
+							<label
+								htmlFor="ai-extraction-summary"
+								className="text-xs font-medium"
+							>
+								AI summary (shown in related notifications — edit if needed)
+							</label>
+							<textarea
+								id="ai-extraction-summary"
+								value={summary ?? ""}
+								onChange={(e) => onSummaryChange(e.target.value)}
+								rows={2}
+								maxLength={500}
+								className="mt-1 w-full rounded-md border border-slate-200 bg-white px-2 py-1.5 text-xs text-slate-700 focus:border-[#0f5384] focus:outline-none"
+							/>
+						</div>
+					) : null}
 				</div>
 			</div>
 		</div>

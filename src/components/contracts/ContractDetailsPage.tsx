@@ -14,20 +14,20 @@ export default function ContractDetailsPage({
 	const router = useRouter();
 	const searchParams = useSearchParams();
 	const fromAlert = searchParams?.get("fromAlert");
+	const backLabel = fromAlert ? "Back to alert" : "Back to contracts";
+	const onBack = fromAlert
+		? () =>
+				router.push(
+					`/dashboard?expiryEntity=contract&expiryId=${file.$id}`,
+				)
+		: () => router.push("/contracts");
 
 	return (
 		<div className="h-full min-h-0">
 			<ContractPreviewSheet
 				file={file}
-				backLabel={fromAlert ? "Back to alert" : undefined}
-				onBack={
-					fromAlert
-						? () =>
-								router.push(
-									`/dashboard?expiryEntity=contract&expiryId=${file.$id}`,
-								)
-						: undefined
-				}
+				backLabel={backLabel}
+				onBack={onBack}
 			/>
 		</div>
 	);

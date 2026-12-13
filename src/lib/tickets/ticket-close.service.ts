@@ -3,10 +3,7 @@ import { getTicketById, updateTicket } from "./ticket.repository";
 import { resolveTicketLane, type Ticket } from "./ticket.types";
 import { canCloseTicket } from "./ticket-access.policy";
 import { appendTicketEvent } from "./ticket-events.repository";
-import {
-	notifyTicketStaff,
-	notifyTicketSubmitter,
-} from "./ticket-notification.service";
+import { notifyTicketSubmitterOnCompletion } from "./ticket-notification.service";
 
 /**
  * True only while the ticket's Cursor run is actually running. A finished or
@@ -78,14 +75,9 @@ export async function closeTicket(input: {
 	});
 
 	try {
-		await notifyTicketSubmitter({ ticket: updated });
+		await notifyTicketSubmitterOnCompletion({ ticket: updated });
 	} catch (error) {
 		console.warn("[tickets] notify submitter on close failed", error);
-	}
-	try {
-		await notifyTicketStaff({ ticket: updated, kind: "issue_created" });
-	} catch (error) {
-		console.warn("[tickets] notify staff on close failed", error);
 	}
 
 	return updated;

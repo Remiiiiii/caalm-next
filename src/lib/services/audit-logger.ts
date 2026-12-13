@@ -45,6 +45,7 @@ export interface AuditFilters {
 	eventId?: string;
 	module?: AuditModule;
 	orgId?: string;
+	targetType?: string;
 	search?: string;
 	limit?: number;
 	offset?: number;
@@ -175,6 +176,9 @@ function buildBaseQueries(filters?: AuditFilters): string[] {
 	}
 	if (filters?.module) {
 		queries.push(Query.equal("module", filters.module));
+	}
+	if (filters?.targetType) {
+		queries.push(Query.equal("target_type", filters.targetType));
 	}
 
 	queries.push(Query.orderDesc("$createdAt"));

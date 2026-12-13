@@ -292,6 +292,7 @@ export class CacheManager {
 		if (userId) {
 			// Invalidate all RBAC caches for this user
 			await cache.del(CACHE_KEYS.rbac.defaultOrg(userId));
+			await cache.del(CACHE_KEYS.rbac.userOrgs(userId));
 			await cache.del(CACHE_KEYS.rbac.check(userId));
 			if (orgId) {
 				await cache.del(CACHE_KEYS.rbac.permissions(userId, orgId));

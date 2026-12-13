@@ -44,6 +44,8 @@ interface DocumentViewerProps {
 	isOpen: boolean;
 	onClose: () => void;
 	assistantMode?: "document" | "contract";
+	/** Extra classes on the fixed overlay (e.g. higher z-index above dialogs). */
+	overlayClassName?: string;
 	file: {
 		id: string;
 		name: string;
@@ -112,6 +114,7 @@ const DocumentViewer: React.FC<DocumentViewerProps> = ({
 	onClose,
 	file,
 	assistantMode = "document",
+	overlayClassName,
 }) => {
 	const [chatMessages, setChatMessages] = useState<ChatMessage[]>([]);
 	const [newMessage, setNewMessage] = useState("");
@@ -142,6 +145,21 @@ const DocumentViewer: React.FC<DocumentViewerProps> = ({
 	const fileInputRef = useRef<HTMLInputElement>(null);
 	const chatEndRef = useRef<HTMLDivElement>(null);
 	const contractAnalyzedRef = useRef(false);
+
+	// Close on Escape without dismissing dialogs underneath (e.g. notifications).
+	useEffect(() => {
+		if (!isOpen) return;
+		const onKey = (e: KeyboardEvent) => {
+			if (e.key !== "Escape") return;
+			e.preventDefault();
+			e.stopPropagation();
+			if (isClosing) return;
+			setIsClosing(true);
+			onClose();
+		};
+		window.addEventListener("keydown", onKey, true);
+		return () => window.removeEventListener("keydown", onKey, true);
+	}, [isOpen, isClosing, onClose]);
 
 	// Use SWR hook for document data
 	const {
@@ -1196,7 +1214,7 @@ const DocumentViewer: React.FC<DocumentViewerProps> = ({
 
 	return (
 		<div
-			className={`fixed inset-0 z-50 flex items-center justify-center p-4 ${MODAL_OVERLAY}`}
+			className={`fixed inset-0 flex items-center justify-center p-4 ${MODAL_OVERLAY} ${overlayClassName || "z-50"}`}
 			style={{
 				pointerEvents: "auto",
 			}}

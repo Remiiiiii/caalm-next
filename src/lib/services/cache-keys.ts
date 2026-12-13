@@ -170,6 +170,7 @@ export const CACHE_KEYS = {
 		userRoles: (userId: string, orgId?: string) =>
 			`rbac:userRoles:${userId}${orgId ? `:${orgId}` : ""}`,
 		defaultOrg: (userId: string) => `rbac:defaultOrg:${userId}`,
+		userOrgs: (userId: string) => `rbac:userOrgs:${userId}`,
 		userWithRoles: (userId: string) => `rbac:userWithRoles:${userId}`,
 		check: (userId: string, orgId?: string) =>
 			orgId ? `rbac:check:${userId}:${orgId}` : `rbac:check:${userId}`,
@@ -292,6 +293,7 @@ export const getTTLForRoute = (route: string): number => {
 		"rbac/permissions": CACHE_TTLS.veryLong,
 		"rbac/userRoles": CACHE_TTLS.veryLong,
 		"rbac/defaultOrg": CACHE_TTLS.static,
+		"rbac/userOrgs": CACHE_TTLS.veryLong,
 		"rbac/check": CACHE_TTLS.veryLong, // 15 minutes
 
 		// Storage

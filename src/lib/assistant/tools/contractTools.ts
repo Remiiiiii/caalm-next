@@ -952,14 +952,20 @@ export const CONTRACT_TOOLS: ToolDefinition[] = [
 					`\nOpen the draft: ${link}`,
 					"\nThis secure link expires in 14 days. You can view the draft and leave comments without a CAALM login.",
 				].join("");
-				const html = [
-					`<p>You have been invited to review <strong>${escapeHtml(contract.contractName)}</strong> in CAALM.</p>`,
-					message
-						? `<p>${escapeHtml(message).replace(/\n/g, "<br />")}</p>`
-						: "",
-					`<p><a href="${escapeHtml(link)}">Open the draft</a></p>`,
-					"<p>This secure link expires in 14 days. You can view the draft and leave comments without a CAALM login.</p>",
-				].join("");
+				const { brandButton, renderBrandedEmail } = await import(
+					"@/lib/email/brand-layout"
+				);
+				const html = renderBrandedEmail(
+					"",
+					[
+						`<p style="margin: 0 0 14px 0; color: rgba(255,255,255,.9); font-size: 15px; line-height: 1.55;">You have been invited to review <strong style="color:#ffffff;">${escapeHtml(contract.contractName)}</strong> in CAALM.</p>`,
+						message
+							? `<p style="margin: 0 0 8px 0; color: rgba(255,255,255,.85); font-size: 14px; line-height: 1.55;">${escapeHtml(message).replace(/\n/g, "<br />")}</p>`
+							: "",
+						brandButton(link, "Open the draft"),
+						`<p style="margin: 0; color: rgba(255,255,255,.65); font-size: 12px; text-align: center;">This secure link expires in 14 days. You can view the draft and leave comments without a CAALM login.</p>`,
+					].join(""),
+				);
 				await mailgunService.sendEmail({
 					to: email,
 					subject: `[CAALM] Review requested: ${contract.contractName}`,

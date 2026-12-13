@@ -243,6 +243,19 @@ export function TicketQueue({
 										severity={ticket.severity}
 										lane={resolveTicketLane(ticket)}
 									/>
+									{ticket.suggestedPriority && (
+										<Tooltip>
+											<TooltipTrigger asChild>
+												<span className="ml-1.5 inline-flex items-center rounded-full border border-slate-200 bg-slate-50 px-1.5 py-0.5 text-[10px] font-medium text-slate-600">
+													AI: {ticket.suggestedPriority}
+												</span>
+											</TooltipTrigger>
+											<TooltipContent>
+												{ticket.suggestedPriorityReason ||
+													"AI-suggested priority, not a decision."}
+											</TooltipContent>
+										</Tooltip>
+									)}
 								</TableCell>
 								<TableCell className={cn(DATA_TABLE_CELL, "whitespace-nowrap")}>
 									<TicketStatusPill status={ticket.status} />

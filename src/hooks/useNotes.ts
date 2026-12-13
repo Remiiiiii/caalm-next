@@ -7,6 +7,7 @@ import {
 	type UpdateNoteParams,
 	updateNote,
 } from "@/lib/actions/notes.actions";
+import { toUserFacingErrorMessage } from "@/lib/errors/user-facing";
 
 interface UseNotesOptions {
 	userId: string;
@@ -34,16 +35,13 @@ export const useNotes = ({
 			const fetchedNotes = await getUserNotes(userId);
 			setNotes(fetchedNotes);
 		} catch (err) {
-			const errorMessage =
-				err instanceof Error ? err.message : "Failed to fetch notes";
-			setError(errorMessage);
-			console.error("Error fetching notes:", err);
-			console.error("Error details:", {
-				message: err instanceof Error ? err.message : "Unknown error",
-				stack: err instanceof Error ? err.stack : undefined,
-				type: typeof err,
-				constructor: err?.constructor?.name,
-			});
+			console.error("[CLIENT] useNotes.fetchNotes:", err);
+			setError(
+				toUserFacingErrorMessage(
+					err,
+					"Couldn't load notes. Please try again.",
+				),
+			);
 		} finally {
 			setIsLoading(false);
 		}

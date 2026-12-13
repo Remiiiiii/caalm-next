@@ -485,7 +485,7 @@ export async function getUserDefaultOrganization(
 /**
  * Get all organizations a user belongs to
  */
-export async function getUserOrganizations(
+async function getUserOrganizationsImpl(
 	userId: string,
 ): Promise<Array<{ orgId: string; orgRole: string; isDefault: boolean }>> {
 	if (!userId) {
@@ -544,6 +544,21 @@ export async function getUserOrganizations(
 		);
 		return [];
 	}
+}
+
+const getUserOrganizationsCached = cache(getUserOrganizationsImpl);
+
+export async function getUserOrganizations(
+	userId: string,
+): Promise<Array<{ orgId: string; orgRole: string; isDefault: boolean }>> {
+	if (!userId) {
+		return [];
+	}
+	return getOrSetNonEmptyArray(
+		CACHE_KEYS.rbac.userOrgs(userId),
+		() => getUserOrganizationsCached(userId),
+		CACHE_TTLS.veryLong,
+	);
 }
 
 /**
