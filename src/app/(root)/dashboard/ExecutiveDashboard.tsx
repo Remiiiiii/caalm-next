@@ -33,6 +33,7 @@ import ContractExpiryAlertsWidget from "@/components/ContractExpiryAlertsWidget"
 import ContractStatusPieChart from "@/components/ContractStatusPieChart";
 import ContractExpiryModal from "@/components/contract-expiry-modal/ContractExpiryModal";
 import DepartmentPerformanceWidget from "@/components/DepartmentPerformanceWidget";
+import { DailyBriefTrigger } from "@/components/dashboard/daily-brief/DailyBriefTrigger";
 import { DashboardGreeting } from "@/components/dashboard/DashboardGreeting";
 import { PendingInvitationsCard } from "@/components/dashboard/PendingInvitationsCard";
 import type { PendingInvitationRow } from "@/components/dashboard/pending-invitations-types";
@@ -746,6 +747,7 @@ const ExecutiveDashboard = ({ user }: ExecutiveDashboardProps) => {
 						}
 					/>
 				</motion.div>
+				<DailyBriefTrigger division={user?.division} />
 				<motion.div {...revealSolo(fadeUp)}>
 					<RiskImpactHeroCard
 						snapshot={riskImpact}
