@@ -1,0 +1,12 @@
+{
+  "title": "Viewer Audit Ecosystem",
+  "sourceRef": "Generated from a prompt on the Todo Roadmap page",
+  "description": "Who: Users whose only role is role_viewer (external auditors invited by an admin for the length of an audit), plus admins who grant their access. What: Add a dedicated ViewerDashboard with a greeting, a risk-impact card, contract/compliance stats, and link cards to the audit pages, plus the supporting components and pages so the viewer sees only audit-related content. Where: The CAALM web app, with the dashboard as the landing page for role_viewer and link cards pointing to /audits/status, /audits/readiness and /audits/audit; admins grant access in Settings -> Permissions. Why: Auditors need a focused, read-only workspace for completing an audit, and each org configures Viewer permissions differently, so the UI must follow the permissions the account actually holds instead of a fixed set. When: After an admin invites the viewer and grants audit access in Settings -> Permissions; the ecosystem stays available until the admin ends the audit engagement. How: Detect role_viewer-only accounts at login and route them to ViewerDashboard; render each link card only if the account holds the matching AUDIT.VIEW or AUDIT.DOCUMENTS_VIEW permission; reuse the existing audit pages and guard them with the same permission checks; hide non-audit navigation for these users; track the work as a todo item in the todo roadmap.",
+  "acceptanceCriteria": [
+    "A user whose only role is role_viewer lands on ViewerDashboard after login, showing a greeting, a risk-impact card, and contract/compliance stats.",
+    "Link cards to /audits/status, /audits/readiness and /audits/audit appear only when the account holds the required AUDIT.VIEW or AUDIT.DOCUMENTS_VIEW permission, and changing the permissions in Settings -> Permissions changes the visible cards without code changes.",
+    "Directly opening an audit URL without the required permission shows an access-denied state and no audit data is returned.",
+    "A role_viewer-only user sees no navigation to non-audit areas of CAALM, and users with other roles still see their existing dashboards unchanged."
+  ],
+  "testSuiteRef": "tests/roadmap/todo/30-1.test.ts"
+}
