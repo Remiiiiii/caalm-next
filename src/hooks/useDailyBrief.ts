@@ -31,10 +31,17 @@ export function useDailyBrief(division?: string) {
 	const resolvedDivision =
 		division || (user as { division?: string } | null)?.division || "";
 
-	const url =
-		user?.$id && resolvedDivision
-			? `/api/dashboard/daily-brief?orgId=${effectiveOrgId}&division=${encodeURIComponent(resolvedDivision)}`
-			: null;
+	// No division is a normal state for org-wide roles (Super Admin,
+	// Organization Admin) — the server decides their scope by role and
+	// returns it on the brief itself (see `data.division` below), so the
+	// fetch only needs the division when the caller actually has one.
+	const url = user?.$id
+		? `/api/dashboard/daily-brief?orgId=${effectiveOrgId}${
+				resolvedDivision
+					? `&division=${encodeURIComponent(resolvedDivision)}`
+					: ""
+			}`
+		: null;
 
 	const fallbackData = useClientCachedFallback<DailyBriefResponse>(url);
 
@@ -63,9 +70,12 @@ export function useDailyBrief(division?: string) {
 			itemId: string,
 			kind: DailyBriefActionKind,
 		): Promise<DailyBriefActionResult> => {
-			if (!resolvedDivision || !data) {
+			if (!data) {
 				return { ok: false, message: "The briefing hasn't loaded yet." };
 			}
+			// Use the brief's own resolved scope, not the client's guess — for
+			// org-wide roles that's ORG_WIDE_SCOPE, which resolvedDivision never is.
+			const scope = data.data.division;
 
 			const optimistic: DailyBriefResponse | undefined =
 				RESOLVING_KINDS.includes(kind)
@@ -98,7 +108,7 @@ export function useDailyBrief(division?: string) {
 							{
 								method: "POST",
 								headers: { "Content-Type": "application/json" },
-								body: JSON.stringify({ division: resolvedDivision, kind }),
+								body: JSON.stringify({ division: scope, kind }),
 							},
 						);
 						const payload = await response.json().catch(() => ({}));
@@ -131,7 +141,7 @@ export function useDailyBrief(division?: string) {
 
 			return { ok: true, message: actionMessage };
 		},
-		[data, mutate, resolvedDivision, effectiveOrgId],
+		[data, mutate, effectiveOrgId],
 	);
 
 	return {

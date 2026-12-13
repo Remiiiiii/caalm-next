@@ -2,11 +2,12 @@ import { Query } from "node-appwrite";
 import { listCalendarApprovalRequests } from "@/lib/actions/calendar-approval.actions";
 import { createAdminClient } from "@/lib/appwrite";
 import { appwriteConfig } from "@/lib/appwrite/config";
-import type {
-	DepartmentActionItem,
-	DepartmentContractAtRisk,
-	DepartmentDashboardData,
-	DepartmentRecentActivityItem,
+import {
+	type DepartmentActionItem,
+	type DepartmentContractAtRisk,
+	type DepartmentDashboardData,
+	type DepartmentRecentActivityItem,
+	ORG_WIDE_SCOPE,
 } from "@/lib/dashboard/department-dashboard.types";
 import { excludeSoftDeletedQuery } from "@/lib/soft-delete";
 import {
@@ -137,7 +138,22 @@ async function fetchDivisionContracts(
 	);
 }
 
-async function fetchDivisionLicenses(departmentLabel: string) {
+async function fetchAllContracts(): Promise<ContractRow[]> {
+	try {
+		const { tablesDB } = await createAdminClient();
+		const result = await tablesDB.listRows({
+			databaseId: appwriteConfig.databaseId!,
+			tableId: appwriteConfig.contractsCollectionId!,
+			queries: [excludeSoftDeletedQuery(), Query.limit(500)],
+		});
+		return result.rows as unknown as ContractRow[];
+	} catch {
+		return [];
+	}
+}
+
+/** `departmentLabel` omitted means org-wide: every department's licenses. */
+async function fetchDivisionLicenses(departmentLabel?: string) {
 	if (!appwriteConfig.licensesCollectionId) {
 		return { total: 0, needsAttention: 0, ok: 0 };
 	}
@@ -148,8 +164,10 @@ async function fetchDivisionLicenses(departmentLabel: string) {
 			tableId: appwriteConfig.licensesCollectionId,
 			queries: [
 				excludeSoftDeletedQuery("licenses"),
-				Query.equal("department", departmentLabel),
-				Query.limit(200),
+				...(departmentLabel
+					? [Query.equal("department", departmentLabel)]
+					: []),
+				Query.limit(departmentLabel ? 200 : 500),
 			],
 		});
 		const rows = response.rows as Array<Record<string, unknown>>;
@@ -174,8 +192,9 @@ async function fetchDivisionLicenses(departmentLabel: string) {
 	}
 }
 
+/** `departmentLabel` omitted means org-wide: activity across every department. */
 async function fetchRecentActivity(
-	departmentLabel: string,
+	departmentLabel?: string,
 ): Promise<DepartmentRecentActivityItem[]> {
 	if (!appwriteConfig.recentActivityCollectionId) return [];
 	try {
@@ -188,6 +207,7 @@ async function fetchRecentActivity(
 		const rows = response.rows as Array<Record<string, unknown>>;
 		return rows
 			.filter((row) => {
+				if (!departmentLabel) return true;
 				const dept = String(row.department || "");
 				return !dept || dept === departmentLabel;
 			})
@@ -289,23 +309,22 @@ function mapContractsAtRisk(
 		.slice(0, 12);
 }
 
-/**
- * Build division-scoped department manager dashboard payload.
- */
-export async function getDepartmentDashboardData(
-	division: string,
-): Promise<DepartmentDashboardData> {
-	const departmentLabel =
-		DIVISION_TO_DEPARTMENT[division as UserDivision] ||
-		formatDivisionName(division as UserDivision) ||
-		division;
-
-	const [contracts, approvals, licenses, recentActivity] = await Promise.all([
-		fetchDivisionContracts(division),
-		listCalendarApprovalRequests({ status: "pending" }).catch(() => []),
-		fetchDivisionLicenses(departmentLabel),
-		fetchRecentActivity(departmentLabel),
-	]);
+function buildDashboardPayload(params: {
+	division: string;
+	departmentLabel: string;
+	contracts: ContractRow[];
+	approvals: unknown[];
+	licenses: { total: number; needsAttention: number; ok: number };
+	recentActivity: DepartmentRecentActivityItem[];
+}): DepartmentDashboardData {
+	const {
+		division,
+		departmentLabel,
+		contracts,
+		approvals,
+		licenses,
+		recentActivity,
+	} = params;
 
 	const totalContracts = contracts.length;
 	const expiringSoon = contracts.filter((c) =>
@@ -401,4 +420,55 @@ export async function getDepartmentDashboardData(
 			isExpired: c.isExpired,
 		})),
 	};
+}
+
+/**
+ * Build division-scoped department manager dashboard payload.
+ */
+export async function getDepartmentDashboardData(
+	division: string,
+): Promise<DepartmentDashboardData> {
+	const departmentLabel =
+		DIVISION_TO_DEPARTMENT[division as UserDivision] ||
+		formatDivisionName(division as UserDivision) ||
+		division;
+
+	const [contracts, approvals, licenses, recentActivity] = await Promise.all([
+		fetchDivisionContracts(division),
+		listCalendarApprovalRequests({ status: "pending" }).catch(() => []),
+		fetchDivisionLicenses(departmentLabel),
+		fetchRecentActivity(departmentLabel),
+	]);
+
+	return buildDashboardPayload({
+		division,
+		departmentLabel,
+		contracts,
+		approvals,
+		licenses,
+		recentActivity,
+	});
+}
+
+/**
+ * Org-wide dashboard payload — every department and division combined.
+ * For roles that oversee the whole org (Super Admin, Organization Admin)
+ * rather than one division, which not every department even has.
+ */
+export async function getOrgWideDashboardData(): Promise<DepartmentDashboardData> {
+	const [contracts, approvals, licenses, recentActivity] = await Promise.all([
+		fetchAllContracts(),
+		listCalendarApprovalRequests({ status: "pending" }).catch(() => []),
+		fetchDivisionLicenses(),
+		fetchRecentActivity(),
+	]);
+
+	return buildDashboardPayload({
+		division: ORG_WIDE_SCOPE,
+		departmentLabel: "All departments",
+		contracts,
+		approvals,
+		licenses,
+		recentActivity,
+	});
 }

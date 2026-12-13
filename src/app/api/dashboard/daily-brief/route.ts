@@ -2,7 +2,12 @@ import { type NextRequest, NextResponse } from "next/server";
 import { PERMISSIONS } from "@/constants/permissions";
 import { getCurrentUser } from "@/lib/actions/user.actions";
 import { getOrGenerateDailyBrief } from "@/lib/dashboard/daily-brief/cache";
+import { ORG_WIDE_SCOPE } from "@/lib/dashboard/department-dashboard.types";
 import { getOrgIdFromRequest, requirePermission } from "@/lib/rbac/middleware";
+import { getUserRoles } from "@/lib/rbac/permissions";
+
+/** Roles whose brief covers every department/division, not just their own. */
+const ORG_WIDE_ROLE_IDS = new Set(["role_super_admin", "role_org_admin"]);
 
 /**
  * Same permission set as /api/dashboard/department — this is the same
@@ -29,12 +34,20 @@ export async function GET(request: NextRequest) {
 			);
 		}
 
-		const division =
-			request.nextUrl.searchParams.get("division") ||
-			(user as { division?: string }).division ||
-			(user as { department?: string }).department ||
-			(user as { departmentLabel?: string }).departmentLabel ||
-			"";
+		const orgId = getOrgIdFromRequest(request) || "default_organization";
+
+		// Super Admin / Organization Admin oversee the whole org — not every
+		// department even has a division, so their brief isn't scoped to one.
+		const roles = await getUserRoles(user.$id, orgId);
+		const isOrgWideRole = roles.some((r) => ORG_WIDE_ROLE_IDS.has(r.roleId));
+
+		const division = isOrgWideRole
+			? ORG_WIDE_SCOPE
+			: request.nextUrl.searchParams.get("division") ||
+				(user as { division?: string }).division ||
+				(user as { department?: string }).department ||
+				(user as { departmentLabel?: string }).departmentLabel ||
+				"";
 
 		if (!division) {
 			return NextResponse.json(
@@ -46,7 +59,6 @@ export async function GET(request: NextRequest) {
 			);
 		}
 
-		const orgId = getOrgIdFromRequest(request) || "default_organization";
 		const brief = await getOrGenerateDailyBrief(orgId, division);
 
 		return NextResponse.json({ success: true, data: brief });

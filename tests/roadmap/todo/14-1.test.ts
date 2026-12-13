@@ -16,9 +16,10 @@ import {
 import { performDailyBriefAction } from "@/lib/dashboard/daily-brief/perform-action";
 import { secondsUntilNextLocalMidnight } from "@/lib/dashboard/daily-brief/time";
 import type { DailyBriefPriority } from "@/lib/dashboard/daily-brief/types";
-import type {
-	DepartmentContractAtRisk,
-	DepartmentDashboardData,
+import {
+	type DepartmentContractAtRisk,
+	type DepartmentDashboardData,
+	ORG_WIDE_SCOPE,
 } from "@/lib/dashboard/department-dashboard.types";
 
 function contract(
@@ -546,6 +547,25 @@ describe("generateDailyBrief", () => {
 		expect(brief.scoreBreakdown.potentialLiftPts).toBe(0);
 		expect(brief.scoreBreakdown.summary).toContain("at or above");
 		expect(brief.priorities).toHaveLength(0);
+	});
+
+	it("fetches org-wide data instead of one division for ORG_WIDE_SCOPE (Super Admin / Org Admin)", async () => {
+		const fetchDepartmentData = vi.fn();
+		const brief = await generateDailyBrief(ORG_WIDE_SCOPE, {
+			fetchDepartmentData,
+			fetchOrgWideData: async () =>
+				departmentData({
+					division: ORG_WIDE_SCOPE,
+					departmentLabel: "All departments",
+				}),
+			resolveOwnerNames: async () => ({ user_1: "Elena Vance" }),
+			now: new Date("2026-01-05T12:00:00.000Z"),
+		});
+
+		expect(fetchDepartmentData).not.toHaveBeenCalled();
+		expect(brief.division).toBe(ORG_WIDE_SCOPE);
+		expect(brief.departmentLabel).toBe("All departments");
+		expect(brief.scoreBreakdown.dragDepartment).toBe("All departments");
 	});
 });
 

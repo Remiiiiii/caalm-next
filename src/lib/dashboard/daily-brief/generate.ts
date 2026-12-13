@@ -1,6 +1,12 @@
 import { fetchUserNamesByIds } from "@/lib/actions/user.actions";
-import { getDepartmentDashboardData } from "@/lib/dashboard/department-dashboard.service";
-import type { DepartmentDashboardData } from "@/lib/dashboard/department-dashboard.types";
+import {
+	getDepartmentDashboardData,
+	getOrgWideDashboardData,
+} from "@/lib/dashboard/department-dashboard.service";
+import {
+	type DepartmentDashboardData,
+	ORG_WIDE_SCOPE,
+} from "@/lib/dashboard/department-dashboard.types";
 import { DEPARTMENT_COMPLIANCE_TARGET } from "@/lib/dashboard/department-performance";
 import { buildDailyBriefPriorities } from "./build-priorities";
 import type { NarrateDeps } from "./narrate";
@@ -9,6 +15,7 @@ import type { DailyBrief, DailyBriefPriority } from "./types";
 
 export interface GenerateDailyBriefDeps {
 	fetchDepartmentData?: (division: string) => Promise<DepartmentDashboardData>;
+	fetchOrgWideData?: () => Promise<DepartmentDashboardData>;
 	resolveOwnerNames?: (ids: string[]) => Promise<Record<string, string>>;
 	/** Injected in tests to avoid a real Claude call. */
 	generate?: NarrateDeps["generate"];
@@ -90,21 +97,26 @@ function computeScoreBreakdown(
 }
 
 /**
- * Builds the full daily brief for one division: real dashboard data in,
- * Claude-written narration layered on top of it, never the other way
- * around. Every dependency is injectable so this can be unit tested without
- * Appwrite or an API key.
+ * Builds the full daily brief for one division — or, when `scopeKey` is
+ * ORG_WIDE_SCOPE, for every department and division combined (Super Admin /
+ * Organization Admin). Real dashboard data in, Claude-written narration
+ * layered on top of it, never the other way around. Every dependency is
+ * injectable so this can be unit tested without Appwrite or an API key.
  */
 export async function generateDailyBrief(
-	division: string,
+	scopeKey: string,
 	deps: GenerateDailyBriefDeps = {},
 ): Promise<DailyBrief> {
 	const fetchDepartmentData =
 		deps.fetchDepartmentData ?? getDepartmentDashboardData;
+	const fetchOrgWideData = deps.fetchOrgWideData ?? getOrgWideDashboardData;
 	const resolveOwnerNames = deps.resolveOwnerNames ?? defaultResolveOwnerNames;
 	const now = deps.now ?? new Date();
 
-	const data = await fetchDepartmentData(division);
+	const data =
+		scopeKey === ORG_WIDE_SCOPE
+			? await fetchOrgWideData()
+			: await fetchDepartmentData(scopeKey);
 
 	const ownerIds = data.contractsAtRisk
 		.map((c) => c.owner)
@@ -140,7 +152,7 @@ export async function generateDailyBrief(
 	);
 
 	return {
-		division,
+		division: data.division,
 		departmentLabel: data.departmentLabel,
 		generatedAt: now.toISOString(),
 		summary,
