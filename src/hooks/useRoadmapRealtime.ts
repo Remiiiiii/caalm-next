@@ -11,7 +11,7 @@ import { useCallback, useEffect, useRef } from "react";
 import { useSWRConfig } from "swr";
 import { client } from "@/lib/appwrite/client";
 import { appwriteConfig } from "@/lib/appwrite/config";
-import { fetcher } from "@/lib/swr-config";
+import { roadmapOverviewFetcher } from "@/lib/swr-config";
 
 const DEFAULT_ROADMAP_OVERVIEW_KEY = "/api/roadmap/overview";
 const REFRESH_DEBOUNCE_MS = 250;
@@ -49,7 +49,9 @@ export function useRoadmapRealtime(
 
 	const refreshRoadmap = useCallback(async () => {
 		// Overview has a short server cache — bypass with ?fresh=1
-		await mutate(overviewPath, () => fetcher(freshUrl), { revalidate: false });
+		await mutate(overviewPath, () => roadmapOverviewFetcher(freshUrl), {
+			revalidate: false,
+		});
 
 		// Revalidate expanded section detail keys (tasks / PRs)
 		await mutate(

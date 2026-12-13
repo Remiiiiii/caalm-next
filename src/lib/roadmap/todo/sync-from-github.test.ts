@@ -1,9 +1,24 @@
 import { describe, expect, it } from "vitest";
+import type { GitHubPullRequestSummary } from "../github-pr-match";
 import {
 	extractDoneWhenItems,
 	extractSpecDescription,
 	parseTitle,
+	preferTodoSectionPrCandidates,
 } from "./sync-from-github";
+
+function stubPr(
+	number: number,
+	state: GitHubPullRequestSummary["state"],
+): GitHubPullRequestSummary {
+	return {
+		number,
+		title: "TODO 23.1 Sidebar color consistency",
+		htmlUrl: `https://github.com/example/repo/pull/${number}`,
+		headRef: "cursor/todo/23-23.1-sidebar-color-consistency",
+		state,
+	};
+}
 
 describe("parseTitle", () => {
 	it("extracts the section number and title", () => {
@@ -68,5 +83,24 @@ describe("extractSpecDescription", () => {
 		expect(description).toContain("What: Make the icon and the text");
 		expect(description).toContain("How: Remove hard-coded icon colors");
 		expect(description).not.toContain("## Done when");
+	});
+});
+
+describe("preferTodoSectionPrCandidates", () => {
+	it("keeps the open PR when a closed stub shares the same section number", () => {
+		const preferred = preferTodoSectionPrCandidates([
+			{
+				pr: stubPr(326, "closed"),
+				sectionNumber: 23,
+				title: "Sidebar color consistency",
+			},
+			{
+				pr: stubPr(339, "open"),
+				sectionNumber: 23,
+				title: "Sidebar color consistency",
+			},
+		]);
+		expect(preferred).toHaveLength(1);
+		expect(preferred[0]!.pr.number).toBe(339);
 	});
 });
