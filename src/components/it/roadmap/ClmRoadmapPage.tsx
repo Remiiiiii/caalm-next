@@ -16,7 +16,7 @@ import {
 	shouldStrikeRoadmapPullRequestTitle,
 } from "@/lib/roadmap/github-pr-match";
 import type { RoadmapOverview, RoadmapTaskTreeNode } from "@/lib/roadmap/types";
-import { fetcher } from "@/lib/swr-config";
+import { fetcher, roadmapOverviewFetcher } from "@/lib/swr-config";
 import { cn } from "@/lib/utils";
 
 type SectionTasksResponse = {
@@ -364,7 +364,7 @@ export function ClmRoadmapPage({
 		data: overview,
 		error: overviewError,
 		isLoading: overviewLoading,
-	} = useSWR<RoadmapOverview>(overviewPath, fetcher, {
+	} = useSWR<RoadmapOverview>(overviewPath, roadmapOverviewFetcher, {
 		// Appwrite Realtime pushes updates; polling is a fallback only
 		refreshInterval: realtimeEnabled ? 0 : 30_000,
 		revalidateOnFocus: true,

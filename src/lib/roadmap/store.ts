@@ -549,6 +549,24 @@ function ensureSeeded(
 	if (state.seeded && catalogLength === state.seededCatalogLength) {
 		return state;
 	}
+	return mergeCatalogSeedIntoMemory(catalogKey, state);
+}
+
+/**
+ * Merge any catalog rows missing from memory (Todo dynamic sections 21+ after
+ * GitHub sync). Safe to call every overview — existing row status is kept.
+ */
+export function ensureCatalogMemorySynced(
+	catalogKey: RoadmapCatalogKey = DEFAULT_ROADMAP_CATALOG_KEY,
+): void {
+	mergeCatalogSeedIntoMemory(catalogKey, memory(catalogKey));
+}
+
+function mergeCatalogSeedIntoMemory(
+	catalogKey: RoadmapCatalogKey,
+	state: MemoryState,
+): MemoryState {
+	const catalogLength = catalogForKey(catalogKey).length;
 	const seed = buildSeedSnapshot(catalogKey);
 	for (const s of seed.sections) {
 		if (!state.sections.has(s.$id)) state.sections.set(s.$id, s);

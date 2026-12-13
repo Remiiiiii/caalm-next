@@ -22,12 +22,20 @@ import {
 } from "../github";
 import type { GitHubPullRequestSummary } from "../github-pr-match";
 import type { RoadmapCatalogSection } from "../types";
-import { reconcileDynamicTodoSections } from "./dynamic-sections";
+import {
+	getDynamicTodoSections,
+	reconcileDynamicTodoSections,
+} from "./dynamic-sections";
 import { TODO_ROADMAP_CATALOG } from "./todo-catalog";
 import { todoSectionSidecarPath } from "./todo-pr-body";
 
 const STATIC_PR_NUMBERS = new Set(
 	TODO_ROADMAP_CATALOG.flatMap((section) => section.linkedPrNumbers ?? []),
+);
+
+/** Static catalog already owns these numbers — never re-add them from GitHub. */
+const STATIC_SECTION_NUMBERS = new Set(
+	TODO_ROADMAP_CATALOG.map((section) => section.sectionNumber),
 );
 
 const TITLE_RE = /^TODO\s+(\d+)\.\d+\s+(.+)$/i;
@@ -145,8 +153,49 @@ async function sectionFromPr(
 	return sectionFromPrBody(pr, sectionNumber, fallbackTitle, taskCode);
 }
 
-let cache: { fetchedAt: number; sections: RoadmapCatalogSection[] } | null =
-	null;
+type TodoSectionPrCandidate = {
+	pr: GitHubPullRequestSummary;
+	sectionNumber: number;
+	title: string;
+};
+
+/**
+ * When a section was re-stubbed (wrong branch closed, new PR opened under the
+ * same TODO N.M title), keep one PR per sectionNumber: open beats closed /
+ * merged, then higher PR number.
+ */
+export function preferTodoSectionPrCandidates(
+	candidates: TodoSectionPrCandidate[],
+): TodoSectionPrCandidate[] {
+	const bestBySection = new Map<number, TodoSectionPrCandidate>();
+	for (const candidate of candidates) {
+		const current = bestBySection.get(candidate.sectionNumber);
+		if (!current || todoSectionPrCandidateBeats(candidate, current)) {
+			bestBySection.set(candidate.sectionNumber, candidate);
+		}
+	}
+	return [...bestBySection.values()].sort(
+		(a, b) => a.sectionNumber - b.sectionNumber,
+	);
+}
+
+function todoSectionPrCandidateBeats(
+	next: TodoSectionPrCandidate,
+	current: TodoSectionPrCandidate,
+): boolean {
+	const nextOpen = next.pr.state === "open" ? 1 : 0;
+	const currentOpen = current.pr.state === "open" ? 1 : 0;
+	if (nextOpen !== currentOpen) return nextOpen > currentOpen;
+	return next.pr.number > current.pr.number;
+}
+
+declare global {
+	// eslint-disable-next-line no-var
+	var __caalmTodoSyncCache:
+		| { fetchedAt: number; sections: RoadmapCatalogSection[] }
+		| undefined;
+}
+
 const CACHE_MS = 30_000;
 
 /**
@@ -158,7 +207,12 @@ export async function syncTodoSectionsFromGitHub(options?: {
 	skipCache?: boolean;
 }): Promise<RoadmapCatalogSection[]> {
 	const now = Date.now();
-	if (!options?.skipCache && cache && now - cache.fetchedAt < CACHE_MS) {
+	const cache = globalThis.__caalmTodoSyncCache;
+	if (
+		!options?.skipCache &&
+		cache &&
+		now - cache.fetchedAt < CACHE_MS
+	) {
 		reconcileDynamicTodoSections(cache.sections);
 		return cache.sections;
 	}
@@ -170,16 +224,15 @@ export async function syncTodoSectionsFromGitHub(options?: {
 	const byNumber = new Map<number, GitHubPullRequestSummary>();
 	for (const pr of [...open, ...closed]) byNumber.set(pr.number, pr);
 
-	const candidates: Array<{
-		pr: GitHubPullRequestSummary;
-		sectionNumber: number;
-		title: string;
-	}> = [];
+	const candidates: TodoSectionPrCandidate[] = [];
 	for (const pr of byNumber.values()) {
 		if (STATIC_PR_NUMBERS.has(pr.number)) continue;
 		if (!isTodoRoadmapBranch(pr.headRef)) continue;
 		const parsed = parseTitle(pr.title);
 		if (!parsed) continue;
+		// Static 1–20 already live in todo-catalog.ts — a closed stub with the
+		// same section number (e.g. old #312 for 10.1) must not reappear.
+		if (STATIC_SECTION_NUMBERS.has(parsed.sectionNumber)) continue;
 		candidates.push({
 			pr,
 			sectionNumber: parsed.sectionNumber,
@@ -187,15 +240,25 @@ export async function syncTodoSectionsFromGitHub(options?: {
 		});
 	}
 
+	const preferred = preferTodoSectionPrCandidates(candidates);
 	const sections = (
 		await Promise.all(
-			candidates.map(({ pr, sectionNumber, title }) =>
+			preferred.map(({ pr, sectionNumber, title }) =>
 				sectionFromPr(pr, sectionNumber, title),
 			),
 		)
 	).sort((a, b) => a.sectionNumber - b.sectionNumber);
 
-	cache = { fetchedAt: now, sections };
+	// A failed open-PR fetch returns [] and would otherwise cache "no dynamic
+	// sections" for 30s after a server restart — board stuck at the static 20.
+	if (sections.length === 0 && open.length === 0) {
+		console.warn(
+			"[SERVER] syncTodoSectionsFromGitHub: open PR list empty; not caching empty sync",
+		);
+		return getDynamicTodoSections();
+	}
+
+	globalThis.__caalmTodoSyncCache = { fetchedAt: now, sections };
 	reconcileDynamicTodoSections(sections);
 	return sections;
 }

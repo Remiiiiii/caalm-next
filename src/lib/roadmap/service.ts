@@ -57,6 +57,7 @@ import { ptoCatalogDisplayTitleForPr } from "./production-tools/pto-pr-batches";
 import {
 	appendStatusLog,
 	createTestRun,
+	ensureCatalogMemorySynced,
 	findTestRunForPrCommit,
 	getSectionById,
 	getTaskByCode,
@@ -71,6 +72,7 @@ import {
 	saveSection,
 	saveTask,
 } from "./store";
+import { TODO_ROADMAP_CATALOG } from "./todo/todo-catalog";
 import { syncTodoSectionsFromGitHub } from "./todo/sync-from-github";
 import type {
 	RoadmapOverview,
@@ -610,17 +612,38 @@ export async function getOverview(options?: {
 	catalogKey?: RoadmapCatalogKey;
 }): Promise<RoadmapOverview> {
 	const catalogKey = options?.catalogKey ?? DEFAULT_ROADMAP_CATALOG_KEY;
+
+	// Todo sections 21+ live only in GitHub sync / process memory. Sync MUST run
+	// before the overview cache check — otherwise a cold response that only had
+	// the static 20 stays sticky for OVERVIEW_CACHE_MS and hard refresh never
+	// picks up dynamic sections.
+	if (catalogKey === "todo") {
+		await syncTodoSectionsFromGitHub().catch((error) => {
+			console.error("[SERVER] syncTodoSectionsFromGitHub:", error);
+		});
+		ensureCatalogMemorySynced("todo");
+		const dynamicCount =
+			catalogOf("todo").length - TODO_ROADMAP_CATALOG.length;
+		console.info(
+			`[SERVER] getOverview(todo): catalog=${catalogOf("todo").length} dynamic=${dynamicCount}`,
+		);
+	}
+
 	const cached = overviewCache.get(catalogKey);
 	if (
 		!options?.skipCache &&
 		cached &&
 		Date.now() - cached.fetchedAt < OVERVIEW_CACHE_MS
 	) {
-		return cached.value;
-	}
-
-	if (catalogKey === "todo") {
-		await syncTodoSectionsFromGitHub().catch(() => {});
+		// Drop stale todo overviews built before sync filled sections 21+.
+		if (
+			catalogKey === "todo" &&
+			cached.value.sections.length < catalogOf("todo").length
+		) {
+			overviewCache.delete(catalogKey);
+		} else {
+			return cached.value;
+		}
 	}
 
 	const [sections, tasksRaw, openPrs] = await Promise.all([

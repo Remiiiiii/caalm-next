@@ -24,94 +24,106 @@ function createFetcherError(
 }
 
 /**
- * Default SWR fetcher with error handling
+ * Default SWR fetcher with error handling.
+ * Roadmap overview builds GitHub sync + check gates and often exceeds 30s.
  */
-export const fetcher = async (url: string) => {
-	const controller = new AbortController();
-	const timeoutId = setTimeout(() => controller.abort(), 30000);
+export function createFetcher(timeoutMs = 30_000) {
+	return async (url: string) => {
+		const controller = new AbortController();
+		const timeoutId = setTimeout(() => controller.abort(), timeoutMs);
 
-	try {
-		const res = await fetch(url, {
-			credentials: "same-origin",
-			signal: controller.signal,
-		});
+		try {
+			const res = await fetch(url, {
+				credentials: "same-origin",
+				signal: controller.signal,
+			});
 
-		clearTimeout(timeoutId);
+			clearTimeout(timeoutId);
 
-		if (!res.ok) {
-			let errorMessage = res.statusText || "Request failed";
-			let errorDetails: unknown = null;
+			if (!res.ok) {
+				let errorMessage = res.statusText || "Request failed";
+				let errorDetails: unknown = null;
 
-			try {
-				const errorText = await res.text();
-				if (errorText) {
-					try {
-						const errorData = JSON.parse(errorText) as {
-							error?: string;
-							message?: string;
-						};
-						errorMessage =
-							errorData.error ||
-							errorData.message ||
-							(typeof errorData === "string" ? errorData : errorMessage);
-						errorDetails = errorData;
-					} catch {
-						errorMessage = errorText || errorMessage;
-						errorDetails = { raw: errorText };
+				try {
+					const errorText = await res.text();
+					if (errorText) {
+						try {
+							const errorData = JSON.parse(errorText) as {
+								error?: string;
+								message?: string;
+							};
+							errorMessage =
+								errorData.error ||
+								errorData.message ||
+								(typeof errorData === "string" ? errorData : errorMessage);
+							errorDetails = errorData;
+						} catch {
+							errorMessage = errorText || errorMessage;
+							errorDetails = { raw: errorText };
+						}
 					}
+				} catch {
+					// keep status text
 				}
-			} catch {
-				// keep status text
+
+				throw createFetcherError(errorMessage, res.status, {
+					details: errorDetails,
+				});
 			}
 
-			throw createFetcherError(errorMessage, res.status, {
-				details: errorDetails,
-			});
-		}
+			// Empty body (204 / empty 200) → null
+			const text = await res.text();
+			if (!text) return null;
+			return JSON.parse(text);
+		} catch (fetchError: unknown) {
+			clearTimeout(timeoutId);
 
-		// Empty body (204 / empty 200) → null
-		const text = await res.text();
-		if (!text) return null;
-		return JSON.parse(text);
-	} catch (fetchError: unknown) {
-		clearTimeout(timeoutId);
+			const err = fetchError as FetcherError;
 
-		const err = fetchError as FetcherError;
+			// Already normalized
+			if (err instanceof Error && typeof err.status === "number") {
+				throw err;
+			}
 
-		// Already normalized
-		if (err instanceof Error && typeof err.status === "number") {
-			throw err;
-		}
+			if (err instanceof Error && err.name === "AbortError") {
+				// Distinguish our timeout from browser/SWR aborts via message when possible.
+				throw createFetcherError(
+					"Request timeout - the server took too long to respond",
+					408,
+					{ isTimeout: true, isAborted: true },
+				);
+			}
 
-		if (err instanceof Error && err.name === "AbortError") {
-			// Distinguish our timeout from browser/SWR aborts via message when possible.
+			if (
+				err instanceof TypeError &&
+				typeof err.message === "string" &&
+				err.message.toLowerCase().includes("fetch")
+			) {
+				throw createFetcherError(
+					"Network error - please check your connection",
+					0,
+					{
+						isNetworkError: true,
+					},
+				);
+			}
+
 			throw createFetcherError(
-				"Request timeout - the server took too long to respond",
-				408,
-				{ isTimeout: true, isAborted: true },
+				err instanceof Error ? err.message : "Unexpected fetch error",
+				500,
 			);
 		}
+	};
+}
 
-		if (
-			err instanceof TypeError &&
-			typeof err.message === "string" &&
-			err.message.toLowerCase().includes("fetch")
-		) {
-			throw createFetcherError(
-				"Network error - please check your connection",
-				0,
-				{
-					isNetworkError: true,
-				},
-			);
-		}
+/** Default 30s timeout for ordinary SWR keys. */
+export const fetcher = createFetcher(30_000);
 
-		throw createFetcherError(
-			err instanceof Error ? err.message : "Unexpected fetch error",
-			500,
-		);
-	}
-};
+/**
+ * Roadmap overview: GitHub sync + merge-check fan-out often exceeds 30s on
+ * Todo (static 20 + dynamic 21+). Aborting early left the board stuck at 20.
+ */
+export const roadmapOverviewFetcher = createFetcher(90_000);
 
 /**
  * SWR key generators for consistent caching

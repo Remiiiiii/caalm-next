@@ -56,6 +56,10 @@
 			"schedule": "0 8 * * *"
 		},
 		{
+			"path": "/api/cron/news-triage",
+			"schedule": "30 8 * * *"
+		},
+		{
 			"path": "/api/cron/trial-expiry-warning",
 			"schedule": "0 8 * * *"
 		},
@@ -66,6 +70,14 @@
 		{
 			"path": "/api/cron/inactivity-email-campaign",
 			"schedule": "0 6 * * *"
+		},
+		{
+			"path": "/api/cron/ticket-priority-agent",
+			"schedule": "15 7 * * *"
+		},
+		{
+			"path": "/api/cron/renewal-prep-notes",
+			"schedule": "30 1 * * *"
 		}
 	]
 }
