@@ -6,6 +6,7 @@ import {
 	DashboardGreeting,
 	type DashboardGreetingUser,
 } from "@/components/dashboard/DashboardGreeting";
+import { DailyBriefBanner } from "@/components/dashboard/daily-brief/DailyBriefBanner";
 import { Button } from "@/components/ui/button";
 import { PERMISSIONS } from "@/constants/permissions";
 import { usePermissions } from "@/hooks/usePermissions";
@@ -90,13 +91,16 @@ export function DepartmentDashboardHeader({
 	);
 
 	return (
-		<DashboardGreeting
-			user={greetingUser}
-			actions={
-				canApprove || (canViewAnalytics && division) || canInvite
-					? actions
-					: undefined
-			}
-		/>
+		<>
+			<DashboardGreeting
+				user={greetingUser}
+				actions={
+					canApprove || (canViewAnalytics && division) || canInvite
+						? actions
+						: undefined
+				}
+			/>
+			<DailyBriefBanner division={division} />
+		</>
 	);
 }

@@ -1,0 +1,84 @@
+/**
+ * Data contract for the Ask CAALM daily brief and its "Today's priorities"
+ * dropdown. See docs/internal/daily-brief/README.md for the design this
+ * implements.
+ */
+
+export type DailyBriefScope = "TODAY_HARD_DEADLINE" | "UPCOMING_SLA";
+
+export type DailyBriefStatus = "OPEN" | "RESOLVED";
+
+export interface DailyBriefEntity {
+	/** Human label, e.g. "VendorX MSA" or "SOC 2 evidence package". */
+	label: string;
+	/** Exact SLA/deadline timestamp already formatted for display, e.g. "Mon 10:00 AM". */
+	dueLabel?: string;
+	/** Deep link back to the system of record (contract, ticket, license). */
+	href?: string;
+}
+
+export interface DailyBriefRelatedEvent {
+	title: string;
+	/** Display time, e.g. "1:00 PM". */
+	time: string;
+}
+
+export interface DailyBriefAction {
+	id: string;
+	/** Button label, e.g. "Assign owner" or "Reassign 2 items to Ayaan Khan". */
+	label: string;
+	/** "navigate": link to the system of record. "resolve": marks this priority resolved in place. */
+	kind: "navigate" | "resolve";
+	href?: string;
+}
+
+export interface DailyBriefPriority {
+	id: string;
+	n: number;
+	title: string;
+	scope: DailyBriefScope;
+	status: DailyBriefStatus;
+	resolvedAt: string | null;
+	/** Resolution source, when status is RESOLVED (cross-checked against Activity). */
+	resolvedVia?: string | null;
+	/** Precomputed relative label, e.g. "4m ago" — computed server-side against generation time. */
+	resolvedAgoLabel?: string | null;
+	/** Dollar figure (ACV/TCV/lock-in cost). Null when the item isn't contract money. */
+	financialImpact: string | null;
+	entities: DailyBriefEntity[];
+	assignee: string | null;
+	deadlineLabel: string;
+	relatedEvent: DailyBriefRelatedEvent | null;
+	why: string;
+	whatThisMeans: string[];
+	actions: DailyBriefAction[];
+	/** Source reference so a mutation can find the underlying record. */
+	source: {
+		kind:
+			| "contract_expiry"
+			| "approval"
+			| "contract_review"
+			| "license"
+			| "schedule";
+		refId: string;
+	};
+}
+
+export interface DailyBriefScoreBreakdown {
+	score: number;
+	/** e.g. "Finance". The division this brief is scoped to. */
+	dragDepartment: string;
+	dragScore: number;
+	/** Estimated points available if today's open hard deadlines are cleared. */
+	potentialLiftPts: number;
+	summary: string;
+}
+
+export interface DailyBrief {
+	division: string;
+	departmentLabel: string;
+	generatedAt: string;
+	summary: string;
+	scoreBreakdown: DailyBriefScoreBreakdown;
+	priorities: DailyBriefPriority[];
+}

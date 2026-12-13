@@ -30,6 +30,7 @@ import ContractStatusPieChart from "@/components/ContractStatusPieChart";
 import type { Contract } from "@/components/contract-expiry-alerts/types";
 import DepartmentPerformanceWidget from "@/components/DepartmentPerformanceWidget";
 import { DashboardGreeting } from "@/components/dashboard/DashboardGreeting";
+import { DailyBriefBanner } from "@/components/dashboard/daily-brief/DailyBriefBanner";
 import { PendingInvitationsCard } from "@/components/dashboard/PendingInvitationsCard";
 import type { PendingInvitationRow } from "@/components/dashboard/pending-invitations-types";
 import {
@@ -424,6 +425,7 @@ const AdminDashboard = ({ user }: AdminDashboardProps) => {
 	return (
 		<div className="space-y-6">
 			<DashboardGreeting user={user} actions={<WeatherBriefingLauncher />} />
+			<DailyBriefBanner division={user?.division} />
 			<RiskImpactHeroCard
 				snapshot={riskImpact}
 				isLoading={unifiedLoading}
