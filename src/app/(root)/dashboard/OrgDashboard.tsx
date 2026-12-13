@@ -2,6 +2,7 @@
 
 import { motion, useReducedMotion } from "framer-motion";
 import {
+	Activity,
 	AlertCircle,
 	AlertTriangle,
 	BarChart3,
@@ -10,41 +11,43 @@ import {
 	ClipboardCheck,
 	ClipboardList,
 	Clock,
+	Database,
+	FileStack,
 	FileText,
-	Link as LinkIcon,
 	Pencil,
-	RefreshCw,
-	Send,
+	Server,
+	Settings,
+	Shield,
 	SquareArrowOutUpRight,
+	TrendingUp,
 	Users,
+	Wifi,
 } from "lucide-react";
 import dynamic from "next/dynamic";
 import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import type { Models } from "node-appwrite";
-// In your dashboard page (e.g., src/app/(root)/dashboard/page.tsx)
-// import { NotificationDemoButton } from '@/components/NotificationDemoButton';
 import { useEffect, useRef, useState } from "react";
 import CountUp from "react-countup";
 import useSWR from "swr";
-import ClientTimestamp from "@/components/ClientTimestamp";
 import CompanyNewsFeed from "@/components/CompanyNewsFeed";
 import ContractExpiryAlertsWidget from "@/components/ContractExpiryAlertsWidget";
 import ContractStatusPieChart from "@/components/ContractStatusPieChart";
+import type { Contract } from "@/components/contract-expiry-alerts/types";
 import ContractExpiryModal from "@/components/contract-expiry-modal/ContractExpiryModal";
 import DepartmentPerformanceWidget from "@/components/DepartmentPerformanceWidget";
-import { DailyBriefTrigger } from "@/components/dashboard/daily-brief/DailyBriefTrigger";
-import { DashboardGreeting } from "@/components/dashboard/DashboardGreeting";
+import { InviteUserCard } from "@/components/dashboard/org-dashboard/InviteUserCard";
+import { OrgDashboardTopSection } from "@/components/dashboard/org-dashboard/OrgDashboardTopSection";
 import { PendingInvitationsCard } from "@/components/dashboard/PendingInvitationsCard";
 import type { PendingInvitationRow } from "@/components/dashboard/pending-invitations-types";
 import {
 	type RecentFileItem,
 	RecentFilesUploadedCard,
 } from "@/components/dashboard/RecentFilesList";
-import { RiskImpactHeroCard } from "@/components/dashboard/RiskImpactHeroCard";
 import { WeatherBriefingLauncher } from "@/components/dashboard-briefing/WeatherBriefingLauncher";
 import LicenseExpiryAlertsWidget from "@/components/LicenseExpiryAlertsWidget";
 import LicenseStatusPieChart from "@/components/LicenseStatusPieChart";
+import { LoadError } from "@/components/LoadError";
 import {
 	fadeLeft,
 	fadeRight,
@@ -56,10 +59,9 @@ import {
 } from "@/components/landing/motion";
 import QuickNotesWidget from "@/components/QuickNotesWidget";
 import RecentActivity from "@/components/RecentActivity";
-import { OrgUnitPicker } from "@/components/settings/OrgUnitPicker";
-import Avatar from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Label } from "@/components/ui/label";
 import {
 	complianceMetricTone,
 	complianceNeedReviewCount,
@@ -72,19 +74,16 @@ import {
 	parseMetricPercent,
 	useInViewReady,
 } from "@/components/ui/metric-stat-card";
-import {
-	SelectItem,
-	SelectScrollable,
-} from "@/components/ui/select-scrollable";
-import { Label } from "@/components/ui/label";
 import { StatCardSkeleton } from "@/components/ui/skeletons";
 import { StatCardIcon } from "@/components/ui/stat-card-icon";
 import { Switch } from "@/components/ui/switch";
 import { WidgetCarousel } from "@/components/ui/widget-carousel";
 import { useOrganization } from "@/contexts/OrganizationContext";
 import { useToast } from "@/hooks/use-toast";
+import { useAdminStats } from "@/hooks/useAdminStats";
 import { useCombinedExpiryModal } from "@/hooks/useCombinedExpiryModal";
 import { useDashboardWidgetBundle } from "@/hooks/useDashboardWidgetBundle";
+import { useOrgInviteManagement } from "@/hooks/useOrgInviteManagement";
 import { useUnifiedDashboardData } from "@/hooks/useUnifiedDashboardData";
 import { useUpdateExpiredOnce } from "@/hooks/useUpdateExpiredOnce";
 import { isDemoMode } from "@/lib/config/demo-mode";
@@ -93,17 +92,41 @@ import {
 	isExpiryAlertModalEnabled,
 	setExpiryAlertModalEnabled,
 } from "@/lib/expiry/expiry-alert-pref";
-import { refreshDashboardInvitations } from "@/lib/ui/refreshDashboardInvitations";
 import { useCtaButtonClass } from "@/lib/ui/use-cta-button-class";
 import { cn } from "@/lib/utils";
 import type { UIFileDoc } from "@/types/files";
-import { resolveInviteDepartment } from "../../../../constants";
 
-interface UninvitedUser {
-	$id: string;
-	email: string;
-	fullName: string;
-	$createdAt: string;
+/** One org-level dashboard tier per 4 routes: admin/organizationadmin render
+ * "admin"; superadmin/viewer render "executive". Both share the same user shape
+ * and the same top section, invite flow and recent-activity/files sections —
+ * see OrgDashboardTopSection / InviteUserCard / useOrgInviteManagement for the
+ * pieces that must never diverge between the two again (that divergence is
+ * exactly what caused the Daily Briefing trigger to go missing from Executive).
+ */
+export type OrgDashboardUser =
+	| (Models.User<Models.Preferences> & {
+			$id: string;
+			accountId?: string;
+			fullName?: string;
+			role?: string;
+			division?: string;
+			department?: string;
+			departmentLabel?: string;
+	  })
+	| null
+	| undefined;
+
+interface OrgDashboardProps {
+	user?: OrgDashboardUser;
+	tier: "admin" | "executive";
+}
+
+export default function OrgDashboard({ user, tier }: OrgDashboardProps) {
+	return tier === "executive" ? (
+		<ExecutiveBody user={user} />
+	) : (
+		<AdminBody user={user} />
+	);
 }
 
 const CalendarView = dynamic(() => import("@/components/CalendarView"), {
@@ -114,6 +137,541 @@ const CalendarView = dynamic(() => import("@/components/CalendarView"), {
 		</div>
 	),
 });
+
+// ---------------------------------------------------------------------------
+// Admin tier — organization admins. System health/monitoring is their extra
+// section; they don't get the SLA accountability or license-expiry tooling
+// that is executive-tier only below.
+// ---------------------------------------------------------------------------
+
+function AdminBody({ user }: { user: OrgDashboardUser }) {
+	const { stats, isLoading, error, refresh } = useAdminStats({
+		enableRealTime: true,
+		pollingInterval: 30000,
+	});
+
+	const { orgId } = useOrganization();
+	const effectiveOrgId = orgId || "default_organization";
+	const {
+		stats: unifiedStats,
+		files,
+		invitations,
+		contracts,
+		riskImpact,
+		recentActivities,
+		isLoading: unifiedLoading,
+		error: unifiedError,
+		refresh: refreshUnified,
+		prependInvitation,
+		removeInvitation,
+	} = useUnifiedDashboardData(
+		orgId || "default_organization",
+		user?.$id ?? user?.accountId ?? null,
+	);
+
+	useUpdateExpiredOnce();
+	const { bundle, isLoading: bundleLoading } = useDashboardWidgetBundle({
+		enabled: true,
+		newsLimit: 5,
+		userId: user?.$id ?? user?.accountId ?? null,
+	});
+	const carouselReady = !unifiedLoading;
+	const adminComplianceTone = complianceMetricTone(unifiedStats.complianceRate);
+	const adminNeedReview = complianceNeedReviewCount(
+		unifiedStats.totalContracts,
+		unifiedStats.complianceRate,
+	);
+
+	const { toast } = useToast();
+
+	const {
+		uninvitedUsers,
+		inviteForm,
+		setInviteForm,
+		loadingInvite,
+		refreshLoading,
+		addingInvitations,
+		handleRefreshUsers,
+		handleInviteSubmit,
+		revokeInvitation,
+		executeResendInvitation,
+		executeDeleteInvitation,
+	} = useOrgInviteManagement({
+		orgId: effectiveOrgId,
+		invitedByLabel: "Admin",
+		userId: user?.$id ?? user?.accountId ?? null,
+		unifiedLoading,
+		prependInvitation,
+		removeInvitation,
+		refreshUnified,
+	});
+
+	const getSystemHealthColor = (health: string) => {
+		switch (health) {
+			case "good":
+				return "text-green-600 bg-green-100";
+			case "warning":
+				return "text-yellow-600 bg-yellow-100";
+			case "critical":
+				return "text-red-600 bg-red-100";
+			default:
+				return "text-gray-600 bg-gray-100";
+		}
+	};
+
+	const getSystemHealthIcon = (health: string) => {
+		switch (health) {
+			case "good":
+				return <CheckCircle className="h-8 w-8 text-green-600" />;
+			case "warning":
+				return <AlertTriangle className="h-8 w-8 text-yellow-600" />;
+			case "critical":
+				return <AlertTriangle className="h-8 w-8 text-red-600" />;
+			default:
+				return <Settings className="h-8 w-8 text-gray-600" />;
+		}
+	};
+
+	if (error) {
+		return (
+			<div className="space-y-6">
+				<LoadError
+					scale="page"
+					title="We couldn't load the admin dashboard"
+					description="Something went wrong on our side. Your data hasn't changed."
+					elementKey="admin-dashboard"
+					error={{ requestPath: "/api/admin/stats" }}
+					onRetry={() => refresh()}
+				/>
+			</div>
+		);
+	}
+
+	return (
+		<div className="space-y-6">
+			<OrgDashboardTopSection
+				user={user}
+				greetingActions={<WeatherBriefingLauncher />}
+				riskImpact={riskImpact}
+				isLoading={unifiedLoading}
+				error={unifiedError ? "Failed to load risk impact" : null}
+				onRetry={() => refreshUnified()}
+			/>
+
+			{/* Widget Carousel */}
+			<Card className="glass-card">
+				<div className="glass-card-cap" />
+				<CardContent className="p-3 sm:p-4 lg:p-6">
+					<WidgetCarousel ariaLabel="Admin dashboard widgets">
+						{carouselReady ? (
+							<>
+								<DepartmentPerformanceWidget
+									data={bundle ? (bundle.performance ?? null) : undefined}
+								/>
+								<ContractExpiryAlertsWidget
+									maxVisible={2}
+									showSettings={false}
+									compact={true}
+									contracts={(contracts as Contract[]) || []}
+									syncExpiredOnMount={false}
+								/>
+								<ContractStatusPieChart
+									contracts={contracts as UIFileDoc[] | undefined}
+								/>
+								<CompanyNewsFeed
+									items={bundle?.newsItems}
+									total={bundle?.newsTotal}
+									viewer={bundle?.newsViewer}
+									parentLoading={bundleLoading}
+								/>
+								{user ? (
+									<QuickNotesWidget
+										user={user as any}
+										initialNotes={bundle?.notes}
+									/>
+								) : null}
+							</>
+						) : (
+							Array.from({ length: 5 }, (_, index) => (
+								<StatCardSkeleton key={`widget-skel-${index}`} />
+							))
+						)}
+					</WidgetCarousel>
+				</CardContent>
+			</Card>
+
+			{/* Header Stats */}
+			<div className="dashboard-grid">
+				{isLoading || unifiedLoading ? (
+					[1, 2, 3, 4].map((index) => <StatCardSkeleton key={index} />)
+				) : (
+					<>
+						<MetricStatCard
+							title="Total Contracts"
+							backdrop="radial"
+							value={unifiedStats.totalContracts}
+							description="Across all departments"
+							icon={FileStack}
+						/>
+						<MetricStatCard
+							title="Expiring Soon"
+							backdrop="wave"
+							value={unifiedStats.expiringContracts}
+							description="Within 30 days"
+							icon={AlertTriangle}
+							iconTone={
+								unifiedStats.expiringContracts > 0 ? "warning" : "default"
+							}
+							dynamicIcon={
+								unifiedStats.expiringContracts > 0 ? Clock : undefined
+							}
+							dynamicTone="warning"
+							valueTone={
+								unifiedStats.expiringContracts > 0 ? "warning" : "default"
+							}
+						/>
+						<MetricStatCard
+							title="Active users"
+							backdrop="radial"
+							value={unifiedStats.activeUsers}
+							description="Active accounts in this organization"
+							icon={Users}
+						/>
+						<MetricStatCard
+							title="Compliance Rate"
+							backdrop="wave"
+							value={unifiedStats.complianceRate}
+							description={
+								adminNeedReview != null
+									? `${adminNeedReview} of ${unifiedStats.totalContracts} contracts need review`
+									: "Active contracts vs total"
+							}
+							icon={CheckCircle}
+							iconTone={adminComplianceTone}
+							dynamicIcon={
+								adminComplianceTone === "danger" ? AlertCircle : CheckCircle
+							}
+							dynamicTone={adminComplianceTone}
+							valueTone={adminComplianceTone}
+						/>
+					</>
+				)}
+			</div>
+
+			{/* Main Content Grid */}
+			<div className="space-y-6">
+				<div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+					<div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+						{/* System Status */}
+						<Card className="glass-card">
+							<div className="glass-card-cap" />
+							<CardHeader className="pb-3">
+								<CardTitle className="text-sm font-bold sidebar-gradient-text">
+									System Status
+								</CardTitle>
+							</CardHeader>
+							<CardContent className="pt-0">
+								{isLoading ? (
+									<div className="animate-pulse bg-gray-200 h-16 rounded"></div>
+								) : (
+									<div className="space-y-2">
+										<div className="flex items-center justify-between">
+											{getSystemHealthIcon(stats.systemHealth)}
+											<span
+												className={`px-2 py-1 rounded-full text-xs ${getSystemHealthColor(
+													stats.systemHealth,
+												)}`}
+											>
+												{stats.systemHealth.toUpperCase()}
+											</span>
+										</div>
+										<p className="text-xs text-slate-dark">
+											Overall system performance
+										</p>
+										<div className="grid grid-cols-1 sm:grid-cols-2 gap-2 mt-3">
+											<div className="text-center p-2 bg-blue-50 border border-blue-200 rounded">
+												<p className="text-xs text-blue-600 font-medium">
+													UPTIME
+												</p>
+												<p className="text-sm font-bold text-blue-800">99.9%</p>
+											</div>
+											<div className="text-center p-2 bg-green-50 border border-green-200 rounded">
+												<p className="text-xs text-green-600 font-medium">
+													RESPONSE
+												</p>
+												<p className="text-sm font-bold text-green-800">
+													120ms
+												</p>
+											</div>
+										</div>
+									</div>
+								)}
+							</CardContent>
+						</Card>
+
+						{/* Activity Overview */}
+						<Card className="glass-card">
+							<div className="glass-card-cap" />
+							<CardHeader className="pb-3">
+								<CardTitle className="flex items-center text-sm font-bold sidebar-gradient-text">
+									<Activity className="h-4 w-4 mr-2" />
+									Activity Overview
+								</CardTitle>
+							</CardHeader>
+							<CardContent className="pt-0">
+								{isLoading ? (
+									<div className="space-y-2">
+										<div className="animate-pulse bg-gray-200 h-8 rounded"></div>
+										<div className="animate-pulse bg-gray-200 h-8 rounded"></div>
+									</div>
+								) : (
+									<div className="space-y-2">
+										<div className="flex items-center justify-between p-2 bg-blue-50 border border-blue-200 rounded-lg">
+											<div className="flex items-center space-x-2">
+												<Activity className="h-4 w-4 text-blue-600" />
+												<div>
+													<p className="text-xs font-medium text-blue-800">
+														Total Activities
+													</p>
+												</div>
+											</div>
+											<p className="text-lg font-bold text-navy">
+												{stats.totalActivities}
+											</p>
+										</div>
+
+										<div className="flex items-center justify-between p-2 bg-green-50 border border-green-200 rounded-lg">
+											<div className="flex items-center space-x-2">
+												<TrendingUp className="h-4 w-4 text-green-600" />
+												<div>
+													<p className="text-xs font-medium text-green-800">
+														Recent Activities
+													</p>
+												</div>
+											</div>
+											<p className="text-lg font-bold text-navy">
+												{stats.recentActivities}
+											</p>
+										</div>
+									</div>
+								)}
+							</CardContent>
+						</Card>
+					</div>
+
+					{/* System Alerts */}
+					<Card className="bg-white/30 backdrop-blur border border-white/40 shadow-lg">
+						<CardHeader className="pb-3">
+							<CardTitle className="flex items-center text-lg font-bold text-center sidebar-gradient-text">
+								<AlertTriangle className="h-5 w-5 mr-2" />
+								System Alerts
+							</CardTitle>
+						</CardHeader>
+						<CardContent className="pt-0">
+							<div className="space-y-2">
+								{stats.pendingUsers > 0 && (
+									<div className="flex items-start space-x-2 p-2 bg-yellow-50 border border-yellow-200 rounded-lg">
+										<div>
+											<p className="text-xs font-medium text-yellow-800">
+												{stats.pendingUsers} pending approval
+											</p>
+										</div>
+									</div>
+								)}
+
+								{stats.systemHealth === "good" && stats.pendingUsers === 0 && (
+									<div className="flex items-start space-x-2 p-2 bg-green-50 border border-green-200 rounded-lg">
+										<CheckCircle className="h-4 w-4 text-green-600 mt-0.5" />
+										<div>
+											<p className="text-xs font-medium text-green-800">
+												All systems operational
+											</p>
+											<p className="text-[10px] text-green-600">
+												No issues detected
+											</p>
+										</div>
+									</div>
+								)}
+							</div>
+						</CardContent>
+					</Card>
+				</div>
+
+				<div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+					{user && (
+						<Card className="glass-card min-w-0">
+							<div className="glass-card-cap" />
+							<CardHeader className="mb-1 border-b border-slate-200/80 pb-4">
+								<CardTitle className="flex items-center gap-2.5 text-lg font-bold sidebar-gradient-text">
+									<StatCardIcon icon={CalendarDays} />
+									Calendar
+								</CardTitle>
+							</CardHeader>
+							<CardContent className="min-w-0 overflow-hidden px-3 pb-3 pt-2 sm:px-4 sm:pb-4">
+								<CalendarView
+									user={user as any}
+									onEventCreate={() =>
+										toast({
+											title: "Success",
+											description: "Event created successfully!",
+										})
+									}
+								/>
+							</CardContent>
+						</Card>
+					)}
+
+					<div className="space-y-6">
+						{/* System Monitoring */}
+						<Card className="glass-card">
+							<div className="glass-card-cap" />
+							<CardHeader className="pb-3">
+								<CardTitle className="flex items-center text-lg font-bold text-center sidebar-gradient-text">
+									<Server className="h-5 w-5 mr-2" />
+									System Monitoring
+								</CardTitle>
+							</CardHeader>
+							<CardContent className="pt-0">
+								<div className="space-y-3">
+									<div className="flex items-center justify-between p-3 bg-blue-50 border border-blue-200 rounded-lg">
+										<div className="flex items-center space-x-3">
+											<Database className="h-5 w-5 text-blue-600" />
+											<div>
+												<p className="text-sm font-medium text-blue-800">
+													Database
+												</p>
+												<p className="text-xs text-blue-600">
+													Connection healthy
+												</p>
+											</div>
+										</div>
+										<CheckCircle className="h-4 w-4 text-green-600" />
+									</div>
+
+									<div className="flex items-center justify-between p-3 bg-green-50 border border-green-200 rounded-lg">
+										<div className="flex items-center space-x-3">
+											<Wifi className="h-5 w-5 text-green-600" />
+											<div>
+												<p className="text-sm font-medium text-green-800">
+													API Status
+												</p>
+												<p className="text-xs text-green-600">
+													All endpoints active
+												</p>
+											</div>
+										</div>
+										<CheckCircle className="h-4 w-4 text-green-600" />
+									</div>
+
+									<div className="flex items-center justify-between p-3 bg-gray-50 border border-gray-200 rounded-lg">
+										<div className="flex items-center space-x-3">
+											<Server className="h-5 w-5 text-gray-600" />
+											<div>
+												<p className="text-sm font-medium text-gray-800">
+													Server Load
+												</p>
+												<p className="text-xs text-gray-600">
+													Normal (45% CPU)
+												</p>
+											</div>
+										</div>
+										<CheckCircle className="h-4 w-4 text-green-600" />
+									</div>
+								</div>
+							</CardContent>
+						</Card>
+
+						{/* Quick Actions */}
+						<Card className="glass-card">
+							<div className="glass-card-cap" />
+							<CardHeader className="pb-3">
+								<CardTitle className="flex items-center text-lg font-bold text-center sidebar-gradient-text">
+									<Settings className="h-5 w-5 mr-2" />
+									Quick Actions
+								</CardTitle>
+							</CardHeader>
+							<CardContent className="pt-0">
+								<div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+									<Button
+										variant="outline"
+										className="justify-start bg-white/30 backdrop-blur border border-white/40 text-slate-700 hover:bg-white/40 h-12"
+									>
+										<Users className="h-4 w-4 mr-2" />
+										Users
+									</Button>
+									<Button
+										variant="outline"
+										className="justify-start bg-white/30 backdrop-blur border border-white/40 text-slate-700 hover:bg-white/40 h-12"
+									>
+										<Shield className="h-4 w-4 mr-2" />
+										Security
+									</Button>
+									<Button
+										variant="outline"
+										className="justify-start bg-white/30 backdrop-blur border border-white/40 text-slate-700 hover:bg-white/40 h-12"
+									>
+										<Activity className="h-4 w-4 mr-2" />
+										Logs
+									</Button>
+									<Button
+										variant="outline"
+										className="justify-start bg-white/30 backdrop-blur border border-white/40 text-slate-700 hover:bg-white/40 h-12"
+									>
+										<TrendingUp className="h-4 w-4 mr-2" />
+										Reports
+									</Button>
+								</div>
+							</CardContent>
+						</Card>
+					</div>
+				</div>
+
+				<div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+					<RecentFilesUploadedCard
+						className="bg-white/30 backdrop-blur border border-white/40 shadow-lg"
+						showCap={false}
+						files={files as RecentFileItem[]}
+						isLoading={unifiedLoading}
+						limit={10}
+					/>
+
+					<RecentActivity
+						activities={recentActivities as never}
+						parentLoading={unifiedLoading}
+					/>
+				</div>
+			</div>
+
+			<InviteUserCard
+				tier="admin"
+				orgId={effectiveOrgId}
+				uninvitedUsers={uninvitedUsers}
+				inviteForm={inviteForm}
+				setInviteForm={setInviteForm}
+				onSubmit={handleInviteSubmit}
+				onRefreshUsers={handleRefreshUsers}
+				refreshLoading={refreshLoading}
+				loadingInvite={loadingInvite}
+			/>
+
+			<PendingInvitationsCard
+				invitations={(invitations as PendingInvitationRow[]) ?? []}
+				isLoading={unifiedLoading}
+				addingTokens={addingInvitations}
+				onResend={executeResendInvitation}
+				onRevoke={revokeInvitation}
+				onDelete={executeDeleteInvitation}
+				variant="admin"
+			/>
+		</div>
+	);
+}
+
+// ---------------------------------------------------------------------------
+// Executive tier — superadmin + viewer. SLA/portfolio accountability and the
+// full contract/license expiry-modal experience are their extra section;
+// they don't get the admin-only system-health panel above.
+// ---------------------------------------------------------------------------
 
 const slaMetricsFetcher = async (url: string) => {
 	const res = await fetch(url, { credentials: "include" });
@@ -141,39 +699,12 @@ const slaMetricsFetcher = async (url: string) => {
 	}>;
 };
 
-const uninvitedFetcher = async (url: string) => {
-	const res = await fetch(url, { credentials: "include" });
-	if (!res.ok) throw new Error("Failed to fetch uninvited users");
-	return res.json() as Promise<{ data?: UninvitedUser[]; success?: boolean }>;
-};
-
-const fetchUninvitedUsers = (refresh = false) =>
-	uninvitedFetcher(
-		refresh ? "/api/users/uninvited?refresh=1" : "/api/users/uninvited",
-	);
-
-interface ExecutiveDashboardProps {
-	user?:
-		| (Models.User<Models.Preferences> & {
-				$id: string;
-				accountId?: string;
-				fullName?: string;
-				role?: string;
-				division?: string;
-				department?: string;
-				departmentLabel?: string;
-		  })
-		| null;
-}
-
-const ExecutiveDashboard = ({ user }: ExecutiveDashboardProps) => {
+function ExecutiveBody({ user }: { user: OrgDashboardUser }) {
 	const cta = useCtaButtonClass();
 	const { toast } = useToast();
 	const { orgId } = useOrganization();
 	const reduceMotion = useReducedMotion();
 	const effectiveOrgId = orgId || "default_organization";
-	const adminName = "Executive"; // Replace with actual admin name
-	// Landing-page style: each block animates when it scrolls into view.
 	const reveal = reduceMotion
 		? undefined
 		: {
@@ -189,7 +720,6 @@ const ExecutiveDashboard = ({ user }: ExecutiveDashboardProps) => {
 	const revealItem = (variants: typeof fadeUp) =>
 		reduceMotion ? undefined : { variants };
 
-	// Use unified dashboard data hook (server userId starts fetch without waiting on AuthContext)
 	const {
 		stats: dashboardStats,
 		files,
@@ -199,7 +729,6 @@ const ExecutiveDashboard = ({ user }: ExecutiveDashboardProps) => {
 		dashboardLicenses,
 		recentActivities,
 		isLoading: unifiedLoading,
-		lastUpdatedAt,
 		refresh: refreshUnified,
 		prependInvitation,
 		removeInvitation,
@@ -215,20 +744,29 @@ const ExecutiveDashboard = ({ user }: ExecutiveDashboardProps) => {
 		newsLimit: 5,
 		userId: user?.$id ?? user?.accountId ?? null,
 	});
-	// Show contract/license widgets as soon as unified data lands; news/notes/perf
-	// fill from the bundle (or their own fetch) without blocking the carousel.
 	const carouselReady = !unifiedLoading;
 
-	// Uninvited users: after unified settles so it does not compete on cold load
-	const { data: uninvitedRes, mutate: refreshUninvited } = useSWR(
-		!unifiedLoading && user?.$id ? "/api/users/uninvited" : null,
-		uninvitedFetcher,
-		{
-			revalidateOnFocus: false,
-			dedupingInterval: 120000,
-		},
-	);
-	const uninvitedUsers = uninvitedRes?.data ?? [];
+	const {
+		uninvitedUsers,
+		inviteForm,
+		setInviteForm,
+		loadingInvite,
+		refreshLoading,
+		addingInvitations,
+		handleRefreshUsers,
+		handleInviteSubmit,
+		revokeInvitation,
+		executeResendInvitation,
+		executeDeleteInvitation,
+	} = useOrgInviteManagement({
+		orgId: effectiveOrgId,
+		invitedByLabel: "Executive",
+		userId: user?.$id ?? user?.accountId ?? null,
+		unifiedLoading,
+		prependInvitation,
+		removeInvitation,
+		refreshUnified,
+	});
 
 	const slaMetricsUrl = orgId
 		? `/api/analytics/portfolio-accountability?orgId=${encodeURIComponent(orgId)}&period=30d`
@@ -244,15 +782,10 @@ const ExecutiveDashboard = ({ user }: ExecutiveDashboardProps) => {
 	const router = useRouter();
 	const pathname = usePathname();
 	const searchParams = useSearchParams();
-	// A pending deep-link resume (push notification "View" or "Back to
-	// alert" from the details page) must win the race against the default
-	// auto-open-at-index-0 effect below — otherwise the modal opens on the
-	// first queue item before the resume effect gets a chance to redirect it.
 	const hasPendingExpiryResume = Boolean(
 		searchParams?.get("expiryEntity") && searchParams?.get("expiryId"),
 	);
 
-	// Combined expiry modal: trigger 0–30d; queue shows −30d…+90d
 	const {
 		itemsToShow,
 		isModalOpen,
@@ -261,7 +794,6 @@ const ExecutiveDashboard = ({ user }: ExecutiveDashboardProps) => {
 		parkedSession,
 		resumeIndex,
 		resumeParkedSession,
-		triggerDevTestModal,
 		triggerDemoTestModal,
 		openForEntityId,
 		markItemDismissed,
@@ -273,7 +805,6 @@ const ExecutiveDashboard = ({ user }: ExecutiveDashboardProps) => {
 	const showDevExpiryTest = process.env.NODE_ENV === "development";
 	const showDemoExpiryTest = isDemoMode();
 	const [expiryAlertModalOn, setExpiryAlertModalOn] = useState(true);
-	// Stay aligned with Settings → Notification Preferences (same localStorage key).
 	useEffect(() => {
 		const syncPref = () => setExpiryAlertModalOn(isExpiryAlertModalEnabled());
 		syncPref();
@@ -285,9 +816,6 @@ const ExecutiveDashboard = ({ user }: ExecutiveDashboardProps) => {
 		};
 	}, []);
 
-	// Desktop push View → /dashboard?expiryEntity=contract|license&expiryId=…
-	// Handle each deep-link once — re-running after open collapses a good
-	// multi-item resume into the 1-item fallback (shown-load / dep churn).
 	const handledExpiryDeepLinkRef = useRef<string | null>(null);
 	useEffect(() => {
 		const entity = searchParams?.get("expiryEntity");
@@ -308,121 +836,14 @@ const ExecutiveDashboard = ({ user }: ExecutiveDashboardProps) => {
 			next.delete("expiryEntity");
 			next.delete("expiryId");
 			const qs = next.toString();
-			// Stay on the role home path — replace to `/dashboard` would redirect
-			// again and remount this tree, wiping resumeIndex / open state.
 			const home = pathname || "/dashboard";
 			router.replace(qs ? `${home}?${qs}` : home, { scroll: false });
 		}
 	}, [searchParams, contractsFromApi, openForEntityId, router, pathname]);
 
-	// Handle contract/license status change - refresh unified data + licenses
 	const handleContractStatusChange = () => {
 		refreshUnified();
 		void refreshLicenses();
-	};
-
-	// Invitation management functions
-	const createInvitation = async (invitationData: Record<string, unknown>) => {
-		try {
-			const response = await fetch("/api/invitations", {
-				method: "POST",
-				headers: { "Content-Type": "application/json" },
-				credentials: "include",
-				body: JSON.stringify(invitationData),
-			});
-
-			const responseData = await response.json().catch(() => ({}));
-
-			if (!response.ok) {
-				const message =
-					(typeof responseData.details === "string" && responseData.details) ||
-					(typeof responseData.error === "string" && responseData.error) ||
-					"Failed to create invitation";
-				throw new Error(message);
-			}
-
-			const created = responseData.data;
-
-			if (created?.token) {
-				await prependInvitation({
-					$id: created.$id ?? `temp-${created.token}`,
-					name: String(invitationData.name ?? created.name ?? ""),
-					email: String(invitationData.email ?? created.email ?? ""),
-					role: String(invitationData.role ?? created.role ?? ""),
-					token: created.token,
-					expiresAt: created.expiresAt,
-					status: created.status ?? "pending-review",
-					revoked: false,
-					$createdAt: created.$createdAt ?? new Date().toISOString(),
-					department:
-						typeof invitationData.department === "string"
-							? invitationData.department
-							: typeof created.department === "string"
-								? created.department
-								: undefined,
-					division:
-						typeof invitationData.division === "string"
-							? invitationData.division
-							: typeof created.division === "string"
-								? created.division
-								: undefined,
-					invitedBy:
-						typeof invitationData.invitedBy === "string"
-							? invitationData.invitedBy
-							: typeof created.invitedBy === "string"
-								? created.invitedBy
-								: undefined,
-				});
-			}
-
-			await refreshUnified(undefined, { revalidate: true });
-			refreshUninvited(fetchUninvitedUsers(true), { revalidate: false });
-
-			return created;
-		} catch (error) {
-			console.error("Failed to create invitation:", error);
-			throw error;
-		}
-	};
-
-	const revokeInvitation = async (token: string) => {
-		await removeInvitation(token);
-		try {
-			const response = await fetch(`/api/invitations/${token}/revoke`, {
-				method: "PUT",
-			});
-
-			if (!response.ok) {
-				throw new Error("Failed to revoke invitation");
-			}
-
-			await refreshDashboardInvitations();
-			await refreshUninvited(fetchUninvitedUsers(true), { revalidate: false });
-			// Keep the row gone even if a stale server cache briefly returns it.
-			await removeInvitation(token);
-		} catch (error) {
-			console.error("Failed to revoke invitation:", error);
-			await refreshUnified(undefined, { revalidate: true });
-			throw error;
-		}
-	};
-
-	const deleteInvitation = async (token: string) => {
-		try {
-			const response = await fetch(`/api/invitations/${token}/delete`, {
-				method: "DELETE",
-			});
-
-			if (!response.ok) {
-				throw new Error("Failed to delete invitation");
-			}
-
-			// Don't refresh here - let the calling function handle it
-			// to prevent race conditions and UI flicker
-		} catch (error) {
-			console.error("Failed to delete invitation:", error);
-			throw error;
-		}
 	};
 
 	const executiveComplianceTone = complianceMetricTone(
@@ -449,8 +870,6 @@ const ExecutiveDashboard = ({ user }: ExecutiveDashboardProps) => {
 	};
 	const compliancePct = parseMetricPercent(dashboardStats.complianceRate) ?? 0;
 	const usersAddedThisMonth = userComposition.addedThisMonth;
-	// Count-ups mount only after the grid is scrolled into the main viewport
-	// (react-countup enableScrollSpy still starts on mount — do not rely on it).
 	const { ref: statsInViewRef, ready: statsInView } = useInViewReady(
 		unifiedLoading
 			? "stats-loading"
@@ -489,179 +908,8 @@ const ExecutiveDashboard = ({ user }: ExecutiveDashboardProps) => {
 		},
 	];
 
-	// Invitation management state
-	const [inviteForm, setInviteForm] = useState({
-		selectedUserId: "",
-		role: "",
-		department: "",
-		division: "",
-	});
-	const [loading, setLoading] = useState(false);
-	const [refreshLoading, setRefreshLoading] = useState(false);
-	const [addingInvitations, setAddingInvitations] = useState<Set<string>>(
-		new Set(),
-	);
-
-	// SWR handles all data fetching automatically - no manual fetch needed
-
-	const handleRefreshUsers = async () => {
-		setRefreshLoading(true);
-		try {
-			await Promise.all([
-				refreshUnified(),
-				refreshUninvited(fetchUninvitedUsers(true), { revalidate: false }),
-			]);
-			toast({
-				title: "Success",
-				description: "User list refreshed successfully",
-			});
-		} catch (error) {
-			console.error("Error refreshing users:", error);
-			toast({
-				title: "Error",
-				description: "Failed to refresh user list",
-				variant: "destructive",
-			});
-		} finally {
-			setRefreshLoading(false);
-		}
-	};
-
-	const handleInviteSubmit = async (e: React.FormEvent) => {
-		e.preventDefault();
-		if (!inviteForm.selectedUserId) {
-			toast({
-				title: "Error",
-				description: "Please select a user to invite",
-				variant: "destructive",
-			});
-			return;
-		}
-		if (!inviteForm.role) {
-			toast({
-				title: "Error",
-				description: "Please select a role",
-				variant: "destructive",
-			});
-			return;
-		}
-		const inviteDepartment = resolveInviteDepartment(
-			inviteForm.department,
-			inviteForm.division,
-		);
-		if (!inviteDepartment) {
-			toast({
-				title: "Error",
-				description: "Select a department before sending the invite.",
-				variant: "destructive",
-			});
-			return;
-		}
-
-		setLoading(true);
-
-		// Find the selected user
-		const selectedUser = (uninvitedUsers as UninvitedUser[]).find(
-			(u: UninvitedUser) => u.$id === inviteForm.selectedUserId,
-		);
-		if (!selectedUser) {
-			toast({
-				title: "Error",
-				description: "Selected user not found",
-				variant: "destructive",
-			});
-			setLoading(false);
-			return;
-		}
-
-		try {
-			const tempToken = `temp_token_${Date.now()}`;
-			setAddingInvitations((prev) => new Set(prev).add(tempToken));
-
-			const created = await createInvitation({
-				email: selectedUser.email,
-				name: selectedUser.fullName,
-				role: inviteForm.role,
-				department: inviteDepartment,
-				division: inviteForm.division,
-				orgId: effectiveOrgId,
-				invitedBy: adminName,
-			});
-
-			if (created?.token) {
-				setAddingInvitations((prev) => {
-					const next = new Set(prev);
-					next.delete(tempToken);
-					next.add(created.token);
-					return next;
-				});
-			}
-
-			// Success feedback
-			toast({
-				title: "Invitation Sent",
-				description: `Invitation sent to ${selectedUser.fullName} (${selectedUser.email})`,
-			});
-
-			// Reset form
-			setInviteForm({
-				selectedUserId: "",
-				role: "",
-				department: "",
-				division: "",
-			});
-
-			// Clear the adding state after animation
-			setTimeout(() => {
-				setAddingInvitations((prev) => {
-					const newSet = new Set(prev);
-					newSet.delete(tempToken);
-					if (created?.token) newSet.delete(created.token);
-					return newSet;
-				});
-			}, 300);
-		} catch (error) {
-			toast({
-				title: "Error",
-				description:
-					error instanceof Error
-						? error.message
-						: "Failed to send invitation. Please try again.",
-				variant: "destructive",
-			});
-		} finally {
-			setLoading(false);
-		}
-	};
-
-	const executeResendInvitation = async (token: string) => {
-		const response = await fetch(`/api/invitations/${token}/resend`, {
-			method: "POST",
-		});
-		if (!response.ok) {
-			const errorData = await response.json().catch(() => ({}));
-			throw new Error(
-				(typeof errorData.error === "string" && errorData.error) ||
-					"Failed to resend invitation",
-			);
-		}
-	};
-
-	const executeDeleteInvitation = async (token: string) => {
-		await removeInvitation(token);
-		try {
-			await deleteInvitation(token);
-			await refreshUnified(undefined, { revalidate: true });
-			await removeInvitation(token);
-		} catch (error) {
-			await refreshUnified(undefined, { revalidate: true });
-			throw error;
-		}
-	};
-
 	return (
 		<div className="relative">
-			{/* Contract Expiry Modal */}
 			<ContractExpiryModal
 				items={itemsToShow}
 				isOpen={isModalOpen}
@@ -684,22 +932,12 @@ const ExecutiveDashboard = ({ user }: ExecutiveDashboardProps) => {
 					</span>
 				</button>
 			)}
-			{/* Main Content Container */}
 			<div className="w-full px-4 sm:px-6 lg:px-8 xl:px-12">
 				<motion.div {...revealSolo(softRise)}>
-					<DashboardGreeting
+					<OrgDashboardTopSection
 						user={user}
-						actions={
+						greetingActions={
 							<div className="flex items-start gap-3">
-								{/* <div className="text-right">
-									<p className="text-[10px] font-medium uppercase tracking-wide text-slate-500">
-										Last updated
-									</p>
-									<p className="text-xs text-slate-600">
-										<ClientTimestamp updatedAt={lastUpdatedAt} />
-									</p>
-								</div> */}
-
 								<div className="flex flex-col items-end gap-2">
 									{showDevExpiryTest ? (
 										<div className="flex items-center gap-2 rounded-full border border-slate-200 bg-white/80 px-3 py-1.5">
@@ -745,18 +983,13 @@ const ExecutiveDashboard = ({ user }: ExecutiveDashboardProps) => {
 								</div>
 							</div>
 						}
-					/>
-				</motion.div>
-				<DailyBriefTrigger division={user?.division} />
-				<motion.div {...revealSolo(fadeUp)}>
-					<RiskImpactHeroCard
-						snapshot={riskImpact}
+						riskImpact={riskImpact}
 						isLoading={unifiedLoading}
 						error={null}
 						onRetry={() => refreshUnified()}
 					/>
 				</motion.div>
-				{/* Stats Grid — count-up + cascade when scrolled into view */}
+				{/* Stats Grid */}
 				<motion.div
 					{...revealStagger}
 					ref={statsInViewRef}
@@ -1070,7 +1303,6 @@ const ExecutiveDashboard = ({ user }: ExecutiveDashboardProps) => {
 					</Card>
 				</motion.div>
 
-				{/* Dashboard Content */}
 				<div className="relative z-10 py-8">
 					<div className="space-y-6">
 						<motion.div
@@ -1103,15 +1335,12 @@ const ExecutiveDashboard = ({ user }: ExecutiveDashboardProps) => {
 											user={user}
 											onEventClick={(event) => {
 												console.log("Event clicked:", event);
-												// TODO: Implement event details modal or navigation
 											}}
 											onDateSelect={(date) => {
 												console.log("Date selected:", date);
-												// TODO: Implement date-specific actions
 											}}
 											onEventCreate={(event) => {
 												console.log("New event created:", event);
-												// Event is now automatically saved to database
 												toast({
 													title: "Success",
 													description: `Event "${event.title}" created successfully!`,
@@ -1123,7 +1352,6 @@ const ExecutiveDashboard = ({ user }: ExecutiveDashboardProps) => {
 							</motion.div>
 						</motion.div>
 
-						{/* Recent files uploaded and Pending Approvals */}
 						<motion.div
 							{...revealStagger}
 							className="grid lg:grid-cols-2 gap-6"
@@ -1137,7 +1365,6 @@ const ExecutiveDashboard = ({ user }: ExecutiveDashboardProps) => {
 								/>
 							</motion.div>
 
-							{/* Approval SLA accountability */}
 							<motion.div {...revealItem(fadeRight)}>
 								<Card className="glass-card relative flex h-full flex-col overflow-hidden">
 									<div className="glass-card-cap" />
@@ -1190,193 +1417,19 @@ const ExecutiveDashboard = ({ user }: ExecutiveDashboardProps) => {
 							</motion.div>
 						</motion.div>
 
-						{/* Invitation Management Section */}
 						<motion.div {...revealStagger} className="space-y-6">
 							<motion.div {...revealItem(fadeUp)}>
-								<Card className="glass-card relative overflow-hidden">
-									<div className="glass-card-cap" />
-									<MetricStatDotsBackdrop />
-									{/* Header */}
-									<div className="relative z-10 border-b border-slate-200/80 px-5 py-5 sm:px-6">
-										<h2 className="flex items-center gap-2.5 mt-1 text-xl font-bold tracking-tight sidebar-gradient-text">
-											<StatCardIcon icon={LinkIcon} />
-											Send Invite Link
-										</h2>
-										<p className="mt-1.5 text-[12.5px] leading-relaxed text-slate-600">
-											Grant a new person access to CAALM by selecting their
-											identity and access level below.
-										</p>
-									</div>
-
-									<form onSubmit={handleInviteSubmit} className="relative z-10">
-										<div className="border-b border-slate-200/80 px-5 py-5 sm:px-6">
-											<div className="flex items-start gap-4">
-												<div className="min-w-0 flex-[1.2]">
-													<p className="mb-4 text-[10.5px] font-bold uppercase tracking-[0.08em] text-slate-500">
-														Recipient
-													</p>
-													<label className="mb-1.5 flex items-center gap-1.5 text-xs font-semibold leading-none text-slate-700">
-														Select a user
-														<span className="font-bold text-red" aria-hidden>
-															*
-														</span>
-													</label>
-													<div className="flex items-end gap-2">
-														<div className="min-w-0 flex-1">
-															<SelectScrollable
-																value={inviteForm.selectedUserId}
-																onValueChange={(value) =>
-																	setInviteForm((prev) => ({
-																		...prev,
-																		selectedUserId: value,
-																	}))
-																}
-																placeholder="Choose from directory…"
-																className="w-full border-[0.25px] border-slate-200 bg-white text-slate-700 shadow-sm"
-															>
-																{(uninvitedUsers as UninvitedUser[]).map(
-																	(inviteUser: UninvitedUser) => (
-																		<SelectItem
-																			key={inviteUser.$id}
-																			value={inviteUser.$id}
-																		>
-																			<div className="flex items-center gap-3">
-																				<Avatar
-																					name={inviteUser.fullName}
-																					userId={inviteUser.$id}
-																					size="sm"
-																				/>
-																				<span>
-																					{inviteUser.fullName} (
-																					{inviteUser.email})
-																				</span>
-																			</div>
-																		</SelectItem>
-																	),
-																)}
-															</SelectScrollable>
-														</div>
-														<Button
-															type="button"
-															variant="outline"
-															onClick={handleRefreshUsers}
-															disabled={refreshLoading}
-															aria-label="Refresh user list"
-															title="Refresh user list"
-															className="h-10 w-10 shrink-0 border-slate-200 bg-white p-0 text-slate-600 hover:border-[#0f5384]/30 hover:bg-blue/10 hover:text-[#0f5384]"
-														>
-															<RefreshCw
-																className={cn(
-																	"h-4 w-4",
-																	refreshLoading && "animate-spin",
-																)}
-															/>
-														</Button>
-													</div>
-												</div>
-
-												<div
-													className="mt-1 w-px shrink-0 self-stretch bg-slate-200"
-													aria-hidden
-												/>
-
-												<div className="min-w-0 flex-[2.4]">
-													<p className="mb-4 text-[10.5px] font-bold uppercase tracking-[0.08em] text-slate-500">
-														Access &amp; permissions
-													</p>
-													<div className="grid grid-cols-[minmax(0,0.85fr)_minmax(0,1fr)_minmax(0,1fr)] items-start gap-3">
-														<div className="min-w-0">
-															<label className="mb-1.5 flex items-center gap-1.5 text-xs font-semibold leading-none text-slate-700">
-																Role
-																<span
-																	className="font-bold text-red"
-																	aria-hidden
-																>
-																	*
-																</span>
-															</label>
-															<SelectScrollable
-																value={inviteForm.role}
-																onValueChange={(value) =>
-																	setInviteForm((prev) => ({
-																		...prev,
-																		role: value,
-																	}))
-																}
-																placeholder="Select role…"
-																className="w-full border-[0.25px] border-slate-200 bg-white text-slate-700 shadow-sm"
-															>
-																<SelectItem value="Super Admin">
-																	Super Admin
-																</SelectItem>
-																<SelectItem value="Organization Admin">
-																	Organization Admin
-																</SelectItem>
-																<SelectItem value="Executive">
-																	Executive
-																</SelectItem>
-																<SelectItem value="Department Manager">
-																	Department Manager
-																</SelectItem>
-																<SelectItem value="Viewer">Viewer</SelectItem>
-															</SelectScrollable>
-														</div>
-
-														<OrgUnitPicker
-															layout="inline"
-															departmentRequired
-															orgId={effectiveOrgId}
-															divisionOptional
-															departmentCode={inviteForm.department}
-															divisionCode={inviteForm.division}
-															onDepartmentChange={(value) =>
-																setInviteForm((prev) => ({
-																	...prev,
-																	department: value,
-																	division: "",
-																}))
-															}
-															onDivisionChange={(value) =>
-																setInviteForm((prev) => ({
-																	...prev,
-																	division: value,
-																}))
-															}
-														/>
-													</div>
-												</div>
-											</div>
-											<p className="mt-2 text-[11px] text-slate-500">
-												User list comes from your connected directory. Division
-												is optional.
-											</p>
-											{(uninvitedUsers as UninvitedUser[]).length === 0 && (
-												<p className="mt-2 text-xs text-slate-500">
-													No Auth users are waiting for an invite. Everyone
-													either has a role or already has a pending invitation.
-												</p>
-											)}
-										</div>
-
-										{/* Footer */}
-										<div className="flex flex-col gap-3 bg-slate-50/80 px-5 py-4 sm:flex-row sm:items-center sm:justify-between sm:px-6">
-											<p className="text-[11.5px] leading-relaxed text-slate-600">
-												The invite link expires in 7 days.
-											</p>
-											<Button
-												type="submit"
-												disabled={
-													loading ||
-													(uninvitedUsers as UninvitedUser[]).length === 0
-												}
-												className={`${cta} shrink-0`}
-											>
-												<Send className="h-3.5 w-3.5" />
-												{loading ? "Sending…" : "Send invite"}
-											</Button>
-										</div>
-									</form>
-								</Card>
+								<InviteUserCard
+									tier="executive"
+									orgId={effectiveOrgId}
+									uninvitedUsers={uninvitedUsers}
+									inviteForm={inviteForm}
+									setInviteForm={setInviteForm}
+									onSubmit={handleInviteSubmit}
+									onRefreshUsers={handleRefreshUsers}
+									refreshLoading={refreshLoading}
+									loadingInvite={loadingInvite}
+								/>
 							</motion.div>
 
 							<motion.div {...revealItem(softRise)}>
@@ -1396,10 +1449,4 @@ const ExecutiveDashboard = ({ user }: ExecutiveDashboardProps) => {
 			</div>
 		</div>
 	);
-};
-
-export default ExecutiveDashboard;
-
-// Overlay notifier at root of dashboard
-// Note: Place after export if using layout; otherwise render inside JSX above.
-// Here we render inside the component tree at the top-level container.
+}
