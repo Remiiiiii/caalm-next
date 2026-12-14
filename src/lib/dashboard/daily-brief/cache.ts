@@ -9,12 +9,20 @@ import type {
 	DailyBriefPriority,
 } from "./types";
 
+/**
+ * Bump this whenever DailyBrief or DailyBriefHistoryEntry's shape changes.
+ * Without it, a brief cached under the old shape (e.g. missing `stats`
+ * after that field was added) keeps being served as-is until its TTL
+ * expires, and the UI crashes reading a field that was never there.
+ */
+const SCHEMA_VERSION = "v2";
+
 function cacheKey(orgId: string, division: string): string {
-	return `dashboard:daily-brief:${orgId}:${division}`;
+	return `dashboard:daily-brief:${SCHEMA_VERSION}:${orgId}:${division}`;
 }
 
 function historyKey(orgId: string, division: string): string {
-	return `dashboard:daily-brief:history:${orgId}:${division}`;
+	return `dashboard:daily-brief:history:${SCHEMA_VERSION}:${orgId}:${division}`;
 }
 
 /** Keep two weeks of "Morning briefs" history — plenty for the dropdown list. */
