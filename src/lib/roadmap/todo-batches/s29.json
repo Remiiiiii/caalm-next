@@ -1,0 +1,13 @@
+{
+  "title": "Caalm Change Log and Blog Pages",
+  "sourceRef": "Generated from a prompt on the Todo Roadmap page",
+  "description": "Who: Caalm developers build it, and Caalm users read it, including returning users who get the We miss you notification. What: Create a change log page listing new Caalm features and updates by date, plus blog page(s) with a post list and individual post pages, and connect the See what's new button in the We miss you notification to them. Where: In the Caalm app as new /changelog and /blog routes, with the See what's new button in the We miss you notification as the entry point; layout and design follow https://appwrite.io/changelog and https://appwrite.io/blog as references. Why: Users who have been away have no place to see what changed, so the See what's new button currently leads nowhere useful and new features go unnoticed. When: Build after the We miss you notification is in place, and have it ready before the next feature release so that release can be the first change log entry. How: Reuse the existing Caalm layout and styling while borrowing the Appwrite structure (dated change log entries, blog card list, post detail page); store entries and posts as content files or a simple data source so new ones can be added without code changes; seed it with the latest updates; and set the See what's new button to open the change log or blog page.",
+  "acceptanceCriteria": [
+    "A /changelog page lists Caalm updates in reverse chronological order, each with a date, title, and description.",
+    "A /blog page shows a list of posts, and clicking a post opens its own post page with a working URL.",
+    "Clicking See what's new in the We miss you notification opens the change log or blog page, with no broken link or 404.",
+    "Both pages display correctly on desktop and mobile widths and match the Caalm look and feel, using the Appwrite pages as layout reference only.",
+    "A new change log entry or blog post can be added by editing content only, with no layout code changes."
+  ],
+  "testSuiteRef": "tests/roadmap/todo/29-1.test.ts"
+}
