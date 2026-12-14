@@ -12,6 +12,7 @@ import {
 } from "@/lib/dashboard/department-dashboard.types";
 import { excludeSoftDeletedQuery } from "@/lib/soft-delete";
 import {
+	CONTRACT_DEPARTMENTS,
 	DIVISION_TO_DEPARTMENT,
 	formatDivisionName,
 	type UserDivision,
@@ -482,7 +483,13 @@ export async function getDepartmentComplianceBreakdown(): Promise<
 	DepartmentComplianceBreakdownEntry[]
 > {
 	const contracts = await fetchAllContracts();
-	const byDepartment = new Map<string, { compliant: number; total: number }>();
+	// Seed every org department so ones with no contracts yet still show up.
+	const byDepartment = new Map<string, { compliant: number; total: number }>(
+		CONTRACT_DEPARTMENTS.map((department) => [
+			department,
+			{ compliant: 0, total: 0 },
+		]),
+	);
 
 	for (const contract of contracts) {
 		const department =
@@ -505,5 +512,7 @@ export async function getDepartmentComplianceBreakdown(): Promise<
 			total,
 			rate: total > 0 ? Math.round((compliant / total) * 100) : 0,
 		}))
-		.sort((a, b) => b.total - a.total);
+		.sort(
+			(a, b) => b.total - a.total || a.department.localeCompare(b.department),
+		);
 }

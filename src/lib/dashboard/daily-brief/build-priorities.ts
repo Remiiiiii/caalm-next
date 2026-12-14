@@ -55,12 +55,19 @@ function scopeFor(
 		: "UPCOMING_SLA";
 }
 
+function looksLikeAccountId(value: string): boolean {
+	return /^[a-f0-9]{20}$/i.test(value.trim());
+}
+
 function ownerDisplay(
 	raw: string | undefined,
 	ownerDisplayNames: Record<string, string>,
 ): string | null {
 	if (!raw) return null;
-	return ownerDisplayNames[raw] || raw;
+	const named = ownerDisplayNames[raw];
+	if (named) return named;
+	if (looksLikeAccountId(raw)) return null;
+	return raw;
 }
 
 /** Resolved if a recent activity entry names this contract and reads like a completed decision. */
@@ -126,33 +133,38 @@ function fallbackWhatThisMeans(
  * to a specific named person isn't a button here: it needs a user picker
  * that already exists at /contracts/approvals, so that stays a plain link.
  */
+function approvalsHref(contractId: string, focus?: string): string {
+	const params = new URLSearchParams({ contractId });
+	if (focus) params.set("focus", focus);
+	return `/contracts/approvals?${params.toString()}`;
+}
+
 function buildActionsFor(
 	contract: DepartmentContractAtRisk,
 	owner: string | null,
 	isPendingReview: boolean,
 ): DailyBriefPriority["actions"] {
-	const href = "/contracts/approvals";
 	const actions: DailyBriefPriority["actions"] = [];
 
 	if (isPendingReview) {
 		actions.push({
 			id: `approve-${contract.$id}`,
 			label: "Approve",
-			kind: "approve",
-			href,
+			kind: "navigate",
+			href: approvalsHref(contract.$id, "approve"),
 		});
 		actions.push({
 			id: `changes-${contract.$id}`,
 			label: "Request changes",
-			kind: "request_changes",
-			href,
+			kind: "navigate",
+			href: approvalsHref(contract.$id, "request_changes"),
 		});
 		if (!owner) {
 			actions.push({
 				id: `claim-${contract.$id}`,
 				label: "Claim this step",
-				kind: "claim",
-				href,
+				kind: "navigate",
+				href: approvalsHref(contract.$id, "claim"),
 			});
 		}
 	} else {
@@ -160,7 +172,7 @@ function buildActionsFor(
 			id: `view-${contract.$id}`,
 			label: "Review contract",
 			kind: "navigate",
-			href,
+			href: approvalsHref(contract.$id),
 		});
 	}
 
@@ -168,8 +180,8 @@ function buildActionsFor(
 		actions.push({
 			id: `remind-${contract.$id}`,
 			label: `Remind ${owner}`,
-			kind: "remind",
-			href,
+			kind: "navigate",
+			href: approvalsHref(contract.$id, "remind"),
 		});
 	}
 

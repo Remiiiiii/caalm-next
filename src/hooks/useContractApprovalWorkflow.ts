@@ -29,6 +29,15 @@ function actionError(json: { error?: string }, fallback: string): Error {
 	return new Error(toUserFacingErrorMessage(json.error, fallback));
 }
 
+function notifyDailyBriefContractUpdated(contractId: string) {
+	if (typeof window === "undefined") return;
+	window.dispatchEvent(
+		new CustomEvent("caalm:daily-brief:contract-updated", {
+			detail: { contractId },
+		}),
+	);
+}
+
 export function useContractApprovalWorkflow(contractId: string | null) {
 	const key = contractId
 		? `/api/contracts/${contractId}/approval-workflow`
@@ -71,6 +80,7 @@ export function useContractApprovalWorkflow(contractId: string | null) {
 				);
 			}
 			await mutate(json.data, false);
+			notifyDailyBriefContractUpdated(contractId);
 			return json.data as ApprovalWorkflowViewerPayload;
 		},
 		[contractId, mutate],
@@ -107,6 +117,7 @@ export function useContractApprovalWorkflow(contractId: string | null) {
 				);
 			}
 			await mutate(json.data, false);
+			notifyDailyBriefContractUpdated(contractId);
 			return json.data as ApprovalWorkflowViewerPayload;
 		},
 		[contractId, mutate],
@@ -132,6 +143,7 @@ export function useContractApprovalWorkflow(contractId: string | null) {
 				throw actionError(json, "Could not claim this step. Please try again.");
 			}
 			await mutate(json.data, false);
+			notifyDailyBriefContractUpdated(contractId);
 			return json.data as ApprovalWorkflowViewerPayload;
 		},
 		[contractId, mutate],

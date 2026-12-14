@@ -76,6 +76,8 @@ export interface DailyBriefPriority {
 			| "schedule";
 		refId: string;
 	};
+	/** Prior calendar day this open item carried over from, if any ("YYYY-MM-DD"). */
+	rolledOverFromDate?: string | null;
 }
 
 export interface DailyBriefScoreBreakdown {
@@ -119,9 +121,23 @@ export interface DailyBriefActivityItem {
 	description: string;
 	userName?: string;
 	timestamp: string;
+	/** e.g. contract, license — from recent activity feed */
+	entityType?: string;
+	department?: string;
+	/** Human sentence for the Activity card (actor, verb, type, dept, detail). */
+	summary?: string;
 }
 
 /** One past day's brief, kept for the "Morning briefs" history list and the compliance trend chart. */
+export interface DailyBriefWorkCalendar {
+	/** Calendar date in the org timezone (YYYY-MM-DD). */
+	calendarDateKey: string;
+	/** Active briefing day (previous business day on weekends/holidays). */
+	briefDateKey: string;
+	isNonWorkDay: boolean;
+	holidayName?: string | null;
+}
+
 export interface DailyBriefHistoryEntry {
 	/** Local calendar date, "YYYY-MM-DD", in the org's own timezone. */
 	date: string;
@@ -143,4 +159,5 @@ export interface DailyBrief {
 	priorities: DailyBriefPriority[];
 	/** Most recent first, today included. Populated by the cache layer, not generate.ts. */
 	history: DailyBriefHistoryEntry[];
+	workCalendar?: DailyBriefWorkCalendar;
 }

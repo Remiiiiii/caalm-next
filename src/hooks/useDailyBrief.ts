@@ -20,9 +20,6 @@ export interface DailyBriefActionResult {
 	message?: string;
 }
 
-/** Resolves the item right away — worth an optimistic update before the server confirms. */
-const RESOLVING_KINDS: DailyBriefActionKind[] = ["approve", "request_changes"];
-
 export function useDailyBrief(division?: string) {
 	const { user } = useAuth();
 	const { orgId } = useOrganization();
@@ -77,26 +74,6 @@ export function useDailyBrief(division?: string) {
 			// org-wide roles that's ORG_WIDE_SCOPE, which resolvedDivision never is.
 			const scope = data.data.division;
 
-			const optimistic: DailyBriefResponse | undefined =
-				RESOLVING_KINDS.includes(kind)
-					? {
-							...data,
-							data: {
-								...data.data,
-								priorities: data.data.priorities.map((p) =>
-									p.id === itemId
-										? {
-												...p,
-												status: "RESOLVED" as const,
-												resolvedAgoLabel: "just now",
-												actions: [],
-											}
-										: p,
-								),
-							},
-						}
-					: undefined;
-
 			let actionMessage: string | undefined;
 			let actionError: string | undefined;
 
@@ -123,13 +100,7 @@ export function useDailyBrief(division?: string) {
 							typeof payload.message === "string" ? payload.message : undefined;
 						return payload as DailyBriefResponse;
 					})(),
-					optimistic
-						? {
-								optimisticData: optimistic,
-								rollbackOnError: true,
-								revalidate: false,
-							}
-						: { revalidate: false },
+					{ revalidate: true },
 				);
 			} catch (error) {
 				console.error("[useDailyBrief] runAction failed:", error);

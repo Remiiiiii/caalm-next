@@ -36,6 +36,8 @@ export function AppDialog({
 	footer,
 	footerClassName,
 	className,
+	titleClassName,
+	descriptionClassName,
 }: {
 	open: boolean;
 	onOpenChange: (open: boolean) => void;
@@ -55,6 +57,10 @@ export function AppDialog({
 	footer?: ReactNode;
 	footerClassName?: string;
 	className?: string;
+	/** Replaces the default title classes when a dialog needs its own heading size. */
+	titleClassName?: string;
+	/** Replaces the default description classes. */
+	descriptionClassName?: string;
 }) {
 	const isDestructive = variant === "destructive";
 	const maxWidth = size === "form" ? "max-w-[520px]" : "max-w-[460px]";
@@ -64,8 +70,14 @@ export function AppDialog({
 		onOpenChange(next);
 	};
 
-	const descriptionClassName =
+	const resolvedDescriptionClassName =
+		descriptionClassName ??
 		"mt-1 pl-11 text-[13px] leading-[1.55] text-slate-500";
+	const resolvedTitleClassName =
+		titleClassName ??
+		(isDestructive
+			? "text-[15.5px] font-bold leading-tight tracking-tight text-red"
+			: "text-[15.5px] font-bold leading-tight tracking-tight text-[#0f5384]");
 
 	const closeButton = (
 		<button
@@ -119,20 +131,18 @@ export function AppDialog({
 					{icon}
 				</div>
 				{isDestructive ? (
-					<AlertDialogTitle className="text-[15.5px] font-bold leading-tight tracking-tight text-red">
+					<AlertDialogTitle className={resolvedTitleClassName}>
 						{title}
 					</AlertDialogTitle>
 				) : (
-					<DialogTitle className="text-[15.5px] font-bold leading-tight tracking-tight text-[#0f5384]">
-						{title}
-					</DialogTitle>
+					<DialogTitle className={resolvedTitleClassName}>{title}</DialogTitle>
 				)}
 			</div>
 			{description ? (
 				isDestructive ? (
 					<AlertDialogDescription
 						id={descriptionId}
-						className={descriptionClassName}
+						className={resolvedDescriptionClassName}
 						asChild={typeof description !== "string"}
 					>
 						{typeof description === "string" ? (
@@ -144,7 +154,7 @@ export function AppDialog({
 				) : (
 					<DialogDescription
 						id={descriptionId}
-						className={descriptionClassName}
+						className={resolvedDescriptionClassName}
 						asChild={typeof description !== "string"}
 					>
 						{typeof description === "string" ? (

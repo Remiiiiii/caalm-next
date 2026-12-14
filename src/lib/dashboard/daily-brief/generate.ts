@@ -13,6 +13,12 @@ import {
 } from "@/lib/dashboard/department-dashboard.types";
 import { DEPARTMENT_COMPLIANCE_TARGET } from "@/lib/dashboard/department-performance";
 import { buildDailyBriefPriorities } from "./build-priorities";
+import {
+	buildActivitySummary,
+	humanActivityActor,
+	humanizeActivityLine,
+	looksLikeAccountId,
+} from "./display";
 import type { NarrateDeps } from "./narrate";
 import { narrateDailyBriefPriorities, summarizeDailyBrief } from "./narrate";
 import type {
@@ -143,13 +149,20 @@ export async function generateDailyBrief(
 	const ownerIds = data.contractsAtRisk
 		.map((c) => c.owner)
 		.filter((owner): owner is string => Boolean(owner));
+	const activityActorIds = data.recentActivity
+		.map((item) => item.userName)
+		.filter(
+			(name): name is string =>
+				Boolean(name && looksLikeAccountId(name)),
+		);
+	const displayNameIds = [...new Set([...ownerIds, ...activityActorIds])];
 	const [
 		ownerDisplayNames,
 		openAuditFindings,
 		todaySchedule,
 		departmentCompliance,
 	] = await Promise.all([
-		resolveOwnerNames(ownerIds),
+		resolveOwnerNames(displayNameIds),
 		fetchOpenAuditFindingsCount(orgId),
 		fetchTodaySchedule(now),
 		fetchDepartmentCompliance(),
@@ -197,13 +210,28 @@ export async function generateDailyBrief(
 		},
 		todaySchedule,
 		departmentCompliance,
-		activity: data.recentActivity.map((item) => ({
-			id: item.$id,
-			action: item.action,
-			description: item.description,
-			userName: item.userName,
-			timestamp: item.timestamp,
-		})),
+		activity: data.recentActivity.map((item) => {
+			const userName = humanActivityActor(item.userName, ownerDisplayNames);
+			return {
+				id: item.$id,
+				action: item.action,
+				description: humanizeActivityLine(item.description),
+				userName,
+				timestamp: item.timestamp,
+				entityType: item.type,
+				department: item.department,
+				summary: buildActivitySummary(
+					{
+						action: item.action,
+						description: item.description,
+						userName: item.userName,
+						entityType: item.type,
+						department: item.department,
+					},
+					ownerDisplayNames,
+				),
+			};
+		}),
 		priorities,
 		history: [],
 	};

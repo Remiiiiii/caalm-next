@@ -1,272 +1,212 @@
 "use client";
 
-import { ChevronDown } from "lucide-react";
+import {
+	AlertTriangle,
+	ChevronDown,
+	Lightbulb,
+	RefreshCw,
+} from "lucide-react";
 import Link from "next/link";
-import { useState } from "react";
+import { type ReactNode, useState } from "react";
+import { useOrganization } from "@/contexts/OrganizationContext";
+import { formatRelativeTime } from "@/lib/dashboard/daily-brief/build-priorities";
 import type {
 	DailyBrief,
-	DailyBriefAction,
 	DailyBriefActionKind,
-	DailyBriefPriority,
 } from "@/lib/dashboard/daily-brief/types";
 import { cn } from "@/lib/utils";
+import { DailyBriefDraftEmailMenu } from "./DailyBriefDraftEmailMenu";
 import { DailyBriefOverview } from "./DailyBriefOverview";
+import { DailyBriefPrioritiesPanel } from "./DailyBriefPrioritiesPanel";
 import { MorningBriefsHistory } from "./MorningBriefsHistory";
 
-const SCOPE_STYLE: Record<DailyBriefPriority["scope"], string> = {
-	TODAY_HARD_DEADLINE: "bg-red/10 text-red border border-red/25",
-	UPCOMING_SLA: "bg-[#0f5384]/10 text-[#0f5384] border border-[#0f5384]/20",
-};
+const BANNER_PILL_CLASS =
+	"inline-flex items-center gap-1.5 rounded-full border border-white/30 bg-white/10 px-3 py-1 text-[11px] font-semibold text-white transition-colors duration-200 hover:bg-white/20";
 
-const SCOPE_LABEL: Record<DailyBriefPriority["scope"], string> = {
-	TODAY_HARD_DEADLINE: "Today · hard deadline",
-	UPCOMING_SLA: "Upcoming SLA",
-};
+const HOVER_SCROLL =
+	"overflow-y-auto overscroll-contain [scrollbar-width:none] hover:[scrollbar-width:thin] [&::-webkit-scrollbar]:w-0 hover:[&::-webkit-scrollbar]:w-2 [&::-webkit-scrollbar-thumb]:rounded-full [&::-webkit-scrollbar-thumb]:bg-slate-300";
 
-function PriorityPill({ children }: { children: React.ReactNode }) {
-	return (
-		<span className="inline-flex items-center gap-1 rounded-md border border-slate-200 bg-slate-50 px-2 py-0.5 text-[11px] font-medium text-slate-700">
-			{children}
-		</span>
+/** Bolds any priority title the summary mentions, like the mockup's highlighted names. */
+function highlightTitles(summary: string, titles: string[]): ReactNode[] {
+	const unique = [...new Set(titles.filter(Boolean))].sort(
+		(a, b) => b.length - a.length,
 	);
-}
-
-function ActionButton({
-	action,
-	pending,
-	onRun,
-}: {
-	action: DailyBriefAction;
-	pending: boolean;
-	onRun: (kind: DailyBriefActionKind) => void;
-}) {
-	if (action.kind === "navigate") {
-		return (
-			<Link
-				href={action.href || "#"}
-				className="inline-flex items-center gap-1 rounded-md border border-[#0f5384]/25 px-3 py-1.5 text-xs font-semibold text-[#0f5384] hover:bg-[#0f5384]/5"
-			>
-				{action.label}
-			</Link>
+	if (unique.length === 0) return [summary];
+	const pattern = new RegExp(
+		`(${unique.map((t) => t.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")).join("|")})`,
+		"g",
+	);
+	let offset = 0;
+	return summary.split(pattern).map((part) => {
+		const key = offset;
+		offset += part.length;
+		return unique.includes(part) ? (
+			<strong key={key} className="font-extrabold">
+				{part}
+			</strong>
+		) : (
+			<span key={key}>{part}</span>
 		);
-	}
-
-	const isPrimary = action.kind === "approve";
-	return (
-		<button
-			type="button"
-			disabled={pending}
-			className={cn(
-				isPrimary
-					? "btn-primary cursor-pointer px-3 text-xs disabled:cursor-not-allowed disabled:opacity-60"
-					: "inline-flex items-center gap-1 rounded-md border border-[#0f5384]/25 px-3 py-1.5 text-xs font-semibold text-[#0f5384] hover:bg-[#0f5384]/5 disabled:cursor-not-allowed disabled:opacity-60",
-			)}
-			onClick={() => onRun(action.kind as DailyBriefActionKind)}
-		>
-			{pending ? "Working…" : action.label}
-		</button>
-	);
-}
-
-function PriorityRow({
-	priority,
-	onAction,
-}: {
-	priority: DailyBriefPriority;
-	onAction: (
-		itemId: string,
-		kind: DailyBriefActionKind,
-	) => Promise<{ ok: boolean; message?: string }>;
-}) {
-	const resolved = priority.status === "RESOLVED";
-	const [pendingKind, setPendingKind] = useState<DailyBriefActionKind | null>(
-		null,
-	);
-	const [feedback, setFeedback] = useState<{
-		tone: "success" | "error";
-		text: string;
-	} | null>(null);
-
-	const handleRun = async (kind: DailyBriefActionKind) => {
-		setPendingKind(kind);
-		setFeedback(null);
-		const result = await onAction(priority.id, kind);
-		setPendingKind(null);
-		if (result.message) {
-			setFeedback({
-				tone: result.ok ? "success" : "error",
-				text: result.message,
-			});
-		}
-	};
-
-	return (
-		<div
-			className="flex gap-3.5 pb-5 last:pb-0"
-			data-testid="daily-brief-priority"
-		>
-			<span
-				className={cn(
-					"flex h-[26px] w-[26px] shrink-0 items-center justify-center rounded-full text-xs font-bold text-white",
-					resolved ? "bg-slate-400" : "bg-[#0f5384]",
-				)}
-			>
-				{priority.n}
-			</span>
-			<div className="min-w-0 flex-1">
-				<div className="mb-2 flex flex-wrap items-center gap-2">
-					<div
-						className={cn(
-							"text-[14.5px] font-semibold text-slate-800",
-							resolved && "text-slate-500 line-through",
-						)}
-					>
-						{priority.title}
-					</div>
-					<span
-						className={cn(
-							"inline-flex items-center rounded-full px-2 py-0.5 text-[10px] font-bold",
-							SCOPE_STYLE[priority.scope],
-						)}
-					>
-						{SCOPE_LABEL[priority.scope]}
-					</span>
-					{resolved ? (
-						<span className="inline-flex items-center gap-1 rounded-full border border-green/40 bg-green/10 px-2 py-0.5 text-[10.5px] font-bold text-[#0f9d74]">
-							✓ Resolved {priority.resolvedAgoLabel || ""}
-						</span>
-					) : null}
-				</div>
-
-				<div
-					className={cn(
-						"mb-2.5 flex flex-wrap gap-1.5",
-						resolved && "opacity-60",
-					)}
-				>
-					{priority.financialImpact ? (
-						<PriorityPill>$ {priority.financialImpact}</PriorityPill>
-					) : null}
-					<PriorityPill>
-						Owner: {priority.assignee || "Unassigned"}
-					</PriorityPill>
-					<PriorityPill>{priority.deadlineLabel}</PriorityPill>
-				</div>
-
-				<div className={cn(resolved && "opacity-60")}>
-					<div className="mb-0.5 text-xs font-bold text-slate-500">
-						Why it matters
-					</div>
-					<p className="mb-2.5 text-[13px] leading-snug text-slate-700">
-						{priority.why}
-					</p>
-					<div className="mb-0.5 text-xs font-bold text-slate-500">
-						What this means
-					</div>
-					<ul className="mb-2.5 list-disc space-y-0.5 pl-[18px] text-[13px] leading-snug text-slate-700">
-						{priority.whatThisMeans.map((line) => (
-							<li key={line}>{line}</li>
-						))}
-					</ul>
-				</div>
-
-				{!resolved && priority.actions.length > 0 ? (
-					<div className="flex flex-wrap items-center gap-2">
-						{priority.actions.map((action) => (
-							<ActionButton
-								key={action.id}
-								action={action}
-								pending={pendingKind === action.kind}
-								onRun={handleRun}
-							/>
-						))}
-						{priority.relatedEvent ? (
-							<span className="inline-flex items-center gap-1 rounded-md border border-[#078fab]/25 bg-[#078fab]/5 px-2.5 py-1 text-[11.5px] font-medium text-[#078fab]">
-								📅 Discuss in {priority.relatedEvent.time}{" "}
-								{priority.relatedEvent.title}
-							</span>
-						) : null}
-					</div>
-				) : null}
-
-				{feedback ? (
-					<p
-						className={cn(
-							"mt-2 text-xs font-medium",
-							feedback.tone === "success" ? "text-[#0f9d74]" : "text-red",
-						)}
-					>
-						{feedback.text}
-					</p>
-				) : null}
-			</div>
-		</div>
-	);
+	});
 }
 
 export function DailyBriefContent({
 	brief,
+	greeting,
+	dateLine,
+	userEmail,
 	onAction,
+	refresh,
 }: {
 	brief: DailyBrief;
+	greeting: string;
+	dateLine: string;
+	userEmail?: string | null;
 	onAction: (
 		itemId: string,
 		kind: DailyBriefActionKind,
 	) => Promise<{ ok: boolean; message?: string }>;
+	refresh: () => void;
 }) {
 	const [showPriorities, setShowPriorities] = useState(false);
+	const { orgId } = useOrganization();
+	const effectiveOrgId = orgId || "default_organization";
 
 	return (
-		<div data-testid="daily-brief-dropdown">
-			<div className="mb-4 rounded-xl border border-slate-200 bg-slate-50 px-4 py-3">
-				<p className="text-[13px] text-slate-700">{brief.summary}</p>
-				<div className="mt-2 flex items-center gap-2 text-xs text-slate-500">
-					<span className="font-bold text-slate-700">
-						{brief.scoreBreakdown.score}% compliance
-					</span>
-					<span>·</span>
-					<span>{brief.scoreBreakdown.summary}</span>
+		<div data-testid="daily-brief-dropdown" className="space-y-4 pb-6">
+			<div className="border-b border-slate-100 pb-4">
+				<h2 className="text-[22px] font-bold leading-tight tracking-tight text-slate-700">
+					{greeting}
+				</h2>
+				<p className="mt-1 text-sm text-slate-500">{dateLine}</p>
+			</div>
+
+			<div className="relative z-20">
+				<div
+					className={cn(
+						"relative overflow-hidden rounded-lg bg-gradient-to-r from-[#0f5384] via-[#078fab] to-[#00c1cb] px-6 pt-5 text-white shadow-[0_8px_32px_0_rgba(31,38,135,0.15)]",
+						showPriorities && "rounded-b-none",
+					)}
+				>
+					<svg
+						className="pointer-events-none absolute -left-12 -top-12 size-48 text-white/[0.07]"
+						viewBox="0 0 100 100"
+						aria-hidden="true"
+					>
+						<circle cx="50" cy="50" r="48" fill="none" stroke="currentColor" />
+						<circle cx="50" cy="50" r="36" fill="none" stroke="currentColor" />
+						<circle cx="50" cy="50" r="24" fill="none" stroke="currentColor" />
+					</svg>
+					<svg
+						className="pointer-events-none absolute -right-[72px] top-1/2 size-72 -translate-y-1/2 text-white/[0.07]"
+						viewBox="0 0 100 100"
+						aria-hidden="true"
+						data-testid="daily-brief-banner-rings-right"
+					>
+						<circle cx="50" cy="50" r="48" fill="none" stroke="currentColor" />
+						<circle cx="50" cy="50" r="36" fill="none" stroke="currentColor" />
+						<circle cx="50" cy="50" r="24" fill="none" stroke="currentColor" />
+					</svg>
+
+					<div className="relative flex items-start justify-between gap-8">
+						<div className="min-w-0 flex-1">
+							<p className="mb-2 flex items-center gap-1.5 text-[11px] text-white/80">
+								<Lightbulb className="h-3.5 w-3.5" />
+								<span className="font-semibold text-white">
+									Daily briefing by Ask CAALM
+								</span>
+								<span>
+									· Updated {formatRelativeTime(new Date(), brief.generatedAt)}
+								</span>
+							</p>
+							<p className="text-[15px] font-semibold leading-snug">
+								{highlightTitles(
+									brief.summary,
+									brief.priorities.map((p) => p.title),
+								)}
+							</p>
+							<div className="mt-3 flex flex-wrap gap-2">
+								<Link href="/contracts/approvals" className={BANNER_PILL_CLASS}>
+									<RefreshCw className="h-3 w-3" />
+									Reassign approvals
+								</Link>
+								<Link href="/contracts" className={BANNER_PILL_CLASS}>
+									<AlertTriangle className="h-3 w-3" />
+									Show at-risk contracts
+								</Link>
+								<DailyBriefDraftEmailMenu
+									brief={brief}
+									userEmail={userEmail}
+								/>
+							</div>
+						</div>
+						<div className="shrink-0 text-center">
+							<div className="text-[34px] font-bold leading-none tabular-nums">
+								{brief.scoreBreakdown.score}%
+							</div>
+							<div className="mt-1 text-xs font-semibold">Compliance score</div>
+							<p className="mt-0.5 max-w-[190px] text-[10.5px] leading-snug text-white/80">
+								{brief.scoreBreakdown.summary}
+							</p>
+						</div>
+					</div>
+
+					<div className="relative mt-4 border-t border-white/20">
+						<button
+							type="button"
+							onClick={() => setShowPriorities((v) => !v)}
+							className="mx-auto flex cursor-pointer items-center gap-1 py-2.5 text-xs font-semibold text-white hover:text-white/80"
+							aria-expanded={showPriorities}
+						>
+							Today&apos;s priorities
+							<ChevronDown
+								className={cn(
+									"h-3.5 w-3.5 transition-transform duration-200",
+									showPriorities && "rotate-180",
+								)}
+							/>
+						</button>
+					</div>
 				</div>
+
+				{showPriorities ? (
+					<div
+						data-testid="daily-brief-priorities-overlay"
+						className="absolute inset-x-0 top-full z-30 grid h-[min(520px,60vh)] max-h-[min(520px,60vh)] grid-cols-[220px_1fr] grid-rows-1 overflow-hidden rounded-b-lg border border-t-0 border-white/40 bg-white/75 shadow-xl backdrop-blur-md"
+					>
+						<div className="flex min-h-0 flex-col border-r border-slate-200/70 p-4">
+							<MorningBriefsHistory
+								history={brief.history}
+								briefDateKey={brief.workCalendar?.briefDateKey}
+							/>
+						</div>
+						<div className="flex h-full min-h-0 flex-col overflow-hidden">
+							<div className="shrink-0 border-b border-slate-100 bg-white/95 px-5 py-3 backdrop-blur-sm">
+								<h3 className="text-[15px] font-bold text-slate-700">
+									Today&apos;s priorities
+								</h3>
+							</div>
+							<div className={cn(HOVER_SCROLL, "min-h-0 flex-1 overflow-y-auto px-5 pb-5 pt-2")}>
+								{brief.workCalendar?.isNonWorkDay ? (
+									<p className="mb-3 rounded-md border border-slate-200 bg-slate-50 px-3 py-2 text-[11px] leading-snug text-slate-600">
+										{brief.workCalendar.holidayName
+											? `${brief.workCalendar.holidayName} (no office day). Priorities stay on the last business day until the next workday.`
+											: "Non-work day. Priorities stay on the last business day until the next workday."}
+									</p>
+								) : null}
+								<DailyBriefPrioritiesPanel
+									priorities={brief.priorities}
+									refresh={refresh}
+									orgId={effectiveOrgId}
+									division={brief.division}
+								/>
+							</div>
+						</div>
+					</div>
+				) : null}
 			</div>
 
 			<DailyBriefOverview brief={brief} onAction={onAction} />
-
-			<button
-				type="button"
-				onClick={() => setShowPriorities((v) => !v)}
-				className="mt-5 flex w-full cursor-pointer items-center justify-center gap-1.5 rounded-lg border border-slate-200 bg-white py-2 text-xs font-semibold text-slate-600 hover:bg-slate-50"
-				aria-expanded={showPriorities}
-			>
-				Today&apos;s priorities
-				<ChevronDown
-					className={cn(
-						"h-3.5 w-3.5 transition-transform",
-						showPriorities && "rotate-180",
-					)}
-				/>
-			</button>
-
-			{showPriorities ? (
-				<div className="mt-4 grid grid-cols-1 gap-5 border-t border-slate-100 pt-4 lg:grid-cols-[200px_1fr]">
-					<MorningBriefsHistory history={brief.history} />
-					<div className="min-w-0">
-						{brief.priorities.length === 0 ? (
-							<p className="py-4 text-sm text-slate-500">
-								Nothing urgent today — all tracked items are resolved or on
-								schedule.
-							</p>
-						) : (
-							brief.priorities.map((priority) => (
-								<PriorityRow
-									key={priority.id}
-									priority={priority}
-									onAction={onAction}
-								/>
-							))
-						)}
-					</div>
-				</div>
-			) : null}
 		</div>
 	);
 }

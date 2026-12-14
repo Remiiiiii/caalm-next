@@ -1,8 +1,14 @@
 import CacheManager from "@/lib/services/cache-manager";
 import * as cache from "@/lib/services/redis-cache";
 import { getOrganizationTimezone } from "@/lib/timezone/org";
+import type { DepartmentRecentActivityItem } from "@/lib/dashboard/department-dashboard.types";
+import {
+	findResolution,
+	formatRelativeTime,
+} from "./build-priorities";
 import { type GenerateDailyBriefDeps, generateDailyBrief } from "./generate";
-import { localDateKey, secondsUntilNextLocalMidnight } from "./time";
+import { briefDayKey, workCalendarContext } from "./business-calendar";
+import { secondsUntilNextLocalMidnight } from "./time";
 import type {
 	DailyBrief,
 	DailyBriefHistoryEntry,
@@ -15,14 +21,63 @@ import type {
  * after that field was added) keeps being served as-is until its TTL
  * expires, and the UI crashes reading a field that was never there.
  */
-const SCHEMA_VERSION = "v2";
+const SCHEMA_VERSION = "v4";
 
-function cacheKey(orgId: string, division: string): string {
-	return `dashboard:daily-brief:${SCHEMA_VERSION}:${orgId}:${division}`;
+interface IncompleteSnapshot {
+	date: string;
+	ids: string[];
+}
+
+function cacheKey(
+	orgId: string,
+	division: string,
+	dayKey: string,
+): string {
+	return `dashboard:daily-brief:${SCHEMA_VERSION}:${orgId}:${division}:${dayKey}`;
+}
+
+async function activeBriefCacheKey(
+	orgId: string,
+	division: string,
+	now: Date,
+): Promise<{ key: string; dayKey: string; timeZone: string }> {
+	const timeZone = await getOrganizationTimezone(orgId);
+	const dayKey = briefDayKey(now, timeZone);
+	return { key: cacheKey(orgId, division, dayKey), dayKey, timeZone };
 }
 
 function historyKey(orgId: string, division: string): string {
 	return `dashboard:daily-brief:history:${SCHEMA_VERSION}:${orgId}:${division}`;
+}
+
+function incompleteKey(orgId: string, division: string): string {
+	return `dashboard:daily-brief:incomplete:${SCHEMA_VERSION}:${orgId}:${division}`;
+}
+
+async function applyRolloverAndSnapshot(
+	brief: DailyBrief,
+	orgId: string,
+	division: string,
+	todayKey: string,
+): Promise<DailyBrief> {
+	const key = incompleteKey(orgId, division);
+	const snapshot = await cache.get<IncompleteSnapshot>(key);
+	const rolledIds =
+		snapshot && snapshot.date !== todayKey ? new Set(snapshot.ids) : null;
+
+	const priorities = brief.priorities.map((p) => {
+		if (p.status !== "OPEN" || !rolledIds?.has(p.id)) return p;
+		return { ...p, rolledOverFromDate: snapshot?.date ?? null };
+	});
+
+	const openIds = priorities.filter((p) => p.status === "OPEN").map((p) => p.id);
+	await cache.set(key, { date: todayKey, ids: openIds }, HISTORY_TTL_SECONDS);
+
+	return {
+		...brief,
+		priorities,
+		workCalendar: brief.workCalendar,
+	};
 }
 
 /** Keep two weeks of "Morning briefs" history — plenty for the dropdown list. */
@@ -70,9 +125,12 @@ export async function getOrGenerateDailyBrief(
 	deps: DailyBriefCacheDeps = {},
 ): Promise<DailyBrief> {
 	const now = deps.now ?? new Date();
-	const timeZone = await getOrganizationTimezone(orgId);
+	const { key, dayKey, timeZone } = await activeBriefCacheKey(
+		orgId,
+		division,
+		now,
+	);
 	const ttl = secondsUntilNextLocalMidnight(now, timeZone);
-	const key = cacheKey(orgId, division);
 
 	return CacheManager.withCache(
 		"dashboard/daily-brief",
@@ -80,12 +138,22 @@ export async function getOrGenerateDailyBrief(
 		async () => {
 			const brief = await generateDailyBrief(division, orgId, deps);
 			await appendDailyBriefHistory(orgId, division, {
-				date: localDateKey(now, timeZone),
+				date: dayKey,
 				summary: brief.summary,
 				complianceScore: brief.stats.complianceScore,
 			});
 			const history = await getDailyBriefHistory(orgId, division);
-			return { ...brief, history };
+			const withHistory = {
+				...brief,
+				history,
+				workCalendar: workCalendarContext(now, timeZone),
+			};
+			return applyRolloverAndSnapshot(
+				withHistory,
+				orgId,
+				division,
+				dayKey,
+			);
 		},
 		ttl,
 	);
@@ -95,8 +163,15 @@ export async function getOrGenerateDailyBrief(
 export async function getCachedDailyBrief(
 	orgId: string,
 	division: string,
+	now: Date = new Date(),
 ): Promise<DailyBrief | null> {
-	return cache.get<DailyBrief>(cacheKey(orgId, division));
+	const { key, timeZone } = await activeBriefCacheKey(orgId, division, now);
+	const stored = await cache.get<DailyBrief>(key);
+	if (!stored) return null;
+	return {
+		...stored,
+		workCalendar: workCalendarContext(now, timeZone),
+	};
 }
 
 /**
@@ -105,6 +180,49 @@ export async function getCachedDailyBrief(
  * day's regeneration. Returns null when there's no cached brief yet for
  * today (the caller should treat that as "nothing to update").
  */
+/** Marks priorities resolved when recent activity shows a completed decision. */
+export async function reconcileCachedDailyBriefFromActivity(
+	orgId: string,
+	division: string,
+	recentActivity: DepartmentRecentActivityItem[],
+	now: Date = new Date(),
+): Promise<DailyBrief | null> {
+	const { key, timeZone } = await activeBriefCacheKey(orgId, division, now);
+	const current = await cache.get<DailyBrief>(key);
+	if (!current) return null;
+
+	let changed = false;
+	const priorities = current.priorities.map((p) => {
+		if (p.status === "RESOLVED") return p;
+		const resolution = findResolution(p.title, recentActivity);
+		if (!resolution) return p;
+		changed = true;
+		return {
+			...p,
+			status: "RESOLVED" as const,
+			resolvedAt: resolution.resolvedAt,
+			resolvedVia: resolution.resolvedVia,
+			resolvedAgoLabel: formatRelativeTime(now, resolution.resolvedAt),
+			actions: [],
+		};
+	});
+	if (!changed) {
+		return {
+			...current,
+			workCalendar: workCalendarContext(now, timeZone),
+		};
+	}
+
+	const updated: DailyBrief = {
+		...current,
+		priorities,
+		workCalendar: workCalendarContext(now, timeZone),
+	};
+	const ttl = secondsUntilNextLocalMidnight(now, timeZone);
+	await cache.set(key, updated, ttl);
+	return updated;
+}
+
 export async function patchCachedDailyBriefItem(
 	orgId: string,
 	division: string,
@@ -112,7 +230,7 @@ export async function patchCachedDailyBriefItem(
 	patch: Partial<DailyBriefPriority>,
 	now: Date = new Date(),
 ): Promise<DailyBrief | null> {
-	const key = cacheKey(orgId, division);
+	const { key, timeZone } = await activeBriefCacheKey(orgId, division, now);
 	const current = await cache.get<DailyBrief>(key);
 	if (!current) return null;
 
@@ -124,8 +242,11 @@ export async function patchCachedDailyBriefItem(
 	});
 	if (!matched) return null;
 
-	const updated: DailyBrief = { ...current, priorities };
-	const timeZone = await getOrganizationTimezone(orgId);
+	const updated: DailyBrief = {
+		...current,
+		priorities,
+		workCalendar: workCalendarContext(now, timeZone),
+	};
 	const ttl = secondsUntilNextLocalMidnight(now, timeZone);
 	await cache.set(key, updated, ttl);
 	return updated;
