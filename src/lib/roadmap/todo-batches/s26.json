@@ -1,0 +1,12 @@
+{
+  "title": "CAALM Document Viewer: AI-Driven UI Update",
+  "sourceRef": "Generated from a prompt on the Todo Roadmap page",
+  "description": "Who: The CAALM front-end developer, with the product owner reviewing the design. What: Update the CAALM document viewer UI to add AI-driven features that Adobe PDF viewer does not offer, such as document summarization, natural-language questions about the open document, and automatic extraction of key fields and highlights. Where: The CAALM document viewer screen, using the screenshots and video in C:\\Users\\victo\\OneDrive\\Documents\\CAALM Sample Files\\design\\pdf-viewer-ui-update as the design reference. Why: The viewer currently matches basic PDF viewing, and the AI features give users a clear reason to use CAALM instead of Adobe PDF viewer. When: Start with a review of the screenshots and video to list the features shown, then build and demo the updated UI in the next development cycle; the exact date is to be set by the product owner. How: Review the design files, list each AI feature and UI change shown, compare them against Adobe PDF viewer's feature set, build the new UI components in the existing viewer, connect them to CAALM's AI services, and check the result against the design video.",
+  "acceptanceCriteria": [
+    "A written list exists of every AI feature and UI change shown in the design screenshots and video, each marked as built or deferred.",
+    "The updated viewer includes at least three AI-driven features that Adobe PDF viewer does not have, and each one works on a sample PDF from the CAALM Sample Files folder.",
+    "The updated viewer layout matches the design screenshots, and any differences are noted and approved by the product owner.",
+    "Basic viewing functions (open, scroll, zoom, page navigation, search) still work after the update."
+  ],
+  "testSuiteRef": "tests/roadmap/todo/26-1.test.ts"
+}
