@@ -8,6 +8,7 @@ import {
 	formatRelativeTime,
 	scopeFor,
 } from "@/lib/dashboard/daily-brief/build-priorities";
+import { buildDailyBriefEmailDrafts } from "@/lib/dashboard/daily-brief/draft-email";
 import { generateDailyBrief } from "@/lib/dashboard/daily-brief/generate";
 import {
 	narrateDailyBriefPriorities,
@@ -15,7 +16,10 @@ import {
 } from "@/lib/dashboard/daily-brief/narrate";
 import { performDailyBriefAction } from "@/lib/dashboard/daily-brief/perform-action";
 import { secondsUntilNextLocalMidnight } from "@/lib/dashboard/daily-brief/time";
-import type { DailyBriefPriority } from "@/lib/dashboard/daily-brief/types";
+import type {
+	DailyBrief,
+	DailyBriefPriority,
+} from "@/lib/dashboard/daily-brief/types";
 import {
 	type DepartmentContractAtRisk,
 	type DepartmentDashboardData,
@@ -707,5 +711,109 @@ describe("performDailyBriefAction", () => {
 			error: "Could not send the reminder.",
 			status: 500,
 		});
+	});
+});
+
+function dailyBrief(overrides: Partial<DailyBrief> = {}): DailyBrief {
+	return {
+		division: "finance",
+		departmentLabel: "Finance",
+		generatedAt: "2026-01-05T12:00:00.000Z",
+		summary:
+			"2 items need review this week, 1 is due today, starting with Acme MSA renewal.",
+		scoreBreakdown: {
+			score: 72,
+			dragDepartment: "Finance",
+			dragScore: 72,
+			potentialLiftPts: 8,
+			summary:
+				"Dragged down by Finance (72%); resolving today's items lifts it by an estimated 8 pts.",
+		},
+		stats: {
+			pendingApprovals: 1,
+			contractsExpiring: 2,
+			openAuditFindings: 2,
+			complianceScore: 72,
+		},
+		todaySchedule: [],
+		departmentCompliance: [],
+		activity: [],
+		priorities: [
+			priority({
+				id: "c1",
+				n: 1,
+				title: "Acme MSA renewal",
+				scope: "TODAY_HARD_DEADLINE",
+				deadlineLabel: "Due today, 5:00 PM",
+			}),
+			priority({
+				id: "c2",
+				n: 2,
+				title: "VendorX MSA",
+				scope: "UPCOMING_SLA",
+				deadlineLabel: "Due in 10 days",
+			}),
+		],
+		history: [],
+		...overrides,
+	};
+}
+
+describe("buildDailyBriefEmailDrafts", () => {
+	it("builds three distinct, real-data-grounded variants", () => {
+		const drafts = buildDailyBriefEmailDrafts(dailyBrief());
+		expect(drafts.map((d) => d.kind)).toEqual([
+			"concise",
+			"narrative",
+			"action",
+		]);
+		expect(new Set(drafts.map((d) => d.title)).size).toBe(3);
+
+		for (const draft of drafts) {
+			expect(draft.body).toContain("72%");
+			expect(draft.body).toContain("Acme MSA renewal (Due today, 5:00 PM)");
+			expect(draft.body).toContain("VendorX MSA (Due in 10 days)");
+		}
+		// The concise and narrative variants lead with the brief's own summary line;
+		// the action variant opens with a direct call-to-action instead.
+		const bySummaryLead = drafts.filter((d) => d.kind !== "action");
+		for (const draft of bySummaryLead) {
+			expect(draft.body).toContain(dailyBrief().summary);
+		}
+	});
+
+	it("only lists open priorities, never resolved ones", () => {
+		const brief = dailyBrief({
+			priorities: [
+				priority({ id: "c1", title: "Open item", status: "OPEN" }),
+				priority({ id: "c2", title: "Resolved item", status: "RESOLVED" }),
+			],
+		});
+		const drafts = buildDailyBriefEmailDrafts(brief);
+		for (const draft of drafts) {
+			expect(draft.body).toContain("Open item");
+			expect(draft.body).not.toContain("Resolved item");
+		}
+	});
+
+	it("signs off with the sender's name when given, omits it otherwise", () => {
+		const withName = buildDailyBriefEmailDrafts(dailyBrief(), "Jordan Lee");
+		for (const draft of withName) {
+			expect(draft.body).toContain("Jordan Lee");
+		}
+		const withoutName = buildDailyBriefEmailDrafts(dailyBrief());
+		for (const draft of withoutName) {
+			expect(draft.body).not.toContain("Jordan Lee");
+		}
+	});
+
+	it("says so plainly when there are no open priorities, instead of an empty list", () => {
+		const brief = dailyBrief({
+			priorities: [priority({ status: "RESOLVED" })],
+		});
+		const drafts = buildDailyBriefEmailDrafts(brief);
+		for (const draft of drafts) {
+			expect(draft.body.toLowerCase()).toMatch(/resolved|no open|none/);
+		}
 	});
 });
