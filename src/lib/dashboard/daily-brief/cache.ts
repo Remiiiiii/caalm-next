@@ -2,11 +2,46 @@ import CacheManager from "@/lib/services/cache-manager";
 import * as cache from "@/lib/services/redis-cache";
 import { getOrganizationTimezone } from "@/lib/timezone/org";
 import { type GenerateDailyBriefDeps, generateDailyBrief } from "./generate";
-import { secondsUntilNextLocalMidnight } from "./time";
-import type { DailyBrief, DailyBriefPriority } from "./types";
+import { localDateKey, secondsUntilNextLocalMidnight } from "./time";
+import type {
+	DailyBrief,
+	DailyBriefHistoryEntry,
+	DailyBriefPriority,
+} from "./types";
 
 function cacheKey(orgId: string, division: string): string {
 	return `dashboard:daily-brief:${orgId}:${division}`;
+}
+
+function historyKey(orgId: string, division: string): string {
+	return `dashboard:daily-brief:history:${orgId}:${division}`;
+}
+
+/** Keep two weeks of "Morning briefs" history — plenty for the dropdown list. */
+const HISTORY_MAX_ENTRIES = 14;
+/** Outlives the per-day brief cache; it's an append-only log, not a same-day cache. */
+const HISTORY_TTL_SECONDS = 60 * 60 * 24 * 45;
+
+/** Idempotent — a day already at the front of the list is left alone. */
+async function appendDailyBriefHistory(
+	orgId: string,
+	division: string,
+	entry: DailyBriefHistoryEntry,
+): Promise<void> {
+	const key = historyKey(orgId, division);
+	const existing = (await cache.get<DailyBriefHistoryEntry[]>(key)) ?? [];
+	if (existing[0]?.date === entry.date) return;
+	const next = [entry, ...existing].slice(0, HISTORY_MAX_ENTRIES);
+	await cache.set(key, next, HISTORY_TTL_SECONDS);
+}
+
+/** Most recent first, today included once at least one brief has been generated today. */
+export async function getDailyBriefHistory(
+	orgId: string,
+	division: string,
+): Promise<DailyBriefHistoryEntry[]> {
+	const key = historyKey(orgId, division);
+	return (await cache.get<DailyBriefHistoryEntry[]>(key)) ?? [];
 }
 
 export interface DailyBriefCacheDeps extends GenerateDailyBriefDeps {
@@ -18,7 +53,8 @@ export interface DailyBriefCacheDeps extends GenerateDailyBriefDeps {
  * day (in the org's own timezone), then reused for every page load until
  * local midnight, per the "generated once per day, not recomputed per
  * request" requirement. No cron needed — same lazy-cache shape as
- * /api/dashboard/department.
+ * /api/dashboard/department. Also records today's summary into the
+ * "Morning briefs" history log the first time it's generated each day.
  */
 export async function getOrGenerateDailyBrief(
 	orgId: string,
@@ -33,7 +69,15 @@ export async function getOrGenerateDailyBrief(
 	return CacheManager.withCache(
 		"dashboard/daily-brief",
 		key,
-		() => generateDailyBrief(division, deps),
+		async () => {
+			const brief = await generateDailyBrief(division, orgId, deps);
+			await appendDailyBriefHistory(orgId, division, {
+				date: localDateKey(now, timeZone),
+				summary: brief.summary,
+			});
+			const history = await getDailyBriefHistory(orgId, division);
+			return { ...brief, history };
+		},
 		ttl,
 	);
 }

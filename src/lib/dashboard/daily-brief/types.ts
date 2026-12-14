@@ -88,11 +88,58 @@ export interface DailyBriefScoreBreakdown {
 	summary: string;
 }
 
+/** The dashboard-style stat row at the top of the brief. */
+export interface DailyBriefStats {
+	pendingApprovals: number;
+	contractsExpiring: number;
+	openAuditFindings: number;
+	complianceScore: number;
+}
+
+export interface DailyBriefScheduleItem {
+	id: string;
+	/** "All day" or a formatted time, e.g. "10:00 AM". */
+	time: string;
+	title: string;
+	/** e.g. "30m · Legal" — duration/location, whatever's available. */
+	meta?: string;
+	allDay: boolean;
+}
+
+export interface DailyBriefDepartmentCompliance {
+	department: string;
+	rate: number;
+	compliant: number;
+	total: number;
+}
+
+export interface DailyBriefActivityItem {
+	id: string;
+	action: string;
+	description: string;
+	userName?: string;
+	timestamp: string;
+}
+
+/** One past day's brief, kept for the "Morning briefs" history list. */
+export interface DailyBriefHistoryEntry {
+	/** Local calendar date, "YYYY-MM-DD", in the org's own timezone. */
+	date: string;
+	summary: string;
+}
+
 export interface DailyBrief {
 	division: string;
 	departmentLabel: string;
 	generatedAt: string;
 	summary: string;
 	scoreBreakdown: DailyBriefScoreBreakdown;
+	stats: DailyBriefStats;
+	todaySchedule: DailyBriefScheduleItem[];
+	/** Always org-wide, for context, regardless of this brief's own division scope. */
+	departmentCompliance: DailyBriefDepartmentCompliance[];
+	activity: DailyBriefActivityItem[];
 	priorities: DailyBriefPriority[];
+	/** Most recent first, today included. Populated by the cache layer, not generate.ts. */
+	history: DailyBriefHistoryEntry[];
 }

@@ -61,6 +61,13 @@ export interface DepartmentDashboardStats {
 	complianceRate: number | null;
 }
 
+export interface DepartmentComplianceBreakdownEntry {
+	department: string;
+	rate: number;
+	compliant: number;
+	total: number;
+}
+
 export interface DepartmentDashboardData {
 	division: string;
 	departmentLabel: string;

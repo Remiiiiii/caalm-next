@@ -24,7 +24,7 @@ export function DailyBriefDialog({
 			title="Daily Briefing"
 			description="Today's priorities for your division, assembled from real contract and approval data."
 			size="form"
-			className="max-w-[720px]"
+			className="max-w-[920px]"
 		>
 			{isLoading ? (
 				<p className="py-10 text-center text-sm text-slate-500">

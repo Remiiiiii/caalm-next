@@ -500,11 +500,20 @@ describe("generateDailyBrief", () => {
 		else process.env.CLAUDE_API_KEY = ORIGINAL_KEY;
 	});
 
+	/** Deps for the new dashboard-overview fetches — tests stub these out by default. */
+	function overviewDeps() {
+		return {
+			fetchOpenAuditFindingsCount: async () => 2,
+			fetchTodaySchedule: async () => [],
+			fetchDepartmentCompliance: async () => [],
+		};
+	}
+
 	it("builds a full brief from injected dependencies, with no real network calls", async () => {
 		delete process.env.CLAUDE_API_KEY;
 		const now = new Date("2026-01-05T12:00:00.000Z");
 
-		const brief = await generateDailyBrief("finance", {
+		const brief = await generateDailyBrief("finance", "org_1", {
 			fetchDepartmentData: async (division) => {
 				expect(division).toBe("finance");
 				return departmentData();
@@ -513,6 +522,7 @@ describe("generateDailyBrief", () => {
 				expect(ids).toEqual(["user_1"]);
 				return { user_1: "Elena Vance" };
 			},
+			...overviewDeps(),
 			now,
 		});
 
@@ -527,10 +537,18 @@ describe("generateDailyBrief", () => {
 		expect(brief.scoreBreakdown.score).toBe(72);
 		expect(brief.scoreBreakdown.dragDepartment).toBe("Finance");
 		expect(brief.summary.length).toBeGreaterThan(0);
+		expect(brief.stats).toEqual({
+			pendingApprovals: 1,
+			contractsExpiring: 2,
+			openAuditFindings: 2,
+			complianceScore: 72,
+		});
+		expect(brief.activity).toEqual([]);
+		expect(brief.history).toEqual([]);
 	});
 
 	it("reports no drag and no lift once the division is at or above target", async () => {
-		const brief = await generateDailyBrief("finance", {
+		const brief = await generateDailyBrief("finance", "org_1", {
 			fetchDepartmentData: async () =>
 				departmentData({
 					stats: {
@@ -542,6 +560,7 @@ describe("generateDailyBrief", () => {
 					contractsAtRisk: [],
 				}),
 			resolveOwnerNames: async () => ({}),
+			...overviewDeps(),
 			now: new Date("2026-01-05T12:00:00.000Z"),
 		});
 		expect(brief.scoreBreakdown.potentialLiftPts).toBe(0);
@@ -551,7 +570,7 @@ describe("generateDailyBrief", () => {
 
 	it("fetches org-wide data instead of one division for ORG_WIDE_SCOPE (Super Admin / Org Admin)", async () => {
 		const fetchDepartmentData = vi.fn();
-		const brief = await generateDailyBrief(ORG_WIDE_SCOPE, {
+		const brief = await generateDailyBrief(ORG_WIDE_SCOPE, "org_1", {
 			fetchDepartmentData,
 			fetchOrgWideData: async () =>
 				departmentData({
@@ -559,6 +578,7 @@ describe("generateDailyBrief", () => {
 					departmentLabel: "All departments",
 				}),
 			resolveOwnerNames: async () => ({ user_1: "Elena Vance" }),
+			...overviewDeps(),
 			now: new Date("2026-01-05T12:00:00.000Z"),
 		});
 

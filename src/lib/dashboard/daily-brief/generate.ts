@@ -1,9 +1,13 @@
 import { fetchUserNamesByIds } from "@/lib/actions/user.actions";
+import { getOpenAuditFindingsCount } from "@/lib/dashboard/daily-brief/audit-findings";
+import { getTodaySchedule } from "@/lib/dashboard/daily-brief/schedule";
 import {
+	getDepartmentComplianceBreakdown,
 	getDepartmentDashboardData,
 	getOrgWideDashboardData,
 } from "@/lib/dashboard/department-dashboard.service";
 import {
+	type DepartmentComplianceBreakdownEntry,
 	type DepartmentDashboardData,
 	ORG_WIDE_SCOPE,
 } from "@/lib/dashboard/department-dashboard.types";
@@ -11,12 +15,21 @@ import { DEPARTMENT_COMPLIANCE_TARGET } from "@/lib/dashboard/department-perform
 import { buildDailyBriefPriorities } from "./build-priorities";
 import type { NarrateDeps } from "./narrate";
 import { narrateDailyBriefPriorities, summarizeDailyBrief } from "./narrate";
-import type { DailyBrief, DailyBriefPriority } from "./types";
+import type {
+	DailyBrief,
+	DailyBriefPriority,
+	DailyBriefScheduleItem,
+} from "./types";
 
 export interface GenerateDailyBriefDeps {
 	fetchDepartmentData?: (division: string) => Promise<DepartmentDashboardData>;
 	fetchOrgWideData?: () => Promise<DepartmentDashboardData>;
 	resolveOwnerNames?: (ids: string[]) => Promise<Record<string, string>>;
+	fetchOpenAuditFindingsCount?: (orgId: string) => Promise<number>;
+	fetchTodaySchedule?: (now: Date) => Promise<DailyBriefScheduleItem[]>;
+	fetchDepartmentCompliance?: () => Promise<
+		DepartmentComplianceBreakdownEntry[]
+	>;
 	/** Injected in tests to avoid a real Claude call. */
 	generate?: NarrateDeps["generate"];
 	now?: Date;
@@ -102,15 +115,24 @@ function computeScoreBreakdown(
  * Organization Admin). Real dashboard data in, Claude-written narration
  * layered on top of it, never the other way around. Every dependency is
  * injectable so this can be unit tested without Appwrite or an API key.
+ * `history` is always returned empty — only the cache layer (cache.ts) can
+ * fill it in, since it's the one place the brief's own generated summary and
+ * the persisted history log meet.
  */
 export async function generateDailyBrief(
 	scopeKey: string,
+	orgId: string,
 	deps: GenerateDailyBriefDeps = {},
 ): Promise<DailyBrief> {
 	const fetchDepartmentData =
 		deps.fetchDepartmentData ?? getDepartmentDashboardData;
 	const fetchOrgWideData = deps.fetchOrgWideData ?? getOrgWideDashboardData;
 	const resolveOwnerNames = deps.resolveOwnerNames ?? defaultResolveOwnerNames;
+	const fetchOpenAuditFindingsCount =
+		deps.fetchOpenAuditFindingsCount ?? getOpenAuditFindingsCount;
+	const fetchTodaySchedule = deps.fetchTodaySchedule ?? getTodaySchedule;
+	const fetchDepartmentCompliance =
+		deps.fetchDepartmentCompliance ?? getDepartmentComplianceBreakdown;
 	const now = deps.now ?? new Date();
 
 	const data =
@@ -121,7 +143,17 @@ export async function generateDailyBrief(
 	const ownerIds = data.contractsAtRisk
 		.map((c) => c.owner)
 		.filter((owner): owner is string => Boolean(owner));
-	const ownerDisplayNames = await resolveOwnerNames(ownerIds);
+	const [
+		ownerDisplayNames,
+		openAuditFindings,
+		todaySchedule,
+		departmentCompliance,
+	] = await Promise.all([
+		resolveOwnerNames(ownerIds),
+		fetchOpenAuditFindingsCount(orgId),
+		fetchTodaySchedule(now),
+		fetchDepartmentCompliance(),
+	]);
 
 	const factualPriorities = buildDailyBriefPriorities({
 		contractsAtRisk: data.contractsAtRisk,
@@ -157,6 +189,22 @@ export async function generateDailyBrief(
 		generatedAt: now.toISOString(),
 		summary,
 		scoreBreakdown,
+		stats: {
+			pendingApprovals: data.stats.pendingApprovals,
+			contractsExpiring: data.stats.expiringSoon,
+			openAuditFindings,
+			complianceScore: scoreBreakdown.score,
+		},
+		todaySchedule,
+		departmentCompliance,
+		activity: data.recentActivity.map((item) => ({
+			id: item.$id,
+			action: item.action,
+			description: item.description,
+			userName: item.userName,
+			timestamp: item.timestamp,
+		})),
 		priorities,
+		history: [],
 	};
 }

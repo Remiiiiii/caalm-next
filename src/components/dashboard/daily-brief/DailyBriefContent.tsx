@@ -1,5 +1,6 @@
 "use client";
 
+import { ChevronDown } from "lucide-react";
 import Link from "next/link";
 import { useState } from "react";
 import type {
@@ -9,6 +10,8 @@ import type {
 	DailyBriefPriority,
 } from "@/lib/dashboard/daily-brief/types";
 import { cn } from "@/lib/utils";
+import { DailyBriefOverview } from "./DailyBriefOverview";
+import { MorningBriefsHistory } from "./MorningBriefsHistory";
 
 const SCOPE_STYLE: Record<DailyBriefPriority["scope"], string> = {
 	TODAY_HARD_DEADLINE: "bg-red/10 text-red border border-red/25",
@@ -211,6 +214,8 @@ export function DailyBriefContent({
 		kind: DailyBriefActionKind,
 	) => Promise<{ ok: boolean; message?: string }>;
 }) {
+	const [showPriorities, setShowPriorities] = useState(false);
+
 	return (
 		<div data-testid="daily-brief-dropdown">
 			<div className="mb-4 rounded-xl border border-slate-200 bg-slate-50 px-4 py-3">
@@ -224,19 +229,44 @@ export function DailyBriefContent({
 				</div>
 			</div>
 
-			{brief.priorities.length === 0 ? (
-				<p className="py-4 text-sm text-slate-500">
-					Nothing urgent today — all tracked items are resolved or on schedule.
-				</p>
-			) : (
-				brief.priorities.map((priority) => (
-					<PriorityRow
-						key={priority.id}
-						priority={priority}
-						onAction={onAction}
-					/>
-				))
-			)}
+			<DailyBriefOverview brief={brief} onAction={onAction} />
+
+			<button
+				type="button"
+				onClick={() => setShowPriorities((v) => !v)}
+				className="mt-5 flex w-full cursor-pointer items-center justify-center gap-1.5 rounded-lg border border-slate-200 bg-white py-2 text-xs font-semibold text-slate-600 hover:bg-slate-50"
+				aria-expanded={showPriorities}
+			>
+				Today&apos;s priorities
+				<ChevronDown
+					className={cn(
+						"h-3.5 w-3.5 transition-transform",
+						showPriorities && "rotate-180",
+					)}
+				/>
+			</button>
+
+			{showPriorities ? (
+				<div className="mt-4 grid grid-cols-1 gap-5 border-t border-slate-100 pt-4 lg:grid-cols-[200px_1fr]">
+					<MorningBriefsHistory history={brief.history} />
+					<div className="min-w-0">
+						{brief.priorities.length === 0 ? (
+							<p className="py-4 text-sm text-slate-500">
+								Nothing urgent today — all tracked items are resolved or on
+								schedule.
+							</p>
+						) : (
+							brief.priorities.map((priority) => (
+								<PriorityRow
+									key={priority.id}
+									priority={priority}
+									onAction={onAction}
+								/>
+							))
+						)}
+					</div>
+				</div>
+			) : null}
 		</div>
 	);
 }

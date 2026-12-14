@@ -4,6 +4,7 @@ import { createAdminClient } from "@/lib/appwrite";
 import { appwriteConfig } from "@/lib/appwrite/config";
 import {
 	type DepartmentActionItem,
+	type DepartmentComplianceBreakdownEntry,
 	type DepartmentContractAtRisk,
 	type DepartmentDashboardData,
 	type DepartmentRecentActivityItem,
@@ -17,6 +18,7 @@ import {
 } from "../../../constants";
 
 const EXPIRING_SOON_DAYS = 90;
+const HEALTHY_CONTRACT_STATUSES = new Set(["active", "signed", "completed"]);
 
 interface ContractRow {
 	$id: string;
@@ -335,9 +337,8 @@ function buildDashboardPayload(params: {
 	).length;
 	const pendingApprovals = approvals.length + pendingContractReviews;
 
-	const healthyStatuses = new Set(["active", "signed", "completed"]);
 	const healthy = contracts.filter((c) =>
-		healthyStatuses.has((c.status || "").toLowerCase()),
+		HEALTHY_CONTRACT_STATUSES.has((c.status || "").toLowerCase()),
 	).length;
 	const complianceRate =
 		totalContracts > 0 ? Math.round((healthy / totalContracts) * 100) : null;
@@ -471,4 +472,38 @@ export async function getOrgWideDashboardData(): Promise<DepartmentDashboardData
 		licenses,
 		recentActivity,
 	});
+}
+
+/**
+ * Compliance rate per department, across every contract org-wide — always
+ * org-wide for context, regardless of a given brief's own division scope.
+ */
+export async function getDepartmentComplianceBreakdown(): Promise<
+	DepartmentComplianceBreakdownEntry[]
+> {
+	const contracts = await fetchAllContracts();
+	const byDepartment = new Map<string, { compliant: number; total: number }>();
+
+	for (const contract of contracts) {
+		const department =
+			(contract.division &&
+				DIVISION_TO_DEPARTMENT[contract.division as UserDivision]) ||
+			contract.department ||
+			"Unassigned";
+		const bucket = byDepartment.get(department) ?? { compliant: 0, total: 0 };
+		bucket.total += 1;
+		if (HEALTHY_CONTRACT_STATUSES.has((contract.status || "").toLowerCase())) {
+			bucket.compliant += 1;
+		}
+		byDepartment.set(department, bucket);
+	}
+
+	return [...byDepartment.entries()]
+		.map(([department, { compliant, total }]) => ({
+			department,
+			compliant,
+			total,
+			rate: total > 0 ? Math.round((compliant / total) * 100) : 0,
+		}))
+		.sort((a, b) => b.total - a.total);
 }
