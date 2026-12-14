@@ -1,6 +1,6 @@
 "use client";
 
-import { ChevronDown } from "lucide-react";
+import { ChevronDown, PenLine } from "lucide-react";
 import Link from "next/link";
 import { useState } from "react";
 import type {
@@ -11,6 +11,7 @@ import type {
 } from "@/lib/dashboard/daily-brief/types";
 import { cn } from "@/lib/utils";
 import { DailyBriefOverview } from "./DailyBriefOverview";
+import { DraftSummaryEmailDialog } from "./DraftSummaryEmailDialog";
 import { MorningBriefsHistory } from "./MorningBriefsHistory";
 
 const SCOPE_STYLE: Record<DailyBriefPriority["scope"], string> = {
@@ -215,19 +216,36 @@ export function DailyBriefContent({
 	) => Promise<{ ok: boolean; message?: string }>;
 }) {
 	const [showPriorities, setShowPriorities] = useState(false);
+	const [showDraftEmail, setShowDraftEmail] = useState(false);
 
 	return (
 		<div data-testid="daily-brief-dropdown">
 			<div className="mb-4 rounded-xl border border-slate-200 bg-slate-50 px-4 py-3">
 				<p className="text-[13px] text-slate-700">{brief.summary}</p>
-				<div className="mt-2 flex items-center gap-2 text-xs text-slate-500">
-					<span className="font-bold text-slate-700">
-						{brief.scoreBreakdown.score}% compliance
-					</span>
-					<span>·</span>
-					<span>{brief.scoreBreakdown.summary}</span>
+				<div className="mt-2 flex flex-wrap items-center justify-between gap-2">
+					<div className="flex items-center gap-2 text-xs text-slate-500">
+						<span className="font-bold text-slate-700">
+							{brief.scoreBreakdown.score}% compliance
+						</span>
+						<span>·</span>
+						<span>{brief.scoreBreakdown.summary}</span>
+					</div>
+					<button
+						type="button"
+						onClick={() => setShowDraftEmail(true)}
+						className="inline-flex shrink-0 cursor-pointer items-center gap-1.5 rounded-md border border-[#0f5384]/25 bg-white px-2.5 py-1 text-[11.5px] font-semibold text-[#0f5384] hover:bg-[#0f5384]/5"
+					>
+						<PenLine className="h-3 w-3" />
+						Draft summary email
+					</button>
 				</div>
 			</div>
+
+			<DraftSummaryEmailDialog
+				open={showDraftEmail}
+				onOpenChange={setShowDraftEmail}
+				brief={brief}
+			/>
 
 			<DailyBriefOverview brief={brief} onAction={onAction} />
 
