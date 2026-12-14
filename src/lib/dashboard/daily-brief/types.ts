@@ -121,11 +121,12 @@ export interface DailyBriefActivityItem {
 	timestamp: string;
 }
 
-/** One past day's brief, kept for the "Morning briefs" history list. */
+/** One past day's brief, kept for the "Morning briefs" history list and the compliance trend chart. */
 export interface DailyBriefHistoryEntry {
 	/** Local calendar date, "YYYY-MM-DD", in the org's own timezone. */
 	date: string;
 	summary: string;
+	complianceScore: number;
 }
 
 export interface DailyBrief {

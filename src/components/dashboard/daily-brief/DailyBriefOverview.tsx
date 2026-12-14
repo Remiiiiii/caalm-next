@@ -14,6 +14,7 @@ import type {
 	DailyBriefActionKind,
 } from "@/lib/dashboard/daily-brief/types";
 import { cn } from "@/lib/utils";
+import { DailyBriefComplianceTrend } from "./DailyBriefComplianceTrend";
 
 function StatTile({
 	icon: Icon,
@@ -99,6 +100,8 @@ export function DailyBriefOverview({
 					value={`${brief.stats.complianceScore}%`}
 				/>
 			</div>
+
+			<DailyBriefComplianceTrend history={brief.history} />
 
 			{decisionsNeeded.length > 0 ? (
 				<div className="rounded-xl border border-slate-200 bg-white p-4">

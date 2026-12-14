@@ -74,6 +74,7 @@ export async function getOrGenerateDailyBrief(
 			await appendDailyBriefHistory(orgId, division, {
 				date: localDateKey(now, timeZone),
 				summary: brief.summary,
+				complianceScore: brief.stats.complianceScore,
 			});
 			const history = await getDailyBriefHistory(orgId, division);
 			return { ...brief, history };
