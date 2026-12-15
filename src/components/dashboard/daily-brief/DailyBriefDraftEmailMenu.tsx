@@ -1,23 +1,28 @@
 "use client";
 
-import { Mail } from "lucide-react";
+import { Check, Mail } from "lucide-react";
 import Image from "next/image";
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import {
 	Popover,
 	PopoverContent,
 	PopoverTrigger,
 } from "@/components/ui/popover";
+import { useAuth } from "@/contexts/AuthContext";
 import {
-	buildDailyBriefSummaryEmail,
-	dailyBriefSummaryMailto,
-} from "@/lib/dashboard/daily-brief/draft-summary-email";
+	buildDailyBriefEmailDrafts,
+	type DailyBriefEmailDraftKind,
+	plainEmailToHtml,
+} from "@/lib/dashboard/daily-brief/draft-email";
+import { dailyBriefSummaryMailto } from "@/lib/dashboard/daily-brief/draft-summary-email";
 import type { DailyBrief } from "@/lib/dashboard/daily-brief/types";
 import { toUserFacingErrorMessage } from "@/lib/errors/user-facing";
 import { cn } from "@/lib/utils";
 
 const BANNER_PILL_CLASS =
 	"inline-flex items-center gap-1.5 rounded-full border border-white/30 bg-white/10 px-3 py-1 text-[11px] font-semibold text-white transition-colors duration-200 hover:bg-white/20";
+
+const SUCCESS_CHECK_MS = 2500;
 
 type Provider = "gmail" | "outlook" | "mailto";
 
@@ -28,11 +33,24 @@ export function DailyBriefDraftEmailMenu({
 	brief: DailyBrief;
 	userEmail?: string | null;
 }) {
+	const { user } = useAuth();
+	const senderName = (user as { fullName?: string } | null)?.fullName;
+	const drafts = useMemo(
+		() => buildDailyBriefEmailDrafts(brief, senderName),
+		[brief, senderName],
+	);
+
 	const [open, setOpen] = useState(false);
 	const [gmailConnected, setGmailConnected] = useState(false);
 	const [outlookConnected, setOutlookConnected] = useState(false);
 	const [selected, setSelected] = useState<Provider>("gmail");
+	const [draftKind, setDraftKind] = useState<DailyBriefEmailDraftKind>(
+		drafts[0]?.kind ?? "concise",
+	);
 	const [note, setNote] = useState<string | null>(null);
+	const [savedOk, setSavedOk] = useState(false);
+
+	const anyProviderConnected = gmailConnected || outlookConnected;
 
 	useEffect(() => {
 		let cancelled = false;
@@ -41,10 +59,12 @@ export function DailyBriefDraftEmailMenu({
 			fetch("/api/microsoft/mail/status").then((r) => r.json()),
 		]).then(([gmail, outlook]) => {
 			if (cancelled) return;
-			setGmailConnected(Boolean(gmail.connected));
-			setOutlookConnected(Boolean(outlook.connected));
-			if (gmail.connected) setSelected("gmail");
-			else if (outlook.connected) setSelected("outlook");
+			const gmailOk = Boolean(gmail.connected);
+			const outlookOk = Boolean(outlook.connected);
+			setGmailConnected(gmailOk);
+			setOutlookConnected(outlookOk);
+			if (gmailOk) setSelected("gmail");
+			else if (outlookOk) setSelected("outlook");
 			else setSelected("mailto");
 		});
 		return () => {
@@ -52,37 +72,71 @@ export function DailyBriefDraftEmailMenu({
 		};
 	}, []);
 
+	useEffect(() => {
+		if (!savedOk) return;
+		const timer = window.setTimeout(() => setSavedOk(false), SUCCESS_CHECK_MS);
+		return () => window.clearTimeout(timer);
+	}, [savedOk]);
+
+	const markSavedOk = () => {
+		setSavedOk(true);
+		setOpen(false);
+		setNote(null);
+	};
+
 	const saveDraft = async () => {
-		const email = buildDailyBriefSummaryEmail(brief);
+		const email = drafts.find((d) => d.kind === draftKind) ?? drafts[0];
+		if (!email) return;
 		const to = userEmail?.trim();
 		setNote(null);
 		try {
-			if (selected === "gmail" && gmailConnected && to) {
+			const htmlBody = plainEmailToHtml(email.body);
+
+			if (selected === "gmail" && gmailConnected) {
+				if (!to) {
+					setNote("Your account email is missing. Try again after refresh.");
+					return;
+				}
 				const res = await fetch("/api/gmail/drafts", {
 					method: "POST",
 					headers: { "Content-Type": "application/json" },
-					body: JSON.stringify({ to, subject: email.subject, body: email.body }),
+					body: JSON.stringify({
+						to,
+						subject: email.subject,
+						body: htmlBody,
+						contentType: "html",
+					}),
 				});
-				if (res.ok) {
-					setNote("Draft saved in Gmail.");
-					setOpen(false);
+				if (!res.ok) {
+					setNote("Could not save that Gmail draft. Try again.");
 					return;
 				}
+				markSavedOk();
+				return;
 			}
-			if (selected === "outlook" && outlookConnected && to) {
+			if (selected === "outlook" && outlookConnected) {
+				if (!to) {
+					setNote("Your account email is missing. Try again after refresh.");
+					return;
+				}
 				const res = await fetch("/api/microsoft/mail/drafts", {
 					method: "POST",
 					headers: { "Content-Type": "application/json" },
-					body: JSON.stringify({ to, subject: email.subject, body: email.body }),
+					body: JSON.stringify({
+						to,
+						subject: email.subject,
+						body: htmlBody,
+						contentType: "html",
+					}),
 				});
-				if (res.ok) {
-					setNote("Draft saved in Outlook.");
-					setOpen(false);
+				if (!res.ok) {
+					setNote("Could not save that Outlook draft. Try again.");
 					return;
 				}
+				markSavedOk();
+				return;
 			}
 			window.location.href = dailyBriefSummaryMailto(email);
-			setNote("Opened in your default email app.");
 			setOpen(false);
 		} catch (error) {
 			console.error("[CLIENT] DailyBriefDraftEmailMenu:", error);
@@ -95,8 +149,8 @@ export function DailyBriefDraftEmailMenu({
 		}
 	};
 
-	const options: Array<{
-		id: Provider;
+	const providerOptions: Array<{
+		id: "gmail" | "outlook";
 		label: string;
 		helper: string;
 		connected: boolean;
@@ -117,12 +171,6 @@ export function DailyBriefDraftEmailMenu({
 				: "Connect Outlook in Settings → Integrations.",
 			connected: outlookConnected,
 		},
-		{
-			id: "mailto",
-			label: "Default email app",
-			helper: "Opens a draft locally when no provider is connected.",
-			connected: true,
-		},
 	];
 
 	return (
@@ -135,7 +183,11 @@ export function DailyBriefDraftEmailMenu({
 						data-testid="daily-brief-draft-email"
 						aria-expanded={open}
 					>
-						<Mail className="h-3 w-3" />
+						{savedOk ? (
+							<Check className="h-3 w-3 text-green" aria-label="Draft saved" />
+						) : (
+							<Mail className="h-3 w-3" />
+						)}
 						Draft summary email
 					</button>
 				</PopoverTrigger>
@@ -143,26 +195,26 @@ export function DailyBriefDraftEmailMenu({
 					align="start"
 					side="bottom"
 					sideOffset={8}
-					className="z-[200] w-[280px] border border-slate-200 bg-white p-3 shadow-lg backdrop-blur-none"
+					className="z-[200] w-[350px] border border-slate-200 bg-white/75 p-3 shadow-lg backdrop-blur"
 				>
 					<p className="mb-2 text-xs font-semibold text-slate-700">
 						Choose where to draft
 					</p>
 					<div className="space-y-0">
-						{options.map((option, index) => (
+						{providerOptions.map((option, index) => (
 							<div key={option.id}>
 								{index > 0 ? (
 									<div className="my-2 border-t border-slate-100" />
 								) : null}
-								<label className="flex cursor-pointer gap-2 text-xs text-slate-700">
+								<label className="flex min-w-0 cursor-pointer gap-2 text-xs text-slate-700">
 									<input
 										type="checkbox"
-										className="mt-0.5"
+										className="mt-0.5 shrink-0"
 										checked={selected === option.id}
 										onChange={() => setSelected(option.id)}
-										disabled={!option.connected && option.id !== "mailto"}
+										disabled={!option.connected}
 									/>
-									<span>
+									<span className="min-w-0 flex-1">
 										<span className="flex items-center gap-1.5 font-semibold">
 											{option.id === "gmail" ? (
 												<Image
@@ -182,14 +234,54 @@ export function DailyBriefDraftEmailMenu({
 											) : null}
 											{option.label}
 										</span>
-										<span className="mt-0.5 block text-[11px] text-slate-500">
+										<span className="mt-0.5 block break-words text-[11px] text-slate-500">
 											{option.helper}
 										</span>
 									</span>
 								</label>
 							</div>
 						))}
+						{!anyProviderConnected ? (
+							<>
+								<div className="my-2 border-t border-slate-100" />
+								<div className="min-w-0 text-xs text-slate-700">
+									<p className="font-semibold">Default email app</p>
+									<p className="mt-0.5 break-words text-[11px] text-slate-500">
+										No provider connected. Drafts open in your default email
+										app.
+									</p>
+								</div>
+							</>
+						) : null}
 					</div>
+
+					<p className="mb-2 mt-3 text-xs font-semibold text-slate-700">
+						Choose a draft style
+					</p>
+					<div className="space-y-0">
+						{drafts.map((draft, index) => (
+							<div key={draft.kind}>
+								{index > 0 ? (
+									<div className="my-2 border-t border-slate-100" />
+								) : null}
+								<label className="flex min-w-0 cursor-pointer gap-2 text-xs text-slate-700">
+									<input
+										type="checkbox"
+										className="mt-0.5 shrink-0"
+										checked={draftKind === draft.kind}
+										onChange={() => setDraftKind(draft.kind)}
+									/>
+									<span className="min-w-0 flex-1">
+										<span className="font-semibold">{draft.title}</span>
+										<span className="mt-0.5 block break-words text-[11px] text-slate-500">
+											{draft.subject}
+										</span>
+									</span>
+								</label>
+							</div>
+						))}
+					</div>
+
 					<button
 						type="button"
 						className={cn(
@@ -201,9 +293,7 @@ export function DailyBriefDraftEmailMenu({
 					</button>
 				</PopoverContent>
 			</Popover>
-			{note ? (
-				<p className="mt-2 text-[11px] text-white/80">{note}</p>
-			) : null}
+			{note ? <p className="mt-2 text-[11px] text-white/80">{note}</p> : null}
 		</div>
 	);
 }

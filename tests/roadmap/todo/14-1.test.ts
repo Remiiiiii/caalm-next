@@ -8,7 +8,11 @@ import {
 	formatRelativeTime,
 	scopeFor,
 } from "@/lib/dashboard/daily-brief/build-priorities";
-import { buildDailyBriefEmailDrafts } from "@/lib/dashboard/daily-brief/draft-email";
+import {
+	buildDailyBriefEmailDrafts,
+	htmlEmailToPlain,
+	plainEmailToHtml,
+} from "@/lib/dashboard/daily-brief/draft-email";
 import { generateDailyBrief } from "@/lib/dashboard/daily-brief/generate";
 import {
 	narrateDailyBriefPriorities,
@@ -815,5 +819,18 @@ describe("buildDailyBriefEmailDrafts", () => {
 		for (const draft of drafts) {
 			expect(draft.body.toLowerCase()).toMatch(/resolved|no open|none/);
 		}
+	});
+
+	it("formats plain drafts as HTML lists that round-trip with line breaks", () => {
+		const [concise] = buildDailyBriefEmailDrafts(dailyBrief());
+		const html = plainEmailToHtml(concise.body);
+		expect(html).toContain("<ul");
+		expect(html).toContain("<li");
+		expect(html).toContain("<strong>72%</strong>");
+		const plain = htmlEmailToPlain(html);
+		expect(plain).toContain("• Acme MSA renewal");
+		expect(plain).toContain("• VendorX MSA");
+		expect(plain.indexOf("Acme MSA")).toBeLessThan(plain.indexOf("VendorX MSA"));
+		expect(plain).not.toMatch(/days\)•/);
 	});
 });

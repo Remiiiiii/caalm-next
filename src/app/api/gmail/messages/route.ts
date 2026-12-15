@@ -8,13 +8,23 @@ export async function GET(request: NextRequest) {
 
 	const { searchParams } = new URL(request.url);
 	const maxResults = Number(searchParams.get("maxResults") || "100");
+	const folder = (searchParams.get("folder") || "inbox").toLowerCase();
 	const labelIds = searchParams.get("labelIds") || "INBOX";
 
 	try {
-		const messages = await listMessages(access.accessToken, {
-			labelIds,
-			maxResults: Number.isFinite(maxResults) ? maxResults : 100,
-		});
+		const messages = await listMessages(
+			access.accessToken,
+			folder === "archive"
+				? {
+						// Gmail has no Archive label; archived = not in inbox/drafts/trash/spam.
+						q: "-in:inbox -in:drafts -in:trash -in:spam",
+						maxResults: Number.isFinite(maxResults) ? maxResults : 100,
+					}
+				: {
+						labelIds,
+						maxResults: Number.isFinite(maxResults) ? maxResults : 100,
+					},
+		);
 		return NextResponse.json({ messages, email: access.email });
 	} catch (error) {
 		console.error("[SERVER] Gmail list messages:", error);

@@ -4,7 +4,6 @@ import {
 	AlertTriangle,
 	ChevronDown,
 	Lightbulb,
-	PenLine,
 	RefreshCw,
 } from "lucide-react";
 import Link from "next/link";
@@ -16,9 +15,9 @@ import type {
 	DailyBriefActionKind,
 } from "@/lib/dashboard/daily-brief/types";
 import { cn } from "@/lib/utils";
+import { DailyBriefDraftEmailMenu } from "./DailyBriefDraftEmailMenu";
 import { DailyBriefOverview } from "./DailyBriefOverview";
 import { DailyBriefPrioritiesPanel } from "./DailyBriefPrioritiesPanel";
-import { DraftSummaryEmailDialog } from "./DraftSummaryEmailDialog";
 import { MorningBriefsHistory } from "./MorningBriefsHistory";
 
 const BANNER_PILL_CLASS =
@@ -55,13 +54,13 @@ export function DailyBriefContent({
 	brief,
 	greeting,
 	dateLine,
+	userEmail,
 	onAction,
 	refresh,
 }: {
 	brief: DailyBrief;
 	greeting: string;
 	dateLine: string;
-	/** Kept for call-site compat; draft dialog uses AuthContext for the sender. */
 	userEmail?: string | null;
 	onAction: (
 		itemId: string,
@@ -70,7 +69,6 @@ export function DailyBriefContent({
 	refresh: () => void;
 }) {
 	const [showPriorities, setShowPriorities] = useState(false);
-	const [showDraftEmail, setShowDraftEmail] = useState(false);
 	const { orgId } = useOrganization();
 	const effectiveOrgId = orgId || "default_organization";
 
@@ -136,15 +134,10 @@ export function DailyBriefContent({
 									<AlertTriangle className="h-3 w-3" />
 									Show at-risk contracts
 								</Link>
-								<button
-									type="button"
-									onClick={() => setShowDraftEmail(true)}
-									className={BANNER_PILL_CLASS}
-									data-testid="daily-brief-draft-email"
-								>
-									<PenLine className="h-3 w-3" />
-									Draft summary email
-								</button>
+								<DailyBriefDraftEmailMenu
+									brief={brief}
+									userEmail={userEmail}
+								/>
 							</div>
 						</div>
 						<div className="shrink-0 text-center">
@@ -217,12 +210,6 @@ export function DailyBriefContent({
 					</div>
 				) : null}
 			</div>
-
-			<DraftSummaryEmailDialog
-				open={showDraftEmail}
-				onOpenChange={setShowDraftEmail}
-				brief={brief}
-			/>
 
 			<DailyBriefOverview brief={brief} onAction={onAction} />
 		</div>

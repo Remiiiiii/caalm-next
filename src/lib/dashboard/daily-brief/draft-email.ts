@@ -20,15 +20,19 @@ function formatBriefDate(iso: string): string {
 	});
 }
 
-function numberedPriorityLines(open: DailyBriefPriority[]): string {
-	return open
-		.map((p, index) => `${index + 1}. ${p.title} (${p.deadlineLabel})`)
-		.join("\n");
+function bulletPriorityLines(open: DailyBriefPriority[]): string {
+	return open.map((p) => `• ${p.title} (${p.deadlineLabel})`).join("\n");
 }
 
 function closing(senderName?: string): string {
-	return senderName ? `\n${senderName}` : "";
+	return senderName ? `\n${senderName}` : "\n[Name]";
 }
+
+/** Re-export shared mail HTML helpers used by daily-brief save/load. */
+export {
+	htmlToPlainText as htmlEmailToPlain,
+	plainTextToHtml as plainEmailToHtml,
+} from "@/lib/email/signature";
 
 /**
  * Three real, data-grounded email draft variants from one brief — no
@@ -41,7 +45,7 @@ export function buildDailyBriefEmailDrafts(
 ): DailyBriefEmailDraft[] {
 	const open = brief.priorities.filter((p) => p.status === "OPEN");
 	const dateLabel = formatBriefDate(brief.generatedAt);
-	const list = numberedPriorityLines(open);
+	const bullets = bulletPriorityLines(open);
 	const nearest = [...open].sort((a, b) => {
 		// TODAY_HARD_DEADLINE sorts first; within a scope, source order (n) stands in for urgency.
 		if (a.scope !== b.scope) return a.scope === "TODAY_HARD_DEADLINE" ? -1 : 1;
@@ -62,8 +66,8 @@ export function buildDailyBriefEmailDrafts(
 			`Compliance is currently at ${brief.scoreBreakdown.score}%. ${brief.scoreBreakdown.summary}`,
 			"",
 			open.length > 0
-				? `Open priorities (${open.length}):\n${list}`
-				: "No open priorities today — everything is resolved or on schedule.",
+				? `We have ${open.length} open priorit${open.length === 1 ? "y" : "ies"} requiring attention:\n${bullets}`
+				: "No open priorities today. Everything is resolved or on schedule.",
 			"",
 			"I'll follow up with owners on each item today. Let me know if you'd like to discuss priorities.",
 			"",
@@ -83,8 +87,8 @@ export function buildDailyBriefEmailDrafts(
 			`Our compliance score stands at ${brief.scoreBreakdown.score}%. ${brief.scoreBreakdown.summary}`,
 			"",
 			open.length > 0
-				? `Items on the board today:\n${list}`
-				: "Nothing urgent on the board today — all tracked items are resolved or on schedule.",
+				? `Items on the board today:\n${bullets}`
+				: "Nothing urgent on the board today. All tracked items are resolved or on schedule.",
 			"",
 			"I'd like to get owners assigned and a short plan in place for each by end of day. Happy to walk through specifics on a call if useful.",
 			"",
@@ -102,23 +106,23 @@ export function buildDailyBriefEmailDrafts(
 			"Flagging today's open priorities so we can close them out.",
 			"",
 			"Current status:",
-			`- Compliance score: ${brief.scoreBreakdown.score}%`,
-			`- ${brief.scoreBreakdown.summary}`,
+			`• Compliance score: ${brief.scoreBreakdown.score}%`,
+			`• ${brief.scoreBreakdown.summary}`,
 			"",
 			open.length > 0
-				? `Open items (${open.length}):\n${list}`
-				: "Open items: none — everything is resolved or on schedule.",
+				? `Open items (${open.length}):\n${bullets}`
+				: "Open items: none. Everything is resolved or on schedule.",
 			"",
 			"Requested next steps:",
-			"- Confirm ownership on each item above",
+			"• Confirm ownership on each item above",
 			...(nearest
 				? [
-						`- Prioritize the nearest deadline first (${nearest.title}, ${nearest.deadlineLabel})`,
+						`• Prioritize the nearest deadline first (${nearest.title}, ${nearest.deadlineLabel})`,
 					]
 				: []),
-			"- Flag anything blocked so we can escalate",
+			"• Flag anything blocked so we can escalate",
 			"",
-			`Will follow up this afternoon to check progress.`,
+			"Will follow up this afternoon to check progress.",
 			"",
 			`Regards,${closing(senderName)}`,
 		].join("\n"),

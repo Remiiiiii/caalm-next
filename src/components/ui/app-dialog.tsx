@@ -25,7 +25,6 @@ export function AppDialog({
 	icon,
 	title,
 	description,
-	descriptionId,
 	variant = "default",
 	size = "confirm",
 	pending = false,
@@ -44,7 +43,6 @@ export function AppDialog({
 	icon: ReactNode;
 	title: string;
 	description?: ReactNode;
-	descriptionId?: string;
 	variant?: "default" | "destructive";
 	size?: AppDialogSize;
 	pending?: boolean;
@@ -141,7 +139,6 @@ export function AppDialog({
 			{description ? (
 				isDestructive ? (
 					<AlertDialogDescription
-						id={descriptionId}
 						className={resolvedDescriptionClassName}
 						asChild={typeof description !== "string"}
 					>
@@ -153,7 +150,6 @@ export function AppDialog({
 					</AlertDialogDescription>
 				) : (
 					<DialogDescription
-						id={descriptionId}
 						className={resolvedDescriptionClassName}
 						asChild={typeof description !== "string"}
 					>

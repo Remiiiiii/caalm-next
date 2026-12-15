@@ -9,6 +9,7 @@ export async function POST(request: NextRequest) {
 	try {
 		const body = await request.json();
 		const to = String(body.to || "").trim();
+		const cc = String(body.cc || "").trim() || undefined;
 		const subject = String(body.subject || "").trim();
 		const text = String(body.body || body.text || "").trim();
 		const contentType =
@@ -16,6 +17,36 @@ export async function POST(request: NextRequest) {
 		const threadId = body.threadId ? String(body.threadId) : undefined;
 		const inReplyTo = body.inReplyTo ? String(body.inReplyTo) : undefined;
 		const references = body.references ? String(body.references) : undefined;
+		const attachments = Array.isArray(body.attachments)
+			? (
+					body.attachments as {
+						filename?: unknown;
+						mimeType?: unknown;
+						contentBase64?: unknown;
+					}[]
+				)
+					.map((item) => {
+						const filename = String(item?.filename || "").trim();
+						const contentBase64 = String(item?.contentBase64 || "").trim();
+						if (!filename || !contentBase64) return null;
+						return {
+							filename,
+							mimeType:
+								String(item?.mimeType || "").trim() ||
+								"application/octet-stream",
+							contentBase64,
+						};
+					})
+					.filter(
+						(
+							item,
+						): item is {
+							filename: string;
+							mimeType: string;
+							contentBase64: string;
+						} => item !== null,
+					)
+			: undefined;
 
 		if (!to || !subject) {
 			return NextResponse.json(
@@ -26,6 +57,7 @@ export async function POST(request: NextRequest) {
 
 		const result = await sendMessage(access.accessToken, {
 			to,
+			cc,
 			subject,
 			body: text,
 			fromEmail: access.email,
@@ -33,6 +65,7 @@ export async function POST(request: NextRequest) {
 			inReplyTo,
 			references,
 			contentType,
+			attachments: attachments?.length ? attachments : undefined,
 		});
 
 		return NextResponse.json({ success: true, messageId: result.id });
