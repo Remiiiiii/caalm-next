@@ -1,3 +1,11 @@
+/**
+ * Sentinel "division" value meaning "all departments and divisions" — used
+ * by org-wide roles (Super Admin, Organization Admin) whose dashboard data
+ * isn't scoped to any single division. Never a real division/department
+ * value, so it's safe as both a cache key and a `division` field value.
+ */
+export const ORG_WIDE_SCOPE = "__org_wide__";
+
 export type DepartmentActionPriority = "high" | "medium" | "low";
 
 export type DepartmentActionType =
@@ -51,6 +59,13 @@ export interface DepartmentDashboardStats {
 	expiringSoon: number;
 	pendingApprovals: number;
 	complianceRate: number | null;
+}
+
+export interface DepartmentComplianceBreakdownEntry {
+	department: string;
+	rate: number;
+	compliant: number;
+	total: number;
 }
 
 export interface DepartmentDashboardData {

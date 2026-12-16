@@ -68,7 +68,7 @@ export const ANALYTICS_WIDGET_INVENTORY: AnalyticsWidgetInventoryEntry[] = [
 	{
 		id: "executive-dashboard",
 		title: "Executive dashboard",
-		component: "ExecutiveDashboard",
+		component: 'OrgDashboard (tier="executive")',
 		source: "live",
 		notes: "useUnifiedDashboardData + portfolio accountability",
 	},

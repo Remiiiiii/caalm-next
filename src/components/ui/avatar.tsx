@@ -34,9 +34,10 @@ export const AVATAR_COLORS = [
  * This is the single source of truth for avatar colors across the app
  * Uses the same logic as ProfilePicture/Avatar component
  */
-export const getAvatarColor = (userId: string): string => {
+export const getAvatarColor = (userId?: string | null): string => {
 	// Generate a more diverse color index using multiple characters from userId
-	const hash = userId.split("").reduce((acc, char) => {
+	const seed = userId?.trim() || "user";
+	const hash = seed.split("").reduce((acc, char) => {
 		return acc + char.charCodeAt(0);
 	}, 0);
 	const colorIndex = hash % AVATAR_COLORS.length;
@@ -51,7 +52,7 @@ export const AVATAR_PHOTO_INNER_BORDER = "border-2 border-[#FCFEFF]";
 
 interface AvatarProps {
 	name?: string;
-	userId: string;
+	userId?: string;
 	size?: "xs" | "sm" | "md" | "lg";
 	className?: string;
 	showName?: boolean;

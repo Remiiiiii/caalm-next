@@ -1772,6 +1772,26 @@ button[data-state="active"] > span {
 	animation: pulse 2s cubic-bezier(0.4, 0, 0.6, 1) infinite;
 }
 
+@keyframes daily-brief-priority-radar {
+	0% {
+		transform: scale(0.8);
+		opacity: 0.95;
+	}
+	100% {
+		transform: scale(2.25);
+		opacity: 0;
+	}
+}
+
+.daily-brief-priority-radar {
+	animation: daily-brief-priority-radar 2s ease-out infinite;
+	border-width: 2px;
+}
+
+.daily-brief-priority-radar-delay {
+	animation-delay: 0.65s;
+}
+
 @keyframes pulse {
 	0%,
 	100% {

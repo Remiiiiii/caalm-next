@@ -480,6 +480,41 @@ export async function POST(request: NextRequest) {
 			"event_created",
 		);
 
+		// Notify invitees after create (same path as assistant calendar tools).
+		if (createdEvent.$id && eventWithUser.participants?.trim()) {
+			void (async () => {
+				try {
+					const organizer = await getUserByAccountId(userId);
+					const { notifyMeetingInvitees } = await import(
+						"@/lib/services/calendar-notifications.service"
+					);
+					await notifyMeetingInvitees(
+						eventWithUser.participants,
+						{
+							eventId: createdEvent.$id!,
+							title: eventWithUser.title,
+							date: eventWithUser.startDate,
+							startTime: eventWithUser.startTime || undefined,
+							endTime: eventWithUser.endTime || undefined,
+							description: eventWithUser.description || undefined,
+							location: eventWithUser.location,
+							organizerName:
+								organizer?.fullName ||
+								organizer?.email ||
+								"Someone",
+							organizerEmail: organizer?.email || undefined,
+						},
+						permissionCheck.userId || organizer?.$id || undefined,
+					);
+				} catch (inviteError) {
+					console.error(
+						"[SERVER] POST /api/calendar/events] Failed to notify invitees:",
+						inviteError,
+					);
+				}
+			})();
+		}
+
 		// Invalidate calendar cache for the month
 		// Parse date string safely to avoid timezone shifts
 		if (!eventData.startDate) {

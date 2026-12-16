@@ -33,6 +33,7 @@ export async function POST(request: NextRequest) {
 	try {
 		const body = await request.json();
 		const to = String(body.to || "").trim();
+		const cc = String(body.cc || "").trim() || undefined;
 		const subject = String(body.subject || "").trim();
 		const text = String(body.body || body.text || "").trim();
 		const contentType =
@@ -47,6 +48,7 @@ export async function POST(request: NextRequest) {
 
 		const result = await createDraft(access.accessToken, {
 			to,
+			cc,
 			subject,
 			body: text,
 			contentType,

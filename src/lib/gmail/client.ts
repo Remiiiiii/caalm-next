@@ -10,12 +10,14 @@ export interface GmailMessageSummary {
 	snippet: string;
 	date: string;
 	unread: boolean;
+	flagged?: boolean;
 }
 
 export interface GmailMessageDetail extends GmailMessageSummary {
 	bodyText: string;
 	bodyHtml: string;
 	to: string;
+	cc: string;
 	messageIdHeader?: string;
 	references?: string;
 }
@@ -28,7 +30,9 @@ export type GmailMessageAction =
 	| "markRead"
 	| "markUnread"
 	| "star"
-	| "unstar";
+	| "unstar"
+	| "flag"
+	| "unflag";
 
 async function gmailFetch<T>(
 	accessToken: string,
@@ -118,12 +122,14 @@ interface GmailMessageResponse {
 
 export async function listMessages(
 	accessToken: string,
-	options: { labelIds?: string; maxResults?: number } = {},
+	options: { labelIds?: string; q?: string; maxResults?: number } = {},
 ): Promise<GmailMessageSummary[]> {
 	const params = new URLSearchParams({
 		maxResults: String(options.maxResults ?? 100),
 	});
-	if (options.labelIds) {
+	if (options.q) {
+		params.set("q", options.q);
+	} else if (options.labelIds) {
 		params.set("labelIds", options.labelIds);
 	}
 
@@ -149,6 +155,7 @@ export async function listMessages(
 			snippet: msg.snippet || "",
 			date: getHeader(headers, "Date") || msg.internalDate || "",
 			unread: (msg.labelIds || []).includes("UNREAD"),
+			flagged: (msg.labelIds || []).includes("STARRED"),
 		});
 	}
 
@@ -175,9 +182,11 @@ export async function getMessage(
 		subject: getHeader(headers, "Subject") || "(No subject)",
 		from: getHeader(headers, "From"),
 		to: getHeader(headers, "To"),
+		cc: getHeader(headers, "Cc"),
 		snippet: msg.snippet || "",
 		date: getHeader(headers, "Date") || msg.internalDate || "",
 		unread: (msg.labelIds || []).includes("UNREAD"),
+		flagged: (msg.labelIds || []).includes("STARRED"),
 		bodyText: bodies.text,
 		bodyHtml: bodies.html,
 		messageIdHeader: messageIdHeader || undefined,
@@ -263,11 +272,13 @@ export async function applyMessageAction(
 			});
 			return;
 		case "star":
+		case "flag":
 			await modifyMessageLabels(accessToken, messageId, {
 				addLabelIds: ["STARRED"],
 			});
 			return;
 		case "unstar":
+		case "unflag":
 			await modifyMessageLabels(accessToken, messageId, {
 				removeLabelIds: ["STARRED"],
 			});
@@ -295,13 +306,15 @@ export async function listDrafts(
 		);
 		const headers = msg.payload?.headers;
 		summaries.push({
-			id: draft.id,
+			// Message id so draft rows open via /messages/:id (not the draft resource id).
+			id: draft.message.id,
 			threadId: msg.threadId,
 			subject: getHeader(headers, "Subject") || "(Draft)",
 			from: getHeader(headers, "From"),
 			snippet: msg.snippet || "",
 			date: getHeader(headers, "Date") || "",
 			unread: false,
+			flagged: (msg.labelIds || []).includes("STARRED"),
 		});
 	}
 	return summaries;
@@ -311,10 +324,16 @@ export async function createDraft(
 	accessToken: string,
 	options: {
 		to: string;
+		cc?: string;
 		subject: string;
 		body: string;
 		fromEmail?: string;
 		contentType?: "text" | "html";
+		attachments?: {
+			filename: string;
+			mimeType: string;
+			contentBase64: string;
+		}[];
 	},
 ): Promise<{ draftId: string }> {
 	const raw = buildRawEmail(options);
@@ -329,6 +348,7 @@ export async function sendMessage(
 	accessToken: string,
 	options: {
 		to: string;
+		cc?: string;
 		subject: string;
 		body: string;
 		fromEmail?: string;
@@ -336,6 +356,11 @@ export async function sendMessage(
 		inReplyTo?: string;
 		references?: string;
 		contentType?: "text" | "html";
+		attachments?: {
+			filename: string;
+			mimeType: string;
+			contentBase64: string;
+		}[];
 	},
 ): Promise<{ id: string }> {
 	const raw = buildRawEmail(options);

@@ -2,8 +2,8 @@
 
 import {
 	Archive,
-	FileText,
 	Inbox,
+	MailPen,
 	Loader2,
 	Mail,
 	MailOpen,
@@ -25,7 +25,13 @@ import GmailMessageList, {
 import GmailMessageView, {
 	type GmailMessageDetailView,
 } from "@/components/gmail/GmailMessageView";
+import {
+	MailboxSignatureManager,
+	type MailboxSignatureManagerHandle,
+} from "@/components/mail/MailboxSignatureManager";
+import { MailSheetSideDrawer } from "@/components/mail/MailSheetSideDrawer";
 import { Button } from "@/components/ui/button";
+import { useOrganization } from "@/contexts/OrganizationContext";
 import { PageIndex } from "@/components/ui/page-index";
 import { SearchField } from "@/components/ui/search-field";
 import {
@@ -36,16 +42,23 @@ import {
 } from "@/components/ui/sheet";
 import { ToastAction } from "@/components/ui/toast";
 import { useToast } from "@/hooks/use-toast";
+import type { MailboxSignatureFields } from "@/lib/email/mailbox-signature-builder";
+import { buildForwardEml } from "@/lib/gmail/forward-eml";
+import { nextMeetingSlot } from "@/lib/gmail/meeting-from-mail";
+import { printMailMessage } from "@/lib/gmail/print-message";
 import { cn } from "@/lib/utils";
 
-type OutlookTab = "inbox" | "drafts" | "compose";
+type OutlookTab = "inbox" | "archive" | "drafts" | "compose";
+type MailFolder = "inbox" | "archive" | "drafts";
 type MessageAction =
 	| "archive"
 	| "unarchive"
 	| "trash"
 	| "untrash"
 	| "markRead"
-	| "markUnread";
+	| "markUnread"
+	| "flag"
+	| "unflag";
 
 interface OutlookMailSheetProps {
 	open: boolean;
@@ -57,19 +70,81 @@ const FETCH_LIMIT = 100;
 
 const TABS: { id: OutlookTab; label: string; icon: typeof Inbox }[] = [
 	{ id: "inbox", label: "Inbox", icon: Inbox },
-	{ id: "drafts", label: "Drafts", icon: FileText },
+	{ id: "archive", label: "Archive", icon: Archive },
+	{ id: "drafts", label: "Drafts", icon: MailPen },
 	{ id: "compose", label: "Compose", icon: PenLine },
 ];
+
+function messagesUrl(folder: "inbox" | "archive", limit: number): string {
+	const base = `/api/microsoft/mail/messages?maxResults=${limit}`;
+	return folder === "archive" ? `${base}&folder=archive` : base;
+}
 
 function replyAddress(from: string): string {
 	const match = from.match(/<([^>]+)>/);
 	return (match?.[1] || from).trim();
 }
 
+/** Pull bare addresses from "Name <a@b.com>, c@d.com" for compose fields. */
+function recipientEmails(raw: string | undefined): string {
+	if (!raw?.trim()) return "";
+	return raw
+		.split(",")
+		.map((part) => {
+			const match = part.match(/<([^>]+)>/);
+			return (match?.[1] || part).trim();
+		})
+		.filter(Boolean)
+		.join(", ");
+}
+
 function replySubject(subject: string): string {
 	const trimmed = subject.trim();
 	if (/^re:\s*/i.test(trimmed)) return trimmed;
 	return `Re: ${trimmed || "(No subject)"}`;
+}
+
+function forwardSubject(subject: string): string {
+	const trimmed = subject.trim();
+	if (/^fwd:\s*/i.test(trimmed) || /^fw:\s*/i.test(trimmed)) return trimmed;
+	return `Fwd: ${trimmed || "(No subject)"}`;
+}
+
+function uniqueEmails(...parts: (string | undefined)[]): string {
+	const seen = new Set<string>();
+	const out: string[] = [];
+	for (const part of parts) {
+		for (const address of recipientEmails(part)
+			.split(",")
+			.map((value) => value.trim())
+			.filter(Boolean)) {
+			const key = address.toLowerCase();
+			if (seen.has(key)) continue;
+			seen.add(key);
+			out.push(address);
+		}
+	}
+	return out.join(", ");
+}
+
+function withoutEmails(
+	list: string,
+	...exclude: (string | undefined)[]
+): string {
+	const blocked = new Set(
+		exclude
+			.flatMap((part) =>
+				recipientEmails(part)
+					.split(",")
+					.map((value) => value.trim().toLowerCase()),
+			)
+			.filter(Boolean),
+	);
+	return list
+		.split(",")
+		.map((value) => value.trim())
+		.filter((address) => address && !blocked.has(address.toLowerCase()))
+		.join(", ");
 }
 
 export default function OutlookMailSheet({
@@ -96,7 +171,57 @@ export default function OutlookMailSheet({
 	const [checkedIds, setCheckedIds] = useState<Set<string>>(new Set());
 	const [bulkBusy, setBulkBusy] = useState(false);
 	const [page, setPage] = useState(1);
+	const [inboxCount, setInboxCount] = useState(0);
+	const [archiveCount, setArchiveCount] = useState(0);
+	const [draftsCount, setDraftsCount] = useState(0);
+	const [sideDrawerExpanded, setSideDrawerExpanded] = useState(false);
+	const [mailboxSignatureHtml, setMailboxSignatureHtml] = useState<
+		string | null
+	>(null);
+	const [mailboxSignatureFields, setMailboxSignatureFields] =
+		useState<MailboxSignatureFields | null>(null);
+	const [orgLogoUrl, setOrgLogoUrl] = useState<string | null>(null);
+	const [orgLogoAlt, setOrgLogoAlt] = useState("Organization logo");
+	const [orgName, setOrgName] = useState<string | null>(null);
+	const { orgId } = useOrganization();
 	const listScrollRef = useRef<HTMLDivElement>(null);
+	const signatureManagerRef = useRef<MailboxSignatureManagerHandle | null>(
+		null,
+	);
+
+	useEffect(() => {
+		if (!orgId) {
+			setOrgLogoUrl(null);
+			setOrgName(null);
+			return;
+		}
+		let cancelled = false;
+		void fetch("/api/organization/default")
+			.then(async (res) => {
+				const data = await res.json().catch(() => ({}));
+				if (!res.ok || cancelled) return;
+				const url =
+					typeof data.logoUrl === "string" && data.logoUrl.trim()
+						? data.logoUrl.trim()
+						: null;
+				setOrgLogoUrl(url);
+				const name =
+					typeof data.orgName === "string" && data.orgName.trim()
+						? data.orgName.trim()
+						: null;
+				setOrgName(name);
+				if (name) setOrgLogoAlt(`${name} logo`);
+			})
+			.catch(() => {
+				if (!cancelled) {
+					setOrgLogoUrl(null);
+					setOrgName(null);
+				}
+			});
+		return () => {
+			cancelled = true;
+		};
+	}, [orgId]);
 
 	const loadStatus = useCallback(async () => {
 		setStatusLoading(true);
@@ -129,18 +254,22 @@ export default function OutlookMailSheet({
 		setDetail(null);
 		setCheckedIds(new Set());
 		try {
-			const base =
+			const url =
 				tab === "drafts"
-					? "/api/microsoft/mail/drafts"
-					: "/api/microsoft/mail/messages";
-			const res = await fetch(`${base}?maxResults=${FETCH_LIMIT}`);
+					? `/api/microsoft/mail/drafts?maxResults=${FETCH_LIMIT}`
+					: messagesUrl(tab === "archive" ? "archive" : "inbox", FETCH_LIMIT);
+			const res = await fetch(url);
 			const data = await res.json();
 			if (!res.ok) throw new Error(data.error || "Failed to load mail");
 			const rows =
 				tab === "drafts"
 					? (data.drafts as GmailListItem[])
 					: (data.messages as GmailListItem[]);
-			setItems(rows || []);
+			const next = rows || [];
+			setItems(next);
+			if (tab === "drafts") setDraftsCount(next.length);
+			else if (tab === "archive") setArchiveCount(next.length);
+			else setInboxCount(next.length);
 			if (data.email) setEmail(data.email);
 		} catch {
 			setItems([]);
@@ -154,6 +283,31 @@ export default function OutlookMailSheet({
 		}
 	}, [connected, tab, toast]);
 
+	const loadFolderCount = useCallback(
+		async (folder: MailFolder) => {
+			if (!connected) return;
+			try {
+				const url =
+					folder === "drafts"
+						? `/api/microsoft/mail/drafts?maxResults=${FETCH_LIMIT}`
+						: messagesUrl(folder, FETCH_LIMIT);
+				const res = await fetch(url);
+				const data = await res.json();
+				if (!res.ok) return;
+				const rows =
+					folder === "drafts"
+						? ((data.drafts as GmailListItem[]) || [])
+						: ((data.messages as GmailListItem[]) || []);
+				if (folder === "drafts") setDraftsCount(rows.length);
+				else if (folder === "archive") setArchiveCount(rows.length);
+				else setInboxCount(rows.length);
+			} catch {
+				// Counts are best-effort; list load still surfaces errors.
+			}
+		},
+		[connected],
+	);
+
 	useEffect(() => {
 		if (!open) return;
 		void loadStatus();
@@ -163,6 +317,15 @@ export default function OutlookMailSheet({
 		if (!open || !connected || tab === "compose") return;
 		void loadList();
 	}, [open, connected, tab, loadList]);
+
+	useEffect(() => {
+		if (!open || !connected) return;
+		const folders: MailFolder[] = ["inbox", "archive", "drafts"];
+		for (const folder of folders) {
+			if (tab !== "compose" && folder === tab) continue;
+			void loadFolderCount(folder);
+		}
+	}, [open, connected, tab, loadFolderCount]);
 
 	useEffect(() => {
 		setPage(1);
@@ -231,29 +394,40 @@ export default function OutlookMailSheet({
 		[toast],
 	);
 
-	const removeFromList = useCallback((id: string) => {
-		setItems((prev) => prev.filter((item) => item.id !== id));
-		setSelectedId((current) => (current === id ? null : current));
-		setDetail((current) => (current?.id === id ? null : current));
-		setCheckedIds((prev) => {
-			if (!prev.has(id)) return prev;
-			const next = new Set(prev);
-			next.delete(id);
-			return next;
-		});
-	}, []);
+	const removeFromList = useCallback(
+		(id: string) => {
+			setItems((prev) => prev.filter((item) => item.id !== id));
+			setSelectedId((current) => (current === id ? null : current));
+			setDetail((current) => (current?.id === id ? null : current));
+			setCheckedIds((prev) => {
+				if (!prev.has(id)) return prev;
+				const next = new Set(prev);
+				next.delete(id);
+				return next;
+			});
+			if (tab === "drafts") setDraftsCount((n) => Math.max(0, n - 1));
+			else if (tab === "inbox") setInboxCount((n) => Math.max(0, n - 1));
+		},
+		[tab],
+	);
 
-	const removeManyFromList = useCallback((ids: string[]) => {
-		const remove = new Set(ids);
-		setItems((prev) => prev.filter((item) => !remove.has(item.id)));
-		setSelectedId((current) =>
-			current && remove.has(current) ? null : current,
-		);
-		setDetail((current) =>
-			current && remove.has(current.id) ? null : current,
-		);
-		setCheckedIds(new Set());
-	}, []);
+	const removeManyFromList = useCallback(
+		(ids: string[]) => {
+			const remove = new Set(ids);
+			setItems((prev) => prev.filter((item) => !remove.has(item.id)));
+			setSelectedId((current) =>
+				current && remove.has(current) ? null : current,
+			);
+			setDetail((current) =>
+				current && remove.has(current.id) ? null : current,
+			);
+			setCheckedIds(new Set());
+			const delta = ids.length;
+			if (tab === "drafts") setDraftsCount((n) => Math.max(0, n - delta));
+			else if (tab === "inbox") setInboxCount((n) => Math.max(0, n - delta));
+		},
+		[tab],
+	);
 
 	const showUndoToast = useCallback(
 		(title: string, undoAction: MessageAction, id: string) => {
@@ -284,7 +458,19 @@ export default function OutlookMailSheet({
 			const ok = await runMessageAction(id, "archive");
 			if (!ok) return;
 			removeFromList(id);
+			setArchiveCount((n) => n + 1);
 			showUndoToast("Archived", "unarchive", id);
+		},
+		[removeFromList, runMessageAction, showUndoToast],
+	);
+
+	const handleUnarchive = useCallback(
+		async (id: string) => {
+			const ok = await runMessageAction(id, "unarchive");
+			if (!ok) return;
+			removeFromList(id);
+			setInboxCount((n) => n + 1);
+			showUndoToast("Moved to inbox", "archive", id);
 		},
 		[removeFromList, runMessageAction, showUndoToast],
 	);
@@ -316,6 +502,73 @@ export default function OutlookMailSheet({
 		[runMessageAction],
 	);
 
+	const handleToggleFlag = useCallback(
+		async (id: string, currentlyFlagged: boolean) => {
+			const action: MessageAction = currentlyFlagged ? "unflag" : "flag";
+			const ok = await runMessageAction(id, action);
+			if (!ok) return;
+			setItems((prev) =>
+				prev.map((item) =>
+					item.id === id ? { ...item, flagged: !currentlyFlagged } : item,
+				),
+			);
+			setDetail((current) =>
+				current?.id === id
+					? { ...current, flagged: !currentlyFlagged }
+					: current,
+			);
+		},
+		[runMessageAction],
+	);
+
+	const handlePrint = useCallback(
+		async (id: string) => {
+			if (detail?.id === id) {
+				printMailMessage(detail);
+				return;
+			}
+			try {
+				const res = await fetch(
+					`/api/microsoft/mail/messages/${encodeURIComponent(id)}`,
+				);
+				const data = await res.json();
+				if (!res.ok) throw new Error(data.error || "Failed to load message");
+				printMailMessage(data.message as GmailMessageDetailView);
+			} catch {
+				toast({
+					title: "Could not print message",
+					description: "Try opening the message first, then print again.",
+					variant: "destructive",
+				});
+			}
+		},
+		[detail, toast],
+	);
+
+	const handleCreateMeeting = useCallback(() => {
+		if (!detail) return;
+		const slot = nextMeetingSlot();
+		const fromAddr = replyAddress(detail.from);
+		setComposeDraft({
+			kind: "meeting",
+			to: fromAddr,
+			cc: withoutEmails(
+				uniqueEmails(detail.to, detail.cc),
+				email,
+				fromAddr,
+			),
+			subject: detail.subject === "(No subject)" ? "" : detail.subject || "",
+			body: detail.bodyText || "",
+			meetingStartDate: slot.startDate,
+			meetingStartTime: slot.startTime,
+			meetingEndTime: slot.endTime,
+			location: "",
+		});
+		setSelectedId(null);
+		setDetail(null);
+		setTab("compose");
+	}, [detail, email]);
+
 	const toggleChecked = useCallback((id: string) => {
 		setCheckedIds((prev) => {
 			const next = new Set(prev);
@@ -337,7 +590,9 @@ export default function OutlookMailSheet({
 	);
 
 	const handleBulkAction = useCallback(
-		async (action: "archive" | "trash" | "markRead" | "markUnread") => {
+		async (
+			action: "archive" | "unarchive" | "trash" | "markRead" | "markUnread",
+		) => {
 			const ids = [...checkedIds];
 			if (ids.length === 0) return;
 			setBulkBusy(true);
@@ -354,13 +609,19 @@ export default function OutlookMailSheet({
 					});
 					return;
 				}
-				if (action === "archive" || action === "trash") {
+				if (
+					action === "archive" ||
+					action === "unarchive" ||
+					action === "trash"
+				) {
 					removeManyFromList(ids.filter((_, i) => results[i]));
 					toast({
 						title:
 							action === "archive"
 								? `Archived ${okCount} message${okCount === 1 ? "" : "s"}`
-								: `Moved ${okCount} to trash`,
+								: action === "unarchive"
+									? `Moved ${okCount} to inbox`
+									: `Moved ${okCount} to trash`,
 					});
 				} else {
 					const unread = action === "markUnread";
@@ -384,11 +645,6 @@ export default function OutlookMailSheet({
 	);
 
 	const openMessage = async (id: string) => {
-		if (tab === "drafts") {
-			setTab("compose");
-			return;
-		}
-		setSelectedId(id);
 		setDetailLoading(true);
 		try {
 			const res = await fetch(
@@ -397,6 +653,24 @@ export default function OutlookMailSheet({
 			const data = await res.json();
 			if (!res.ok) throw new Error(data.error);
 			const message = data.message as GmailMessageDetailView;
+
+			// Drafts open as a real compose (To / Cc / Subject / Send). Delete stays on the list.
+			if (tab === "drafts") {
+				setComposeDraft({
+					to: recipientEmails(message.to),
+					cc: recipientEmails(message.cc),
+					subject:
+						message.subject === "(No subject)" ? "" : message.subject || "",
+					body: message.bodyText || "",
+					existingDraftId: message.id,
+				});
+				setSelectedId(null);
+				setDetail(null);
+				setTab("compose");
+				return;
+			}
+
+			setSelectedId(id);
 			setDetail(message);
 			if (message.unread) {
 				void runMessageAction(id, "markRead", { silent: true }).then((ok) => {
@@ -420,14 +694,20 @@ export default function OutlookMailSheet({
 
 	const startReply = useCallback(() => {
 		if (!detail) return;
-		const quoted = (detail.bodyText || "")
-			.split("\n")
-			.map((line) => `> ${line}`)
-			.join("\n");
 		setComposeDraft({
 			to: replyAddress(detail.from),
 			subject: replySubject(detail.subject),
-			body: quoted ? `\n\n${quoted}` : "",
+			body: "",
+			quotedMessage: {
+				from: detail.from,
+				to: detail.to,
+				cc: detail.cc,
+				subject: detail.subject,
+				date: detail.date,
+				bodyText: detail.bodyText,
+			},
+			quoteStyle: "outlook",
+			quoteKind: "reply",
 			threadId: detail.threadId,
 			replyToMessageId: detail.id,
 		});
@@ -436,7 +716,81 @@ export default function OutlookMailSheet({
 		setTab("compose");
 	}, [detail]);
 
-	const showingDetail = Boolean(detail || selectedId) && tab === "inbox";
+	const startReplyAll = useCallback(() => {
+		if (!detail) return;
+		const fromAddr = replyAddress(detail.from);
+		setComposeDraft({
+			to: fromAddr,
+			cc: withoutEmails(
+				uniqueEmails(detail.to, detail.cc),
+				email,
+				fromAddr,
+			),
+			subject: replySubject(detail.subject),
+			body: "",
+			quotedMessage: {
+				from: detail.from,
+				to: detail.to,
+				cc: detail.cc,
+				subject: detail.subject,
+				date: detail.date,
+				bodyText: detail.bodyText,
+			},
+			quoteStyle: "outlook",
+			quoteKind: "reply",
+			threadId: detail.threadId,
+			replyToMessageId: detail.id,
+		});
+		setSelectedId(null);
+		setDetail(null);
+		setTab("compose");
+	}, [detail, email]);
+
+	const startForward = useCallback(() => {
+		if (!detail) return;
+		setComposeDraft({
+			to: "",
+			subject: forwardSubject(detail.subject),
+			body: "",
+			quotedMessage: {
+				from: detail.from,
+				to: detail.to,
+				cc: detail.cc,
+				subject: detail.subject,
+				date: detail.date,
+				bodyText: detail.bodyText,
+			},
+			quoteStyle: "outlook",
+			quoteKind: "forward",
+		});
+		setSelectedId(null);
+		setDetail(null);
+		setTab("compose");
+	}, [detail]);
+
+	const startForwardAsAttachment = useCallback(() => {
+		if (!detail) return;
+		const attachment = buildForwardEml(detail);
+		setComposeDraft({
+			to: "",
+			subject: forwardSubject(detail.subject),
+			body: "Please see the attached message.\n",
+			attachments: [attachment],
+		});
+		setSelectedId(null);
+		setDetail(null);
+		setTab("compose");
+	}, [detail]);
+
+	const showingDetail =
+		Boolean(detail || selectedId) && (tab === "inbox" || tab === "archive");
+
+	const folderCount = (id: OutlookTab): number => {
+		if (id === "inbox") return inboxCount;
+		if (id === "archive") return archiveCount;
+		if (id === "drafts") return draftsCount;
+		return 0;
+	};
 
 	return (
 		<Sheet open={open} onOpenChange={onOpenChange} modal={false}>
@@ -446,7 +800,7 @@ export default function OutlookMailSheet({
 				onInteractOutside={(e) => e.preventDefault()}
 				className={cn(
 					"flex w-full flex-col gap-0 overflow-visible border-0 bg-transparent p-0 shadow-none backdrop-blur-none",
-					"sm:max-w-lg",
+					"sm:max-w-[40rem]",
 					"inset-y-auto! top-4! right-4! bottom-4! h-[calc(100vh-2rem)]! max-h-none!",
 					"transition-none! duration-200! ease-out!",
 					"data-[state=open]:duration-200! data-[state=closed]:duration-200!",
@@ -456,9 +810,19 @@ export default function OutlookMailSheet({
 				showCloseButton={false}
 			>
 				<div
-					className="glass-card-frosted relative flex h-full w-full flex-col overflow-hidden rounded-2xl"
+					className="glass-card-frosted relative flex h-full w-full overflow-hidden rounded-2xl"
 					style={{ background: "rgba(255, 255, 255, 0.92)" }}
 				>
+					{connected ? (
+						<MailSheetSideDrawer
+							expanded={sideDrawerExpanded}
+							onExpandedChange={setSideDrawerExpanded}
+							onOpenSettings={() => {
+								signatureManagerRef.current?.openManage();
+							}}
+						/>
+					) : null}
+					<div className="flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden">
 					<SheetTitle className="sr-only">Outlook Mail</SheetTitle>
 
 					<div className="flex shrink-0 items-center justify-between gap-2 px-4 pb-3 pt-4">
@@ -539,6 +903,18 @@ export default function OutlookMailSheet({
 										>
 											<Icon className="h-3.5 w-3.5" />
 											{t.label}
+											{t.id !== "compose" ? (
+												<span
+													className={cn(
+														"rounded-md px-1.5 py-0.5 text-[10px] font-semibold tabular-nums",
+														active
+															? "bg-slate-100 text-slate-600"
+															: "bg-slate-200/80 text-slate-500",
+													)}
+												>
+													{folderCount(t.id)}
+												</span>
+											) : null}
 										</button>
 									);
 								})}
@@ -592,14 +968,26 @@ export default function OutlookMailSheet({
 								initialDraft={composeDraft}
 								sendUrl="/api/microsoft/mail/send"
 								draftsUrl="/api/microsoft/mail/drafts"
-								signatureUrl="/api/microsoft/mail/signature"
+								activeSignatureHtml={mailboxSignatureHtml}
+								activeSignatureFields={mailboxSignatureFields}
+								signatureOrgName={orgName}
+								onOpenSignatureManage={() => {
+									signatureManagerRef.current?.openManage();
+								}}
 								onSent={() => {
+									const draftId = composeDraft?.existingDraftId;
 									setComposeDraft(null);
 									setTab("inbox");
-									void loadList();
+									if (draftId) {
+										setDraftsCount((n) => Math.max(0, n - 1));
+										void runMessageAction(draftId, "trash", {
+											silent: true,
+										});
+									}
 								}}
 								onDraftSaved={() => {
 									setComposeDraft(null);
+									setDraftsCount((n) => n + 1);
 									setTab("drafts");
 								}}
 							/>
@@ -613,7 +1001,11 @@ export default function OutlookMailSheet({
 									setDetail(null);
 								}}
 								onArchive={
-									detail ? () => void handleArchive(detail.id) : undefined
+									detail
+										? tab === "archive"
+											? () => void handleUnarchive(detail.id)
+											: () => void handleArchive(detail.id)
+										: undefined
 								}
 								onTrash={detail ? () => void handleTrash(detail.id) : undefined}
 								onToggleRead={
@@ -622,7 +1014,24 @@ export default function OutlookMailSheet({
 												void handleToggleRead(detail.id, Boolean(detail.unread))
 										: undefined
 								}
+								onToggleFlag={
+									detail
+										? () =>
+												void handleToggleFlag(
+													detail.id,
+													Boolean(detail.flagged),
+												)
+										: undefined
+								}
 								onReply={detail ? startReply : undefined}
+								onReplyAll={detail ? startReplyAll : undefined}
+								onForward={detail ? startForward : undefined}
+								onCreateMeeting={
+									detail ? handleCreateMeeting : undefined
+								}
+								onForwardAsAttachment={
+									detail ? startForwardAsAttachment : undefined
+								}
 							/>
 						) : (
 							<div className="flex min-w-0 flex-col gap-3">
@@ -630,31 +1039,56 @@ export default function OutlookMailSheet({
 									value={searchQuery}
 									onChange={(e) => setSearchQuery(e.target.value)}
 									placeholder={
-										tab === "drafts" ? "Search drafts…" : "Search inbox…"
+										tab === "drafts"
+											? "Search drafts…"
+											: tab === "archive"
+												? "Search archive…"
+												: "Search inbox…"
 									}
 									aria-label={
-										tab === "drafts" ? "Search drafts" : "Search inbox"
+										tab === "drafts"
+											? "Search drafts"
+											: tab === "archive"
+												? "Search archive"
+												: "Search inbox"
 									}
 									containerClassName="w-full bg-white/80"
 								/>
-								{tab === "inbox" && checkedIds.size > 0 ? (
+								{(tab === "inbox" || tab === "archive") &&
+								checkedIds.size > 0 ? (
 									<div className="flex items-center justify-between gap-2 rounded-xl border border-slate-200 bg-slate-50 px-3 py-2">
 										<p className="text-xs font-medium text-slate-700">
 											{checkedIds.size} selected
 										</p>
 										<div className="flex items-center gap-0.5">
-											<GmailActionTooltip label="Archive selected">
+											<GmailActionTooltip
+												label={
+													tab === "archive"
+														? "Move selected to inbox"
+														: "Archive selected"
+												}
+											>
 												<Button
 													type="button"
 													variant="ghost"
 													size="icon"
 													className="h-8 w-8 cursor-pointer text-slate-500 hover:bg-white hover:text-slate-700"
-													aria-label="Archive selected"
+													aria-label={
+														tab === "archive"
+															? "Move selected to inbox"
+															: "Archive selected"
+													}
 													disabled={bulkBusy}
-													onClick={() => void handleBulkAction("archive")}
+													onClick={() =>
+														void handleBulkAction(
+															tab === "archive" ? "unarchive" : "archive",
+														)
+													}
 												>
 													{bulkBusy ? (
 														<Loader2 className="h-4 w-4 animate-spin" />
+													) : tab === "archive" ? (
+														<Inbox className="h-4 w-4" />
 													) : (
 														<Archive className="h-4 w-4" />
 													)}
@@ -720,30 +1154,59 @@ export default function OutlookMailSheet({
 									loading={listLoading}
 									selectedId={selectedId}
 									onSelect={(id) => void openMessage(id)}
-									variant={tab === "drafts" ? "drafts" : "inbox"}
+									variant={
+										tab === "drafts"
+											? "drafts"
+											: tab === "archive"
+												? "archive"
+												: "inbox"
+									}
 									busyId={busyId}
+									busyAction={busyAction}
 									onArchive={
-										tab === "inbox" ? (id) => void handleArchive(id) : undefined
-									}
-									onTrash={
-										tab === "inbox" ? (id) => void handleTrash(id) : undefined
-									}
-									onToggleRead={
 										tab === "inbox"
+											? (id) => void handleArchive(id)
+											: tab === "archive"
+												? (id) => void handleUnarchive(id)
+												: undefined
+									}
+									onTrash={(id) => void handleTrash(id)}
+									onToggleRead={
+										tab === "inbox" || tab === "archive"
 											? (id, unread) => void handleToggleRead(id, unread)
 											: undefined
 									}
-									checkedIds={tab === "inbox" ? checkedIds : undefined}
-									onToggleChecked={tab === "inbox" ? toggleChecked : undefined}
+									onToggleFlag={
+										tab === "inbox" || tab === "archive"
+											? (id, flagged) => void handleToggleFlag(id, flagged)
+											: undefined
+									}
+									onPrint={
+										tab === "inbox" || tab === "archive"
+											? (id) => void handlePrint(id)
+											: undefined
+									}
+									checkedIds={
+										tab === "inbox" || tab === "archive" ? checkedIds : undefined
+									}
+									onToggleChecked={
+										tab === "inbox" || tab === "archive"
+											? toggleChecked
+											: undefined
+									}
 									onToggleAllChecked={
-										tab === "inbox" ? toggleAllChecked : undefined
+										tab === "inbox" || tab === "archive"
+											? toggleAllChecked
+											: undefined
 									}
 									emptyLabel={
 										searchQuery.trim()
 											? "No messages match your search"
 											: tab === "drafts"
 												? "No drafts yet"
-												: "Inbox is empty"
+												: tab === "archive"
+													? "Archive is empty"
+													: "Inbox is empty"
 									}
 								/>
 							</div>
@@ -769,6 +1232,22 @@ export default function OutlookMailSheet({
 						</div>
 					) : null}
 				</div>
+					</div>
+					{connected ? (
+						<MailboxSignatureManager
+							ref={signatureManagerRef}
+							signatureUrl="/api/microsoft/mail/signature"
+							orgLogoUrl={orgLogoUrl}
+							orgLogoAlt={orgLogoAlt}
+							orgName={orgName}
+							mailboxEmail={email}
+							showSetupBanner={false}
+							onActiveSignatureChange={({ html, fields }) => {
+								setMailboxSignatureHtml(html);
+								setMailboxSignatureFields(fields);
+							}}
+						/>
+					) : null}
 			</SheetContent>
 		</Sheet>
 	);

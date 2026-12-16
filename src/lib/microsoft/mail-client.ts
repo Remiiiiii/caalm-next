@@ -1,4 +1,8 @@
-import { extractOutlookSignatureFromHtml } from "@/lib/email/signature";
+import {
+	extractOutlookSignatureFromHtml,
+	htmlToPlainText,
+	outlookSignaturePresenceScore,
+} from "@/lib/email/signature";
 
 const GRAPH_BASE = "https://graph.microsoft.com/v1.0";
 
@@ -10,12 +14,14 @@ export interface OutlookMailSummary {
 	snippet: string;
 	date: string;
 	unread: boolean;
+	flagged?: boolean;
 }
 
 export interface OutlookMailDetail extends OutlookMailSummary {
 	bodyText: string;
 	bodyHtml: string;
 	to: string;
+	cc: string;
 }
 
 async function graphFetch<T>(
@@ -37,11 +43,17 @@ async function graphFetch<T>(
 		throw new Error(`Microsoft Graph mail error: ${error}`);
 	}
 
-	if (response.status === 204) {
+	// sendMail / message send return 202 with an empty body; 204 has none either.
+	if (response.status === 204 || response.status === 202) {
 		return {} as T;
 	}
 
-	return response.json();
+	const text = await response.text();
+	if (!text.trim()) {
+		return {} as T;
+	}
+
+	return JSON.parse(text) as T;
 }
 
 function formatFrom(address?: {
@@ -70,8 +82,10 @@ interface GraphMessage {
 	bodyPreview?: string;
 	receivedDateTime?: string;
 	isRead?: boolean;
+	flag?: { flagStatus?: string };
 	from?: { emailAddress?: { name?: string; address?: string } };
 	toRecipients?: { emailAddress?: { name?: string; address?: string } }[];
+	ccRecipients?: { emailAddress?: { name?: string; address?: string } }[];
 	body?: { contentType?: string; content?: string };
 }
 
@@ -84,6 +98,7 @@ function toSummary(msg: GraphMessage): OutlookMailSummary {
 		snippet: msg.bodyPreview || "",
 		date: msg.receivedDateTime || "",
 		unread: msg.isRead === false,
+		flagged: (msg.flag?.flagStatus || "").toLowerCase() === "flagged",
 	};
 }
 
@@ -93,10 +108,24 @@ export async function listInboxMessages(
 ): Promise<OutlookMailSummary[]> {
 	const top = Math.min(Math.max(options?.maxResults ?? 50, 1), 100);
 	const select =
-		"id,conversationId,subject,bodyPreview,receivedDateTime,isRead,from";
+		"id,conversationId,subject,bodyPreview,receivedDateTime,isRead,flag,from";
 	const data = await graphFetch<{ value?: GraphMessage[] }>(
 		accessToken,
 		`/me/mailFolders/inbox/messages?$top=${top}&$orderby=receivedDateTime desc&$select=${select}`,
+	);
+	return (data.value || []).map(toSummary);
+}
+
+export async function listArchivedMessages(
+	accessToken: string,
+	options?: { maxResults?: number },
+): Promise<OutlookMailSummary[]> {
+	const top = Math.min(Math.max(options?.maxResults ?? 50, 1), 100);
+	const select =
+		"id,conversationId,subject,bodyPreview,receivedDateTime,isRead,flag,from";
+	const data = await graphFetch<{ value?: GraphMessage[] }>(
+		accessToken,
+		`/me/mailFolders/archive/messages?$top=${top}&$orderby=receivedDateTime desc&$select=${select}`,
 	);
 	return (data.value || []).map(toSummary);
 }
@@ -106,7 +135,7 @@ export async function getMessage(
 	messageId: string,
 ): Promise<OutlookMailDetail> {
 	const select =
-		"id,conversationId,subject,bodyPreview,receivedDateTime,isRead,from,toRecipients,body";
+		"id,conversationId,subject,bodyPreview,receivedDateTime,isRead,flag,from,toRecipients,ccRecipients,body";
 	const msg = await graphFetch<GraphMessage>(
 		accessToken,
 		`/me/messages/${encodeURIComponent(messageId)}?$select=${select}`,
@@ -119,8 +148,10 @@ export async function getMessage(
 	return {
 		...toSummary(msg),
 		to: formatRecipients(msg.toRecipients),
+		cc: formatRecipients(msg.ccRecipients),
 		bodyHtml: isHtml ? content : "",
-		bodyText: isHtml ? "" : content,
+		// Keep list line breaks when HTML drafts reopen in compose.
+		bodyText: isHtml ? htmlToPlainText(content) : content,
 	};
 }
 
@@ -130,7 +161,9 @@ export type OutlookMailAction =
 	| "trash"
 	| "untrash"
 	| "markRead"
-	| "markUnread";
+	| "markUnread"
+	| "flag"
+	| "unflag";
 
 async function moveMessage(
 	accessToken: string,
@@ -185,6 +218,26 @@ export async function applyMessageAction(
 				},
 			);
 			return;
+		case "flag":
+			await graphFetch(
+				accessToken,
+				`/me/messages/${encodeURIComponent(messageId)}`,
+				{
+					method: "PATCH",
+					body: JSON.stringify({ flag: { flagStatus: "flagged" } }),
+				},
+			);
+			return;
+		case "unflag":
+			await graphFetch(
+				accessToken,
+				`/me/messages/${encodeURIComponent(messageId)}`,
+				{
+					method: "PATCH",
+					body: JSON.stringify({ flag: { flagStatus: "notFlagged" } }),
+				},
+			);
+			return;
 		default: {
 			const _exhaustive: never = action;
 			throw new Error(`Unknown Outlook mail action: ${_exhaustive}`);
@@ -192,11 +245,22 @@ export async function applyMessageAction(
 	}
 }
 
+/** Pull a bare address from `Name <a@b.com>` or plain `a@b.com`. */
+function extractEmailAddress(part: string): string | null {
+	const trimmed = part.trim();
+	if (!trimmed) return null;
+	const angled = trimmed.match(/<([^>]+)>/);
+	const candidate = (angled?.[1] || trimmed).trim();
+	// Graph rejects display names and empty Cc arrays; only accept real addresses.
+	if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(candidate)) return null;
+	return candidate;
+}
+
 function toRecipientsPayload(to: string) {
 	return to
 		.split(/[,;]/)
-		.map((part) => part.trim())
-		.filter(Boolean)
+		.map(extractEmailAddress)
+		.filter((address): address is string => Boolean(address))
 		.map((address) => ({ emailAddress: { address } }));
 }
 
@@ -206,7 +270,7 @@ export async function listDrafts(
 ): Promise<OutlookMailSummary[]> {
 	const top = Math.min(Math.max(options?.maxResults ?? 50, 1), 100);
 	const select =
-		"id,conversationId,subject,bodyPreview,receivedDateTime,isRead,from";
+		"id,conversationId,subject,bodyPreview,receivedDateTime,isRead,flag,from";
 	const data = await graphFetch<{ value?: GraphMessage[] }>(
 		accessToken,
 		`/me/mailFolders/drafts/messages?$top=${top}&$orderby=receivedDateTime desc&$select=${select}`,
@@ -225,11 +289,16 @@ export async function createDraft(
 	accessToken: string,
 	options: {
 		to: string;
+		cc?: string;
 		subject: string;
 		body: string;
 		contentType?: "text" | "html";
 	},
 ): Promise<{ draftId: string }> {
+	const toRecipients = toRecipientsPayload(options.to);
+	const ccParsed = options.cc?.trim()
+		? toRecipientsPayload(options.cc)
+		: [];
 	const result = await graphFetch<{ id: string }>(
 		accessToken,
 		"/me/mailFolders/drafts/messages",
@@ -238,25 +307,62 @@ export async function createDraft(
 			body: JSON.stringify({
 				subject: options.subject,
 				body: bodyPayload(options.body, options.contentType),
-				toRecipients: toRecipientsPayload(options.to),
+				...(toRecipients.length > 0 ? { toRecipients } : {}),
+				...(ccParsed.length > 0 ? { ccRecipients: ccParsed } : {}),
 			}),
 		},
 	);
 	return { draftId: result.id };
 }
 
+function fileAttachmentsPayload(
+	attachments:
+		| {
+				filename: string;
+				mimeType: string;
+				contentBase64: string;
+		  }[]
+		| undefined,
+) {
+	if (!attachments?.length) return undefined;
+	return attachments
+		.filter((a) => a.filename && a.contentBase64)
+		.map((a) => ({
+			"@odata.type": "#microsoft.graph.fileAttachment",
+			name: a.filename,
+			contentType: a.mimeType || "application/octet-stream",
+			contentBytes: a.contentBase64.replace(/\s+/g, ""),
+		}));
+}
+
 export async function sendMessage(
 	accessToken: string,
 	options: {
 		to: string;
+		cc?: string;
 		subject: string;
 		body: string;
 		contentType?: "text" | "html";
 		/** When set, create a reply draft from this message then send. */
 		replyToMessageId?: string;
+		attachments?: {
+			filename: string;
+			mimeType: string;
+			contentBase64: string;
+		}[];
 	},
 ): Promise<{ id: string }> {
 	const contentType = options.contentType ?? "text";
+	const toRecipients = toRecipientsPayload(options.to);
+	if (toRecipients.length === 0) {
+		throw new Error("Add at least one valid To email address before sending.");
+	}
+	const ccParsed = options.cc?.trim()
+		? toRecipientsPayload(options.cc)
+		: [];
+	const ccRecipients = ccParsed.length > 0 ? ccParsed : undefined;
+	const attachments = fileAttachmentsPayload(options.attachments);
+
 	if (options.replyToMessageId) {
 		const draft = await graphFetch<{ id: string }>(
 			accessToken,
@@ -271,10 +377,23 @@ export async function sendMessage(
 				body: JSON.stringify({
 					subject: options.subject,
 					body: bodyPayload(options.body, contentType),
-					toRecipients: toRecipientsPayload(options.to),
+					toRecipients,
+					...(ccRecipients ? { ccRecipients } : {}),
 				}),
 			},
 		);
+		if (attachments) {
+			for (const attachment of attachments) {
+				await graphFetch(
+					accessToken,
+					`/me/messages/${encodeURIComponent(draft.id)}/attachments`,
+					{
+						method: "POST",
+						body: JSON.stringify(attachment),
+					},
+				);
+			}
+		}
 		await graphFetch(
 			accessToken,
 			`/me/messages/${encodeURIComponent(draft.id)}/send`,
@@ -289,7 +408,9 @@ export async function sendMessage(
 			message: {
 				subject: options.subject,
 				body: bodyPayload(options.body, contentType),
-				toRecipients: toRecipientsPayload(options.to),
+				toRecipients,
+				...(ccRecipients ? { ccRecipients } : {}),
+				...(attachments ? { attachments } : {}),
 			},
 			saveToSentItems: true,
 		}),
@@ -300,12 +421,14 @@ export async function sendMessage(
 /**
  * Graph has no signature endpoint. Infer the user's Outlook signature from
  * recent Sent Items (HTML + inline attachments), matching what Outlook appends.
+ * Prefer messages that contain Classic/OWA signature markers, then self-sent.
  */
 export async function fetchOutlookSignatureHtml(
 	accessToken: string,
+	mailboxEmail?: string | null,
 ): Promise<string | null> {
 	const list = await fetch(
-		`${GRAPH_BASE}/me/mailFolders/sentitems/messages?$top=8&$orderby=sentDateTime desc&$select=id,body,subject`,
+		`${GRAPH_BASE}/me/mailFolders/sentitems/messages?$top=40&$orderby=sentDateTime desc&$select=id,body,subject,from,hasAttachments`,
 		{
 			headers: {
 				Authorization: `Bearer ${accessToken}`,
@@ -318,13 +441,42 @@ export async function fetchOutlookSignatureHtml(
 		throw new Error(`Microsoft Graph mail error: ${error}`);
 	}
 	const data = (await list.json()) as {
-		value?: { id?: string; body?: { content?: string } }[];
+		value?: {
+			id?: string;
+			body?: { content?: string };
+			from?: { emailAddress?: { address?: string } };
+			hasAttachments?: boolean;
+		}[];
 	};
 
-	for (const msg of data.value || []) {
+	const mailbox = mailboxEmail?.trim().toLowerCase() || "";
+	const messages = [...(data.value || [])];
+	messages.sort((a, b) => {
+		const aHtml = a.body?.content || "";
+		const bHtml = b.body?.content || "";
+		const scoreDiff =
+			outlookSignaturePresenceScore(bHtml) -
+			outlookSignaturePresenceScore(aHtml);
+		if (scoreDiff !== 0) return scoreDiff;
+		if (!mailbox) return 0;
+		const aSelf =
+			a.from?.emailAddress?.address?.toLowerCase() === mailbox ? 0 : 1;
+		const bSelf =
+			b.from?.emailAddress?.address?.toLowerCase() === mailbox ? 0 : 1;
+		return aSelf - bSelf;
+	});
+
+	for (const msg of messages) {
 		const id = msg.id;
 		const html = msg.body?.content || "";
 		if (!id || !html) continue;
+		// Skip bodies with no signature markers when we still have marked ones left.
+		if (
+			outlookSignaturePresenceScore(html) === 0 &&
+			messages.some((m) => outlookSignaturePresenceScore(m.body?.content || "") > 0)
+		) {
+			continue;
+		}
 
 		let attachments: {
 			contentId?: string;
@@ -340,7 +492,7 @@ export async function fetchOutlookSignatureHtml(
 				}[];
 			}>(
 				accessToken,
-				`/me/messages/${encodeURIComponent(id)}/attachments?$select=contentId,contentBytes,contentType,name`,
+				`/me/messages/${encodeURIComponent(id)}/attachments?$select=contentId,contentBytes,contentType,name&$top=50`,
 			);
 			attachments = attRes.value || [];
 		} catch {
