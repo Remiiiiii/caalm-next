@@ -14,10 +14,11 @@ import {
 	useCallback,
 	useEffect,
 	useImperativeHandle,
-	useMemo,
+	useRef,
 	useState,
 } from "react";
 import { useForm } from "react-hook-form";
+import { SignatureLivePreview } from "@/components/mail/SignatureLivePreview";
 import { AppDialog } from "@/components/ui/app-dialog";
 import { Button } from "@/components/ui/button";
 import { DIALOG_CANCEL_BTN_CLASS } from "@/components/ui/dialog-cancel";
@@ -37,7 +38,6 @@ import {
 	buildMailboxSignatureHtml,
 	EMPTY_MAILBOX_SIGNATURE_FIELDS,
 	formatUsPhoneDashes,
-	MAILBOX_SIGNATURE_HTML_CLASS,
 	type MailboxSignatureFields,
 	type MailboxSignatureLogoLayout,
 	mailboxSignatureFieldsSchema,
@@ -56,13 +56,18 @@ export type MailboxSignatureManagerHandle = {
 	openManage: () => void;
 };
 
+export type MailboxActiveSignature = {
+	html: string | null;
+	fields: MailboxSignatureFields | null;
+};
+
 type MailboxSignatureManagerProps = {
 	signatureUrl: string;
 	orgLogoUrl: string | null;
 	orgLogoAlt?: string;
 	orgName?: string | null;
 	mailboxEmail?: string | null;
-	onActiveSignatureChange: (html: string | null) => void;
+	onActiveSignatureChange: (next: MailboxActiveSignature) => void;
 	/** When false, only the manage dialog is kept (Settings drawer entry). */
 	showSetupBanner?: boolean;
 };
@@ -95,6 +100,11 @@ export const MailboxSignatureManager = forwardRef<
 	const [signatures, setSignatures] = useState<SignatureListItem[]>([]);
 	const [activeId, setActiveId] = useState<string | null>(null);
 	const [editingId, setEditingId] = useState<string | null>(null);
+	// Keep load effect stable: parent handlers and toast often change identity every render.
+	const onActiveSignatureChangeRef = useRef(onActiveSignatureChange);
+	onActiveSignatureChangeRef.current = onActiveSignatureChange;
+	const toastRef = useRef(toast);
+	toastRef.current = toast;
 
 	const form = useForm<MailboxSignatureFields>({
 		resolver: zodResolver(mailboxSignatureFieldsSchema),
@@ -115,14 +125,21 @@ export const MailboxSignatureManager = forwardRef<
 		}) => {
 			const items = Array.isArray(data.signatures) ? data.signatures : [];
 			setSignatures(items);
-			setActiveId(data.activeId ?? null);
+			const nextActiveId = data.activeId ?? null;
+			setActiveId(nextActiveId);
 			const html =
 				typeof data.signatureHtml === "string" && data.signatureHtml.trim()
 					? sanitizeSignatureHtml(data.signatureHtml)
 					: null;
-			onActiveSignatureChange(html);
+			const active = items.find((item) => item.id === nextActiveId);
+			const fields = active?.fields
+				? mailboxSignatureFieldsSchema.safeParse(active.fields).success
+					? mailboxSignatureFieldsSchema.parse(active.fields)
+					: null
+				: null;
+			onActiveSignatureChangeRef.current({ html, fields });
 		},
-		[onActiveSignatureChange],
+		[],
 	);
 
 	const loadSignatures = useCallback(async () => {
@@ -135,7 +152,7 @@ export const MailboxSignatureManager = forwardRef<
 			}
 			applyPayload(data);
 		} catch (err) {
-			toast({
+			toastRef.current({
 				title: "Signatures unavailable",
 				description: toUserFacingErrorMessage(
 					err,
@@ -146,7 +163,7 @@ export const MailboxSignatureManager = forwardRef<
 		} finally {
 			setLoading(false);
 		}
-	}, [signatureUrl, applyPayload, toast]);
+	}, [signatureUrl, applyPayload]);
 
 	useEffect(() => {
 		void loadSignatures();
@@ -300,26 +317,13 @@ export const MailboxSignatureManager = forwardRef<
 	const hasSignatures = signatures.length > 0;
 	const showBanner = showSetupBanner && !loading && !hasSignatures;
 	const logoAvailable = Boolean(orgLogoUrl);
-	const previewHtml = useMemo(() => {
-		if (!watched.name?.trim()) return "";
-		const parsed = mailboxSignatureFieldsSchema.safeParse(watched);
-		const fields = parsed.success
-			? parsed.data
-			: ({
-					...EMPTY_MAILBOX_SIGNATURE_FIELDS,
-					...watched,
-					name: watched.name.trim(),
-					phone: "",
-				} as MailboxSignatureFields);
-		try {
-			return buildMailboxSignatureHtml(fields, {
-				orgLogoUrl,
-				orgName: resolvedOrgName,
-			});
-		} catch {
-			return "";
-		}
-	}, [watched, orgLogoUrl, resolvedOrgName]);
+	const previewFields = mailboxSignatureFieldsSchema.safeParse(watched).success
+		? mailboxSignatureFieldsSchema.parse(watched)
+		: ({
+				...EMPTY_MAILBOX_SIGNATURE_FIELDS,
+				...watched,
+				name: watched.name || "",
+			} as MailboxSignatureFields);
 
 	return (
 		<>
@@ -355,7 +359,7 @@ export const MailboxSignatureManager = forwardRef<
 				className={
 					view === "edit"
 						? "max-h-[90vh] w-[calc(100%-1.5rem)] max-w-[920px] sm:w-full"
-						: "max-h-[90vh] w-[calc(100%-1.5rem)] max-w-[390px] sm:w-full"
+						: "max-h-[90vh] w-[calc(100%-1.5rem)] max-w-[429px] sm:w-full"
 				}
 				pending={saving}
 				onBack={
@@ -432,26 +436,36 @@ export const MailboxSignatureManager = forwardRef<
 									return (
 										<li
 											key={item.id}
-											className="flex items-center gap-2 rounded-lg border border-slate-200 bg-white px-3 py-2"
+											className={cn(
+												"flex items-center gap-2 rounded-lg px-3 py-2",
+												isActive
+													? "border border-blue/20 bg-blue/10"
+													: "border border-[#D2DCE3] bg-white",
+											)}
 										>
-											<button
-												type="button"
-												className="min-w-0 flex-1 text-left"
-												onClick={() => void setActive(item.id)}
-												disabled={saving}
-											>
-												<div className="flex items-center gap-2">
-													<span className="truncate text-sm font-medium text-slate-800">
-														{item.name}
+											<label className="flex min-w-0 flex-1 cursor-pointer items-center gap-3">
+												<input
+													type="radio"
+													name="sigPick"
+													checked={isActive}
+													onChange={() => void setActive(item.id)}
+													disabled={saving}
+													aria-label="Use this signature on new messages"
+													className="h-[17px] w-[17px] shrink-0 accent-[#0f5384]"
+												/>
+												<span className="truncate text-sm font-medium text-[#1C2733]">
+													{item.name}
+												</span>
+												{isActive ? (
+													<span className="inline-flex shrink-0 items-center gap-0.5 whitespace-nowrap rounded-full border border-green/20 bg-green/10 px-[9px] py-[3px] text-[11.5px] font-semibold text-green">
+														<Check
+															className="h-[11px] w-[11px]"
+															strokeWidth={3}
+														/>
+														In use
 													</span>
-													{isActive ? (
-														<span className="inline-flex items-center gap-0.5 rounded-full bg-navy/10 px-1.5 py-0.5 text-[10px] font-medium text-navy">
-															<Check className="h-3 w-3" />
-															In use
-														</span>
-													) : null}
-												</div>
-											</button>
+												) : null}
+											</label>
 											<button
 												type="button"
 												className="rounded p-1.5 text-slate-500 hover:bg-slate-100 hover:text-navy"
@@ -462,9 +476,12 @@ export const MailboxSignatureManager = forwardRef<
 											</button>
 											<button
 												type="button"
-												className="rounded p-1.5 text-slate-500 hover:bg-slate-100 hover:text-red"
+												className={cn(
+													"rounded p-1.5 text-slate-500 hover:bg-slate-100 hover:text-red",
+													isActive && "pointer-events-none opacity-35",
+												)}
 												aria-label={`Delete ${item.name}`}
-												disabled={saving}
+												disabled={saving || isActive}
 												onClick={() => void removeSignature(item.id)}
 											>
 												<Trash2 className="h-4 w-4" />
@@ -699,16 +716,11 @@ export const MailboxSignatureManager = forwardRef<
 										})}
 									</div>
 								) : null}
-								{previewHtml ? (
-									<div
-										className={MAILBOX_SIGNATURE_HTML_CLASS}
-										dangerouslySetInnerHTML={{ __html: previewHtml }}
-									/>
-								) : (
-									<p className="text-[12px] text-slate-400">
-										Enter a name to preview your signature.
-									</p>
-								)}
+								<SignatureLivePreview
+									fields={previewFields}
+									orgLogoUrl={orgLogoUrl}
+									orgName={resolvedOrgName}
+								/>
 							</div>
 						</form>
 					</Form>

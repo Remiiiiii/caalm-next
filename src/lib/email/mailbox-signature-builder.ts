@@ -1,10 +1,6 @@
 import { z } from "zod";
 import { escapeHtml, sanitizeSignatureHtml } from "@/lib/email/signature";
 
-/** Shared host class so live preview and compose render the same HTML the same way. */
-export const MAILBOX_SIGNATURE_HTML_CLASS =
-	"mailbox-signature-html text-[13px] leading-[1.55] text-slate-700 [&_img]:h-auto [&_img]:max-w-full";
-
 const optionalText = (max: number) =>
 	z.string().trim().max(max).optional().default("");
 
@@ -130,16 +126,14 @@ export function buildMailboxSignatureHtml(
 	if (parsed.website) contactRows.push(contactRow("🌐", parsed.website));
 	if (parsed.address) contactRows.push(contactRow("📍", parsed.address));
 
-	const logoSize = horizontal ? 56 : 30;
-	const logoImg = `<img src="${escapeHtml(orgLogoUrl)}" alt="${escapeHtml(orgName || "Organization logo")}" width="${logoSize}" height="${logoSize}" style="display:block;width:${logoSize}px;height:${logoSize}px;border-radius:7px;object-fit:cover;" />`;
+	// Match compose sheet footer: h-8 max-w-[120px] object-contain
+	const logoImg = `<img src="${escapeHtml(orgLogoUrl)}" alt="${escapeHtml(orgName || "Organization logo")}" height="32" style="display:block;height:32px;width:auto;max-width:120px;object-fit:contain;" />`;
 	const orgLabel = orgName
 		? `<div style="font-family:Arial,Helvetica,sans-serif;font-size:11.5px;font-weight:700;color:${BRAND};line-height:1.3;margin-top:6px;">${escapeHtml(orgName)}</div>`
 		: "";
 
 	const quoteHtml = parsed.quote
-		? horizontal
-			? `<div style="font-family:Arial,Helvetica,sans-serif;font-size:10.5px;font-style:italic;color:${MICRO};margin-top:10px;text-align:left;">“${escapeHtml(parsed.quote)}”</div>`
-			: `<div style="font-family:Arial,Helvetica,sans-serif;font-size:10.5px;font-style:italic;color:${MICRO};margin-top:10px;padding-top:10px;border-top:1px solid ${LINE};">“${escapeHtml(parsed.quote)}”</div>`
+		? `<div style="font-family:Arial,Helvetica,sans-serif;font-size:10.5px;font-style:italic;color:${MICRO};margin-top:10px;text-align:left;">“${escapeHtml(parsed.quote)}”</div>`
 		: "";
 
 	let html: string;

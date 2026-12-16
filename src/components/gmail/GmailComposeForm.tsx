@@ -51,11 +51,9 @@ import {
 	formatQuotedSendText,
 	parseComposeSender,
 } from "@/lib/email/compose-quote";
-import { MAILBOX_SIGNATURE_HTML_CLASS } from "@/lib/email/mailbox-signature-builder";
-import {
-	combineBodyWithSignature,
-	sanitizeSignatureHtml,
-} from "@/lib/email/signature";
+import { SignatureLivePreview } from "@/components/mail/SignatureLivePreview";
+import type { MailboxSignatureFields } from "@/lib/email/mailbox-signature-builder";
+import { combineBodyWithSignature } from "@/lib/email/signature";
 import { toUserFacingErrorMessage } from "@/lib/errors/user-facing";
 import type { MailFileAttachment } from "@/lib/gmail/forward-eml";
 import {
@@ -124,6 +122,9 @@ interface GmailComposeFormProps {
 	 * When set, it is appended on send/draft. When missing, a setup banner shows.
 	 */
 	activeSignatureHtml?: string | null;
+	/** Structured fields for the same live-preview design as Edit signature. */
+	activeSignatureFields?: MailboxSignatureFields | null;
+	signatureOrgName?: string | null;
 	/** Opens the shared signature manager (Settings / Manage). */
 	onOpenSignatureManage?: () => void;
 	/** When set, adds “Open in device mail” to the action switch. */
@@ -386,6 +387,8 @@ export default function GmailComposeForm({
 	sendUrl = "/api/gmail/send",
 	draftsUrl = "/api/gmail/drafts",
 	activeSignatureHtml = null,
+	activeSignatureFields = null,
+	signatureOrgName = null,
 	onOpenSignatureManage,
 	onDeviceMail,
 }: GmailComposeFormProps) {
@@ -438,6 +441,7 @@ export default function GmailComposeForm({
 	const [composeAction, setComposeAction] = useState<ComposeAction>("send");
 	const [orgLogoUrl, setOrgLogoUrl] = useState<string | null>(null);
 	const [orgLogoAlt, setOrgLogoAlt] = useState("Organization logo");
+	const [fetchedOrgName, setFetchedOrgName] = useState<string | null>(null);
 
 	useEffect(() => {
 		if (!initialDraft) return;
@@ -584,17 +588,28 @@ export default function GmailComposeForm({
 						? data.logoUrl.trim()
 						: null;
 				setOrgLogoUrl(logo);
-				if (typeof data.orgName === "string" && data.orgName.trim()) {
-					setOrgLogoAlt(`${data.orgName.trim()} logo`);
-				}
+				const name =
+					typeof data.orgName === "string" && data.orgName.trim()
+						? data.orgName.trim()
+						: null;
+				setFetchedOrgName(name);
+				if (name) setOrgLogoAlt(`${name} logo`);
 			})
 			.catch(() => {
-				if (!cancelled) setOrgLogoUrl(null);
+				if (!cancelled) {
+					setOrgLogoUrl(null);
+					setFetchedOrgName(null);
+				}
 			});
 		return () => {
 			cancelled = true;
 		};
 	}, [orgId]);
+
+	const resolvedSignatureOrgName =
+		(signatureOrgName || "").trim() ||
+		(fetchedOrgName || "").trim() ||
+		orgLogoAlt.replace(/\s+logo$/i, "").trim();
 
 	const canSubmit = to.trim().length > 0 && subject.trim().length > 0;
 	const busy = sending || savingDraft;
@@ -1027,27 +1042,19 @@ export default function GmailComposeForm({
 
 				{/* New message + optional original-message card (spec: below Subject). */}
 				<div className="flex min-h-0 flex-1 flex-col overflow-y-auto border-t border-slate-100">
-					<div className="min-h-[7rem] flex-1 px-[18px] pb-4 pt-4">
+					<div className="min-h-[7rem] flex-1 px-[18px] pt-4">
 						<textarea
 							id="gmail-compose-body"
 							value={body}
 							onChange={(e) => setBody(e.target.value)}
 							placeholder={isMeeting ? "Meeting notes…" : "Write your message…"}
 							className={cn(
-								"min-h-[7rem] w-full resize-none bg-transparent p-0 outline-none",
+								"min-h-full w-full resize-none bg-transparent p-0 outline-none",
 								"font-[family-name:ui-sans-serif,Segoe_UI,Helvetica_Neue,Arial,sans-serif]",
 								"text-[13px] font-normal leading-[1.55] text-slate-700",
 								"placeholder:text-slate-400",
 							)}
 						/>
-						{!isMeeting && activeSignatureHtml?.trim() ? (
-							<div
-								className={cn("mt-4", MAILBOX_SIGNATURE_HTML_CLASS)}
-								dangerouslySetInnerHTML={{
-									__html: sanitizeSignatureHtml(activeSignatureHtml),
-								}}
-							/>
-						) : null}
 					</div>
 
 					{quotedMessage && !isMeeting ? (
@@ -1109,9 +1116,15 @@ export default function GmailComposeForm({
 					) : null}
 				</div>
 
-				{!isMeeting &&
-				onOpenSignatureManage &&
-				!(activeSignatureHtml && activeSignatureHtml.trim()) ? (
+				{!isMeeting && activeSignatureFields?.name?.trim() ? (
+					<div className="shrink-0 px-[18px] pb-3 pt-1">
+						<SignatureLivePreview
+							fields={activeSignatureFields}
+							orgLogoUrl={orgLogoUrl}
+							orgName={resolvedSignatureOrgName}
+						/>
+					</div>
+				) : !isMeeting && onOpenSignatureManage ? (
 					<div className="shrink-0 px-1 pb-2 pt-1">
 						<div className="flex items-center justify-between gap-3 rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-2">
 							<p className="text-xs font-medium text-slate-700">
@@ -1134,25 +1147,14 @@ export default function GmailComposeForm({
 					</p>
 				) : null}
 
-				<div className="flex shrink-0 items-center gap-3 border-t border-slate-200/80 px-1 pt-3">
-					{orgLogoUrl ? (
-						<img
-							src={orgLogoUrl}
-							alt={orgLogoAlt}
-							className="h-8 max-w-[120px] shrink-0 object-contain object-left"
-						/>
-					) : (
-						<span className="w-0 shrink-0" aria-hidden />
-					)}
-					<div className="flex min-w-0 flex-1 items-center justify-center">
-						<SegmentedToggle
-							value={composeAction}
-							onChange={runComposeAction}
-							ariaLabel={isMeeting ? "Meeting actions" : "Compose actions"}
-							tabs={actionTabs}
-							className={cn("-mx-4")}
-						/>
-					</div>
+				<div className="flex shrink-0 items-center justify-center border-t border-slate-200/80 px-1 pt-3">
+					<SegmentedToggle
+						value={composeAction}
+						onChange={runComposeAction}
+						ariaLabel={isMeeting ? "Meeting actions" : "Compose actions"}
+						tabs={actionTabs}
+						className={cn("-mx-4")}
+					/>
 				</div>
 			</div>
 		</TooltipProvider>

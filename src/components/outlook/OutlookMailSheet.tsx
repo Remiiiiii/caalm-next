@@ -42,6 +42,7 @@ import {
 } from "@/components/ui/sheet";
 import { ToastAction } from "@/components/ui/toast";
 import { useToast } from "@/hooks/use-toast";
+import type { MailboxSignatureFields } from "@/lib/email/mailbox-signature-builder";
 import { buildForwardEml } from "@/lib/gmail/forward-eml";
 import { nextMeetingSlot } from "@/lib/gmail/meeting-from-mail";
 import { printMailMessage } from "@/lib/gmail/print-message";
@@ -177,6 +178,8 @@ export default function OutlookMailSheet({
 	const [mailboxSignatureHtml, setMailboxSignatureHtml] = useState<
 		string | null
 	>(null);
+	const [mailboxSignatureFields, setMailboxSignatureFields] =
+		useState<MailboxSignatureFields | null>(null);
 	const [orgLogoUrl, setOrgLogoUrl] = useState<string | null>(null);
 	const [orgLogoAlt, setOrgLogoAlt] = useState("Organization logo");
 	const [orgName, setOrgName] = useState<string | null>(null);
@@ -966,6 +969,8 @@ export default function OutlookMailSheet({
 								sendUrl="/api/microsoft/mail/send"
 								draftsUrl="/api/microsoft/mail/drafts"
 								activeSignatureHtml={mailboxSignatureHtml}
+								activeSignatureFields={mailboxSignatureFields}
+								signatureOrgName={orgName}
 								onOpenSignatureManage={() => {
 									signatureManagerRef.current?.openManage();
 								}}
@@ -1237,7 +1242,10 @@ export default function OutlookMailSheet({
 							orgName={orgName}
 							mailboxEmail={email}
 							showSetupBanner={false}
-							onActiveSignatureChange={setMailboxSignatureHtml}
+							onActiveSignatureChange={({ html, fields }) => {
+								setMailboxSignatureHtml(html);
+								setMailboxSignatureFields(fields);
+							}}
 						/>
 					) : null}
 			</SheetContent>
