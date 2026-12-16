@@ -1,0 +1,12 @@
+{
+  "title": "Production ClamAV attachment scanning",
+  "sourceRef": "Generated from a prompt on the Todo Roadmap page",
+  "description": "Who: CAALM developer with Vercel and hosting access, plus IT ops who own the alert and runbook. What: Run an always-on ClamAV REST service and set MAIL_ATTACHMENT_CLAMAV_URL on Vercel so production mail send scans every attachment, with a documented fail policy, health check, and runbook. Where: A cheap Docker host (VPS, Fly, or Railway) running docker-compose.clamav.yml with persistent clamav-data; Vercel production env (and demo if needed); existing src/lib/mail/attachment-security.ts, .env.example, and a short runbook doc in the repo. Why: Production send must not depend on developer PCs or local Docker Desktop, and the /v2/scan endpoint must not be open to the internet. When: Before attachment sending is relied on in production, delivered as one PR that is not merged. How: Reuse the existing scan code and compose file; deploy and wait for the first signature download; lock access with a firewall allowlist, private network, or reverse proxy with a shared secret header; set the Vercel env var; confirm the current fail-closed behavior and change it only if we choose soft-fail; add a /version check with a simple alert path; run EICAR, clean PDF, and infected-file tests; write the runbook; add no new npm dependencies and do not overwrite .env.local.",
+  "acceptanceCriteria": [
+    "ClamAV runs on an always-on host with persistent clamav-data, signatures have finished downloading, and /v2/scan is not reachable without the chosen auth (allowlist, private network, or shared secret header), with the auth method documented.",
+    "MAIL_ATTACHMENT_CLAMAV_URL is set on Vercel production (and demo if needed), .env.local is not modified, and a production send of a clean PDF succeeds.",
+    "An EICAR test file sent via production is blocked with a user-facing error message that contains no raw vendor JSON, and the fail policy (hard-fail or soft-fail when ClamAV is down) is documented and matches the code behavior.",
+    "A health check against /version (or equivalent) and an alert path are in place, and a runbook covers start/stop, image update, secret rotation, and what to do on scan 502s; changes are in an unmerged PR with no new npm dependencies."
+  ],
+  "testSuiteRef": "tests/roadmap/todo/32-1.test.ts"
+}
