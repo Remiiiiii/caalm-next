@@ -12,6 +12,7 @@ import {
 	MailOpen,
 	MoreHorizontal,
 	Paperclip,
+	Pin,
 	Printer,
 	Reply,
 	ReplyAll,
@@ -50,6 +51,7 @@ export interface GmailMessageDetailView {
 	bodyHtml: string;
 	unread?: boolean;
 	flagged?: boolean;
+	pinned?: boolean;
 	messageIdHeader?: string;
 	references?: string;
 }
@@ -59,10 +61,12 @@ interface GmailMessageViewProps {
 	message: GmailMessageDetailView | null;
 	onBack: () => void;
 	busyAction?: string | null;
+	providerLabel?: "Gmail" | "Outlook";
 	onArchive?: () => void;
 	onTrash?: () => void;
 	onToggleRead?: () => void;
 	onToggleFlag?: () => void;
+	onTogglePin?: () => void;
 	onReply?: () => void;
 	onReplyAll?: () => void;
 	onForward?: () => void;
@@ -110,10 +114,12 @@ export default function GmailMessageView({
 	message,
 	onBack,
 	busyAction,
+	providerLabel,
 	onArchive,
 	onTrash,
 	onToggleRead,
 	onToggleFlag,
+	onTogglePin,
 	onReply,
 	onReplyAll,
 	onForward,
@@ -228,6 +234,36 @@ export default function GmailMessageView({
 									onClick={onForward}
 								>
 									<Forward className="h-4 w-4" />
+								</Button>
+							</GmailActionTooltip>
+						) : null}
+						{onTogglePin ? (
+							<GmailActionTooltip label={message.pinned ? "Unpin" : "Pin"}>
+								<Button
+									type="button"
+									variant="ghost"
+									size="icon"
+									className={cn(
+										"h-8 w-8 cursor-pointer hover:bg-slate-100",
+										message.pinned
+											? "text-[#0f5384] hover:text-[#0f5384]"
+											: "text-slate-500 hover:text-slate-700",
+									)}
+									aria-label={message.pinned ? "Unpin" : "Pin"}
+									aria-pressed={Boolean(message.pinned)}
+									disabled={actionBusy}
+									onClick={onTogglePin}
+								>
+									{busyAction === "pin" || busyAction === "unpin" ? (
+										<Loader2 className="h-4 w-4 animate-spin" />
+									) : (
+										<Pin
+											className={cn(
+												"h-4 w-4 rotate-45",
+												message.pinned && "fill-current",
+											)}
+										/>
+									)}
 								</Button>
 							</GmailActionTooltip>
 						) : null}
@@ -436,9 +472,28 @@ export default function GmailMessageView({
 					<div className="min-w-0 flex-1 overflow-hidden">
 						<div className="flex items-start justify-between gap-2">
 							<div className="min-w-0">
-								<p className="truncate text-sm font-semibold text-slate-700">
-									{sender.name}
-								</p>
+								<div className="flex min-w-0 items-center gap-1.5">
+									<p className="truncate text-sm font-semibold text-slate-700">
+										{sender.name}
+									</p>
+									{providerLabel ? (
+										<span className="shrink-0 text-[10px] font-medium uppercase tracking-wide text-slate-400">
+											{providerLabel}
+										</span>
+									) : null}
+									{message.pinned ? (
+										<Pin
+											className="h-3.5 w-3.5 shrink-0 rotate-45 fill-current text-[#0f5384]"
+											aria-label="Pinned"
+										/>
+									) : null}
+									{message.flagged ? (
+										<Flag
+											className="h-3.5 w-3.5 shrink-0 fill-current text-amber-600"
+											aria-label="Flagged"
+										/>
+									) : null}
+								</div>
 								{sender.email && sender.email !== sender.name ? (
 									<p className="truncate text-xs text-slate-500">
 										{sender.email}

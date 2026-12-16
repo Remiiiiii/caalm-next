@@ -33,7 +33,6 @@ export default function SidebarCollapseToggle({
 						onClick={toggleSidebar}
 						aria-expanded={!isCollapsed}
 						aria-label={label}
-						title={`${label} (Ctrl+B)`}
 						className={cn(
 							"flex h-9 w-9 cursor-pointer items-center justify-center rounded-lg",
 							"text-slate-600 hover:text-[#0f5384] hover:bg-blue/10",

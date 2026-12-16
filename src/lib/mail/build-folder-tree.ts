@@ -7,10 +7,6 @@ import {
 import type { GmailLabel } from "@/lib/gmail/client";
 import type { OutlookMailFolder } from "@/lib/microsoft/mail-client";
 
-const OUTLOOK_WELL_KNOWN_IDS = new Set(
-	OUTLOOK_SYSTEM_FOLDER_ORDER.map((f) => f.wellKnownId.toLowerCase()),
-);
-
 const GMAIL_SYSTEM_IDS = new Set(
 	GMAIL_SYSTEM_FOLDER_ORDER.map((f) => f.labelId),
 );
@@ -18,12 +14,12 @@ const GMAIL_SYSTEM_IDS = new Set(
 function outlookFolderMatchesWellKnown(
 	folder: OutlookMailFolder,
 	wellKnownId: string,
+	displayName: string,
 ): boolean {
-	const wellKnown = folder.wellKnownName?.toLowerCase();
-	if (wellKnown) {
-		return wellKnown === wellKnownId.toLowerCase();
-	}
-	return folder.id.toLowerCase() === wellKnownId.toLowerCase();
+	if (folder.id.toLowerCase() === wellKnownId.toLowerCase()) return true;
+	return (
+		folder.displayName.trim().toLowerCase() === displayName.trim().toLowerCase()
+	);
 }
 
 export function buildOutlookFolderTree(
@@ -33,10 +29,11 @@ export function buildOutlookFolderTree(
 	const systemFolders: MailFolder[] = [];
 	for (const spec of OUTLOOK_SYSTEM_FOLDER_ORDER) {
 		const match = folders.find((f) =>
-			outlookFolderMatchesWellKnown(f, spec.wellKnownId),
+			outlookFolderMatchesWellKnown(f, spec.wellKnownId, spec.displayName),
 		);
+		// Prefer Graph well-known id so list/move keep working when display names are localized.
 		systemFolders.push({
-			id: match?.id || spec.wellKnownId,
+			id: spec.wellKnownId,
 			kind: spec.kind,
 			name: match?.displayName?.trim() || spec.displayName,
 		});
@@ -44,10 +41,8 @@ export function buildOutlookFolderTree(
 
 	const customFolders: MailFolder[] = folders
 		.filter((folder) => {
-			const wellKnown = folder.wellKnownName?.toLowerCase();
-			if (wellKnown && OUTLOOK_WELL_KNOWN_IDS.has(wellKnown)) return false;
 			return !OUTLOOK_SYSTEM_FOLDER_ORDER.some((spec) =>
-				outlookFolderMatchesWellKnown(folder, spec.wellKnownId),
+				outlookFolderMatchesWellKnown(folder, spec.wellKnownId, spec.displayName),
 			);
 		})
 		.map((folder) => ({

@@ -6,10 +6,9 @@ import {
 	Loader2,
 	Mail,
 	MailOpen,
-	PanelLeftClose,
-	PanelLeftOpen,
 	PanelRightClose,
 	RefreshCw,
+	Settings,
 	Trash2,
 	X,
 } from "lucide-react";
@@ -46,6 +45,7 @@ import type { MailboxSignatureFields } from "@/lib/email/mailbox-signature-build
 import { buildForwardEml } from "@/lib/gmail/forward-eml";
 import { nextMeetingSlot } from "@/lib/gmail/meeting-from-mail";
 import { printMailMessage } from "@/lib/gmail/print-message";
+import { toUserFacingErrorMessage } from "@/lib/errors/user-facing";
 import {
 	defaultInboxFolder,
 	folderEmptyLabel,
@@ -53,6 +53,10 @@ import {
 	folderSupportsInboxBulkActions,
 	type MailFolder,
 } from "@/lib/mail/folders";
+import {
+	folderAcceptsMailDrop,
+	moveRemovesFromCurrentFolder,
+} from "@/lib/mail/move-to-folder";
 import { cn } from "@/lib/utils";
 
 type MessageAction =
@@ -63,7 +67,9 @@ type MessageAction =
 	| "markRead"
 	| "markUnread"
 	| "flag"
-	| "unflag";
+	| "unflag"
+	| "pin"
+	| "unpin";
 
 interface GmailSheetProps {
 	open: boolean;
@@ -251,12 +257,22 @@ export default function GmailSheet({ open, onOpenChange }: GmailSheetProps) {
 				if (data.email) setEmail(data.email);
 				return;
 			}
+			const archiveQuery =
+				selectedFolder.kind === "archive" ? "&folder=archive" : "";
+			const labelQuery =
+				selectedFolder.kind === "archive"
+					? ""
+					: `&labelIds=${encodeURIComponent(selectedFolder.id)}`;
 			const res = await fetch(
-				`/api/gmail/messages?maxResults=${FETCH_LIMIT}&labelIds=${encodeURIComponent(selectedFolder.id)}`,
+				`/api/gmail/messages?maxResults=${FETCH_LIMIT}&folderKind=${encodeURIComponent(selectedFolder.kind)}${archiveQuery}${labelQuery}`,
 			);
 			const data = await res.json();
 			if (!res.ok) throw new Error(data.error || "Failed to load mail");
-			setItems((data.messages as GmailListItem[]) || []);
+			const next = (data.messages as GmailListItem[]) || [];
+			next.sort(
+				(a, b) => Number(Boolean(b.pinned)) - Number(Boolean(a.pinned)),
+			);
+			setItems(next);
 			if (data.email) setEmail(data.email);
 		} catch {
 			setItems([]);
@@ -273,6 +289,20 @@ export default function GmailSheet({ open, onOpenChange }: GmailSheetProps) {
 	useEffect(() => {
 		if (!open || !connected || composeOpen) return;
 		void loadList();
+	}, [open, connected, composeOpen, loadList]);
+
+	// Pull latest from the provider when the user returns to this tab/window.
+	useEffect(() => {
+		if (!open || !connected || composeOpen) return;
+		const refresh = () => {
+			if (document.visibilityState === "visible") void loadList();
+		};
+		document.addEventListener("visibilitychange", refresh);
+		window.addEventListener("focus", refresh);
+		return () => {
+			document.removeEventListener("visibilitychange", refresh);
+			window.removeEventListener("focus", refresh);
+		};
 	}, [open, connected, composeOpen, loadList]);
 
 	useEffect(() => {
@@ -404,6 +434,81 @@ export default function GmailSheet({ open, onOpenChange }: GmailSheetProps) {
 		[loadList, runMessageAction, toast],
 	);
 
+	const handleMoveToFolder = useCallback(
+		async (messageIds: string[], folder: MailFolder) => {
+			const ids = [...new Set(messageIds.filter(Boolean))];
+			if (ids.length === 0) return;
+			if (
+				folder.id === selectedFolder.id &&
+				folder.kind === selectedFolder.kind
+			) {
+				return;
+			}
+			if (!folderAcceptsMailDrop(folder)) {
+				toast({
+					title: "Cannot move here",
+					description: "Messages cannot be moved into Drafts or Sent.",
+					variant: "destructive",
+				});
+				return;
+			}
+			setBusyId(ids[0]);
+			setBusyAction("move");
+			try {
+				const results = await Promise.all(
+					ids.map(async (id) => {
+						const res = await fetch(
+							`/api/gmail/messages/${encodeURIComponent(id)}`,
+							{
+								method: "PATCH",
+								headers: { "Content-Type": "application/json" },
+								body: JSON.stringify({
+									action: "move",
+									folderId: folder.id,
+									folderKind: folder.kind,
+									folderName: folder.name,
+									sourceFolderId: selectedFolder.id,
+									sourceFolderKind: selectedFolder.kind,
+								}),
+							},
+						);
+						if (!res.ok) {
+							const data = await res.json().catch(() => ({}));
+							throw new Error(
+								typeof data.error === "string" ? data.error : "Move failed",
+							);
+						}
+						return id;
+					}),
+				);
+				if (moveRemovesFromCurrentFolder(selectedFolder, folder)) {
+					removeManyFromList(results);
+				} else {
+					void loadList();
+				}
+				toast({
+					title:
+						results.length === 1
+							? `Moved to ${folder.name}`
+							: `Moved ${results.length} to ${folder.name}`,
+				});
+			} catch (err) {
+				toast({
+					title: "Could not move message",
+					description: toUserFacingErrorMessage(
+						err,
+						"Try again, or reconnect Gmail in Settings.",
+					),
+					variant: "destructive",
+				});
+			} finally {
+				setBusyId(null);
+				setBusyAction(null);
+			}
+		},
+		[loadList, removeManyFromList, selectedFolder, toast],
+	);
+
 	const handleArchive = useCallback(
 		async (id: string) => {
 			const ok = await runMessageAction(id, "archive");
@@ -456,6 +561,10 @@ export default function GmailSheet({ open, onOpenChange }: GmailSheetProps) {
 			const action: MessageAction = currentlyFlagged ? "unflag" : "flag";
 			const ok = await runMessageAction(id, action);
 			if (!ok) return;
+			if (currentlyFlagged && selectedFolder.kind === "starred") {
+				removeFromList(id);
+				return;
+			}
 			setItems((prev) =>
 				prev.map((item) =>
 					item.id === id ? { ...item, flagged: !currentlyFlagged } : item,
@@ -464,6 +573,29 @@ export default function GmailSheet({ open, onOpenChange }: GmailSheetProps) {
 			setDetail((current) =>
 				current?.id === id
 					? { ...current, flagged: !currentlyFlagged }
+					: current,
+			);
+		},
+		[removeFromList, runMessageAction, selectedFolder.kind],
+	);
+
+	const handleTogglePin = useCallback(
+		async (id: string, currentlyPinned: boolean) => {
+			const action: MessageAction = currentlyPinned ? "unpin" : "pin";
+			const ok = await runMessageAction(id, action);
+			if (!ok) return;
+			setItems((prev) => {
+				const next = prev.map((item) =>
+					item.id === id ? { ...item, pinned: !currentlyPinned } : item,
+				);
+				next.sort(
+					(a, b) => Number(Boolean(b.pinned)) - Number(Boolean(a.pinned)),
+				);
+				return next;
+			});
+			setDetail((current) =>
+				current?.id === id
+					? { ...current, pinned: !currentlyPinned }
 					: current,
 			);
 		},
@@ -787,38 +919,35 @@ export default function GmailSheet({ open, onOpenChange }: GmailSheetProps) {
 						</div>
 						<div className="flex shrink-0 items-center gap-1">
 							{connected && !composeOpen && !showingDetail ? (
-								<>
+								<Button
+									type="button"
+									variant="ghost"
+									size="icon"
+									className="h-8 w-8 cursor-pointer text-slate-500 hover:bg-slate-100 hover:text-slate-700"
+									aria-label="Refresh"
+									disabled={listLoading}
+									onClick={() => void loadList()}
+								>
+									<RefreshCw
+										className={cn("h-4 w-4", listLoading && "animate-spin")}
+									/>
+								</Button>
+							) : null}
+							{connected ? (
+								<GmailActionTooltip label="Settings">
 									<Button
 										type="button"
 										variant="ghost"
 										size="icon"
 										className="h-8 w-8 cursor-pointer text-slate-500 hover:bg-slate-100 hover:text-slate-700"
-										aria-label={
-											folderDrawerOpen ? "Hide folder list" : "Show folder list"
-										}
-										aria-pressed={folderDrawerOpen}
-										onClick={() => setFolderDrawerOpen((v) => !v)}
+										aria-label="Mail settings"
+										onClick={() => {
+											signatureManagerRef.current?.openManage();
+										}}
 									>
-										{folderDrawerOpen ? (
-											<PanelLeftClose className="h-4 w-4" />
-										) : (
-											<PanelLeftOpen className="h-4 w-4" />
-										)}
+										<Settings className="h-4 w-4" />
 									</Button>
-									<Button
-										type="button"
-										variant="ghost"
-										size="icon"
-										className="h-8 w-8 cursor-pointer text-slate-500 hover:bg-slate-100 hover:text-slate-700"
-										aria-label="Refresh"
-										disabled={listLoading}
-										onClick={() => void loadList()}
-									>
-										<RefreshCw
-											className={cn("h-4 w-4", listLoading && "animate-spin")}
-										/>
-									</Button>
-								</>
+								</GmailActionTooltip>
 							) : null}
 							<Button
 								type="button"
@@ -838,6 +967,7 @@ export default function GmailSheet({ open, onOpenChange }: GmailSheetProps) {
 							{connected && !showingDetail ? (
 								<MailFolderDrawer
 									open={folderDrawerOpen}
+									onOpenChange={setFolderDrawerOpen}
 									provider="gmail"
 									foldersUrl="/api/gmail/folders"
 									accountEmail={email}
@@ -855,6 +985,9 @@ export default function GmailSheet({ open, onOpenChange }: GmailSheetProps) {
 										setSelectedId(null);
 										setDetail(null);
 										setSearchQuery("");
+									}}
+									onDropMessage={(messageIds, folder) => {
+										void handleMoveToFolder(messageIds, folder);
 									}}
 								/>
 							) : null}
@@ -935,6 +1068,7 @@ export default function GmailSheet({ open, onOpenChange }: GmailSheetProps) {
 									<GmailMessageView
 										loading={detailLoading}
 										message={detail}
+										providerLabel="Gmail"
 										busyAction={
 											detail && busyId === detail.id ? busyAction : null
 										}
@@ -967,6 +1101,15 @@ export default function GmailSheet({ open, onOpenChange }: GmailSheetProps) {
 														void handleToggleFlag(
 															detail.id,
 															Boolean(detail.flagged),
+														)
+												: undefined
+										}
+										onTogglePin={
+											detail
+												? () =>
+														void handleTogglePin(
+															detail.id,
+															Boolean(detail.pinned),
 														)
 												: undefined
 										}
@@ -1099,6 +1242,7 @@ export default function GmailSheet({ open, onOpenChange }: GmailSheetProps) {
 											}
 											busyId={busyId}
 											busyAction={busyAction}
+											enableFolderDrag
 											onArchive={
 												selectedFolder.kind === "inbox"
 													? (id) => void handleArchive(id)
@@ -1114,9 +1258,14 @@ export default function GmailSheet({ open, onOpenChange }: GmailSheetProps) {
 													: undefined
 											}
 											onToggleFlag={
-												inboxBulk
+												selectedFolder.kind !== "drafts"
 													? (id, flagged) =>
 															void handleToggleFlag(id, flagged)
+													: undefined
+											}
+											onTogglePin={
+												selectedFolder.kind !== "drafts"
+													? (id, pinned) => void handleTogglePin(id, pinned)
 													: undefined
 											}
 											onPrint={

@@ -68,7 +68,7 @@ type MailboxSignatureManagerProps = {
 	orgName?: string | null;
 	mailboxEmail?: string | null;
 	onActiveSignatureChange: (next: MailboxActiveSignature) => void;
-	/** When false, only the manage dialog is kept (Settings drawer entry). */
+	/** When false, only the manage dialog is kept (sheet Settings gear). */
 	showSetupBanner?: boolean;
 };
 

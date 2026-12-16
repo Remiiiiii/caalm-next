@@ -447,6 +447,12 @@ export const appwriteConfig = {
 		"69f4a101001f4e8c2a03",
 	),
 
+	/** CAALM-side deleted mailbox rows (name: mail_deleted_items); purged after 30 days */
+	mailDeletedItemsCollectionId: getTestFallback(
+		"NEXT_PUBLIC_APPWRITE_MAIL_DELETED_ITEMS_COLLECTION",
+		"69f8e401001f4e8c2d10",
+	),
+
 	googleClientId: process.env.GOOGLE_CLIENT_ID,
 	googleClientSecret: process.env.GOOGLE_CLIENT_SECRET,
 	googleGmailRedirectUri: process.env.GOOGLE_GMAIL_REDIRECT_URI,

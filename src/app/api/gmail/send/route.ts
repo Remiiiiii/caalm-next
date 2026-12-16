@@ -1,6 +1,8 @@
 import { type NextRequest, NextResponse } from "next/server";
 import { sendMessage } from "@/lib/gmail/client";
 import { requireGmailAccess } from "@/lib/gmail/require-access";
+import { assertMailAttachmentsSafe } from "@/lib/mail/attachment-security";
+import { toUserFacingErrorMessage } from "@/lib/errors/user-facing";
 
 export async function POST(request: NextRequest) {
 	const access = await requireGmailAccess(request);
@@ -17,7 +19,7 @@ export async function POST(request: NextRequest) {
 		const threadId = body.threadId ? String(body.threadId) : undefined;
 		const inReplyTo = body.inReplyTo ? String(body.inReplyTo) : undefined;
 		const references = body.references ? String(body.references) : undefined;
-		const attachments = Array.isArray(body.attachments)
+		const rawAttachments = Array.isArray(body.attachments)
 			? (
 					body.attachments as {
 						filename?: unknown;
@@ -46,13 +48,28 @@ export async function POST(request: NextRequest) {
 							contentBase64: string;
 						} => item !== null,
 					)
-			: undefined;
+			: [];
 
 		if (!to || !subject) {
 			return NextResponse.json(
 				{ error: "To and subject are required" },
 				{ status: 400 },
 			);
+		}
+
+		let attachments:
+			| {
+					filename: string;
+					mimeType: string;
+					contentBase64: string;
+			  }[]
+			| undefined;
+		if (rawAttachments.length > 0) {
+			const checked = await assertMailAttachmentsSafe(rawAttachments);
+			if (!checked.ok) {
+				return NextResponse.json({ error: checked.reason }, { status: 400 });
+			}
+			attachments = checked.attachments;
 		}
 
 		const result = await sendMessage(access.accessToken, {
@@ -65,7 +82,7 @@ export async function POST(request: NextRequest) {
 			inReplyTo,
 			references,
 			contentType,
-			attachments: attachments?.length ? attachments : undefined,
+			attachments,
 		});
 
 		return NextResponse.json({ success: true, messageId: result.id });
@@ -73,8 +90,10 @@ export async function POST(request: NextRequest) {
 		console.error("[SERVER] Gmail send:", error);
 		return NextResponse.json(
 			{
-				error: "Failed to send message",
-				details: error instanceof Error ? error.message : "Unknown error",
+				error: toUserFacingErrorMessage(
+					error,
+					"Failed to send message. Please try again.",
+				),
 			},
 			{ status: 502 },
 		);

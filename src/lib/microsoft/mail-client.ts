@@ -3,6 +3,7 @@ import {
 	htmlToPlainText,
 	outlookSignaturePresenceScore,
 } from "@/lib/email/signature";
+import { OUTLOOK_PINNED_CATEGORY } from "@/lib/mail/folders";
 
 const GRAPH_BASE = "https://graph.microsoft.com/v1.0";
 
@@ -15,6 +16,8 @@ export interface OutlookMailSummary {
 	date: string;
 	unread: boolean;
 	flagged?: boolean;
+	pinned?: boolean;
+	hasAttachments?: boolean;
 }
 
 export interface OutlookMailDetail extends OutlookMailSummary {
@@ -82,7 +85,9 @@ interface GraphMessage {
 	bodyPreview?: string;
 	receivedDateTime?: string;
 	isRead?: boolean;
+	hasAttachments?: boolean;
 	flag?: { flagStatus?: string };
+	categories?: string[];
 	from?: { emailAddress?: { name?: string; address?: string } };
 	toRecipients?: { emailAddress?: { name?: string; address?: string } }[];
 	ccRecipients?: { emailAddress?: { name?: string; address?: string } }[];
@@ -99,6 +104,8 @@ function toSummary(msg: GraphMessage): OutlookMailSummary {
 		date: msg.receivedDateTime || "",
 		unread: msg.isRead === false,
 		flagged: (msg.flag?.flagStatus || "").toLowerCase() === "flagged",
+		pinned: (msg.categories || []).includes(OUTLOOK_PINNED_CATEGORY),
+		hasAttachments: Boolean(msg.hasAttachments),
 	};
 }
 
@@ -109,7 +116,7 @@ export async function listFolderMessages(
 ): Promise<OutlookMailSummary[]> {
 	const top = Math.min(Math.max(options?.maxResults ?? 50, 1), 100);
 	const select =
-		"id,conversationId,subject,bodyPreview,receivedDateTime,isRead,flag,from";
+		"id,conversationId,subject,bodyPreview,receivedDateTime,isRead,hasAttachments,flag,categories,from";
 	const encodedFolder = encodeURIComponent(folderId);
 	const data = await graphFetch<{ value?: GraphMessage[] }>(
 		accessToken,
@@ -137,15 +144,15 @@ export interface OutlookMailFolder {
 	displayName: string;
 	parentFolderId?: string;
 	childFolderCount?: number;
-	wellKnownName?: string;
 }
 
 export async function listMailFolders(
 	accessToken: string,
 ): Promise<OutlookMailFolder[]> {
 	const folders: OutlookMailFolder[] = [];
+	// Graph mailFolder has no wellKnownName; match system folders by displayName / well-known id.
 	let nextPath: string | null =
-		"/me/mailFolders?$top=100&$select=id,displayName,parentFolderId,childFolderCount,wellKnownName";
+		"/me/mailFolders?$top=100&$select=id,displayName,parentFolderId,childFolderCount";
 
 	while (nextPath) {
 		const data = await graphFetch<{
@@ -183,12 +190,30 @@ export async function createMailFolder(
 	return { id: created.id, displayName: created.displayName || trimmed };
 }
 
+async function setOutlookPinned(
+	accessToken: string,
+	messageId: string,
+	pinned: boolean,
+): Promise<void> {
+	const current = await graphFetch<GraphMessage>(
+		accessToken,
+		`/me/messages/${encodeURIComponent(messageId)}?$select=categories`,
+	);
+	const next = new Set(current.categories || []);
+	if (pinned) next.add(OUTLOOK_PINNED_CATEGORY);
+	else next.delete(OUTLOOK_PINNED_CATEGORY);
+	await graphFetch(accessToken, `/me/messages/${encodeURIComponent(messageId)}`, {
+		method: "PATCH",
+		body: JSON.stringify({ categories: [...next] }),
+	});
+}
+
 export async function getMessage(
 	accessToken: string,
 	messageId: string,
 ): Promise<OutlookMailDetail> {
 	const select =
-		"id,conversationId,subject,bodyPreview,receivedDateTime,isRead,flag,from,toRecipients,ccRecipients,body";
+		"id,conversationId,subject,bodyPreview,receivedDateTime,isRead,flag,categories,from,toRecipients,ccRecipients,body";
 	const msg = await graphFetch<GraphMessage>(
 		accessToken,
 		`/me/messages/${encodeURIComponent(messageId)}?$select=${select}`,
@@ -216,7 +241,9 @@ export type OutlookMailAction =
 	| "markRead"
 	| "markUnread"
 	| "flag"
-	| "unflag";
+	| "unflag"
+	| "pin"
+	| "unpin";
 
 async function moveMessage(
 	accessToken: string,
@@ -231,6 +258,17 @@ async function moveMessage(
 			body: JSON.stringify({ destinationId }),
 		},
 	);
+}
+
+export async function moveMessageToFolder(
+	accessToken: string,
+	messageId: string,
+	destination: { id: string; kind: string },
+): Promise<void> {
+	if (destination.kind === "drafts" || destination.kind === "sent") {
+		throw new Error("Cannot move messages into this folder");
+	}
+	await moveMessage(accessToken, messageId, destination.id);
 }
 
 export async function applyMessageAction(
@@ -291,6 +329,12 @@ export async function applyMessageAction(
 				},
 			);
 			return;
+		case "pin":
+			await setOutlookPinned(accessToken, messageId, true);
+			return;
+		case "unpin":
+			await setOutlookPinned(accessToken, messageId, false);
+			return;
 		default: {
 			const _exhaustive: never = action;
 			throw new Error(`Unknown Outlook mail action: ${_exhaustive}`);
@@ -323,7 +367,7 @@ export async function listDrafts(
 ): Promise<OutlookMailSummary[]> {
 	const top = Math.min(Math.max(options?.maxResults ?? 50, 1), 100);
 	const select =
-		"id,conversationId,subject,bodyPreview,receivedDateTime,isRead,flag,from";
+		"id,conversationId,subject,bodyPreview,receivedDateTime,isRead,hasAttachments,flag,from";
 	const data = await graphFetch<{ value?: GraphMessage[] }>(
 		accessToken,
 		`/me/mailFolders/drafts/messages?$top=${top}&$orderby=receivedDateTime desc&$select=${select}`,

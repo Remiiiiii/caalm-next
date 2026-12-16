@@ -47,9 +47,14 @@ export const GMAIL_SYSTEM_FOLDER_ORDER: {
 	{ kind: "drafts", labelId: "DRAFT", displayName: "Drafts" },
 	{ kind: "sent", labelId: "SENT", displayName: "Sent" },
 	{ kind: "starred", labelId: "STARRED", displayName: "Starred" },
+	/** Synthetic: Gmail has no Archive label; list uses a search query instead. */
+	{ kind: "archive", labelId: "ARCHIVE", displayName: "Archive" },
 	{ kind: "junk", labelId: "SPAM", displayName: "Spam" },
 	{ kind: "deleted", labelId: "TRASH", displayName: "Trash" },
 ];
+
+/** Outlook category name used for CAALM pin sync. */
+export const OUTLOOK_PINNED_CATEGORY = "Pinned";
 
 export function defaultInboxFolder(provider: "gmail" | "outlook"): MailFolder {
 	if (provider === "gmail") {

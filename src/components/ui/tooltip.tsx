@@ -18,18 +18,21 @@ const TooltipContent = React.forwardRef<
 		glass?: boolean;
 	}
 >(({ className, sideOffset = 4, glass, ...props }, ref) => (
-	<TooltipPrimitive.Content
-		ref={ref}
-		sideOffset={sideOffset}
-		className={cn(
-			TOOLTIP_BASE,
-			glass
-				? "border border-white/30 bg-white/10 text-slate-700 backdrop-blur"
-				: "border bg-popover text-popover-foreground",
-			className,
-		)}
-		{...props}
-	/>
+	<TooltipPrimitive.Portal>
+		<TooltipPrimitive.Content
+			ref={ref}
+			sideOffset={sideOffset}
+			collisionPadding={8}
+			className={cn(
+				TOOLTIP_BASE,
+				glass
+					? "border border-white/30 bg-white/75 text-slate-700 backdrop-blur"
+					: "border bg-popover text-popover-foreground",
+				className,
+			)}
+			{...props}
+		/>
+	</TooltipPrimitive.Portal>
 ));
 TooltipContent.displayName = TooltipPrimitive.Content.displayName;
 

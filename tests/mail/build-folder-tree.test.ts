@@ -24,7 +24,7 @@ describe("buildOutlookFolderTree", () => {
 		]);
 
 		expect(tree.systemFolders.find((f) => f.kind === "inbox")?.id).toBe(
-			"inbox-id",
+			"inbox",
 		);
 		expect(tree.systemFolders.find((f) => f.kind === "sent")?.name).toBe(
 			"Sent Items",
@@ -44,6 +44,10 @@ describe("buildGmailFolderTree", () => {
 		]);
 
 		expect(tree.systemFolders.map((f) => f.kind)).toContain("junk");
+		expect(tree.systemFolders.map((f) => f.kind)).toContain("archive");
+		expect(tree.systemFolders.find((f) => f.kind === "archive")?.id).toBe(
+			"ARCHIVE",
+		);
 		expect(tree.customFolders[0]).toEqual({
 			id: "Label_1",
 			kind: "custom",
