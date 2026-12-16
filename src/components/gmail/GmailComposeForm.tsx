@@ -11,16 +11,13 @@ import {
 	Send,
 	X,
 } from "lucide-react";
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { SignatureLivePreview } from "@/components/mail/SignatureLivePreview";
+import { TaskAssigneeFilter } from "@/components/tasks/TaskAssigneeFilter";
+import type { TaskPerson } from "@/components/tasks/task-ui";
 import Avatar from "@/components/ui/avatar";
 import { CaalmDatePicker } from "@/components/ui/caalm-date-picker";
 import { DropdownScrollArea } from "@/components/ui/DropdownScrollArea";
-import {
-	DropdownMenu,
-	DropdownMenuContent,
-	DropdownMenuItem,
-	DropdownMenuTrigger,
-} from "@/components/ui/dropdown-menu";
 import {
 	Popover,
 	PopoverContent,
@@ -51,7 +48,6 @@ import {
 	formatQuotedSendText,
 	parseComposeSender,
 } from "@/lib/email/compose-quote";
-import { SignatureLivePreview } from "@/components/mail/SignatureLivePreview";
 import type { MailboxSignatureFields } from "@/lib/email/mailbox-signature-builder";
 import { combineBodyWithSignature } from "@/lib/email/signature";
 import { toUserFacingErrorMessage } from "@/lib/errors/user-facing";
@@ -61,6 +57,10 @@ import {
 	formatMeetingComposeRange,
 	nextMeetingSlot,
 } from "@/lib/gmail/meeting-from-mail";
+import {
+	MAIL_ATTACHMENTS_MAX_COUNT,
+	validateMailAttachment,
+} from "@/lib/mail/attachment-security";
 import { cn, resolveAvatarDisplayUrl } from "@/lib/utils";
 
 export type GmailComposeDraft = {
@@ -96,6 +96,8 @@ type DirectoryUser = {
 	fullName?: string;
 	email?: string;
 	avatar?: string | null;
+	department?: string;
+	division?: string | null;
 };
 
 const PERSON_CHIP_CLASS =
@@ -187,6 +189,25 @@ function lookupDirectoryUser(
 	return users.find((user) => user.email?.trim().toLowerCase() === key);
 }
 
+function directoryUsersToTaskPeople(users: DirectoryUser[]): TaskPerson[] {
+	return users
+		.filter((user) => Boolean(user.email?.trim()))
+		.map((user) => {
+			const email = user.email!.trim();
+			const department = (user.department || "Other").trim() || "Other";
+			const division = user.division?.trim() || null;
+			return {
+				id: user.$id,
+				name: user.fullName?.trim() || email,
+				email,
+				department,
+				division,
+				subtitle: [department, division].filter(Boolean).join(" · ") || null,
+				imageUrl: resolveAvatarDisplayUrl({ avatar: user.avatar }),
+			};
+		});
+}
+
 function PersonChip({
 	email,
 	user,
@@ -222,8 +243,9 @@ function PersonChip({
 				</span>
 			</TooltipTrigger>
 			<TooltipContent
+				glass
 				side="top"
-				className="flex max-w-xs items-center gap-2 border border-slate-200 bg-white p-2 text-slate-700 shadow-md"
+				className="flex max-w-xs items-center gap-2 p-2"
 			>
 				<Avatar
 					name={name}
@@ -308,8 +330,16 @@ function RecipientChipField({
 						users={users}
 						loading={directoryLoading}
 						error={directoryError}
+						selectedEmails={emails}
 						ariaLabel={`Add organization member to ${label.replace(":", "")}`}
-						onPick={(email) => onChange(appendEmail(value, email))}
+						onPick={(email) => {
+							const already = emails.some(
+								(part) => part.toLowerCase() === email.toLowerCase(),
+							);
+							onChange(
+								already ? removeEmail(value, email) : appendEmail(value, email),
+							);
+						}}
 					/>
 				</div>
 			) : null}
@@ -321,61 +351,58 @@ function OrgUserChevron({
 	users,
 	loading,
 	error,
+	selectedEmails,
 	onPick,
 	ariaLabel,
 }: {
 	users: DirectoryUser[];
 	loading: boolean;
 	error: string | null;
+	selectedEmails: string[];
 	onPick: (email: string) => void;
 	ariaLabel: string;
 }) {
+	const people = useMemo(() => directoryUsersToTaskPeople(users), [users]);
+	const selectedIds = useMemo(() => {
+		const selected = new Set(
+			selectedEmails.map((email) => email.trim().toLowerCase()),
+		);
+		return people
+			.filter((person) => selected.has((person.email || "").toLowerCase()))
+			.map((person) => person.id)
+			.join(",");
+	}, [people, selectedEmails]);
+
+	if (error) {
+		return (
+			<span className="inline-flex h-7 items-center px-1 text-[11px] text-red">
+				People unavailable
+			</span>
+		);
+	}
+
+	if (loading && people.length === 0) {
+		return (
+			<span className="inline-flex h-7 w-7 items-center justify-center text-slate-400">
+				<Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden />
+				<span className="sr-only">Loading people</span>
+			</span>
+		);
+	}
+
 	return (
-		<DropdownMenu>
-			<DropdownMenuTrigger asChild>
-				<button
-					type="button"
-					className="inline-flex h-7 w-7 shrink-0 cursor-pointer items-center justify-center rounded-md text-slate-500 hover:bg-slate-100 hover:text-slate-700"
-					aria-label={ariaLabel}
-				>
-					<ChevronDown className="h-3.5 w-3.5" />
-				</button>
-			</DropdownMenuTrigger>
-			<DropdownMenuContent align="end" className="w-56 overflow-hidden p-1">
-				<DropdownScrollArea>
-					{error ? (
-						<p className="px-3 py-2 text-xs text-red">{error}</p>
-					) : loading && users.length === 0 ? (
-						<p className="px-3 py-2 text-xs text-slate-500">Loading people…</p>
-					) : users.length === 0 ? (
-						<p className="px-3 py-2 text-xs text-slate-500">No people found.</p>
-					) : (
-						users.map((user) => {
-							const email = user.email?.trim();
-							if (!email) return null;
-							return (
-								<DropdownMenuItem
-									key={user.$id}
-									className="cursor-pointer"
-									onSelect={() => onPick(email)}
-								>
-									<span className="min-w-0">
-										<span className="block whitespace-normal break-words text-sm text-slate-700">
-											{user.fullName || email}
-										</span>
-										{user.fullName ? (
-											<span className="block whitespace-normal break-words text-[11px] text-slate-500">
-												{email}
-											</span>
-										) : null}
-									</span>
-								</DropdownMenuItem>
-							);
-						})
-					)}
-				</DropdownScrollArea>
-			</DropdownMenuContent>
-		</DropdownMenu>
+		<TaskAssigneeFilter
+			mode="pick"
+			variant="icon"
+			value={selectedIds}
+			people={people}
+			ariaLabel={ariaLabel}
+			onChange={(personId) => {
+				const person = people.find((row) => row.id === personId);
+				const email = person?.email?.trim();
+				if (email) onPick(email);
+			}}
+		/>
 	);
 }
 
@@ -410,6 +437,8 @@ export default function GmailComposeForm({
 	const [attachments, setAttachments] = useState<MailFileAttachment[]>(
 		initialDraft?.attachments || [],
 	);
+	const [attaching, setAttaching] = useState(false);
+	const fileInputRef = useRef<HTMLInputElement>(null);
 	const [quotedMessage, setQuotedMessage] =
 		useState<ComposeQuoteMessage | null>(initialDraft?.quotedMessage || null);
 	const [quoteStyle, setQuoteStyle] = useState<ComposeQuoteStyle>(
@@ -490,6 +519,8 @@ export default function GmailComposeForm({
 							fullName: row.fullName,
 							email: row.email,
 							avatar: row.avatar ?? null,
+							department: row.department || "Other",
+							division: row.division ?? null,
 						}))
 						.filter((row: DirectoryUser) => Boolean(row.email)),
 				);
@@ -612,7 +643,71 @@ export default function GmailComposeForm({
 		orgLogoAlt.replace(/\s+logo$/i, "").trim();
 
 	const canSubmit = to.trim().length > 0 && subject.trim().length > 0;
-	const busy = sending || savingDraft;
+	const busy = sending || savingDraft || attaching;
+
+	const fileToBase64 = (file: File): Promise<string> =>
+		new Promise((resolve, reject) => {
+			const reader = new FileReader();
+			reader.onload = () => {
+				const result = String(reader.result || "");
+				const comma = result.indexOf(",");
+				resolve(comma >= 0 ? result.slice(comma + 1) : result);
+			};
+			reader.onerror = () => reject(reader.error || new Error("read failed"));
+			reader.readAsDataURL(file);
+		});
+
+	const handleAttachFiles = async (fileList: FileList | null) => {
+		if (!fileList?.length) return;
+		setAttaching(true);
+		setError(null);
+		try {
+			const next: MailFileAttachment[] = [...attachments];
+			for (const file of Array.from(fileList)) {
+				if (next.length >= MAIL_ATTACHMENTS_MAX_COUNT) {
+					toast({
+						title: "Attachment limit",
+						description: `You can attach at most ${MAIL_ATTACHMENTS_MAX_COUNT} files.`,
+						variant: "destructive",
+					});
+					break;
+				}
+				const bytes = new Uint8Array(await file.arrayBuffer());
+				const check = validateMailAttachment({
+					filename: file.name,
+					mimeType: file.type,
+					bytes,
+				});
+				if (!check.ok) {
+					toast({
+						title: "Attachment blocked",
+						description: check.reason,
+						variant: "destructive",
+					});
+					continue;
+				}
+				const contentBase64 = await fileToBase64(file);
+				next.push({
+					filename: check.filename,
+					mimeType: check.mimeType,
+					contentBase64,
+				});
+			}
+			setAttachments(next);
+		} catch (err) {
+			toast({
+				title: "Attachment failed",
+				description: toUserFacingErrorMessage(
+					err,
+					"Couldn't attach that file. Please try again.",
+				),
+				variant: "destructive",
+			});
+		} finally {
+			setAttaching(false);
+			if (fileInputRef.current) fileInputRef.current.value = "";
+		}
+	};
 
 	const payloadBody = useMemo(() => {
 		const withQuote = quotedMessage
@@ -852,7 +947,7 @@ export default function GmailComposeForm({
 					onChange={setTo}
 					placeholder="name@example.com"
 					users={directoryUsers}
-					showOrgPicker={isMeeting}
+					showOrgPicker
 					directoryLoading={directoryLoading}
 					directoryError={directoryError}
 				/>
@@ -864,7 +959,7 @@ export default function GmailComposeForm({
 					onChange={setCc}
 					placeholder="optional"
 					users={directoryUsers}
-					showOrgPicker={isMeeting}
+					showOrgPicker
 					directoryLoading={directoryLoading}
 					directoryError={directoryError}
 				/>
@@ -1011,11 +1106,33 @@ export default function GmailComposeForm({
 					/>
 				</div>
 
-				{attachments.length > 0 ? (
+				{!isMeeting ? (
 					<div className="flex shrink-0 flex-wrap items-center gap-2 border-t border-slate-100 px-1 py-2">
 						<span className="w-12 shrink-0 text-xs font-medium text-slate-500">
 							Files
 						</span>
+						<input
+							ref={fileInputRef}
+							type="file"
+							multiple
+							className="sr-only"
+							aria-hidden
+							tabIndex={-1}
+							onChange={(e) => void handleAttachFiles(e.target.files)}
+						/>
+						<button
+							type="button"
+							disabled={busy}
+							className="inline-flex cursor-pointer items-center gap-1.5 rounded-md border border-slate-200 bg-white px-2 py-1 text-xs font-medium text-slate-700 hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-60"
+							onClick={() => fileInputRef.current?.click()}
+						>
+							{attaching ? (
+								<Loader2 className="h-3.5 w-3.5 animate-spin" />
+							) : (
+								<Paperclip className="h-3.5 w-3.5 text-slate-500" />
+							)}
+							Attach
+						</button>
 						{attachments.map((file) => (
 							<span
 								key={`${file.filename}-${file.contentBase64.slice(0, 12)}`}
@@ -1040,21 +1157,47 @@ export default function GmailComposeForm({
 					</div>
 				) : null}
 
-				{/* New message + optional original-message card (spec: below Subject). */}
+				{/* New message + signature + optional original-message card (spec: below Subject). */}
 				<div className="flex min-h-0 flex-1 flex-col overflow-y-auto border-t border-slate-100">
-					<div className="min-h-[7rem] flex-1 px-[18px] pt-4">
+					{/* No flex-1 here: a capped height lets the signature paint over the quote card. */}
+					<div className="flex flex-col px-[18px] pt-4 pb-3">
 						<textarea
 							id="gmail-compose-body"
 							value={body}
 							onChange={(e) => setBody(e.target.value)}
 							placeholder={isMeeting ? "Meeting notes…" : "Write your message…"}
 							className={cn(
-								"min-h-full w-full resize-none bg-transparent p-0 outline-none",
+								"min-h-[7rem] w-full resize-none bg-transparent p-0 outline-none",
 								"font-[family-name:ui-sans-serif,Segoe_UI,Helvetica_Neue,Arial,sans-serif]",
 								"text-[13px] font-normal leading-[1.55] text-slate-700",
 								"placeholder:text-slate-400",
 							)}
 						/>
+
+						{!isMeeting && activeSignatureFields?.name?.trim() ? (
+							<div className="shrink-0 pt-3">
+								<SignatureLivePreview
+									fields={activeSignatureFields}
+									orgLogoUrl={orgLogoUrl}
+									orgName={resolvedSignatureOrgName}
+								/>
+							</div>
+						) : !isMeeting && onOpenSignatureManage ? (
+							<div className="shrink-0 pt-3">
+								<div className="flex items-center justify-between gap-3 rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-2">
+									<p className="text-xs font-medium text-slate-700">
+										Email signature
+									</p>
+									<button
+										type="button"
+										className="shrink-0 text-xs font-medium text-navy hover:underline"
+										onClick={onOpenSignatureManage}
+									>
+										Manage
+									</button>
+								</div>
+							</div>
+						) : null}
 					</div>
 
 					{quotedMessage && !isMeeting ? (
@@ -1115,31 +1258,6 @@ export default function GmailComposeForm({
 						</div>
 					) : null}
 				</div>
-
-				{!isMeeting && activeSignatureFields?.name?.trim() ? (
-					<div className="shrink-0 px-[18px] pb-3 pt-1">
-						<SignatureLivePreview
-							fields={activeSignatureFields}
-							orgLogoUrl={orgLogoUrl}
-							orgName={resolvedSignatureOrgName}
-						/>
-					</div>
-				) : !isMeeting && onOpenSignatureManage ? (
-					<div className="shrink-0 px-1 pb-2 pt-1">
-						<div className="flex items-center justify-between gap-3 rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-2">
-							<p className="text-xs font-medium text-slate-700">
-								Email signature
-							</p>
-							<button
-								type="button"
-								className="shrink-0 text-xs font-medium text-navy hover:underline"
-								onClick={onOpenSignatureManage}
-							>
-								Manage
-							</button>
-						</div>
-					</div>
-				) : null}
 
 				{error ? (
 					<p className="mt-2 text-sm text-red" role="alert">

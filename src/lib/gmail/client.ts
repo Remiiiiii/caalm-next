@@ -1,4 +1,6 @@
 import { buildRawEmail } from "@/lib/gmail/mime";
+import type { MailFolderKind } from "@/lib/mail/folders";
+import { planGmailMove } from "@/lib/mail/move-to-folder";
 
 const GMAIL_BASE = "https://gmail.googleapis.com/gmail/v1/users/me";
 
@@ -11,6 +13,8 @@ export interface GmailMessageSummary {
 	date: string;
 	unread: boolean;
 	flagged?: boolean;
+	pinned?: boolean;
+	hasAttachments?: boolean;
 }
 
 export interface GmailMessageDetail extends GmailMessageSummary {
@@ -32,7 +36,9 @@ export type GmailMessageAction =
 	| "star"
 	| "unstar"
 	| "flag"
-	| "unflag";
+	| "unflag"
+	| "pin"
+	| "unpin";
 
 async function gmailFetch<T>(
 	accessToken: string,
@@ -102,10 +108,36 @@ function extractBodies(payload: GmailPayloadPart | undefined): {
 
 interface GmailPayloadPart {
 	mimeType?: string;
-	body?: { data?: string; size?: number };
+	filename?: string;
+	body?: { data?: string; size?: number; attachmentId?: string };
 	headers?: { name: string; value: string }[];
 	parts?: GmailPayloadPart[];
 }
+
+/** True when a part is a real file attachment (not the main body). */
+function partLooksLikeAttachment(part: GmailPayloadPart): boolean {
+	const filename = (part.filename || "").trim();
+	if (filename) return true;
+	const mime = (part.mimeType || "").toLowerCase();
+	if (mime.startsWith("multipart/")) {
+		return (part.parts || []).some(partLooksLikeAttachment);
+	}
+	if (mime === "text/calendar") return true;
+	const disposition = (part.headers || [])
+		.find((h) => h.name?.toLowerCase() === "content-disposition")
+		?.value?.toLowerCase();
+	if (disposition?.includes("attachment")) return true;
+	return Boolean(part.body?.attachmentId && filename);
+}
+
+function payloadHasAttachments(payload?: GmailPayloadPart): boolean {
+	if (!payload) return false;
+	return partLooksLikeAttachment(payload);
+}
+
+/** Parts-only fields mask so we detect attachments without downloading bodies. */
+const GMAIL_LIST_FIELDS =
+	"id,threadId,labelIds,snippet,internalDate,payload(mimeType,filename,headers,body/attachmentId,parts(mimeType,filename,headers,body/attachmentId,parts(mimeType,filename,headers,body/attachmentId,parts(mimeType,filename,headers,body/attachmentId))))";
 
 interface GmailListResponse {
 	messages?: { id: string; threadId: string }[];
@@ -144,7 +176,7 @@ export async function listMessages(
 	for (const item of ids) {
 		const msg = await gmailFetch<GmailMessageResponse>(
 			accessToken,
-			`/messages/${item.id}?format=metadata&metadataHeaders=Subject&metadataHeaders=From&metadataHeaders=Date&metadataHeaders=To`,
+			`/messages/${item.id}?format=full&fields=${encodeURIComponent(GMAIL_LIST_FIELDS)}`,
 		);
 		const headers = msg.payload?.headers;
 		summaries.push({
@@ -156,6 +188,8 @@ export async function listMessages(
 			date: getHeader(headers, "Date") || msg.internalDate || "",
 			unread: (msg.labelIds || []).includes("UNREAD"),
 			flagged: (msg.labelIds || []).includes("STARRED"),
+			pinned: (msg.labelIds || []).includes("IMPORTANT"),
+			hasAttachments: payloadHasAttachments(msg.payload),
 		});
 	}
 
@@ -187,6 +221,7 @@ export async function getMessage(
 		date: getHeader(headers, "Date") || msg.internalDate || "",
 		unread: (msg.labelIds || []).includes("UNREAD"),
 		flagged: (msg.labelIds || []).includes("STARRED"),
+		pinned: (msg.labelIds || []).includes("IMPORTANT"),
 		bodyText: bodies.text,
 		bodyHtml: bodies.html,
 		messageIdHeader: messageIdHeader || undefined,
@@ -239,6 +274,27 @@ export async function untrashMessage(
 	);
 }
 
+export async function moveMessageToFolder(
+	accessToken: string,
+	messageId: string,
+	destination: { id: string; kind: MailFolderKind },
+	source?: { id: string; kind: MailFolderKind },
+): Promise<void> {
+	const plan = planGmailMove(destination, source);
+	if (plan.type === "trash") {
+		await trashMessage(accessToken, messageId);
+		return;
+	}
+	if (plan.type === "untrash") {
+		await untrashMessage(accessToken, messageId);
+		return;
+	}
+	await modifyMessageLabels(accessToken, messageId, {
+		addLabelIds: plan.addLabelIds,
+		removeLabelIds: plan.removeLabelIds,
+	});
+}
+
 export async function applyMessageAction(
 	accessToken: string,
 	messageId: string,
@@ -283,11 +339,53 @@ export async function applyMessageAction(
 				removeLabelIds: ["STARRED"],
 			});
 			return;
+		case "pin":
+			await modifyMessageLabels(accessToken, messageId, {
+				addLabelIds: ["IMPORTANT"],
+			});
+			return;
+		case "unpin":
+			await modifyMessageLabels(accessToken, messageId, {
+				removeLabelIds: ["IMPORTANT"],
+			});
+			return;
 		default: {
 			const _exhaustive: never = action;
 			throw new Error(`Unknown action: ${_exhaustive}`);
 		}
 	}
+}
+
+export interface GmailLabel {
+	id: string;
+	name: string;
+	type?: string;
+}
+
+export async function listLabels(accessToken: string): Promise<GmailLabel[]> {
+	const data = await gmailFetch<{ labels?: GmailLabel[] }>(
+		accessToken,
+		"/labels",
+	);
+	return data.labels || [];
+}
+
+export async function createLabel(
+	accessToken: string,
+	name: string,
+): Promise<GmailLabel> {
+	const trimmed = name.trim();
+	if (!trimmed) {
+		throw new Error("Folder name is required");
+	}
+	return gmailFetch<GmailLabel>(accessToken, "/labels", {
+		method: "POST",
+		body: JSON.stringify({
+			name: trimmed,
+			labelListVisibility: "labelShow",
+			messageListVisibility: "show",
+		}),
+	});
 }
 
 export async function listDrafts(
@@ -302,7 +400,7 @@ export async function listDrafts(
 	for (const draft of list.drafts || []) {
 		const msg = await gmailFetch<GmailMessageResponse>(
 			accessToken,
-			`/messages/${draft.message.id}?format=metadata&metadataHeaders=Subject&metadataHeaders=From&metadataHeaders=Date`,
+			`/messages/${draft.message.id}?format=full&fields=${encodeURIComponent(GMAIL_LIST_FIELDS)}`,
 		);
 		const headers = msg.payload?.headers;
 		summaries.push({
@@ -315,6 +413,8 @@ export async function listDrafts(
 			date: getHeader(headers, "Date") || "",
 			unread: false,
 			flagged: (msg.labelIds || []).includes("STARRED"),
+			pinned: (msg.labelIds || []).includes("IMPORTANT"),
+			hasAttachments: payloadHasAttachments(msg.payload),
 		});
 	}
 	return summaries;

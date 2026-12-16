@@ -26,7 +26,12 @@ export function GmailActionTooltip({
 		<TooltipProvider delayDuration={300}>
 			<Tooltip>
 				<TooltipTrigger asChild>{children}</TooltipTrigger>
-				<TooltipContent side={side} align={align} className="text-xs">
+				<TooltipContent
+					glass
+					side={side}
+					align={align}
+					className="max-w-[14rem] text-xs leading-snug whitespace-normal"
+				>
 					{label}
 				</TooltipContent>
 			</Tooltip>

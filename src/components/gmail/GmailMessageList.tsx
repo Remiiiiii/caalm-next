@@ -8,11 +8,17 @@ import {
 	Mail,
 	MailOpen,
 	MailPen,
+	Paperclip,
+	Pin,
 	Printer,
 	Trash2,
 } from "lucide-react";
 import { GmailActionTooltip } from "@/components/gmail/GmailActionTooltip";
 import { Checkbox } from "@/components/ui/checkbox";
+import {
+	MAIL_MESSAGE_DRAG_TYPE,
+	setMailItemCountDragPreview,
+} from "@/lib/mail/move-to-folder";
 import { cn } from "@/lib/utils";
 
 export interface GmailListItem {
@@ -23,6 +29,8 @@ export interface GmailListItem {
 	date: string;
 	unread?: boolean;
 	flagged?: boolean;
+	pinned?: boolean;
+	hasAttachments?: boolean;
 }
 
 interface GmailMessageListProps {
@@ -38,7 +46,10 @@ interface GmailMessageListProps {
 	onTrash?: (id: string) => void;
 	onToggleRead?: (id: string, unread: boolean) => void;
 	onToggleFlag?: (id: string, flagged: boolean) => void;
+	onTogglePin?: (id: string, pinned: boolean) => void;
 	onPrint?: (id: string) => void;
+	/** Allow dragging rows onto folder drawer items. */
+	enableFolderDrag?: boolean;
 	/** Multi-select (inbox only) */
 	checkedIds?: Set<string>;
 	onToggleChecked?: (id: string) => void;
@@ -120,7 +131,9 @@ export default function GmailMessageList({
 	onTrash,
 	onToggleRead,
 	onToggleFlag,
+	onTogglePin,
 	onPrint,
+	enableFolderDrag = false,
 	checkedIds,
 	onToggleChecked,
 	onToggleAllChecked,
@@ -153,7 +166,12 @@ export default function GmailMessageList({
 
 	const showActions =
 		(variant === "inbox" || variant === "archive") &&
-		(onArchive || onTrash || onToggleRead || onToggleFlag || onPrint);
+		(onArchive ||
+			onTrash ||
+			onToggleRead ||
+			onToggleFlag ||
+			onTogglePin ||
+			onPrint);
 	const multiSelect =
 		(variant === "inbox" || variant === "archive") &&
 		Boolean(onToggleChecked && checkedIds);
@@ -186,13 +204,47 @@ export default function GmailMessageList({
 					const selected = selectedId === item.id;
 					const rowBusy = busyId === item.id;
 					const isChecked = checkedIds?.has(item.id) ?? false;
+					const canDrag = enableFolderDrag && variant !== "drafts" && !rowBusy;
 					return (
 						<li key={item.id}>
 							<div
+								draggable={canDrag}
+								onDragStart={
+									canDrag
+										? (e) => {
+												const selectedForDrag =
+													checkedIds &&
+													checkedIds.size > 0 &&
+													checkedIds.has(item.id)
+														? [...checkedIds]
+														: [item.id];
+												const payload = JSON.stringify({
+													messageIds: selectedForDrag,
+												});
+												e.dataTransfer.setData(
+													MAIL_MESSAGE_DRAG_TYPE,
+													payload,
+												);
+												e.dataTransfer.setData("text/plain", payload);
+												e.dataTransfer.effectAllowed = "move";
+												const clearPreview = setMailItemCountDragPreview(
+													e.dataTransfer,
+													selectedForDrag.length,
+												);
+												const target = e.currentTarget;
+												const onEnd = () => {
+													clearPreview();
+													target.removeEventListener("dragend", onEnd);
+												};
+												target.addEventListener("dragend", onEnd);
+											}
+										: undefined
+								}
 								className={cn(
 									"group relative z-0 my-1 w-full min-w-0 rounded-lg transition-all duration-200",
 									"hover:z-10 hover:bg-blue-50/80",
 									(selected || isChecked) && "bg-blue/10",
+									canDrag && "cursor-grab active:cursor-grabbing",
 								)}
 							>
 								<div className="flex w-full min-w-0 items-start gap-1 px-2 py-3">
@@ -264,16 +316,36 @@ export default function GmailMessageList({
 
 										<div className="min-w-0 flex-1 overflow-hidden">
 											<div className="flex items-baseline justify-between gap-2">
-												<p
-													className={cn(
-														"min-w-0 truncate text-sm text-slate-700",
-														item.unread ? "font-semibold" : "font-medium",
-													)}
-												>
-													{variant === "drafts"
-														? item.subject || "(No subject)"
-														: sender.name}
-												</p>
+												<div className="flex min-w-0 items-center gap-1.5">
+													<p
+														className={cn(
+															"min-w-0 truncate text-sm text-slate-700",
+															item.unread ? "font-semibold" : "font-medium",
+														)}
+													>
+														{variant === "drafts"
+															? item.subject || "(No subject)"
+															: sender.name}
+													</p>
+													{item.pinned ? (
+														<Pin
+															className="h-3 w-3 shrink-0 rotate-45 fill-current text-[#0f5384]"
+															aria-label="Pinned"
+														/>
+													) : null}
+													{item.flagged ? (
+														<Flag
+															className="h-3 w-3 shrink-0 fill-current text-amber-600"
+															aria-label="Flagged"
+														/>
+													) : null}
+													{item.hasAttachments ? (
+														<Paperclip
+															className="h-3 w-3 shrink-0 text-slate-500"
+															aria-label="Has attachment"
+														/>
+													) : null}
+												</div>
 
 												<span
 													className={cn(
@@ -306,13 +378,47 @@ export default function GmailMessageList({
 								{showActions ? (
 									<div
 										className={cn(
-											"pointer-events-none absolute top-2 right-2 z-20 flex items-center gap-0.5 rounded-lg bg-blue-50/95 p-0.5 opacity-0 shadow-sm",
+											"pointer-events-none absolute top-2 right-2 z-20 flex items-center gap-0.5 rounded-lg border border-slate-300 bg-blue-50/95 p-0.5 opacity-0 shadow-sm",
 											"transition-opacity duration-150",
 											"group-hover:pointer-events-auto group-hover:opacity-100",
 											"group-focus-within:pointer-events-auto group-focus-within:opacity-100",
 											(selected || isChecked) && "bg-blue/10",
 										)}
 									>
+										{onTogglePin ? (
+											<GmailActionTooltip
+												label={item.pinned ? "Unpin" : "Pin"}
+											>
+												<button
+													type="button"
+													className={cn(
+														"flex h-8 w-8 cursor-pointer items-center justify-center rounded-lg hover:bg-white",
+														item.pinned
+															? "text-[#0f5384] hover:text-[#0f5384]"
+															: "text-slate-500 hover:text-slate-700",
+													)}
+													aria-label={item.pinned ? "Unpin" : "Pin"}
+													aria-pressed={Boolean(item.pinned)}
+													disabled={rowBusy}
+													onClick={(e) => {
+														e.stopPropagation();
+														onTogglePin(item.id, Boolean(item.pinned));
+													}}
+												>
+													{rowBusy &&
+													(busyAction === "pin" || busyAction === "unpin") ? (
+														<Loader2 className="h-3.5 w-3.5 animate-spin" />
+													) : (
+														<Pin
+															className={cn(
+																"h-3.5 w-3.5 rotate-45",
+																item.pinned && "fill-current",
+															)}
+														/>
+													)}
+												</button>
+											</GmailActionTooltip>
+										) : null}
 										{onToggleFlag ? (
 											<GmailActionTooltip
 												label={item.flagged ? "Remove flag" : "Flag"}
@@ -381,7 +487,9 @@ export default function GmailMessageList({
 														onArchive(item.id);
 													}}
 												>
-													{rowBusy ? (
+													{rowBusy &&
+													(busyAction === "archive" ||
+														busyAction === "unarchive") ? (
 														<Loader2 className="h-3.5 w-3.5 animate-spin" />
 													) : variant === "archive" ? (
 														<Inbox className="h-3.5 w-3.5" />

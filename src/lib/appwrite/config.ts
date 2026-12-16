@@ -38,7 +38,7 @@ export const appwriteConfig = {
 		process.env.NEXT_PUBLIC_APPWRITE_ENDPOINT ||
 		(process.env.CI || process.env.NODE_ENV === "test"
 			? "https://cloud.appwrite.io/v1"
-			: "https://fra.cloud.appwrite.io/v1"),
+			: "https://nyc.cloud.appwrite.io/v1"),
 
 	projectId: getTestFallback(
 		"NEXT_PUBLIC_APPWRITE_PROJECT",
@@ -445,6 +445,12 @@ export const appwriteConfig = {
 	outlookMailIntegrationsCollectionId: getTestFallback(
 		"NEXT_PUBLIC_APPWRITE_OUTLOOK_MAIL_INTEGRATIONS_COLLECTION",
 		"69f4a101001f4e8c2a03",
+	),
+
+	/** CAALM-side deleted mailbox rows (name: mail_deleted_items); purged after 30 days */
+	mailDeletedItemsCollectionId: getTestFallback(
+		"NEXT_PUBLIC_APPWRITE_MAIL_DELETED_ITEMS_COLLECTION",
+		"69f8e401001f4e8c2d10",
 	),
 
 	googleClientId: process.env.GOOGLE_CLIENT_ID,

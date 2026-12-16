@@ -11,9 +11,10 @@ import { config as loadEnv } from "dotenv";
 
 const ROOT = path.resolve(import.meta.dirname, "..");
 const NYC_PROJECT = "6b1975b5001f8cf20c6a";
-const FRA_NEXTJS = "685ed77d00186ae8176b";
+const NYC_PROJECT_NAME = "caalm-nyc";
 const NYC_EP = "https://nyc.cloud.appwrite.io/v1";
-const FRA_EP = "https://fra.cloud.appwrite.io/v1";
+/** Retired FRA NextJs project id (kept only for stale-secret messaging). */
+const LEGACY_NEXTJS_PROJECT = "685ed77d00186ae8176b";
 
 loadEnv({ path: path.join(ROOT, ".env.local") });
 const demoEnv = {};
@@ -272,7 +273,7 @@ console.log("=== NYC cutover smoke (gates 1–6) ===\n");
 		ok,
 		allPresent
 			? stale.length
-				? `present but last updated Aug 2026 (before NYC cutover) — almost certainly still FRA/NextJs. Update GitHub secrets to NYC.`
+				? `present but last updated Aug 2026 (before NYC cutover) — almost certainly still legacy NextJs (${LEGACY_NEXTJS_PROJECT}). Update GitHub secrets to ${NYC_PROJECT_NAME}.`
 				: rows.map((r) => r.detail).join("; ")
 			: rows.map((r) => r.detail).join("; "),
 	);
@@ -391,18 +392,15 @@ console.log("=== NYC cutover smoke (gates 1–6) ===\n");
 	);
 }
 
-// --- Bonus: FRA NextJs still reachable? (informational) ---
+// --- Bonus: confirm local env is caalm-nyc (informational) ---
 {
-	const key = local.NEXT_APPWRITE_API_KEY || "";
-	// NYC key should fail on FRA project
-	if (key) {
-		const r = await awGet(FRA_EP, FRA_NEXTJS, key, "/users?limit=1");
-		record(
-			"info-fra-with-nyc-key",
-			r.status === 401 || r.status === 403 || r.status === 404,
-			`NYC key against FRA NextJs → ${r.status} (expected deny)`,
-		);
-	}
+	const project = local.NEXT_PUBLIC_APPWRITE_PROJECT || "";
+	const ep = local.NEXT_PUBLIC_APPWRITE_ENDPOINT || "";
+	record(
+		"info-canonical-project",
+		project === NYC_PROJECT && ep.includes("nyc.cloud"),
+		`project=${project || "?"} endpoint=${ep || "?"} (want ${NYC_PROJECT_NAME} ${NYC_PROJECT})`,
+	);
 }
 
 const failed = results.filter((r) => !r.ok && !r.gate.startsWith("info-"));
