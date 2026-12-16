@@ -279,6 +279,38 @@ export async function applyMessageAction(
 	}
 }
 
+export interface GmailLabel {
+	id: string;
+	name: string;
+	type?: string;
+}
+
+export async function listLabels(accessToken: string): Promise<GmailLabel[]> {
+	const data = await gmailFetch<{ labels?: GmailLabel[] }>(
+		accessToken,
+		"/labels",
+	);
+	return data.labels || [];
+}
+
+export async function createLabel(
+	accessToken: string,
+	name: string,
+): Promise<GmailLabel> {
+	const trimmed = name.trim();
+	if (!trimmed) {
+		throw new Error("Folder name is required");
+	}
+	return gmailFetch<GmailLabel>(accessToken, "/labels", {
+		method: "POST",
+		body: JSON.stringify({
+			name: trimmed,
+			labelListVisibility: "labelShow",
+			messageListVisibility: "show",
+		}),
+	});
+}
+
 export async function listDrafts(
 	accessToken: string,
 	maxResults = 100,

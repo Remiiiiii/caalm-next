@@ -91,14 +91,74 @@ export async function listInboxMessages(
 	accessToken: string,
 	options?: { maxResults?: number },
 ): Promise<OutlookMailSummary[]> {
+	return listFolderMessages(accessToken, "inbox", options);
+}
+
+export async function listFolderMessages(
+	accessToken: string,
+	folderId: string,
+	options?: { maxResults?: number },
+): Promise<OutlookMailSummary[]> {
 	const top = Math.min(Math.max(options?.maxResults ?? 50, 1), 100);
 	const select =
 		"id,conversationId,subject,bodyPreview,receivedDateTime,isRead,from";
+	const encodedFolder = encodeURIComponent(folderId);
 	const data = await graphFetch<{ value?: GraphMessage[] }>(
 		accessToken,
-		`/me/mailFolders/inbox/messages?$top=${top}&$orderby=receivedDateTime desc&$select=${select}`,
+		`/me/mailFolders/${encodedFolder}/messages?$top=${top}&$orderby=receivedDateTime desc&$select=${select}`,
 	);
 	return (data.value || []).map(toSummary);
+}
+
+export interface OutlookMailFolder {
+	id: string;
+	displayName: string;
+	parentFolderId?: string;
+	childFolderCount?: number;
+	wellKnownName?: string;
+}
+
+export async function listMailFolders(
+	accessToken: string,
+): Promise<OutlookMailFolder[]> {
+	const folders: OutlookMailFolder[] = [];
+	let nextPath: string | null =
+		"/me/mailFolders?$top=100&$select=id,displayName,parentFolderId,childFolderCount,wellKnownName";
+
+	while (nextPath) {
+		const data = await graphFetch<{
+			value?: OutlookMailFolder[];
+			"@odata.nextLink"?: string;
+		}>(accessToken, nextPath);
+		folders.push(...(data.value || []));
+		const nextLink = data["@odata.nextLink"];
+		if (nextLink) {
+			nextPath = nextLink.replace(GRAPH_BASE, "");
+		} else {
+			nextPath = null;
+		}
+	}
+
+	return folders;
+}
+
+export async function createMailFolder(
+	accessToken: string,
+	displayName: string,
+): Promise<{ id: string; displayName: string }> {
+	const trimmed = displayName.trim();
+	if (!trimmed) {
+		throw new Error("Folder name is required");
+	}
+	const created = await graphFetch<{ id: string; displayName?: string }>(
+		accessToken,
+		"/me/mailFolders",
+		{
+			method: "POST",
+			body: JSON.stringify({ displayName: trimmed }),
+		},
+	);
+	return { id: created.id, displayName: created.displayName || trimmed };
 }
 
 export async function getMessage(

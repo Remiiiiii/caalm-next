@@ -2,13 +2,12 @@
 
 import {
 	Archive,
-	FileText,
-	Inbox,
 	Loader2,
 	Mail,
 	MailOpen,
+	PanelLeftClose,
+	PanelLeftOpen,
 	PanelRightClose,
-	PenLine,
 	RefreshCw,
 	Trash2,
 	X,
@@ -36,9 +35,15 @@ import {
 } from "@/components/ui/sheet";
 import { ToastAction } from "@/components/ui/toast";
 import { useToast } from "@/hooks/use-toast";
+import { MailFolderDrawer } from "@/components/mail/MailFolderDrawer";
+import {
+	defaultInboxFolder,
+	folderEmptyLabel,
+	folderSearchPlaceholder,
+	folderSupportsInboxBulkActions,
+	type MailFolder,
+} from "@/lib/mail/folders";
 import { cn } from "@/lib/utils";
-
-type OutlookTab = "inbox" | "drafts" | "compose";
 type MessageAction =
 	| "archive"
 	| "unarchive"
@@ -54,12 +59,6 @@ interface OutlookMailSheetProps {
 
 const PAGE_SIZE = 20;
 const FETCH_LIMIT = 100;
-
-const TABS: { id: OutlookTab; label: string; icon: typeof Inbox }[] = [
-	{ id: "inbox", label: "Inbox", icon: Inbox },
-	{ id: "drafts", label: "Drafts", icon: FileText },
-	{ id: "compose", label: "Compose", icon: PenLine },
-];
 
 function replyAddress(from: string): string {
 	const match = from.match(/<([^>]+)>/);
@@ -77,7 +76,11 @@ export default function OutlookMailSheet({
 	onOpenChange,
 }: OutlookMailSheetProps) {
 	const { toast } = useToast();
-	const [tab, setTab] = useState<OutlookTab>("inbox");
+	const [composeOpen, setComposeOpen] = useState(false);
+	const [folderDrawerOpen, setFolderDrawerOpen] = useState(true);
+	const [selectedFolder, setSelectedFolder] = useState<MailFolder>(() =>
+		defaultInboxFolder("outlook"),
+	);
 	const [statusLoading, setStatusLoading] = useState(true);
 	const [connected, setConnected] = useState(false);
 	const [email, setEmail] = useState<string | undefined>();
@@ -129,18 +132,22 @@ export default function OutlookMailSheet({
 		setDetail(null);
 		setCheckedIds(new Set());
 		try {
-			const base =
-				tab === "drafts"
-					? "/api/microsoft/mail/drafts"
-					: "/api/microsoft/mail/messages";
-			const res = await fetch(`${base}?maxResults=${FETCH_LIMIT}`);
+			if (selectedFolder.kind === "drafts") {
+				const res = await fetch(
+					`/api/microsoft/mail/drafts?maxResults=${FETCH_LIMIT}`,
+				);
+				const data = await res.json();
+				if (!res.ok) throw new Error(data.error || "Failed to load mail");
+				setItems((data.drafts as GmailListItem[]) || []);
+				if (data.email) setEmail(data.email);
+				return;
+			}
+			const res = await fetch(
+				`/api/microsoft/mail/messages?maxResults=${FETCH_LIMIT}&folderId=${encodeURIComponent(selectedFolder.id)}`,
+			);
 			const data = await res.json();
 			if (!res.ok) throw new Error(data.error || "Failed to load mail");
-			const rows =
-				tab === "drafts"
-					? (data.drafts as GmailListItem[])
-					: (data.messages as GmailListItem[]);
-			setItems(rows || []);
+			setItems((data.messages as GmailListItem[]) || []);
 			if (data.email) setEmail(data.email);
 		} catch {
 			setItems([]);
@@ -152,7 +159,7 @@ export default function OutlookMailSheet({
 		} finally {
 			setListLoading(false);
 		}
-	}, [connected, tab, toast]);
+	}, [connected, selectedFolder, toast]);
 
 	useEffect(() => {
 		if (!open) return;
@@ -160,14 +167,14 @@ export default function OutlookMailSheet({
 	}, [open, loadStatus]);
 
 	useEffect(() => {
-		if (!open || !connected || tab === "compose") return;
+		if (!open || !connected || composeOpen) return;
 		void loadList();
-	}, [open, connected, tab, loadList]);
+	}, [open, connected, composeOpen, loadList]);
 
 	useEffect(() => {
 		setPage(1);
 		listScrollRef.current?.scrollTo({ top: 0 });
-	}, [searchQuery, tab]);
+	}, [searchQuery, selectedFolder.id, composeOpen]);
 
 	const filteredItems = useMemo(() => {
 		const q = searchQuery.trim().toLowerCase();
@@ -384,8 +391,8 @@ export default function OutlookMailSheet({
 	);
 
 	const openMessage = async (id: string) => {
-		if (tab === "drafts") {
-			setTab("compose");
+		if (selectedFolder.kind === "drafts") {
+			setComposeOpen(true);
 			return;
 		}
 		setSelectedId(id);
@@ -433,10 +440,12 @@ export default function OutlookMailSheet({
 		});
 		setSelectedId(null);
 		setDetail(null);
-		setTab("compose");
+		setComposeOpen(true);
 	}, [detail]);
 
-	const showingDetail = Boolean(detail || selectedId) && tab === "inbox";
+	const showingDetail =
+		Boolean(detail || selectedId) && !composeOpen && selectedFolder.kind !== "drafts";
+	const inboxBulk = folderSupportsInboxBulkActions(selectedFolder);
 
 	return (
 		<Sheet open={open} onOpenChange={onOpenChange} modal={false}>
@@ -480,20 +489,39 @@ export default function OutlookMailSheet({
 							</div>
 						</div>
 						<div className="flex shrink-0 items-center gap-1">
-							{connected && tab !== "compose" && !showingDetail ? (
-								<Button
-									type="button"
-									variant="ghost"
-									size="icon"
-									className="h-8 w-8 cursor-pointer text-slate-500 hover:bg-slate-100 hover:text-slate-700"
-									aria-label="Refresh"
-									disabled={listLoading}
-									onClick={() => void loadList()}
-								>
-									<RefreshCw
-										className={cn("h-4 w-4", listLoading && "animate-spin")}
-									/>
-								</Button>
+							{connected && !composeOpen && !showingDetail ? (
+								<>
+									<Button
+										type="button"
+										variant="ghost"
+										size="icon"
+										className="h-8 w-8 cursor-pointer text-slate-500 hover:bg-slate-100 hover:text-slate-700"
+										aria-label={
+											folderDrawerOpen ? "Hide folder list" : "Show folder list"
+										}
+										aria-pressed={folderDrawerOpen}
+										onClick={() => setFolderDrawerOpen((v) => !v)}
+									>
+										{folderDrawerOpen ? (
+											<PanelLeftClose className="h-4 w-4" />
+										) : (
+											<PanelLeftOpen className="h-4 w-4" />
+										)}
+									</Button>
+									<Button
+										type="button"
+										variant="ghost"
+										size="icon"
+										className="h-8 w-8 cursor-pointer text-slate-500 hover:bg-slate-100 hover:text-slate-700"
+										aria-label="Refresh"
+										disabled={listLoading}
+										onClick={() => void loadList()}
+									>
+										<RefreshCw
+											className={cn("h-4 w-4", listLoading && "animate-spin")}
+										/>
+									</Button>
+								</>
 							) : null}
 							<Button
 								type="button"
@@ -508,51 +536,39 @@ export default function OutlookMailSheet({
 						</div>
 					</div>
 
-					{connected && !showingDetail ? (
-						<div className="shrink-0 px-4 pb-3">
-							<div
-								className="flex rounded-xl bg-slate-100 p-1"
-								role="tablist"
-								aria-label="Mail folders"
-							>
-								{TABS.map((t) => {
-									const Icon = t.icon;
-									const active = tab === t.id;
-									return (
-										<button
-											key={t.id}
-											type="button"
-											role="tab"
-											aria-selected={active}
-											onClick={() => {
-												setTab(t.id);
-												setSelectedId(null);
-												setDetail(null);
-												if (t.id !== "compose") setComposeDraft(null);
-											}}
-											className={cn(
-												"flex flex-1 items-center justify-center gap-1.5 rounded-lg px-2 py-2 text-xs font-medium transition-all duration-200 cursor-pointer",
-												active
-													? "bg-white text-slate-700 shadow-sm"
-													: "text-slate-500 hover:text-slate-700",
-											)}
-										>
-											<Icon className="h-3.5 w-3.5" />
-											{t.label}
-										</button>
-									);
-								})}
-							</div>
-						</div>
-					) : null}
+					<div className="flex min-h-0 flex-1 flex-col">
+						<div className="relative flex min-h-0 flex-1">
+						{connected && !showingDetail ? (
+							<MailFolderDrawer
+								open={folderDrawerOpen}
+								provider="outlook"
+								foldersUrl="/api/microsoft/mail/folders"
+								accountEmail={email}
+								selectedFolder={selectedFolder}
+								composeActive={composeOpen}
+								onCompose={() => {
+									setComposeOpen(true);
+									setSelectedId(null);
+									setDetail(null);
+								}}
+								onSelectFolder={(folder) => {
+									setSelectedFolder(folder);
+									setComposeOpen(false);
+									setComposeDraft(null);
+									setSelectedId(null);
+									setDetail(null);
+									setSearchQuery("");
+								}}
+							/>
+						) : null}
 
-					<div
-						ref={listScrollRef}
-						className={cn(
-							"min-h-0 flex-1 overflow-y-auto px-4",
-							tab === "compose" ? "pb-4" : "pb-3",
-						)}
-					>
+						<div
+							ref={listScrollRef}
+							className={cn(
+								"min-h-0 flex-1 overflow-y-auto px-4",
+								composeOpen ? "pb-4" : "pb-3",
+							)}
+						>
 						{statusLoading ? (
 							<div className="flex flex-col items-center justify-center gap-2 py-16 text-slate-600">
 								<Loader2 className="h-5 w-5 animate-spin" />
@@ -586,7 +602,7 @@ export default function OutlookMailSheet({
 									</Link>
 								</Button>
 							</div>
-						) : tab === "compose" ? (
+						) : composeOpen ? (
 							<GmailComposeForm
 								fromEmail={email}
 								initialDraft={composeDraft}
@@ -595,12 +611,18 @@ export default function OutlookMailSheet({
 								signatureUrl="/api/microsoft/mail/signature"
 								onSent={() => {
 									setComposeDraft(null);
-									setTab("inbox");
+									setComposeOpen(false);
+									setSelectedFolder(defaultInboxFolder("outlook"));
 									void loadList();
 								}}
 								onDraftSaved={() => {
 									setComposeDraft(null);
-									setTab("drafts");
+									setComposeOpen(false);
+									setSelectedFolder({
+										id: "drafts",
+										kind: "drafts",
+										name: "Drafts",
+									});
 								}}
 							/>
 						) : showingDetail ? (
@@ -629,15 +651,11 @@ export default function OutlookMailSheet({
 								<SearchField
 									value={searchQuery}
 									onChange={(e) => setSearchQuery(e.target.value)}
-									placeholder={
-										tab === "drafts" ? "Search drafts…" : "Search inbox…"
-									}
-									aria-label={
-										tab === "drafts" ? "Search drafts" : "Search inbox"
-									}
+									placeholder={folderSearchPlaceholder(selectedFolder)}
+									aria-label={`Search ${selectedFolder.name}`}
 									containerClassName="w-full bg-white/80"
 								/>
-								{tab === "inbox" && checkedIds.size > 0 ? (
+								{inboxBulk && checkedIds.size > 0 ? (
 									<div className="flex items-center justify-between gap-2 rounded-xl border border-slate-200 bg-slate-50 px-3 py-2">
 										<p className="text-xs font-medium text-slate-700">
 											{checkedIds.size} selected
@@ -720,54 +738,57 @@ export default function OutlookMailSheet({
 									loading={listLoading}
 									selectedId={selectedId}
 									onSelect={(id) => void openMessage(id)}
-									variant={tab === "drafts" ? "drafts" : "inbox"}
+									variant={
+										selectedFolder.kind === "drafts" ? "drafts" : "inbox"
+									}
 									busyId={busyId}
 									onArchive={
-										tab === "inbox" ? (id) => void handleArchive(id) : undefined
+										inboxBulk ? (id) => void handleArchive(id) : undefined
 									}
 									onTrash={
-										tab === "inbox" ? (id) => void handleTrash(id) : undefined
+										inboxBulk ? (id) => void handleTrash(id) : undefined
 									}
 									onToggleRead={
-										tab === "inbox"
+										inboxBulk
 											? (id, unread) => void handleToggleRead(id, unread)
 											: undefined
 									}
-									checkedIds={tab === "inbox" ? checkedIds : undefined}
-									onToggleChecked={tab === "inbox" ? toggleChecked : undefined}
+									checkedIds={inboxBulk ? checkedIds : undefined}
+									onToggleChecked={inboxBulk ? toggleChecked : undefined}
 									onToggleAllChecked={
-										tab === "inbox" ? toggleAllChecked : undefined
+										inboxBulk ? toggleAllChecked : undefined
 									}
-									emptyLabel={
-										searchQuery.trim()
-											? "No messages match your search"
-											: tab === "drafts"
-												? "No drafts yet"
-												: "Inbox is empty"
-									}
+									emptyLabel={folderEmptyLabel(
+										selectedFolder,
+										Boolean(searchQuery.trim()),
+									)}
 								/>
 							</div>
 						)}
-					</div>
-
-					{connected &&
-					!showingDetail &&
-					tab !== "compose" &&
-					!listLoading &&
-					filteredItems.length > 0 ? (
-						<div className="shrink-0 border-t border-slate-200/80 bg-white/90 px-4 py-2 backdrop-blur-md">
-							<PageIndex
-								page={safePage}
-								totalItems={filteredItems.length}
-								pageSize={PAGE_SIZE}
-								onPageChange={handlePageChange}
-								showRange
-								itemLabel={tab === "drafts" ? "drafts" : "messages"}
-								hideWhenSinglePage
-								aria-label="Mail pagination"
-							/>
 						</div>
-					) : null}
+						</div>
+
+						{connected &&
+						!showingDetail &&
+						!composeOpen &&
+						!listLoading &&
+						filteredItems.length > 0 ? (
+							<div className="shrink-0 border-t border-slate-200/80 bg-white/90 px-4 py-2 backdrop-blur-md">
+								<PageIndex
+									page={safePage}
+									totalItems={filteredItems.length}
+									pageSize={PAGE_SIZE}
+									onPageChange={handlePageChange}
+									showRange
+									itemLabel={
+										selectedFolder.kind === "drafts" ? "drafts" : "messages"
+									}
+									hideWhenSinglePage
+									aria-label="Mail pagination"
+								/>
+							</div>
+						) : null}
+					</div>
 				</div>
 			</SheetContent>
 		</Sheet>
