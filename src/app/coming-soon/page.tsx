@@ -14,9 +14,9 @@ import {
 } from "lucide-react";
 import Image from "next/image";
 import { useEffect, useState } from "react";
+import WaveLoopBackground from "@/components/landing/WaveLoopBackground";
 import OrbitingBlocks from "@/components/OrbitingBlocks";
 import SplineCanvas from "@/components/SplineCanvas";
-import WaveLoopBackground from "@/components/landing/WaveLoopBackground";
 
 export default function ComingSoonPage() {
 	const [email, setEmail] = useState("");
@@ -377,7 +377,7 @@ export default function ComingSoonPage() {
 								</a>
 								<div className="flex items-center space-x-1 text-slate-600">
 									<CheckCircle className="w-4 h-4 text-green-500" />
-									<span>Launching Q4 2026</span>
+									<span>Launching Q1 2027</span>
 								</div>
 							</div>
 						</div>

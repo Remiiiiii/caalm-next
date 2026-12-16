@@ -15,6 +15,8 @@ const ALLOWED_ACTIONS = new Set<GmailMessageAction>([
 	"markUnread",
 	"star",
 	"unstar",
+	"flag",
+	"unflag",
 ]);
 
 export async function GET(

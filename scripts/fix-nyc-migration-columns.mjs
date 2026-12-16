@@ -1,17 +1,20 @@
 #!/usr/bin/env node
 /**
- * Diff FRA NextJs schema vs caalm-nyc and recreate missing columns.
+ * Diff two Appwrite schemas and recreate missing columns on the target.
+ * Post-cutover default: both sides are caalm-nyc (`6b1975b5001f8cf20c6a`).
+ * The legacy FRA NextJs project was retired; set SOURCE_* only if you still
+ * need a custom source project.
+ *
  * Uses TablesDB (/tablesdb) so new Console keys (tables.* only) work.
  * Relationship columns last. Oversized string columns become longtext
  * to dodge MySQL 65535-byte row width.
  *
  * Usage:
- *   $env:NYC_APPWRITE_API_KEY = 'your-nyc-key'   # caalm-nyc key only
- *   $env:FRA_APPWRITE_API_KEY = 'your-fra-key'   # optional override for NextJs FRA
+ *   $env:NYC_APPWRITE_API_KEY = 'your-nyc-key'   # caalm-nyc target key
  *   node scripts/fix-nyc-migration-columns.mjs
  *   node scripts/fix-nyc-migration-columns.mjs --apply
  *
- * FRA key default: NEXT_APPWRITE_API_KEY from .env.local (must belong to FRA project).
+ * Source key default: NEXT_APPWRITE_API_KEY from .env.local (caalm-nyc).
  * Does not print API keys.
  */
 
@@ -40,33 +43,46 @@ function keyMeta(key) {
 }
 
 const FRA = {
-	name: "FRA",
-	endpoint: "https://fra.cloud.appwrite.io/v1",
-	project: cleanSecret(process.env.NEXT_PUBLIC_APPWRITE_PROJECT),
+	name: "SOURCE",
+	endpoint: (
+		process.env.SOURCE_APPWRITE_ENDPOINT ||
+		process.env.NEXT_PUBLIC_APPWRITE_ENDPOINT ||
+		"https://nyc.cloud.appwrite.io/v1"
+	).replace(/\/$/, ""),
+	project: cleanSecret(
+		process.env.SOURCE_APPWRITE_PROJECT ||
+			process.env.NEXT_PUBLIC_APPWRITE_PROJECT ||
+			"6b1975b5001f8cf20c6a",
+	),
 	key: cleanSecret(
-		process.env.FRA_APPWRITE_API_KEY ||
+		process.env.SOURCE_APPWRITE_API_KEY ||
+			process.env.FRA_APPWRITE_API_KEY ||
 			process.env.NEXT_APPWRITE_API_KEY ||
 			process.env.NEXT_APPWRITE_KEY,
 	),
 };
 
 const NYC = {
-	name: "NYC",
+	name: "caalm-nyc",
 	endpoint: "https://nyc.cloud.appwrite.io/v1",
 	project: "6b1975b5001f8cf20c6a",
-	key: cleanSecret(process.env.NYC_APPWRITE_API_KEY),
+	key: cleanSecret(
+		process.env.NYC_APPWRITE_API_KEY ||
+			process.env.NEXT_APPWRITE_API_KEY ||
+			process.env.NEXT_APPWRITE_KEY,
+	),
 };
 
 if (!FRA.project || !FRA.key) {
 	console.error(
-		"Missing FRA project/key. Set FRA_APPWRITE_API_KEY or NEXT_APPWRITE_API_KEY for project",
+		"Missing source project/key. Set NEXT_APPWRITE_API_KEY (caalm-nyc) or SOURCE_APPWRITE_*",
 		FRA.project || "(no project)",
 	);
 	process.exit(1);
 }
 if (!NYC.key) {
 	console.error(
-		"Set NYC_APPWRITE_API_KEY to the caalm-nyc server key (your-nyc-key). Do not leave paste-the-key-here in the value.",
+		"Set NYC_APPWRITE_API_KEY or NEXT_APPWRITE_API_KEY to the caalm-nyc server key. Do not leave paste-the-key-here in the value.",
 	);
 	process.exit(1);
 }

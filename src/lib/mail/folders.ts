@@ -81,7 +81,7 @@ export function folderEmptyLabel(folder: MailFolder, hasSearch: boolean): string
 	return "Inbox is empty";
 }
 
-/** Inbox-only bulk tools (archive/trash selection bar). */
+/** Inbox and archive bulk tools (selection bar; archive uses unarchive). */
 export function folderSupportsInboxBulkActions(folder: MailFolder): boolean {
-	return folder.kind === "inbox";
+	return folder.kind === "inbox" || folder.kind === "archive";
 }

@@ -38,7 +38,7 @@ export const appwriteConfig = {
 		process.env.NEXT_PUBLIC_APPWRITE_ENDPOINT ||
 		(process.env.CI || process.env.NODE_ENV === "test"
 			? "https://cloud.appwrite.io/v1"
-			: "https://fra.cloud.appwrite.io/v1"),
+			: "https://nyc.cloud.appwrite.io/v1"),
 
 	projectId: getTestFallback(
 		"NEXT_PUBLIC_APPWRITE_PROJECT",

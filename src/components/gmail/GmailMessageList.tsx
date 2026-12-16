@@ -2,11 +2,13 @@
 
 import {
 	Archive,
-	FileText,
+	Flag,
 	Inbox,
 	Loader2,
 	Mail,
 	MailOpen,
+	MailPen,
+	Printer,
 	Trash2,
 } from "lucide-react";
 import { GmailActionTooltip } from "@/components/gmail/GmailActionTooltip";
@@ -20,6 +22,7 @@ export interface GmailListItem {
 	snippet: string;
 	date: string;
 	unread?: boolean;
+	flagged?: boolean;
 }
 
 interface GmailMessageListProps {
@@ -28,11 +31,14 @@ interface GmailMessageListProps {
 	selectedId?: string | null;
 	onSelect: (id: string) => void;
 	emptyLabel?: string;
-	variant?: "inbox" | "drafts";
+	variant?: "inbox" | "drafts" | "archive";
 	busyId?: string | null;
+	busyAction?: string | null;
 	onArchive?: (id: string) => void;
 	onTrash?: (id: string) => void;
 	onToggleRead?: (id: string, unread: boolean) => void;
+	onToggleFlag?: (id: string, flagged: boolean) => void;
+	onPrint?: (id: string) => void;
 	/** Multi-select (inbox only) */
 	checkedIds?: Set<string>;
 	onToggleChecked?: (id: string) => void;
@@ -109,9 +115,12 @@ export default function GmailMessageList({
 	emptyLabel = "No messages",
 	variant = "inbox",
 	busyId,
+	busyAction,
 	onArchive,
 	onTrash,
 	onToggleRead,
+	onToggleFlag,
+	onPrint,
 	checkedIds,
 	onToggleChecked,
 	onToggleAllChecked,
@@ -126,7 +135,7 @@ export default function GmailMessageList({
 	}
 
 	if (items.length === 0) {
-		const EmptyIcon = variant === "drafts" ? FileText : Inbox;
+		const EmptyIcon = variant === "drafts" ? MailPen : Inbox;
 		return (
 			<div className="flex flex-col items-center justify-center gap-3 py-16 px-4 text-center">
 				<div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-slate-100">
@@ -143,9 +152,11 @@ export default function GmailMessageList({
 	}
 
 	const showActions =
-		variant === "inbox" && (onArchive || onTrash || onToggleRead);
+		(variant === "inbox" || variant === "archive") &&
+		(onArchive || onTrash || onToggleRead || onToggleFlag || onPrint);
 	const multiSelect =
-		variant === "inbox" && Boolean(onToggleChecked && checkedIds);
+		(variant === "inbox" || variant === "archive") &&
+		Boolean(onToggleChecked && checkedIds);
 	const allChecked =
 		multiSelect &&
 		items.length > 0 &&
@@ -235,7 +246,7 @@ export default function GmailMessageList({
 												/>
 											) : null}
 											{variant === "drafts" ? (
-												<Mail className="h-4 w-4" />
+												<MailPen className="h-4 w-4" />
 											) : (
 												initials(sender.name)
 											)}
@@ -302,12 +313,68 @@ export default function GmailMessageList({
 											(selected || isChecked) && "bg-blue/10",
 										)}
 									>
-										{onArchive ? (
-											<GmailActionTooltip label="Archive">
+										{onToggleFlag ? (
+											<GmailActionTooltip
+												label={item.flagged ? "Remove flag" : "Flag"}
+											>
+												<button
+													type="button"
+													className={cn(
+														"flex h-8 w-8 cursor-pointer items-center justify-center rounded-lg hover:bg-white",
+														item.flagged
+															? "text-amber-600 hover:text-amber-700"
+															: "text-slate-500 hover:text-slate-700",
+													)}
+													aria-label={item.flagged ? "Remove flag" : "Flag"}
+													aria-pressed={Boolean(item.flagged)}
+													disabled={rowBusy}
+													onClick={(e) => {
+														e.stopPropagation();
+														onToggleFlag(item.id, Boolean(item.flagged));
+													}}
+												>
+													{rowBusy &&
+													(busyAction === "flag" || busyAction === "unflag") ? (
+														<Loader2 className="h-3.5 w-3.5 animate-spin" />
+													) : (
+														<Flag
+															className={cn(
+																"h-3.5 w-3.5",
+																item.flagged && "fill-current",
+															)}
+														/>
+													)}
+												</button>
+											</GmailActionTooltip>
+										) : null}
+										{onPrint ? (
+											<GmailActionTooltip label="Print">
 												<button
 													type="button"
 													className="flex h-8 w-8 cursor-pointer items-center justify-center rounded-lg text-slate-500 hover:bg-white hover:text-slate-700"
-													aria-label="Archive"
+													aria-label="Print"
+													disabled={rowBusy}
+													onClick={(e) => {
+														e.stopPropagation();
+														onPrint(item.id);
+													}}
+												>
+													<Printer className="h-3.5 w-3.5" />
+												</button>
+											</GmailActionTooltip>
+										) : null}
+										{onArchive ? (
+											<GmailActionTooltip
+												label={
+													variant === "archive" ? "Move to inbox" : "Archive"
+												}
+											>
+												<button
+													type="button"
+													className="flex h-8 w-8 cursor-pointer items-center justify-center rounded-lg text-slate-500 hover:bg-white hover:text-slate-700"
+													aria-label={
+														variant === "archive" ? "Move to inbox" : "Archive"
+													}
 													disabled={rowBusy}
 													onClick={(e) => {
 														e.stopPropagation();
@@ -316,6 +383,8 @@ export default function GmailMessageList({
 												>
 													{rowBusy ? (
 														<Loader2 className="h-3.5 w-3.5 animate-spin" />
+													) : variant === "archive" ? (
+														<Inbox className="h-3.5 w-3.5" />
 													) : (
 														<Archive className="h-3.5 w-3.5" />
 													)}

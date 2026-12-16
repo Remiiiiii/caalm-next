@@ -1,8 +1,10 @@
 #!/usr/bin/env node
 /**
- * Compare FRA NextJs vs caalm-nyc for non-database Appwrite resources.
- * Does not print secrets. Needs FRA_APPWRITE_API_KEY + NYC_APPWRITE_API_KEY
- * (or NEXT_APPWRITE_API_KEY for NYC if already cut over).
+ * Inventory caalm-nyc Appwrite resources (storage, functions, messaging, auth).
+ * Legacy FRA NextJs project was retired after the NYC cutover; this script no
+ * longer compares two regions. Does not print secrets.
+ *
+ * Needs NYC_APPWRITE_API_KEY or NEXT_APPWRITE_API_KEY.
  *
  *   node scripts/inventory-nyc-migration-gaps.mjs
  */
@@ -17,15 +19,8 @@ function clean(v) {
 	return String(v).trim().replace(/^["']|["']$/g, "");
 }
 
-const FRA = {
-	name: "FRA",
-	endpoint: "https://fra.cloud.appwrite.io/v1",
-	project: "685ed77d00186ae8176b",
-	key: clean(process.env.FRA_APPWRITE_API_KEY),
-};
-
 const NYC = {
-	name: "NYC",
+	name: "caalm-nyc",
 	endpoint: "https://nyc.cloud.appwrite.io/v1",
 	project: "6b1975b5001f8cf20c6a",
 	key: clean(
@@ -81,35 +76,6 @@ async function listAll(client, basePath, arrayKey) {
 	return out;
 }
 
-function indexById(items) {
-	return new Map(items.map((i) => [i.$id, i]));
-}
-
-function reportGap(label, fraItems, nycItems, nameFn = (x) => x.name || x.$id) {
-	const fra = indexById(fraItems);
-	const nyc = indexById(nycItems);
-	const missing = [...fra.keys()].filter((id) => !nyc.has(id));
-	const extra = [...nyc.keys()].filter((id) => !fra.has(id));
-	console.log(`\n## ${label}`);
-	console.log(`FRA ${fraItems.length} | NYC ${nycItems.length}`);
-	if (missing.length) {
-		console.log(`MISSING on NYC (${missing.length}):`);
-		for (const id of missing) {
-			const item = fra.get(id);
-			console.log(`  - ${nameFn(item)} [${id}]`);
-		}
-	} else {
-		console.log("MISSING on NYC: 0");
-	}
-	if (extra.length) {
-		console.log(`Only on NYC (${extra.length}):`);
-		for (const id of extra.slice(0, 20)) {
-			console.log(`  + ${nameFn(nyc.get(id))} [${id}]`);
-		}
-	}
-	return missing;
-}
-
 async function probe(client) {
 	if (!client.key) throw new Error(`${client.name}: missing API key env`);
 	// databases.read is enough for project ping
@@ -118,122 +84,86 @@ async function probe(client) {
 }
 
 async function main() {
-	console.log("Inventory FRA (NextJs) vs NYC (caalm-nyc)\n");
-	await probe(FRA);
+	if (!NYC.key) {
+		console.error(
+			"Set NYC_APPWRITE_API_KEY or NEXT_APPWRITE_API_KEY for caalm-nyc (6b1975b5001f8cf20c6a).",
+		);
+		process.exit(1);
+	}
+	console.log("Inventory caalm-nyc (6b1975b5001f8cf20c6a)\n");
 	await probe(NYC);
 
-	const fraBuckets = await listAll(FRA, "/storage/buckets", "buckets");
-	const nycBuckets = await listAll(NYC, "/storage/buckets", "buckets");
-	reportGap("Storage buckets", fraBuckets, nycBuckets);
-
-	for (const b of fraBuckets) {
-		const fraFiles = await aw(
-			FRA,
+	const buckets = await listAll(NYC, "/storage/buckets", "buckets");
+	console.log(`\n## Storage buckets (${buckets.length})`);
+	for (const b of buckets) {
+		const files = await aw(
+			NYC,
 			`/storage/buckets/${b.$id}/files?${qLimit(1)}`,
 		);
-		let nycFiles = { total: 0 };
-		try {
-			nycFiles = await aw(
-				NYC,
-				`/storage/buckets/${b.$id}/files?${qLimit(1)}`,
-			);
-		} catch {
-			nycFiles = { total: "(bucket missing)" };
-		}
-		const ft = fraFiles.total ?? "?";
-		const nt = nycFiles.total ?? "?";
-		if (ft !== nt) {
-			console.log(
-				`  file count ${b.name} [${b.$id}]: FRA=${ft} NYC=${nt}`,
-			);
-		}
+		console.log(
+			`  - ${b.name} [${b.$id}] files≈${files.total ?? "?"}`,
+		);
 	}
 
-	const fraFns = await listAll(FRA, "/functions", "functions");
-	const nycFns = await listAll(NYC, "/functions", "functions");
-	reportGap("Functions", fraFns, nycFns);
+	const fns = await listAll(NYC, "/functions", "functions");
+	console.log(`\n## Functions (${fns.length})`);
+	for (const f of fns) console.log(`  - ${f.name} [${f.$id}]`);
 
-	const fraTopics = await listAll(FRA, "/messaging/topics", "topics").catch(
+	const topics = await listAll(NYC, "/messaging/topics", "topics").catch(
 		(e) => {
-			console.log(`\n## Messaging topics FRA: ${e.message}`);
+			console.log(`\n## Messaging topics: ${e.message}`);
 			return [];
 		},
 	);
-	const nycTopics = await listAll(NYC, "/messaging/topics", "topics").catch(
-		(e) => {
-			console.log(`## Messaging topics NYC: ${e.message}`);
-			return [];
-		},
-	);
-	reportGap("Messaging topics", fraTopics, nycTopics);
+	console.log(`\n## Messaging topics (${topics.length})`);
+	for (const t of topics) console.log(`  - ${t.name || t.$id}`);
 
-	const fraProviders = await listAll(
-		FRA,
-		"/messaging/providers",
-		"providers",
-	).catch((e) => {
-		console.log(`Messaging providers FRA: ${e.message}`);
-		return [];
-	});
-	const nycProviders = await listAll(
+	const providers = await listAll(
 		NYC,
 		"/messaging/providers",
 		"providers",
 	).catch((e) => {
-		console.log(`Messaging providers NYC: ${e.message}`);
+		console.log(`Messaging providers: ${e.message}`);
 		return [];
 	});
-	reportGap("Messaging providers", fraProviders, nycProviders);
+	console.log(`\n## Messaging providers (${providers.length})`);
+	for (const p of providers) console.log(`  - ${p.name || p.$id}`);
 
-	const fraUsers = await aw(FRA, `/users?${qLimit(1)}`);
-	const nycUsers = await aw(NYC, `/users?${qLimit(1)}`);
+	const users = await aw(NYC, `/users?${qLimit(1)}`);
 	console.log(`\n## Auth users`);
-	console.log(`FRA total≈${fraUsers.total} | NYC total≈${nycUsers.total}`);
+	console.log(`caalm-nyc total≈${users.total}`);
 
-	const fraTeams = await listAll(FRA, "/teams", "teams");
-	const nycTeams = await listAll(NYC, "/teams", "teams");
-	reportGap("Teams", fraTeams, nycTeams);
+	const teams = await listAll(NYC, "/teams", "teams");
+	console.log(`\n## Teams (${teams.length})`);
+	for (const t of teams) console.log(`  - ${t.name || t.$id}`);
 
-	const fraKeys = await aw(FRA, `/projects/${FRA.project}/keys`).catch(
-		(e) => ({ keys: [], _err: e.message }),
-	);
-	const nycKeys = await aw(NYC, `/projects/${NYC.project}/keys`).catch(
-		(e) => ({ keys: [], _err: e.message }),
-	);
-	console.log(`\n## API keys (names only; secrets never migrate)`);
-	if (fraKeys._err) console.log(`FRA keys: ${fraKeys._err}`);
+	const keys = await aw(NYC, `/projects/${NYC.project}/keys`).catch((e) => ({
+		keys: [],
+		_err: e.message,
+	}));
+	console.log(`\n## API keys (names only)`);
+	if (keys._err) console.log(`caalm-nyc keys: ${keys._err}`);
 	else
 		console.log(
-			"FRA:",
-			(fraKeys.keys || []).map((k) => `${k.name} (${k.scopes?.length || 0} scopes)`).join(" | ") ||
-				"(none)",
-		);
-	if (nycKeys._err) console.log(`NYC keys: ${nycKeys._err}`);
-	else
-		console.log(
-			"NYC:",
-			(nycKeys.keys || []).map((k) => `${k.name} (${k.scopes?.length || 0} scopes)`).join(" | ") ||
-				"(none)",
+			"caalm-nyc:",
+			(keys.keys || [])
+				.map((k) => `${k.name} (${k.scopes?.length || 0} scopes)`)
+				.join(" | ") || "(none)",
 		);
 
-	const fraPlat = await aw(FRA, `/projects/${FRA.project}/platforms`);
-	const nycPlat = await aw(NYC, `/projects/${NYC.project}/platforms`);
-	reportGap(
-		"Platforms",
-		fraPlat.platforms || [],
-		nycPlat.platforms || [],
-		(x) => `${x.hostname} (${x.name})`,
-	);
+	const plats = await aw(NYC, `/projects/${NYC.project}/platforms`);
+	const platforms = plats.platforms || [];
+	console.log(`\n## Platforms (${platforms.length})`);
+	for (const p of platforms) {
+		console.log(`  - ${p.hostname || p.name} (${p.name})`);
+	}
 
 	console.log(`\n## Notes`);
 	console.log(
-		"- API key secrets cannot be copied. Recreate matching names on NYC and update .env / Vercel.",
+		"- Canonical project is caalm-nyc (6b1975b5001f8cf20c6a) on nyc.cloud.appwrite.io.",
 	);
 	console.log(
-		"- Prefer Appwrite Console → Migrations for Storage files + Auth users if counts differ.",
-	);
-	console.log(
-		"- Functions need redeploy (code + vars); migration often copies definitions only.",
+		"- Legacy FRA NextJs project was retired after cutover; do not recreate it.",
 	);
 }
 

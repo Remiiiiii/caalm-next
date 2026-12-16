@@ -13,6 +13,8 @@ const ALLOWED_ACTIONS = new Set<OutlookMailAction>([
 	"untrash",
 	"markRead",
 	"markUnread",
+	"flag",
+	"unflag",
 ]);
 
 export async function GET(
