@@ -1,3 +1,7 @@
+import {
+	type MailboxSignatureFields,
+	parseMailboxSignatureFields,
+} from "@/lib/email/mailbox-signature-builder";
 import { sanitizeSignatureHtml } from "@/lib/email/signature";
 
 export type MailboxSignatureItem = {
@@ -5,6 +9,8 @@ export type MailboxSignatureItem = {
 	name: string;
 	html: string;
 	updatedAt: string;
+	/** Structured editor fields for round-trip edit. */
+	fields?: MailboxSignatureFields;
 };
 
 export type MailboxSignaturesStore = {
@@ -42,15 +48,21 @@ export function parseMailboxSignaturesStore(
 								typeof item.name === "string" &&
 								typeof item.html === "string",
 						)
-						.map((item) => ({
-							id: item.id,
-							name: item.name.trim().slice(0, MAX_NAME_LEN) || "Signature",
-							html: sanitizeSignatureHtml(item.html),
-							updatedAt:
-								typeof item.updatedAt === "string"
-									? item.updatedAt
-									: new Date().toISOString(),
-						}))
+						.map((item) => {
+							const fields = parseMailboxSignatureFields(
+								(item as MailboxSignatureItem).fields,
+							);
+							return {
+								id: item.id,
+								name: item.name.trim().slice(0, MAX_NAME_LEN) || "Signature",
+								html: sanitizeSignatureHtml(item.html),
+								updatedAt:
+									typeof item.updatedAt === "string"
+										? item.updatedAt
+										: new Date().toISOString(),
+								...(fields ? { fields } : {}),
+							};
+						})
 				: [];
 			const activeId =
 				typeof parsed.activeId === "string" &&
@@ -100,7 +112,12 @@ export function getActiveMailboxSignatureHtml(
 
 export function upsertMailboxSignature(
 	store: MailboxSignaturesStore,
-	input: { id?: string; name: string; html: string },
+	input: {
+		id?: string;
+		name: string;
+		html: string;
+		fields?: MailboxSignatureFields;
+	},
 ): MailboxSignaturesStore {
 	const name = input.name.trim().slice(0, MAX_NAME_LEN);
 	if (!name) {
@@ -113,17 +130,26 @@ export function upsertMailboxSignature(
 	if (html.length > MAX_HTML_CHARS) {
 		throw new Error("Signature is too large. Shorten it and try again.");
 	}
+	const fields = input.fields
+		? parseMailboxSignatureFields(input.fields) || undefined
+		: undefined;
 
 	const now = new Date().toISOString();
 	if (input.id) {
 		const idx = store.items.findIndex((item) => item.id === input.id);
 		if (idx < 0) throw new Error("Signature not found.");
 		const items = store.items.slice();
+		const previous = items[idx];
 		items[idx] = {
-			...items[idx],
+			...previous,
 			name,
 			html,
 			updatedAt: now,
+			...(fields
+				? { fields }
+				: previous.fields
+					? { fields: previous.fields }
+					: {}),
 		};
 		return {
 			activeId: store.activeId || input.id,
@@ -144,6 +170,7 @@ export function upsertMailboxSignature(
 				name,
 				html,
 				updatedAt: now,
+				...(fields ? { fields } : {}),
 			},
 		],
 	};

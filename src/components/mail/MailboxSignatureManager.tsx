@@ -1,18 +1,12 @@
 "use client";
 
-import ImageExtension from "@tiptap/extension-image";
-import Placeholder from "@tiptap/extension-placeholder";
-import { EditorContent, useEditor } from "@tiptap/react";
-import StarterKit from "@tiptap/starter-kit";
+import { zodResolver } from "@hookform/resolvers/zod";
 import {
-	Bold,
 	Check,
-	ImageIcon,
-	Italic,
 	Loader2,
 	Pencil,
 	Plus,
-	Strikethrough,
+	Save,
 	Trash2,
 } from "lucide-react";
 import {
@@ -20,12 +14,34 @@ import {
 	useCallback,
 	useEffect,
 	useImperativeHandle,
+	useMemo,
 	useState,
 } from "react";
+import { useForm } from "react-hook-form";
 import { AppDialog } from "@/components/ui/app-dialog";
 import { Button } from "@/components/ui/button";
+import { DIALOG_CANCEL_BTN_CLASS } from "@/components/ui/dialog-cancel";
+import {
+	Form,
+	FormControl,
+	FormField,
+	FormItem,
+	FormLabel,
+	FormMessage,
+} from "@/components/ui/form";
 import { Input } from "@/components/ui/input";
+import { Switch } from "@/components/ui/switch";
+import { Textarea } from "@/components/ui/textarea";
 import { useToast } from "@/hooks/use-toast";
+import {
+	buildMailboxSignatureHtml,
+	EMPTY_MAILBOX_SIGNATURE_FIELDS,
+	formatUsPhoneDashes,
+	MAILBOX_SIGNATURE_HTML_CLASS,
+	type MailboxSignatureFields,
+	type MailboxSignatureLogoLayout,
+	mailboxSignatureFieldsSchema,
+} from "@/lib/email/mailbox-signature-builder";
 import type { MailboxSignatureItem } from "@/lib/email/mailbox-signatures";
 import { sanitizeSignatureHtml } from "@/lib/email/signature";
 import { toUserFacingErrorMessage } from "@/lib/errors/user-facing";
@@ -33,7 +49,7 @@ import { cn } from "@/lib/utils";
 
 type SignatureListItem = Pick<
 	MailboxSignatureItem,
-	"id" | "name" | "html" | "updatedAt"
+	"id" | "name" | "html" | "updatedAt" | "fields"
 >;
 
 export type MailboxSignatureManagerHandle = {
@@ -44,6 +60,7 @@ type MailboxSignatureManagerProps = {
 	signatureUrl: string;
 	orgLogoUrl: string | null;
 	orgLogoAlt?: string;
+	orgName?: string | null;
 	mailboxEmail?: string | null;
 	onActiveSignatureChange: (html: string | null) => void;
 	/** When false, only the manage dialog is kept (Settings drawer entry). */
@@ -52,89 +69,8 @@ type MailboxSignatureManagerProps = {
 
 type View = "list" | "edit";
 
-function SignatureEditorToolbar({
-	editor,
-	orgLogoUrl,
-	orgLogoAlt,
-}: {
-	editor: ReturnType<typeof useEditor>;
-	orgLogoUrl: string | null;
-	orgLogoAlt: string;
-}) {
-	if (!editor) return null;
-	const logoEnabled = Boolean(orgLogoUrl);
-
-	return (
-		<div className="flex flex-wrap items-center gap-1 border-b border-slate-200 pb-2">
-			<Button
-				type="button"
-				variant="ghost"
-				size="sm"
-				className={cn(
-					"h-8 w-8 p-0",
-					editor.isActive("bold") ? "bg-slate-200" : "",
-				)}
-				onClick={() => editor.chain().focus().toggleBold().run()}
-				title="Bold"
-			>
-				<Bold className="h-3.5 w-3.5" />
-			</Button>
-			<Button
-				type="button"
-				variant="ghost"
-				size="sm"
-				className={cn(
-					"h-8 w-8 p-0",
-					editor.isActive("italic") ? "bg-slate-200" : "",
-				)}
-				onClick={() => editor.chain().focus().toggleItalic().run()}
-				title="Italic"
-			>
-				<Italic className="h-3.5 w-3.5" />
-			</Button>
-			<Button
-				type="button"
-				variant="ghost"
-				size="sm"
-				className={cn(
-					"h-8 w-8 p-0",
-					editor.isActive("strike") ? "bg-slate-200" : "",
-				)}
-				onClick={() => editor.chain().focus().toggleStrike().run()}
-				title="Strikethrough"
-			>
-				<Strikethrough className="h-3.5 w-3.5" />
-			</Button>
-			<div className="mx-1 h-5 w-px bg-slate-200" />
-			<Button
-				type="button"
-				variant="ghost"
-				size="sm"
-				className="h-8 gap-1.5 px-2"
-				disabled={!logoEnabled}
-				title={
-					logoEnabled
-						? "Insert organization logo"
-						: "Set an organization logo in Settings first"
-				}
-				onClick={() => {
-					if (!orgLogoUrl) return;
-					editor
-						.chain()
-						.focus()
-						.setImage({
-							src: orgLogoUrl,
-							alt: orgLogoAlt,
-						})
-						.run();
-				}}
-			>
-				<ImageIcon className="h-3.5 w-3.5" />
-				<span className="text-xs">Org logo</span>
-			</Button>
-		</div>
-	);
-}
+const FIELD_INPUT_CLASS =
+	"h-auto rounded-lg border border-slate-300 bg-white px-2.5 py-[7px] text-[12px] text-slate-800 placeholder:text-slate-400";
 
 export const MailboxSignatureManager = forwardRef<
 	MailboxSignatureManagerHandle,
@@ -144,6 +80,7 @@ export const MailboxSignatureManager = forwardRef<
 		signatureUrl,
 		orgLogoUrl,
 		orgLogoAlt = "Organization logo",
+		orgName = null,
 		mailboxEmail,
 		onActiveSignatureChange,
 		showSetupBanner = true,
@@ -158,34 +95,17 @@ export const MailboxSignatureManager = forwardRef<
 	const [signatures, setSignatures] = useState<SignatureListItem[]>([]);
 	const [activeId, setActiveId] = useState<string | null>(null);
 	const [editingId, setEditingId] = useState<string | null>(null);
-	const [name, setName] = useState("");
-	const [nameError, setNameError] = useState<string | null>(null);
 
-	const editor = useEditor({
-		immediatelyRender: false,
-		extensions: [
-			StarterKit.configure({
-				heading: false,
-				codeBlock: false,
-				blockquote: false,
-			}),
-			ImageExtension.configure({
-				HTMLAttributes: {
-					style: "max-height:72px;max-width:180px;",
-				},
-			}),
-			Placeholder.configure({
-				placeholder: "Type your signature…",
-			}),
-		],
-		content: "",
-		editorProps: {
-			attributes: {
-				class:
-					"min-h-[140px] max-h-[220px] overflow-auto rounded-md border border-slate-200 bg-white px-3 py-2 text-sm text-slate-700 focus:outline-none",
-			},
-		},
+	const form = useForm<MailboxSignatureFields>({
+		resolver: zodResolver(mailboxSignatureFieldsSchema),
+		defaultValues: EMPTY_MAILBOX_SIGNATURE_FIELDS,
+		mode: "onSubmit",
+		reValidateMode: "onChange",
 	});
+
+	const watched = form.watch();
+	const resolvedOrgName =
+		(orgName || "").trim() || orgLogoAlt.replace(/\s+logo$/i, "").trim();
 
 	const applyPayload = useCallback(
 		(data: {
@@ -234,22 +154,34 @@ export const MailboxSignatureManager = forwardRef<
 
 	const openCreate = () => {
 		setEditingId(null);
-		setName("");
-		setNameError(null);
+		form.reset({
+			...EMPTY_MAILBOX_SIGNATURE_FIELDS,
+			email: mailboxEmail?.trim() || "",
+			includeOrgLogo: Boolean(orgLogoUrl),
+			logoLayout: "vertical",
+		});
 		setView("edit");
 		setOpen(true);
-		queueMicrotask(() => editor?.commands.setContent(""));
 	};
 
 	const openEdit = (item: SignatureListItem) => {
 		setEditingId(item.id);
-		setName(item.name);
-		setNameError(null);
+		form.reset(
+			item.fields
+				? {
+						...EMPTY_MAILBOX_SIGNATURE_FIELDS,
+						...item.fields,
+						logoLayout: item.fields.logoLayout || "vertical",
+					}
+				: {
+						...EMPTY_MAILBOX_SIGNATURE_FIELDS,
+						name: item.name,
+						includeOrgLogo: Boolean(orgLogoUrl),
+						logoLayout: "vertical",
+					},
+		);
 		setView("edit");
 		setOpen(true);
-		queueMicrotask(() =>
-			editor?.commands.setContent(item.html || "", { emitUpdate: false }),
-		);
 	};
 
 	const openManage = useCallback(() => {
@@ -260,23 +192,27 @@ export const MailboxSignatureManager = forwardRef<
 
 	useImperativeHandle(ref, () => ({ openManage }), [openManage]);
 
-	const saveSignature = async () => {
-		const trimmedName = name.trim();
-		if (!trimmedName) {
-			setNameError("Please enter a signature name.");
-			return;
-		}
-		const html = sanitizeSignatureHtml(editor?.getHTML() || "").trim();
-		if (!html || html === "<p></p>") {
+	const setLogoLayout = (layout: MailboxSignatureLogoLayout) => {
+		form.setValue("logoLayout", layout, {
+			shouldDirty: true,
+			shouldValidate: true,
+		});
+	};
+
+	const saveSignature = form.handleSubmit(async (values) => {
+		const html = buildMailboxSignatureHtml(values, {
+			orgLogoUrl,
+			orgName: resolvedOrgName,
+		}).trim();
+		if (!html) {
 			toast({
-				title: "Add some text",
-				description: "Type your signature before saving.",
+				title: "Add some details",
+				description: "Enter at least a name before saving.",
 				variant: "destructive",
 			});
 			return;
 		}
 		setSaving(true);
-		setNameError(null);
 		try {
 			const res = await fetch(signatureUrl, {
 				method: "PUT",
@@ -284,8 +220,9 @@ export const MailboxSignatureManager = forwardRef<
 				body: JSON.stringify({
 					action: "upsert",
 					id: editingId || undefined,
-					name: trimmedName,
+					name: values.name.trim(),
 					html,
+					fields: values,
 				}),
 			});
 			const data = await res.json().catch(() => ({}));
@@ -310,7 +247,7 @@ export const MailboxSignatureManager = forwardRef<
 		} finally {
 			setSaving(false);
 		}
-	};
+	});
 
 	const setActive = async (id: string) => {
 		setSaving(true);
@@ -361,8 +298,28 @@ export const MailboxSignatureManager = forwardRef<
 	};
 
 	const hasSignatures = signatures.length > 0;
-	/** Only nudge setup when empty; once set, manage via sheet Settings drawer. */
 	const showBanner = showSetupBanner && !loading && !hasSignatures;
+	const logoAvailable = Boolean(orgLogoUrl);
+	const previewHtml = useMemo(() => {
+		if (!watched.name?.trim()) return "";
+		const parsed = mailboxSignatureFieldsSchema.safeParse(watched);
+		const fields = parsed.success
+			? parsed.data
+			: ({
+					...EMPTY_MAILBOX_SIGNATURE_FIELDS,
+					...watched,
+					name: watched.name.trim(),
+					phone: "",
+				} as MailboxSignatureFields);
+		try {
+			return buildMailboxSignatureHtml(fields, {
+				orgLogoUrl,
+				orgName: resolvedOrgName,
+			});
+		} catch {
+			return "";
+		}
+	}, [watched, orgLogoUrl, resolvedOrgName]);
 
 	return (
 		<>
@@ -395,6 +352,11 @@ export const MailboxSignatureManager = forwardRef<
 						: "Add and choose signatures for your emails. Pick which one is used on new messages."
 				}
 				size="form"
+				className={
+					view === "edit"
+						? "max-h-[90vh] w-[calc(100%-1.5rem)] max-w-[920px] sm:w-full"
+						: "max-h-[90vh] w-[calc(100%-1.5rem)] max-w-[390px] sm:w-full"
+				}
 				pending={saving}
 				onBack={
 					view === "edit" && hasSignatures
@@ -406,7 +368,8 @@ export const MailboxSignatureManager = forwardRef<
 						<div className="flex w-full items-center justify-end gap-2">
 							<Button
 								type="button"
-								variant="outline"
+								variant="ghost"
+								className={DIALOG_CANCEL_BTN_CLASS}
 								disabled={saving}
 								onClick={() => {
 									if (hasSignatures) setView("list");
@@ -417,9 +380,15 @@ export const MailboxSignatureManager = forwardRef<
 							</Button>
 							<Button
 								type="button"
-								disabled={saving || !name.trim()}
+								className="btn-primary px-3 sm:px-4"
+								disabled={saving}
 								onClick={() => void saveSignature()}
 							>
+								{saving ? (
+									<Loader2 className="h-4 w-4 animate-spin" />
+								) : (
+									<Save className="h-4 w-4" />
+								)}
 								{saving ? "Saving…" : "Save"}
 							</Button>
 						</div>
@@ -427,14 +396,18 @@ export const MailboxSignatureManager = forwardRef<
 						<div className="flex w-full items-center justify-between gap-2">
 							<Button
 								type="button"
-								variant="outline"
-								className="gap-1.5"
+								className="btn-primary gap-1.5 px-3 sm:px-4"
 								onClick={openCreate}
 							>
 								<Plus className="h-4 w-4" />
 								Add signature
 							</Button>
-							<Button type="button" variant="outline" onClick={() => setOpen(false)}>
+							<Button
+								type="button"
+								variant="ghost"
+								className={DIALOG_CANCEL_BTN_CLASS}
+								onClick={() => setOpen(false)}
+							>
 								Done
 							</Button>
 						</div>
@@ -503,44 +476,242 @@ export const MailboxSignatureManager = forwardRef<
 						)}
 					</div>
 				) : (
-					<div className="space-y-3">
-						<div>
-							<label className="mb-1 block text-xs font-medium text-slate-600">
-								Signature name
-							</label>
-							<Input
-								value={name}
-								onChange={(e) => {
-									setName(e.target.value);
-									if (nameError) setNameError(null);
-								}}
-								placeholder="Add a signature name"
-								maxLength={80}
-							/>
-							{nameError ? (
-								<p className="mt-1 text-xs text-amber-700">{nameError}</p>
-							) : null}
-						</div>
-						<div>
-							<label className="mb-1 block text-xs font-medium text-slate-600">
-								Signature
-							</label>
-							<SignatureEditorToolbar
-								editor={editor}
-								orgLogoUrl={orgLogoUrl}
-								orgLogoAlt={orgLogoAlt}
-							/>
-							<div className="mt-2">
-								<EditorContent editor={editor} />
+					<Form {...form}>
+						<form
+							className="grid grid-cols-1 items-start gap-5 min-[720px]:grid-cols-[1.1fr_1fr]"
+							onSubmit={(e) => e.preventDefault()}
+						>
+							{/* Form card */}
+							<div className="rounded-xl border border-slate-200 bg-white p-5 shadow-sm">
+								{logoAvailable ? (
+									<FormField
+										control={form.control}
+										name="includeOrgLogo"
+										render={({ field }) => (
+											<FormItem className="mb-3.5 flex items-center gap-2.5 border-b border-slate-200 pb-3.5">
+												<FormControl>
+													<Switch
+														checked={field.value}
+														onCheckedChange={field.onChange}
+														aria-label="Include organization logo"
+													/>
+												</FormControl>
+												<FormLabel className="text-[12px] font-semibold text-slate-800">
+													Organization logo
+												</FormLabel>
+											</FormItem>
+										)}
+									/>
+								) : (
+									<p className="mb-3.5 border-b border-slate-200 pb-3.5 text-[11px] text-slate-500">
+										Set an organization logo in Settings to show it above the
+										name.
+									</p>
+								)}
+
+								<div className="grid grid-cols-1 gap-3 min-[400px]:grid-cols-2">
+									<FormField
+										control={form.control}
+										name="name"
+										render={({ field }) => (
+											<FormItem className="mb-0">
+												<FormLabel className="mb-1 block text-[11px] font-semibold text-slate-800">
+													Name
+												</FormLabel>
+												<FormControl>
+													<Input
+														{...field}
+														placeholder="Your name"
+														maxLength={120}
+														className={FIELD_INPUT_CLASS}
+													/>
+												</FormControl>
+												<FormMessage />
+											</FormItem>
+										)}
+									/>
+									<FormField
+										control={form.control}
+										name="position"
+										render={({ field }) => (
+											<FormItem className="mb-0">
+												<FormLabel className="mb-1 block text-[11px] font-semibold text-slate-800">
+													Position
+												</FormLabel>
+												<FormControl>
+													<Input
+														{...field}
+														placeholder="Job title"
+														maxLength={120}
+														className={FIELD_INPUT_CLASS}
+													/>
+												</FormControl>
+												<FormMessage />
+											</FormItem>
+										)}
+									/>
+									<FormField
+										control={form.control}
+										name="phone"
+										render={({ field }) => (
+											<FormItem className="mb-0">
+												<FormLabel className="mb-1 block text-[11px] font-semibold text-slate-800">
+													Phone number
+												</FormLabel>
+												<FormControl>
+													<Input
+														{...field}
+														inputMode="tel"
+														autoComplete="tel"
+														placeholder="555-555-0100"
+														maxLength={12}
+														className={FIELD_INPUT_CLASS}
+														onChange={(event) => {
+															field.onChange(
+																formatUsPhoneDashes(event.target.value),
+															);
+														}}
+													/>
+												</FormControl>
+												<FormMessage />
+											</FormItem>
+										)}
+									/>
+									<FormField
+										control={form.control}
+										name="email"
+										render={({ field }) => (
+											<FormItem className="mb-0">
+												<FormLabel className="mb-1 block text-[11px] font-semibold text-slate-800">
+													Email address
+												</FormLabel>
+												<FormControl>
+													<Input
+														{...field}
+														type="email"
+														placeholder="you@company.com"
+														maxLength={200}
+														className={FIELD_INPUT_CLASS}
+													/>
+												</FormControl>
+												<FormMessage />
+											</FormItem>
+										)}
+									/>
+									<FormField
+										control={form.control}
+										name="website"
+										render={({ field }) => (
+											<FormItem className="mb-0">
+												<FormLabel className="mb-1 block text-[11px] font-semibold text-slate-800">
+													Website
+												</FormLabel>
+												<FormControl>
+													<Input
+														{...field}
+														placeholder="www.company.com"
+														maxLength={200}
+														className={FIELD_INPUT_CLASS}
+													/>
+												</FormControl>
+												<FormMessage />
+											</FormItem>
+										)}
+									/>
+									<FormField
+										control={form.control}
+										name="address"
+										render={({ field }) => (
+											<FormItem className="mb-0">
+												<FormLabel className="mb-1 block text-[11px] font-semibold text-slate-800">
+													Address
+												</FormLabel>
+												<FormControl>
+													<Input
+														{...field}
+														placeholder="Street, city, state"
+														maxLength={300}
+														className={FIELD_INPUT_CLASS}
+													/>
+												</FormControl>
+												<FormMessage />
+											</FormItem>
+										)}
+									/>
+								</div>
+
+								<FormField
+									control={form.control}
+									name="quote"
+									render={({ field }) => (
+										<FormItem className="mt-3">
+											<FormLabel className="mb-1 block text-[11px] font-semibold text-slate-800">
+												Quote
+											</FormLabel>
+											<FormControl>
+												<Textarea
+													{...field}
+													placeholder="Optional short quote"
+													maxLength={500}
+													rows={2}
+													className={cn(
+														FIELD_INPUT_CLASS,
+														"min-h-[44px] resize-none",
+													)}
+												/>
+											</FormControl>
+											<FormMessage />
+										</FormItem>
+									)}
+								/>
 							</div>
-							{!orgLogoUrl ? (
-								<p className="mt-1.5 text-xs text-slate-500">
-									Organization logo insert is unavailable until a logo is set in
-									Settings.
+
+							{/* Preview card */}
+							<div className="rounded-xl border border-dashed border-slate-300 bg-slate-50 p-[22px] min-[720px]:sticky min-[720px]:top-0">
+								<p className="mb-3.5 text-[10px] font-bold uppercase tracking-[0.05em] text-slate-400">
+									Live preview
 								</p>
-							) : null}
-						</div>
-					</div>
+								{logoAvailable && watched.includeOrgLogo ? (
+									<div className="mb-3.5 flex gap-1">
+										{(
+											[
+												["vertical", "Vertical"],
+												["horizontal", "Horizontal"],
+											] as const
+										).map(([value, label]) => {
+											const active =
+												(watched.logoLayout || "vertical") === value;
+											return (
+												<button
+													key={value}
+													type="button"
+													onClick={() => setLogoLayout(value)}
+													className={cn(
+														"rounded-full border px-3 py-1.5 text-[11px] font-semibold transition-colors",
+														active
+															? "border-[#C9DFF0] bg-[#E8F1FA] text-[#0f5384]"
+															: "border-transparent bg-transparent text-slate-600 hover:text-slate-800",
+													)}
+												>
+													{label}
+												</button>
+											);
+										})}
+									</div>
+								) : null}
+								{previewHtml ? (
+									<div
+										className={MAILBOX_SIGNATURE_HTML_CLASS}
+										dangerouslySetInnerHTML={{ __html: previewHtml }}
+									/>
+								) : (
+									<p className="text-[12px] text-slate-400">
+										Enter a name to preview your signature.
+									</p>
+								)}
+							</div>
+						</form>
+					</Form>
 				)}
 			</AppDialog>
 		</>

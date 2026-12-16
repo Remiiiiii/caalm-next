@@ -51,7 +51,11 @@ import {
 	formatQuotedSendText,
 	parseComposeSender,
 } from "@/lib/email/compose-quote";
-import { combineBodyWithSignature } from "@/lib/email/signature";
+import { MAILBOX_SIGNATURE_HTML_CLASS } from "@/lib/email/mailbox-signature-builder";
+import {
+	combineBodyWithSignature,
+	sanitizeSignatureHtml,
+} from "@/lib/email/signature";
 import { toUserFacingErrorMessage } from "@/lib/errors/user-facing";
 import type { MailFileAttachment } from "@/lib/gmail/forward-eml";
 import {
@@ -450,7 +454,6 @@ export default function GmailComposeForm({
 		setQuoteStyle(initialDraft.quoteStyle || "gmail");
 		setQuoteKind(initialDraft.quoteKind || "reply");
 		setOriginalExpanded(true);
-		setSignatureOverlayDismissed(false);
 		if (initialDraft.kind === "meeting") {
 			const slot = nextMeetingSlot();
 			setMeetingStartDate(initialDraft.meetingStartDate || slot.startDate);
@@ -1024,19 +1027,27 @@ export default function GmailComposeForm({
 
 				{/* New message + optional original-message card (spec: below Subject). */}
 				<div className="flex min-h-0 flex-1 flex-col overflow-y-auto border-t border-slate-100">
-					<div className="min-h-[7rem] flex-1 px-[18px] pt-4">
+					<div className="min-h-[7rem] flex-1 px-[18px] pb-4 pt-4">
 						<textarea
 							id="gmail-compose-body"
 							value={body}
 							onChange={(e) => setBody(e.target.value)}
 							placeholder={isMeeting ? "Meeting notes…" : "Write your message…"}
 							className={cn(
-								"min-h-full w-full resize-none bg-transparent p-0 outline-none",
+								"min-h-[7rem] w-full resize-none bg-transparent p-0 outline-none",
 								"font-[family-name:ui-sans-serif,Segoe_UI,Helvetica_Neue,Arial,sans-serif]",
 								"text-[13px] font-normal leading-[1.55] text-slate-700",
 								"placeholder:text-slate-400",
 							)}
 						/>
+						{!isMeeting && activeSignatureHtml?.trim() ? (
+							<div
+								className={cn("mt-4", MAILBOX_SIGNATURE_HTML_CLASS)}
+								dangerouslySetInnerHTML={{
+									__html: sanitizeSignatureHtml(activeSignatureHtml),
+								}}
+							/>
+						) : null}
 					</div>
 
 					{quotedMessage && !isMeeting ? (
@@ -1102,13 +1113,13 @@ export default function GmailComposeForm({
 				onOpenSignatureManage &&
 				!(activeSignatureHtml && activeSignatureHtml.trim()) ? (
 					<div className="shrink-0 px-1 pb-2 pt-1">
-						<div className="flex items-center justify-between gap-3 rounded-lg border border-slate-200 bg-slate-50 px-3 py-2.5">
-							<p className="text-sm font-medium text-slate-700">
+						<div className="flex items-center justify-between gap-3 rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-2">
+							<p className="text-xs font-medium text-slate-700">
 								Email signature
 							</p>
 							<button
 								type="button"
-								className="shrink-0 text-sm font-medium text-navy hover:underline"
+								className="shrink-0 text-xs font-medium text-navy hover:underline"
 								onClick={onOpenSignatureManage}
 							>
 								Manage

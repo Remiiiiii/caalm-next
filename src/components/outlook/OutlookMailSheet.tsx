@@ -179,6 +179,7 @@ export default function OutlookMailSheet({
 	>(null);
 	const [orgLogoUrl, setOrgLogoUrl] = useState<string | null>(null);
 	const [orgLogoAlt, setOrgLogoAlt] = useState("Organization logo");
+	const [orgName, setOrgName] = useState<string | null>(null);
 	const { orgId } = useOrganization();
 	const listScrollRef = useRef<HTMLDivElement>(null);
 	const signatureManagerRef = useRef<MailboxSignatureManagerHandle | null>(
@@ -188,6 +189,7 @@ export default function OutlookMailSheet({
 	useEffect(() => {
 		if (!orgId) {
 			setOrgLogoUrl(null);
+			setOrgName(null);
 			return;
 		}
 		let cancelled = false;
@@ -200,12 +202,18 @@ export default function OutlookMailSheet({
 						? data.logoUrl.trim()
 						: null;
 				setOrgLogoUrl(url);
-				if (typeof data.orgName === "string" && data.orgName.trim()) {
-					setOrgLogoAlt(`${data.orgName.trim()} logo`);
-				}
+				const name =
+					typeof data.orgName === "string" && data.orgName.trim()
+						? data.orgName.trim()
+						: null;
+				setOrgName(name);
+				if (name) setOrgLogoAlt(`${name} logo`);
 			})
 			.catch(() => {
-				if (!cancelled) setOrgLogoUrl(null);
+				if (!cancelled) {
+					setOrgLogoUrl(null);
+					setOrgName(null);
+				}
 			});
 		return () => {
 			cancelled = true;
@@ -1226,6 +1234,7 @@ export default function OutlookMailSheet({
 							signatureUrl="/api/microsoft/mail/signature"
 							orgLogoUrl={orgLogoUrl}
 							orgLogoAlt={orgLogoAlt}
+							orgName={orgName}
 							mailboxEmail={email}
 							showSetupBanner={false}
 							onActiveSignatureChange={setMailboxSignatureHtml}

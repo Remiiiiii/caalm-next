@@ -4,6 +4,10 @@ import {
 	saveGmailSignaturesStore,
 } from "@/lib/actions/gmail-integration.actions";
 import {
+	type MailboxSignatureFields,
+	parseMailboxSignatureFields,
+} from "@/lib/email/mailbox-signature-builder";
+import {
 	deleteMailboxSignature,
 	EMPTY_MAILBOX_SIGNATURES,
 	getActiveMailboxSignatureHtml,
@@ -34,6 +38,7 @@ export async function GET(request: NextRequest) {
 				name: item.name,
 				html: item.html,
 				updatedAt: item.updatedAt,
+				fields: item.fields,
 			})),
 			canImport: true,
 		});
@@ -56,6 +61,7 @@ type SignatureWriteBody = {
 	id?: string;
 	name?: string;
 	html?: string;
+	fields?: MailboxSignatureFields;
 	signatureHtml?: string | null;
 };
 
@@ -79,10 +85,12 @@ export async function PUT(request: NextRequest) {
 			next = setActiveMailboxSignature(existing, body.id);
 			title = "Gmail mailbox signature selected";
 		} else if (body.action === "upsert" || body.name || body.html) {
+			const fields = parseMailboxSignatureFields(body.fields) || undefined;
 			next = upsertMailboxSignature(existing, {
 				id: body.id,
 				name: body.name || "Signature",
 				html: body.html || "",
+				fields,
 			});
 			title = body.id
 				? "Gmail mailbox signature updated"
