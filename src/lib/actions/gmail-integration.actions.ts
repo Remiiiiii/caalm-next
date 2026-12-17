@@ -12,6 +12,11 @@ import {
 	upsertMailboxSignature,
 } from "@/lib/email/mailbox-signatures";
 import { refreshAccessToken as refreshGoogleToken } from "@/lib/gmail/oauth";
+import {
+	type MailPrefs,
+	parseMailPrefsJson,
+	serializeMailPrefs,
+} from "@/lib/mail/mail-prefs";
 import { calculateTokenExpiry, isTokenExpired } from "@/lib/microsoft/oauth";
 
 export interface GmailIntegration {
@@ -30,6 +35,7 @@ export interface GmailIntegration {
 	signature_html?: string;
 	/** JSON library of named signatures + activeId. */
 	signatures_json?: string;
+	mail_prefs_json?: string;
 }
 
 export interface UpsertGmailIntegrationData {
@@ -278,4 +284,27 @@ export async function setGmailSavedSignatureHtml(
 		html: signatureHtml,
 	});
 	await saveGmailSignaturesStore(userId, next);
+}
+
+export async function getGmailMailPrefs(userId: string): Promise<MailPrefs | null> {
+	const integration = await getGmailIntegration(userId);
+	if (!integration || integration.status === "disconnected") return null;
+	return parseMailPrefsJson(integration.mail_prefs_json);
+}
+
+export async function saveGmailMailPrefs(
+	userId: string,
+	prefs: MailPrefs,
+): Promise<void> {
+	const integration = await getGmailIntegration(userId);
+	if (!integration?.$id || integration.status === "disconnected") {
+		throw new Error("Gmail not connected");
+	}
+	const adminClient = await createAdminClient();
+	await adminClient.tablesDB.updateRow({
+		databaseId: appwriteConfig.databaseId!,
+		tableId: appwriteConfig.gmailIntegrationsCollectionId!,
+		rowId: integration.$id,
+		data: { mail_prefs_json: serializeMailPrefs(prefs) },
+	});
 }

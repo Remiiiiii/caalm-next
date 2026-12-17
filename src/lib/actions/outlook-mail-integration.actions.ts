@@ -12,6 +12,11 @@ import {
 	upsertMailboxSignature,
 } from "@/lib/email/mailbox-signatures";
 import {
+	type MailPrefs,
+	parseMailPrefsJson,
+	serializeMailPrefs,
+} from "@/lib/mail/mail-prefs";
+import {
 	calculateTokenExpiry,
 	isTokenExpired,
 	refreshAccessToken,
@@ -33,6 +38,7 @@ export interface OutlookMailIntegration {
 	signature_html?: string;
 	/** JSON library of named signatures + activeId. */
 	signatures_json?: string;
+	mail_prefs_json?: string;
 }
 
 export interface UpsertOutlookMailIntegrationData {
@@ -283,4 +289,29 @@ export async function setOutlookMailSignatureHtml(
 		html: signatureHtml,
 	});
 	await saveOutlookMailSignaturesStore(userId, next);
+}
+
+export async function getOutlookMailPrefs(
+	userId: string,
+): Promise<MailPrefs | null> {
+	const integration = await getOutlookMailIntegration(userId);
+	if (!integration || integration.status === "disconnected") return null;
+	return parseMailPrefsJson(integration.mail_prefs_json);
+}
+
+export async function saveOutlookMailPrefs(
+	userId: string,
+	prefs: MailPrefs,
+): Promise<void> {
+	const integration = await getOutlookMailIntegration(userId);
+	if (!integration?.$id || integration.status === "disconnected") {
+		throw new Error("Outlook mail not connected");
+	}
+	const adminClient = await createAdminClient();
+	await adminClient.tablesDB.updateRow({
+		databaseId: appwriteConfig.databaseId!,
+		tableId: appwriteConfig.outlookMailIntegrationsCollectionId!,
+		rowId: integration.$id,
+		data: { mail_prefs_json: serializeMailPrefs(prefs) },
+	});
 }

@@ -13,6 +13,8 @@ interface MailCreateFolderDialogProps {
 	onOpenChange: (open: boolean) => void;
 	foldersUrl: string;
 	onCreated: () => void;
+	parentFolderId?: string;
+	parentFolderName?: string;
 }
 
 export function MailCreateFolderDialog({
@@ -20,6 +22,8 @@ export function MailCreateFolderDialog({
 	onOpenChange,
 	foldersUrl,
 	onCreated,
+	parentFolderId,
+	parentFolderName,
 }: MailCreateFolderDialogProps) {
 	const [name, setName] = useState("");
 	const [error, setError] = useState<string | null>(null);
@@ -45,7 +49,10 @@ export function MailCreateFolderDialog({
 			const res = await fetch(foldersUrl, {
 				method: "POST",
 				headers: { "Content-Type": "application/json" },
-				body: JSON.stringify({ name: trimmed }),
+				body: JSON.stringify({
+					name: trimmed,
+					...(parentFolderId ? { parentFolderId } : {}),
+				}),
 			});
 			const data = await res.json();
 			if (!res.ok) {
@@ -74,8 +81,12 @@ export function MailCreateFolderDialog({
 			}}
 			size="form"
 			icon={<FolderPlus className="h-5 w-5" />}
-			title="Create new folder"
-			description="The folder syncs with your mailbox and appears in Outlook or Gmail too."
+			title={parentFolderId ? "Create subfolder" : "Create new folder"}
+			description={
+				parentFolderName
+					? `Inside "${parentFolderName}". The folder syncs with your mailbox.`
+					: "The folder syncs with your mailbox and appears in Outlook or Gmail too."
+			}
 			footer={
 				<>
 					<Button

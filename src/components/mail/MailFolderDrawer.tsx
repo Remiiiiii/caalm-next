@@ -8,6 +8,7 @@ import {
 	ChevronRight,
 	FileText,
 	Folder,
+	FolderInput,
 	FolderPlus,
 	Inbox,
 	Info,
@@ -19,11 +20,21 @@ import {
 	Star,
 	Trash2,
 } from "lucide-react";
+import Image from "next/image";
 import { useCallback, useEffect, useState } from "react";
 import { GmailActionTooltip } from "@/components/gmail/GmailActionTooltip";
 import { MailCreateFolderDialog } from "@/components/mail/MailCreateFolderDialog";
+import {
+	AppDropdownMenuContent,
+	AppDropdownMenuItem,
+	DropdownMenu,
+	DropdownMenuSeparator,
+	DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
+import { useToast } from "@/hooks/use-toast";
 import { toUserFacingErrorMessage } from "@/lib/errors/user-facing";
 import { MAIL_DELETED_RETENTION_DAYS } from "@/lib/mail/deleted-items-policy";
+import { emptyFolderUrl } from "@/lib/mail/mail-settings-urls";
 import type {
 	MailFolder,
 	MailFolderKind,
@@ -76,15 +87,25 @@ function FolderRow({
 	folder,
 	active,
 	collapsed,
+	showRowMenu,
+	provider,
 	onSelect,
 	onDropMessage,
+	onCreateSubfolder,
+	onFolderEmptied,
 }: {
 	folder: MailFolder;
 	active: boolean;
 	collapsed: boolean;
+	showRowMenu: boolean;
+	provider: "gmail" | "outlook";
 	onSelect: () => void;
 	onDropMessage?: (messageIds: string[], folder: MailFolder) => void;
+	onCreateSubfolder: (folder: MailFolder) => void;
+	onFolderEmptied: () => void;
 }) {
+	const { toast } = useToast();
+	const [emptying, setEmptying] = useState(false);
 	const Icon = folderIcon(folder.kind);
 	const junk = folder.kind === "junk";
 	const deleted = folder.kind === "deleted";
@@ -137,7 +158,7 @@ function FolderRow({
 					: undefined
 			}
 			className={cn(
-				"flex w-full min-w-0 items-center gap-2 rounded-sm px-2 py-1.5 text-left text-xs font-medium transition-all duration-200 cursor-pointer",
+				"group/row flex w-full min-w-0 items-center gap-2 rounded-sm px-2 py-1.5 text-left text-xs font-medium transition-all duration-200 cursor-pointer",
 				collapsed && "justify-center px-1",
 				active
 					? "bg-white text-[#0f5384] shadow-sm"
@@ -160,7 +181,79 @@ function FolderRow({
 			</span>
 			{!collapsed ? (
 				<>
-					<span className="truncate">{folder.name}</span>
+					<span className="truncate flex-1">{folder.name}</span>
+					{showRowMenu ? (
+						<DropdownMenu>
+							<DropdownMenuTrigger
+								className="shad-no-focus inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-full opacity-0 transition-opacity group-hover/row:opacity-100 focus-visible:opacity-100 data-[state=open]:opacity-100"
+								aria-label={`${folder.name} folder actions`}
+								onClick={(e) => e.stopPropagation()}
+								onPointerDown={(e) => e.stopPropagation()}
+								disabled={emptying}
+							>
+								<Image
+									src="/assets/icons/dots.svg"
+									alt=""
+									width={28}
+									height={28}
+									className="h-7 w-7"
+									unoptimized
+								/>
+							</DropdownMenuTrigger>
+							<AppDropdownMenuContent
+								align="end"
+								onClick={(e) => e.stopPropagation()}
+							>
+								<AppDropdownMenuItem
+									icon={FolderInput}
+									onSelect={() => onCreateSubfolder(folder)}
+								>
+									Create subfolder
+								</AppDropdownMenuItem>
+								<DropdownMenuSeparator />
+								<AppDropdownMenuItem
+									icon={Trash2}
+									tone="danger"
+									onSelect={() => {
+										const ok = window.confirm(
+											`Empty "${folder.name}"? Messages will be removed from this folder in your mailbox.`,
+										);
+										if (!ok) return;
+										setEmptying(true);
+										void fetch(emptyFolderUrl(provider, folder.id), {
+											method: "POST",
+											headers: { "Content-Type": "application/json" },
+											body: JSON.stringify({ folderName: folder.name }),
+										})
+											.then(async (res) => {
+												const data = await res.json().catch(() => ({}));
+												if (!res.ok) {
+													throw new Error(data.error || "Empty failed");
+												}
+												toast({
+													title: "Folder emptied",
+													description: `${folder.name} was cleared.`,
+												});
+												onFolderEmptied();
+											})
+											.catch((err) => {
+												toast({
+													title: "Could not empty folder",
+													description: toUserFacingErrorMessage(
+														err,
+														"Please try again.",
+													),
+													variant: "destructive",
+												});
+											})
+											.finally(() => setEmptying(false));
+									}}
+								>
+									Empty folder
+								</AppDropdownMenuItem>
+							</AppDropdownMenuContent>
+						</DropdownMenu>
+					) : null}
 					{deleted ? (
 						<GmailActionTooltip label={retentionTip} side="top" align="start">
 							<span
@@ -208,6 +301,9 @@ export function MailFolderDrawer({
 	const [loading, setLoading] = useState(false);
 	const [error, setError] = useState<string | null>(null);
 	const [createOpen, setCreateOpen] = useState(false);
+	const [subfolderParent, setSubfolderParent] = useState<MailFolder | null>(
+		null,
+	);
 
 	const loadFolders = useCallback(async () => {
 		setLoading(true);
@@ -337,6 +433,8 @@ export function MailFolderDrawer({
 											key={`${folder.kind}-${folder.id}`}
 											folder={folder}
 											collapsed={!open}
+											showRowMenu={open}
+											provider={provider}
 											active={
 												!composeActive &&
 												selectedFolder.id === folder.id &&
@@ -344,6 +442,11 @@ export function MailFolderDrawer({
 											}
 											onSelect={() => onSelectFolder(folder)}
 											onDropMessage={onDropMessage}
+											onCreateSubfolder={(f) => {
+												setSubfolderParent(f);
+												setCreateOpen(true);
+											}}
+											onFolderEmptied={() => void loadFolders()}
 										/>
 									))}
 									{tree.customFolders.length > 0 ? (
@@ -358,11 +461,18 @@ export function MailFolderDrawer({
 													key={folder.id}
 													folder={folder}
 													collapsed={!open}
+													showRowMenu={open}
+													provider={provider}
 													active={
 														!composeActive && selectedFolder.id === folder.id
 													}
 													onSelect={() => onSelectFolder(folder)}
 													onDropMessage={onDropMessage}
+													onCreateSubfolder={(f) => {
+														setSubfolderParent(f);
+														setCreateOpen(true);
+													}}
+													onFolderEmptied={() => void loadFolders()}
 												/>
 											))}
 										</div>
@@ -373,7 +483,10 @@ export function MailFolderDrawer({
 							{open ? (
 								<button
 									type="button"
-									onClick={() => setCreateOpen(true)}
+									onClick={() => {
+										setSubfolderParent(null);
+										setCreateOpen(true);
+									}}
 									aria-label="Create new folder"
 									className="mt-2 flex w-full items-center gap-2 rounded-md border border-slate-200 bg-white px-2 py-1.5 text-left text-[11px] font-medium text-slate-600 hover:border-blue-300 hover:bg-blue-50 cursor-pointer"
 								>
@@ -384,7 +497,10 @@ export function MailFolderDrawer({
 								<GmailActionTooltip label="Create new folder" side="right">
 									<button
 										type="button"
-										onClick={() => setCreateOpen(true)}
+										onClick={() => {
+										setSubfolderParent(null);
+										setCreateOpen(true);
+									}}
 										aria-label="Create new folder"
 										className="mt-2 flex w-full items-center justify-center gap-2 rounded-md border border-slate-200 bg-white px-1 py-1.5 text-left text-[11px] font-medium text-slate-600 hover:border-blue-300 hover:bg-blue-50 cursor-pointer"
 									>
@@ -403,10 +519,16 @@ export function MailFolderDrawer({
 
 			<MailCreateFolderDialog
 				open={createOpen}
-				onOpenChange={setCreateOpen}
+				onOpenChange={(next) => {
+					setCreateOpen(next);
+					if (!next) setSubfolderParent(null);
+				}}
 				foldersUrl={foldersUrl}
+				parentFolderId={subfolderParent?.id}
+				parentFolderName={subfolderParent?.name}
 				onCreated={() => {
 					void loadFolders();
+					setSubfolderParent(null);
 				}}
 			/>
 		</>
