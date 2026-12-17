@@ -21,8 +21,10 @@ import {
 	getMicrosoftCalendarIntegrationStatus,
 	syncMicrosoftCalendar,
 } from "@/lib/actions/calendar.actions";
+import { toUserFacingErrorMessage } from "@/lib/errors/user-facing";
 import { cn } from "@/lib/utils";
 import IntegrationCard from "./IntegrationCard";
+import MailSignatureSettings from "./MailSignatureSettings";
 
 const MICROSOFT_ICON = "/assets/icons/company-icons/microsoft.svg";
 
@@ -185,7 +187,10 @@ export default function OutlookIntegrationCard({
 		} catch (error) {
 			toast({
 				title: "Disconnect failed",
-				description: error instanceof Error ? error.message : "Try again",
+				description: toUserFacingErrorMessage(
+					error,
+					"Could not disconnect Outlook Mail. Please try again.",
+				),
 				variant: "destructive",
 			});
 		}
@@ -213,6 +218,42 @@ export default function OutlookIntegrationCard({
 			});
 		} finally {
 			setSyncing(false);
+		}
+	};
+
+	const handleSyncEnabledChange = async (enabled: boolean) => {
+		const previous = syncEnabled;
+		setSyncEnabled(enabled);
+		try {
+			const response = await fetch("/api/microsoft/calendar/sync-settings", {
+				method: "POST",
+				headers: { "Content-Type": "application/json" },
+				body: JSON.stringify({ syncEnabled: enabled }),
+			});
+			const data = await response.json().catch(() => ({}));
+			if (!response.ok) {
+				throw new Error(
+					typeof data.error === "string"
+						? data.error
+						: "Could not update sync settings.",
+				);
+			}
+			toast({
+				title: "Settings updated",
+				description: enabled
+					? "Outlook calendar sync is on."
+					: "Outlook calendar sync is off.",
+			});
+		} catch (error) {
+			setSyncEnabled(previous);
+			toast({
+				title: "Update failed",
+				description: toUserFacingErrorMessage(
+					error,
+					"Could not update calendar sync. Please try again.",
+				),
+				variant: "destructive",
+			});
 		}
 	};
 
@@ -324,11 +365,7 @@ export default function OutlookIntegrationCard({
 					id="outlook-sync-enabled"
 					checked={syncEnabled}
 					onCheckedChange={(enabled) => {
-						setSyncEnabled(enabled);
-						toast({
-							title: "Settings updated",
-							description: `Sync ${enabled ? "enabled" : "disabled"}`,
-						});
+						void handleSyncEnabledChange(enabled);
 					}}
 				/>
 			</div>
@@ -373,8 +410,13 @@ export default function OutlookIntegrationCard({
 		<>
 			<p className="text-xs text-slate-600">
 				Open the mail icon in the dashboard header to read your Outlook inbox
-				inside CAALM.
+				inside CAALM. Manage signatures here or from the gear icon in the Mail
+				panel.
 			</p>
+			<MailSignatureSettings
+				signatureUrl="/api/microsoft/mail/signature"
+				mailboxEmail={mailEmail}
+			/>
 			<Button
 				className="btn-primary w-full cursor-pointer px-3 sm:px-4"
 				onClick={handleDisconnectMail}
