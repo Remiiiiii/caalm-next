@@ -1,14 +1,12 @@
 "use client";
 
-import { Loader2, Unplug } from "lucide-react";
+import { Loader2 } from "lucide-react";
 import { useSearchParams } from "next/navigation";
 import { useCallback, useEffect, useState } from "react";
-import { Button } from "@/components/ui/button";
 import { useStepUp } from "@/contexts/StepUpContext";
 import { useToast } from "@/hooks/use-toast";
 import { toUserFacingErrorMessage } from "@/lib/errors/user-facing";
 import IntegrationCard from "./IntegrationCard";
-import MailSignatureSettings from "./MailSignatureSettings";
 
 interface GmailIntegrationCardProps {
 	userId: string;
@@ -138,29 +136,12 @@ export default function GmailIntegrationCard({
 			meta={userEmail || null}
 			info={
 				connected
-					? "Use the mail icon in the dashboard header to open your inbox. Manage signatures here or from the gear icon in the Mail panel. If archive or trash fail, disconnect and reconnect Gmail to grant update permissions."
+					? "Use the mail icon in the dashboard header to open your inbox. Archive, trash, and reply work inside the Mail panel. If those actions fail, disconnect and reconnect Gmail to grant update permissions."
 					: "Connect your Google account, approve Gmail permissions, then open mail from the dashboard header."
 			}
 			connectLabel="Connect Gmail"
-			onConnect={connected ? undefined : handleConnect}
-			actions={
-				connected ? (
-					<>
-						<MailSignatureSettings
-							signatureUrl="/api/gmail/signature"
-							mailboxEmail={userEmail}
-						/>
-						<Button
-							type="button"
-							className="btn-primary w-full cursor-pointer px-3 sm:px-4"
-							onClick={() => void handleDisconnect()}
-						>
-							<Unplug className="h-4 w-4" aria-hidden />
-							Disconnect Gmail
-						</Button>
-					</>
-				) : undefined
-			}
+			onConnect={handleConnect}
+			onDisconnect={handleDisconnect}
 		/>
 	);
 }

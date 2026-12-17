@@ -24,7 +24,6 @@ import {
 import { toUserFacingErrorMessage } from "@/lib/errors/user-facing";
 import { cn } from "@/lib/utils";
 import IntegrationCard from "./IntegrationCard";
-import MailSignatureSettings from "./MailSignatureSettings";
 
 const MICROSOFT_ICON = "/assets/icons/company-icons/microsoft.svg";
 
@@ -410,13 +409,8 @@ export default function OutlookIntegrationCard({
 		<>
 			<p className="text-xs text-slate-600">
 				Open the mail icon in the dashboard header to read your Outlook inbox
-				inside CAALM. Manage signatures here or from the gear icon in the Mail
-				panel.
+				inside CAALM.
 			</p>
-			<MailSignatureSettings
-				signatureUrl="/api/microsoft/mail/signature"
-				mailboxEmail={mailEmail}
-			/>
 			<Button
 				className="btn-primary w-full cursor-pointer px-3 sm:px-4"
 				onClick={handleDisconnectMail}
