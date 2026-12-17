@@ -5,6 +5,7 @@ import { useSearchParams } from "next/navigation";
 import { useCallback, useEffect, useState } from "react";
 import { useStepUp } from "@/contexts/StepUpContext";
 import { useToast } from "@/hooks/use-toast";
+import { toUserFacingErrorMessage } from "@/lib/errors/user-facing";
 import IntegrationCard from "./IntegrationCard";
 
 interface GmailIntegrationCardProps {
@@ -35,7 +36,10 @@ export default function GmailIntegrationCard({
 		} catch (error) {
 			toast({
 				title: "Gmail status unavailable",
-				description: error instanceof Error ? error.message : "Try again later",
+				description: toUserFacingErrorMessage(
+					error,
+					"Could not load Gmail status. Please try again later.",
+				),
 				variant: "destructive",
 			});
 		} finally {
@@ -96,7 +100,10 @@ export default function GmailIntegrationCard({
 		} catch (error) {
 			toast({
 				title: "Disconnect failed",
-				description: error instanceof Error ? error.message : "Try again",
+				description: toUserFacingErrorMessage(
+					error,
+					"Could not disconnect Gmail. Please try again.",
+				),
 				variant: "destructive",
 			});
 		}
