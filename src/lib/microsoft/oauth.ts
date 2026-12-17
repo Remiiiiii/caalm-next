@@ -24,7 +24,7 @@ export const MICROSOFT_CALENDAR_SCOPES =
 
 /** Mail.ReadWrite covers inbox read + archive/trash; Mail.Send for compose later. */
 export const MICROSOFT_MAIL_SCOPES =
-	"Mail.ReadWrite Mail.Send offline_access User.Read";
+	"Mail.ReadWrite Mail.Send MailboxSettings.ReadWrite offline_access User.Read";
 
 /**
  * Generate Microsoft OAuth authorization URL.

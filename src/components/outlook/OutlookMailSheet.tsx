@@ -29,6 +29,9 @@ import {
 	type MailboxSignatureManagerHandle,
 } from "@/components/mail/MailboxSignatureManager";
 import { MailFolderDrawer } from "@/components/mail/MailFolderDrawer";
+import { MailSettingsDialog } from "@/components/mail/MailSettingsDialog";
+import type { MailPrefs } from "@/lib/mail/mail-prefs";
+import { mailSettingsUrls } from "@/lib/mail/mail-settings-urls";
 import { Button } from "@/components/ui/button";
 import { PageIndex } from "@/components/ui/page-index";
 import { SearchField } from "@/components/ui/search-field";
@@ -187,6 +190,28 @@ export default function OutlookMailSheet({
 	const signatureManagerRef = useRef<MailboxSignatureManagerHandle | null>(
 		null,
 	);
+	const [mailSettingsOpen, setMailSettingsOpen] = useState(false);
+	const [mailPrefs, setMailPrefs] = useState<MailPrefs | null>(null);
+
+	useEffect(() => {
+		if (!connected) {
+			setMailPrefs(null);
+			return;
+		}
+		let cancelled = false;
+		void fetch(mailSettingsUrls("outlook").preferences)
+			.then(async (res) => {
+				const data = await res.json().catch(() => ({}));
+				if (!res.ok || cancelled) return;
+				if (data.preferences) setMailPrefs(data.preferences);
+			})
+			.catch(() => {
+				/* prefs optional */
+			});
+		return () => {
+			cancelled = true;
+		};
+	}, [connected]);
 
 	useEffect(() => {
 		if (!orgId) {
@@ -935,7 +960,7 @@ export default function OutlookMailSheet({
 										className="h-8 w-8 cursor-pointer text-slate-500 hover:bg-slate-100 hover:text-slate-700"
 										aria-label="Mail settings"
 										onClick={() => {
-											signatureManagerRef.current?.openManage();
+											setMailSettingsOpen(true);
 										}}
 									>
 										<Settings className="h-4 w-4" />
@@ -1034,9 +1059,10 @@ export default function OutlookMailSheet({
 										activeSignatureHtml={mailboxSignatureHtml}
 										activeSignatureFields={mailboxSignatureFields}
 										signatureOrgName={orgName}
-										onOpenSignatureManage={() => {
-											signatureManagerRef.current?.openManage();
-										}}
+										onOpenSignatureManage={() => setMailSettingsOpen(true)}
+										attachmentWarnMissing={
+											mailPrefs?.attachmentWarnMissing ?? true
+										}
 										onSent={() => {
 											const draftId = composeDraft?.existingDraftId;
 											setComposeDraft(null);
@@ -1305,19 +1331,37 @@ export default function OutlookMailSheet({
 						) : null}
 					</div>
 					{connected ? (
-						<MailboxSignatureManager
-							ref={signatureManagerRef}
-							signatureUrl="/api/microsoft/mail/signature"
-							orgLogoUrl={orgLogoUrl}
-							orgLogoAlt={orgLogoAlt}
-							orgName={orgName}
-							mailboxEmail={email}
-							showSetupBanner={false}
-							onActiveSignatureChange={({ html, fields }) => {
-								setMailboxSignatureHtml(html);
-								setMailboxSignatureFields(fields);
-							}}
-						/>
+						<>
+							<MailboxSignatureManager
+								ref={signatureManagerRef}
+								presentation="headless"
+								signatureUrl="/api/microsoft/mail/signature"
+								orgLogoUrl={orgLogoUrl}
+								orgLogoAlt={orgLogoAlt}
+								orgName={orgName}
+								mailboxEmail={email}
+								showSetupBanner={false}
+								onOpenSettingsRequest={() => setMailSettingsOpen(true)}
+								onActiveSignatureChange={({ html, fields }) => {
+									setMailboxSignatureHtml(html);
+									setMailboxSignatureFields(fields);
+								}}
+							/>
+							<MailSettingsDialog
+								open={mailSettingsOpen}
+								onOpenChange={setMailSettingsOpen}
+								provider="outlook"
+								orgLogoUrl={orgLogoUrl}
+								orgLogoAlt={orgLogoAlt}
+								orgName={orgName}
+								mailboxEmail={email}
+								onPreferencesSaved={setMailPrefs}
+								onActiveSignatureChange={({ html, fields }) => {
+									setMailboxSignatureHtml(html);
+									setMailboxSignatureFields(fields);
+								}}
+							/>
+						</>
 					) : null}
 				</div>
 			</SheetContent>
