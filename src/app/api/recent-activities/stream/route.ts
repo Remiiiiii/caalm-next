@@ -1,5 +1,7 @@
 import { type NextRequest, NextResponse } from "next/server";
+import { PERMISSIONS } from "@/constants/permissions";
 import { getRecentActivities } from "@/lib/actions/recentActivity.actions";
+import { requirePermission } from "@/lib/rbac/middleware";
 
 interface RecentActivity {
 	$id: string;
@@ -23,6 +25,15 @@ interface StreamData {
 }
 
 export async function GET(request: NextRequest) {
+	const denied = await requirePermission(request, {
+		permission: [
+			PERMISSIONS.CONTRACTS.VIEW,
+			PERMISSIONS.SETTINGS.VIEW,
+			PERMISSIONS.AUDIT.VIEW,
+		],
+	});
+	if (denied) return denied;
+
 	const { searchParams } = new URL(request.url);
 	const limit = parseInt(searchParams.get("limit") || "15", 10);
 

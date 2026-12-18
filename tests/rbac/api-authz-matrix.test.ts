@@ -27,9 +27,10 @@ describe("API authz matrix", () => {
 		expect(routes.length).toBeGreaterThan(100);
 	});
 
-	it("has a non-empty baseline file committed for the ratchet", () => {
-		expect(baseline.unguarded.length).toBeGreaterThan(0);
+	it("has a baseline file committed for the ratchet, now fully burned down", () => {
 		expect(Array.isArray(baseline.unguarded)).toBe(true);
+		// Every route has a detectable gate or an allowlist reason; keep it at zero
+		expect(baseline.unguarded).toEqual([]);
 	});
 
 	it("allowlist entries reference real route paths", () => {

@@ -1,4 +1,5 @@
 import { type NextRequest, NextResponse } from "next/server";
+import { isAuthorizedCron } from "@/lib/cron/is-authorized-cron";
 import { runCalendarNotificationCron } from "@/lib/services/calendar-notifications.service";
 
 /**
@@ -7,10 +8,13 @@ import { runCalendarNotificationCron } from "@/lib/services/calendar-notificatio
  */
 export async function POST(request: NextRequest) {
 	try {
+		// Bearer CRON_SECRET, or SCHEDULER_SECRET when configured. Never open when unset.
 		const authHeader = request.headers.get("authorization");
 		const schedulerSecret = process.env.SCHEDULER_SECRET;
+		const schedulerOk =
+			Boolean(schedulerSecret) && authHeader === `Bearer ${schedulerSecret}`;
 
-		if (schedulerSecret && authHeader !== `Bearer ${schedulerSecret}`) {
+		if (!schedulerOk && !isAuthorizedCron(request)) {
 			return NextResponse.json(
 				{ success: false, message: "Unauthorized" },
 				{ status: 401 },

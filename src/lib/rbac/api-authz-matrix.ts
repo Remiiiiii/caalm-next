@@ -46,6 +46,11 @@ const SIGNAL_PATTERNS: Array<{
 		re: /\brequirePermission\s*\(/,
 	},
 	{
+		signal: "requirePermissionWithContext",
+		class: "permission",
+		re: /\brequirePermissionWithContext\s*\(/,
+	},
+	{
 		signal: "requireAssistantAccess",
 		class: "permission",
 		re: /\brequireAssistantAccess\s*\(/,

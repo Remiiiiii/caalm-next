@@ -1,11 +1,16 @@
 import { type NextRequest, NextResponse } from "next/server";
+import { PERMISSIONS } from "@/constants/permissions";
+import { requirePermission } from "@/lib/rbac/middleware";
 import { notificationService } from "@/lib/services/notificationService";
 import type { NotificationType } from "@/types/notifications";
 
 export async function GET(
-	_request: NextRequest,
+	request: NextRequest,
 	{ params }: { params: Promise<{ id: string }> },
 ) {
+	const denied = await requirePermission(request, {});
+	if (denied) return denied;
+
 	try {
 		const resolvedParams = await params;
 		const notificationType = await notificationService.getNotificationType(
@@ -33,6 +38,11 @@ export async function PUT(
 	request: NextRequest,
 	{ params }: { params: Promise<{ id: string }> },
 ) {
+	const denied = await requirePermission(request, {
+		permission: PERMISSIONS.PLATFORM.SYSTEM_SETTINGS,
+	});
+	if (denied) return denied;
+
 	try {
 		const resolvedParams = await params;
 		const body: Partial<NotificationType> = await request.json();
@@ -58,9 +68,14 @@ export async function PUT(
 }
 
 export async function DELETE(
-	_request: NextRequest,
+	request: NextRequest,
 	{ params }: { params: Promise<{ id: string }> },
 ) {
+	const denied = await requirePermission(request, {
+		permission: PERMISSIONS.PLATFORM.SYSTEM_SETTINGS,
+	});
+	if (denied) return denied;
+
 	try {
 		const resolvedParams = await params;
 		await notificationService.deleteNotificationType(resolvedParams.id);

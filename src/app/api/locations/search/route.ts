@@ -1,4 +1,5 @@
 import { type NextRequest, NextResponse } from "next/server";
+import { requirePermission } from "@/lib/rbac/middleware";
 
 interface GooglePlacePrediction {
 	place_id: string;
@@ -21,6 +22,9 @@ interface LocationSuggestion {
 }
 
 export async function GET(request: NextRequest) {
+	const denied = await requirePermission(request, {});
+	if (denied) return denied;
+
 	try {
 		const { searchParams } = new URL(request.url);
 		const query = searchParams.get("q");

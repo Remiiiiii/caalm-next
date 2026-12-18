@@ -1,9 +1,20 @@
 import { type NextRequest, NextResponse } from "next/server";
+import { PERMISSIONS } from "@/constants/permissions";
 import { getRecentActivities } from "@/lib/actions/recentActivity.actions";
+import { requirePermission } from "@/lib/rbac/middleware";
 import { CACHE_KEYS } from "@/lib/services/cache-keys";
 import CacheManager from "@/lib/services/cache-manager";
 
 export async function GET(request: NextRequest) {
+	const denied = await requirePermission(request, {
+		permission: [
+			PERMISSIONS.CONTRACTS.VIEW,
+			PERMISSIONS.SETTINGS.VIEW,
+			PERMISSIONS.AUDIT.VIEW,
+		],
+	});
+	if (denied) return denied;
+
 	try {
 		const { searchParams } = new URL(request.url);
 		const limit = parseInt(searchParams.get("limit") || "15", 10);

@@ -1,5 +1,6 @@
 "use server";
 
+import { cookies } from "next/headers";
 import { ID, Query } from "node-appwrite";
 import { model } from "@/lib/ai/gemini";
 import { createAdminClient } from "@/lib/appwrite";
@@ -101,6 +102,8 @@ export async function generateReport(
 					method: "POST",
 					headers: {
 						"Content-Type": "application/json",
+						// The route checks permissions, so pass the caller's session along
+						cookie: (await cookies()).toString(),
 					},
 					body: JSON.stringify({
 						reportId,

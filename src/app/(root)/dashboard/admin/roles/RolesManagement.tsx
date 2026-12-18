@@ -390,7 +390,7 @@ const RolesManagement = () => {
 				<div className="flex flex-col items-center justify-center text-center py-12 px-4">
 					<Image
 						src="/assets/icons/no-data.svg"
-						alt="No contracts found"
+						alt="No roles found"
 						width={250}
 						height={250}
 						className="mx-auto mb-4"
@@ -473,6 +473,7 @@ const RolesManagement = () => {
 					if (!roleToDelete) return;
 					const response = await fetch(`/api/admin/roles/${roleToDelete.$id}`, {
 						method: "DELETE",
+						headers: orgId?.trim() ? { "x-org-id": orgId.trim() } : undefined,
 					});
 					const data = await response.json();
 					if (!data.success) {

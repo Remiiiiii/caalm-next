@@ -2,8 +2,12 @@ import { type NextRequest, NextResponse } from "next/server";
 import { Query } from "node-appwrite";
 import { createAdminClient } from "@/lib/appwrite";
 import { appwriteConfig } from "@/lib/appwrite/config";
+import { requirePermission } from "@/lib/rbac/middleware";
 
 export async function GET(request: NextRequest) {
+	const denied = await requirePermission(request, {});
+	if (denied) return denied;
+
 	try {
 		const { searchParams } = new URL(request.url);
 		const query = searchParams.get("q");

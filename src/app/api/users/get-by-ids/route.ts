@@ -2,6 +2,7 @@ import { type NextRequest, NextResponse } from "next/server";
 import { Query } from "node-appwrite";
 import { createAdminClient } from "@/lib/appwrite";
 import { appwriteConfig } from "@/lib/appwrite/config";
+import { requirePermission } from "@/lib/rbac/middleware";
 import { CACHE_KEYS, getTTLForRoute } from "@/lib/services/cache-keys";
 import * as cache from "@/lib/services/redis-cache";
 
@@ -174,6 +175,9 @@ async function fetchUserByIdentifier(
 }
 
 export async function POST(request: NextRequest) {
+	const denied = await requirePermission(request, {});
+	if (denied) return denied;
+
 	try {
 		let body: unknown;
 		try {

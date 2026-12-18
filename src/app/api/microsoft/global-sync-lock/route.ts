@@ -1,15 +1,22 @@
 import { type NextRequest, NextResponse } from "next/server";
+import { PERMISSIONS } from "@/constants/permissions";
 import {
 	clearGlobalSyncLock,
 	getGlobalSyncLockStatus,
 	setGlobalSyncLock,
 } from "@/lib/microsoft/sync-locks";
+import { requirePermission } from "@/lib/rbac/middleware";
 
 /**
  * GET /api/microsoft/global-sync-lock
  * Returns the current status of the global sync lock
  */
-export async function GET(_request: NextRequest) {
+export async function GET(request: NextRequest) {
+	const denied = await requirePermission(request, {
+		permission: PERMISSIONS.INTEGRATIONS.OUTLOOK_SYNC,
+	});
+	if (denied) return denied;
+
 	const status = getGlobalSyncLockStatus();
 
 	return NextResponse.json({
@@ -26,6 +33,11 @@ export async function GET(_request: NextRequest) {
  * Sets or clears the global sync lock
  */
 export async function POST(request: NextRequest) {
+	const denied = await requirePermission(request, {
+		permission: PERMISSIONS.PLATFORM.SYSTEM_SETTINGS,
+	});
+	if (denied) return denied;
+
 	try {
 		const body = await request.json();
 		const { action, message, lockedBy } = body;

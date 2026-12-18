@@ -2,14 +2,21 @@ import { existsSync, mkdirSync } from "node:fs";
 import { writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { type NextRequest, NextResponse } from "next/server";
+import { PERMISSIONS } from "@/constants/permissions";
 import {
 	assertEnterpriseFileAllowed,
 	EnterpriseFileFormatError,
 	getEnterpriseFileExtension,
 } from "@/lib/files/enterprise-file-formats";
 import { parsePdfText } from "@/lib/files/parse-pdf";
+import { requirePermission } from "@/lib/rbac/middleware";
 
 export async function POST(request: NextRequest) {
+	const denied = await requirePermission(request, {
+		permission: PERMISSIONS.AI.DOCUMENT_ANALYSIS,
+	});
+	if (denied) return denied;
+
 	try {
 		const formData = await request.formData();
 		const file = formData.get("file") as File;
@@ -85,6 +92,11 @@ export async function POST(request: NextRequest) {
 	}
 }
 
-export function GET() {
+export async function GET(request: NextRequest) {
+	const denied = await requirePermission(request, {
+		permission: PERMISSIONS.AI.DOCUMENT_ANALYSIS,
+	});
+	if (denied) return denied;
+
 	return new NextResponse("Method Not Allowed", { status: 405 });
 }
