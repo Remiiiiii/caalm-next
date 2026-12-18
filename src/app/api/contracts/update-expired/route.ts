@@ -1,14 +1,27 @@
 import { type NextRequest, NextResponse } from "next/server";
 import { Query } from "node-appwrite";
+import { PERMISSIONS } from "@/constants/permissions";
 import { createAdminClient } from "@/lib/appwrite";
 import { appwriteConfig } from "@/lib/appwrite/config";
+import { isAuthorizedCron } from "@/lib/cron/is-authorized-cron";
+import { requirePermission } from "@/lib/rbac/middleware";
 import { processExpiredDocuments } from "@/lib/renewals/processExpiredDocuments";
 
 /**
  * POST /api/contracts/update-expired
  * Auto-renews flagged contracts/licenses, marks others expired, refreshes daysUntilExpiry.
  */
-export async function POST(_request: NextRequest) {
+const EXPIRY_VIEW_PERMISSIONS = [
+	PERMISSIONS.CONTRACTS.VIEW,
+	PERMISSIONS.LICENSES.VIEW,
+];
+
+export async function POST(request: NextRequest) {
+	const denied = await requirePermission(request, {
+		permission: EXPIRY_VIEW_PERMISSIONS,
+	});
+	if (denied) return denied;
+
 	try {
 		const result = await processExpiredDocuments();
 
@@ -62,14 +75,11 @@ export async function POST(_request: NextRequest) {
 
 /**
  * GET /api/contracts/update-expired
- * Vercel Cron (Authorization: Bearer) runs the processor; otherwise returns status counts.
+ * Vercel Cron (Bearer CRON_SECRET) runs the processor; signed-in viewers get status counts.
  */
 export async function GET(request: NextRequest) {
 	try {
-		const authHeader = request.headers.get("authorization");
-		const isCronRequest = authHeader?.startsWith("Bearer ");
-
-		if (isCronRequest) {
+		if (isAuthorizedCron(request)) {
 			console.log("[CRON] Updating expired documents (with auto-renew)...");
 
 			const result = await processExpiredDocuments();
@@ -86,6 +96,11 @@ export async function GET(request: NextRequest) {
 				timestamp: new Date().toISOString(),
 			});
 		}
+
+		const denied = await requirePermission(request, {
+			permission: EXPIRY_VIEW_PERMISSIONS,
+		});
+		if (denied) return denied;
 
 		try {
 			const { tablesDB } = await createAdminClient();

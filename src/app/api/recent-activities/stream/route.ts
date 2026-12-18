@@ -1,5 +1,7 @@
 import { type NextRequest, NextResponse } from "next/server";
+import { PERMISSIONS } from "@/constants/permissions";
 import { getRecentActivities } from "@/lib/actions/recentActivity.actions";
+import { requirePermissionWithContext } from "@/lib/rbac/middleware";
 
 interface RecentActivity {
 	$id: string;
@@ -23,6 +25,23 @@ interface StreamData {
 }
 
 export async function GET(request: NextRequest) {
+	const { denied, context } = await requirePermissionWithContext(request, {
+		permission: [
+			PERMISSIONS.CONTRACTS.VIEW,
+			PERMISSIONS.SETTINGS.VIEW,
+			PERMISSIONS.AUDIT.VIEW,
+		],
+	});
+	if (denied) return denied;
+	// Activities are always read from the caller's verified org
+	const orgId = context.orgId;
+	if (!orgId) {
+		return NextResponse.json(
+			{ error: "Organization context required" },
+			{ status: 400 },
+		);
+	}
+
 	const { searchParams } = new URL(request.url);
 	const limit = parseInt(searchParams.get("limit") || "15", 10);
 
@@ -41,7 +60,7 @@ export async function GET(request: NextRequest) {
 
 			// Send initial data
 			try {
-				const activities = await getRecentActivities(limit);
+				const activities = await getRecentActivities(limit, orgId);
 				sendData({ type: "initial", activities });
 			} catch (error) {
 				console.error("Error fetching initial activities:", error);
@@ -51,7 +70,7 @@ export async function GET(request: NextRequest) {
 			// Set up polling for updates
 			const interval = setInterval(async () => {
 				try {
-					const activities = await getRecentActivities(limit);
+					const activities = await getRecentActivities(limit, orgId);
 					sendData({ type: "update", activities });
 				} catch (error) {
 					console.error("Error fetching activities:", error);

@@ -1238,6 +1238,8 @@ interface AcceptInvitationParams {
 
 interface RevokeInvitationParams {
 	token: string;
+	/** When set, only an invitation from this org can be revoked. */
+	orgId?: string;
 }
 
 interface ListPendingInvitationsParams {
@@ -1673,7 +1675,10 @@ export const acceptInvitation = async ({ token }: AcceptInvitationParams) => {
 	};
 };
 
-export const revokeInvitation = async ({ token }: RevokeInvitationParams) => {
+export const revokeInvitation = async ({
+	token,
+	orgId,
+}: RevokeInvitationParams) => {
 	const { tablesDB } = await createAdminClient();
 	const result = await tablesDB.listRows({
 		databaseId: appwriteConfig.databaseId || "default-db",
@@ -1682,6 +1687,9 @@ export const revokeInvitation = async ({ token }: RevokeInvitationParams) => {
 	});
 	if (result.total === 0) throw new Error("Invalid invitation token");
 	const invite = result.rows[0];
+	if (orgId && String(invite.orgId) !== orgId) {
+		throw new Error("Invalid invitation token");
+	}
 	await tablesDB.updateRow({
 		databaseId: appwriteConfig.databaseId || "default-db",
 		tableId: INVITATIONS_COLLECTION,
@@ -2693,6 +2701,8 @@ export async function fetchUserNamesByIds(
 			method: "POST",
 			headers: {
 				"Content-Type": "application/json",
+				// The route checks org membership, so pass the caller's session along
+				cookie: (await cookies()).toString(),
 			},
 			body: JSON.stringify({ userIds }),
 		});

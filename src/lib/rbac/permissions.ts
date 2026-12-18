@@ -12,6 +12,7 @@ import type { PermissionKey } from "@/constants/permissions";
 import { createAdminClient } from "@/lib/appwrite";
 import { appwriteConfig } from "@/lib/appwrite/config";
 import { withAppwriteLookupTimeout } from "@/lib/appwrite/errors";
+import { listAllRows } from "@/lib/rbac/paginate";
 import { permissionSatisfied } from "@/lib/rbac/permission-implications";
 import { ROLE_DASHBOARD_FALLBACK } from "@/lib/rbac/role-dashboard-metadata";
 import { CACHE_KEYS, CACHE_TTLS } from "@/lib/services/cache-keys";
@@ -235,16 +236,22 @@ async function getUserPermissionsImpl(
 					return [];
 				}
 
-				rolePermissionQueries.push(Query.limit(200)); // Increased to handle users with multiple roles
-
-				const rolePermissions = await tablesDB.listRows({
+				// Paginate: a user's roles can hold more than one page of permissions
+				const rolePermissions = await listAllRows<{
+					$id: string;
+					permissionId?: string;
+				}>(tablesDB, {
 					databaseId: appwriteConfig.databaseId || "default-db",
 					tableId: "role_permissions",
 					queries: rolePermissionQueries,
 				});
 
 				const permissionIds = [
-					...new Set(rolePermissions.rows.map((rp: any) => rp.permissionId)),
+					...new Set(
+						rolePermissions
+							.map((rp) => rp.permissionId)
+							.filter((id): id is string => Boolean(id)),
+					),
 				];
 
 				if (!permissionIds.length) {

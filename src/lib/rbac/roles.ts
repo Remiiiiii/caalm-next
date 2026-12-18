@@ -7,6 +7,7 @@ import { ID, type Models, Query } from "node-appwrite";
 import type { PermissionKey } from "@/constants/permissions";
 import { createAdminClient } from "@/lib/appwrite";
 import { appwriteConfig } from "@/lib/appwrite/config";
+import { listAllRows } from "@/lib/rbac/paginate";
 
 export interface Role {
 	$id: string;
@@ -97,13 +98,13 @@ export async function listRoles(orgId?: string | null): Promise<Role[]> {
 		);
 	}
 
-	const result = await tablesDB.listRows({
+	const rows = await listAllRows(tablesDB, {
 		databaseId: appwriteConfig.databaseId || "default-db",
 		tableId: "roles",
 		queries,
 	});
 
-	return result.rows as unknown as Role[];
+	return rows as unknown as Role[];
 }
 
 /**
@@ -235,6 +236,62 @@ export async function getPermissionKeysByRole(
 }
 
 /**
+ * Count role_permissions rows per roleId, for a given set of roles.
+ * Batches roleIds (Appwrite query string length) and paginates per batch.
+ */
+export async function getPermissionCountsForRoles(
+	roleIds: string[],
+): Promise<Record<string, number>> {
+	const counts: Record<string, number> = {};
+	const uniqueIds = [...new Set(roleIds.filter((id) => id?.trim()))];
+	if (!uniqueIds.length) {
+		return counts;
+	}
+
+	const { tablesDB } = await createAdminClient();
+	const databaseId = appwriteConfig.databaseId || "default-db";
+	const BATCH_SIZE = 50;
+	const pageSize = 100;
+
+	for (let i = 0; i < uniqueIds.length; i += BATCH_SIZE) {
+		const batch = uniqueIds.slice(i, i + BATCH_SIZE);
+		const roleFilter =
+			batch.length === 1
+				? Query.equal("roleId", batch[0])
+				: Query.or(batch.map((roleId) => Query.equal("roleId", roleId)));
+
+		let offset = 0;
+		for (;;) {
+			const result = await tablesDB.listRows({
+				databaseId,
+				tableId: "role_permissions",
+				queries: [roleFilter, Query.limit(pageSize), Query.offset(offset)],
+			});
+
+			for (const row of result.rows) {
+				const rid = (row as { roleId?: string }).roleId;
+				if (rid) {
+					counts[rid] = (counts[rid] ?? 0) + 1;
+				}
+			}
+
+			if (result.rows.length < pageSize) {
+				break;
+			}
+			offset += pageSize;
+			if (offset > 50_000) {
+				console.warn(
+					"[getPermissionCountsForRoles] Stopped pagination at 50k rows for a batch",
+				);
+				break;
+			}
+		}
+	}
+
+	return counts;
+}
+
+/**
  * Update a role
  */
 export async function updateRole(
@@ -258,6 +315,20 @@ export async function updateRole(
 	} catch (error) {
 		console.error("[updateRole] Error:", error);
 		return null;
+	}
+}
+
+/** Parallel Appwrite writes per batch (stay under typical rate limits). */
+const ROLE_PERM_WRITE_CONCURRENCY = 24;
+
+async function runInConcurrencyBatches<T>(
+	items: T[],
+	concurrency: number,
+	fn: (item: T) => Promise<unknown>,
+): Promise<void> {
+	for (let i = 0; i < items.length; i += concurrency) {
+		const chunk = items.slice(i, i + concurrency);
+		await Promise.all(chunk.map((item) => fn(item)));
 	}
 }
 
@@ -288,20 +359,23 @@ export async function deleteRole(roleId: string): Promise<boolean> {
 			throw new Error("Cannot delete role that is assigned to users");
 		}
 
-		// Delete role-permission associations
-		const rolePermissions = await tablesDB.listRows({
+		// Delete role-permission associations (all pages, so no orphans remain)
+		const rolePermissions = await listAllRows(tablesDB, {
 			databaseId: appwriteConfig.databaseId || "default-db",
 			tableId: "role_permissions",
 			queries: [Query.equal("roleId", roleId)],
 		});
 
-		for (const rp of rolePermissions.rows) {
-			await tablesDB.deleteRow({
-				databaseId: appwriteConfig.databaseId || "default-db",
-				tableId: "role_permissions",
-				rowId: rp.$id,
-			});
-		}
+		await runInConcurrencyBatches(
+			rolePermissions,
+			ROLE_PERM_WRITE_CONCURRENCY,
+			(rp) =>
+				tablesDB.deleteRow({
+					databaseId: appwriteConfig.databaseId || "default-db",
+					tableId: "role_permissions",
+					rowId: rp.$id,
+				}),
+		);
 
 		// Delete the role
 		await tablesDB.deleteRow({
@@ -317,23 +391,33 @@ export async function deleteRole(roleId: string): Promise<boolean> {
 	}
 }
 
-const ROLE_PERM_LIST_CHUNK = 100;
-/** Parallel Appwrite writes per batch (stay under typical rate limits). */
-const ROLE_PERM_WRITE_CONCURRENCY = 24;
+/**
+ * Plan the minimal role_permissions changes: insert missing permission ids,
+ * delete rows whose permission was removed (and duplicate rows).
+ */
+export function diffRolePermissionRows(
+	existing: Array<{ $id: string; permissionId?: string }>,
+	desiredPermissionIds: Iterable<string>,
+): { toCreate: string[]; toDelete: string[] } {
+	const desired = new Set(desiredPermissionIds);
+	const kept = new Set<string>();
+	const toDelete: string[] = [];
 
-async function runInConcurrencyBatches<T>(
-	items: T[],
-	concurrency: number,
-	fn: (item: T) => Promise<unknown>,
-): Promise<void> {
-	for (let i = 0; i < items.length; i += concurrency) {
-		const chunk = items.slice(i, i + concurrency);
-		await Promise.all(chunk.map((item) => fn(item)));
+	for (const row of existing) {
+		const pid = row.permissionId;
+		if (pid && desired.has(pid) && !kept.has(pid)) {
+			kept.add(pid);
+		} else {
+			toDelete.push(row.$id);
+		}
 	}
+
+	const toCreate = [...desired].filter((pid) => !kept.has(pid));
+	return { toCreate, toDelete };
 }
 
 /**
- * Assign permissions to a role
+ * Set a role's permissions to exactly `permissionKeys` (diff-based).
  */
 export async function assignPermissionsToRole(
 	roleId: string,
@@ -351,38 +435,14 @@ export async function assignPermissionsToRole(
 			),
 		] as PermissionKey[];
 
-		// Remove existing role_permissions: list in pages, delete each page in parallel
-		// (repeated first page until empty avoids offset skew after deletes).
-		let clearPasses = 0;
-		const maxClearPasses = 200;
-		while (clearPasses < maxClearPasses) {
-			clearPasses += 1;
-			const existing = await tablesDB.listRows({
+		const existing = await listAllRows<{ $id: string; permissionId?: string }>(
+			tablesDB,
+			{
 				databaseId,
 				tableId: "role_permissions",
-				queries: [
-					Query.equal("roleId", roleId),
-					Query.limit(ROLE_PERM_LIST_CHUNK),
-				],
-			});
-			if (existing.rows.length === 0) {
-				break;
-			}
-			await runInConcurrencyBatches(
-				existing.rows,
-				ROLE_PERM_WRITE_CONCURRENCY,
-				(rp) =>
-					tablesDB.deleteRow({
-						databaseId,
-						tableId: "role_permissions",
-						rowId: (rp as { $id: string }).$id,
-					}),
-			);
-		}
-
-		if (keys.length === 0) {
-			return true;
-		}
+				queries: [Query.equal("roleId", roleId)],
+			},
+		);
 
 		// Batch key lookups — Query.equal("key", array) is not reliable across SDK versions
 		const BATCH_SIZE = 50;
@@ -414,9 +474,14 @@ export async function assignPermissionsToRole(
 			}
 		}
 
-		const newIds = [...permissionIdSet];
+		const { toCreate, toDelete } = diffRolePermissionRows(
+			existing,
+			permissionIdSet,
+		);
+
+		// Insert first, then delete: a failure mid-flight never leaves the role empty.
 		await runInConcurrencyBatches(
-			newIds,
+			toCreate,
 			ROLE_PERM_WRITE_CONCURRENCY,
 			(permissionId) =>
 				tablesDB.createRow<Models.DefaultRow>({
@@ -427,6 +492,17 @@ export async function assignPermissionsToRole(
 						roleId,
 						permissionId,
 					},
+				}),
+		);
+
+		await runInConcurrencyBatches(
+			toDelete,
+			ROLE_PERM_WRITE_CONCURRENCY,
+			(rowId) =>
+				tablesDB.deleteRow({
+					databaseId,
+					tableId: "role_permissions",
+					rowId,
 				}),
 		);
 
@@ -446,15 +522,22 @@ export async function getRolePermissions(
 	try {
 		const { tablesDB } = await createAdminClient();
 
-		const rolePermissions = await tablesDB.listRows({
+		const rolePermissions = await listAllRows<{
+			$id: string;
+			permissionId?: string;
+		}>(tablesDB, {
 			databaseId: appwriteConfig.databaseId || "default-db",
 			tableId: "role_permissions",
-			queries: [Query.equal("roleId", roleId), Query.limit(200)],
+			queries: [Query.equal("roleId", roleId)],
 		});
 
-		const permissionIds = rolePermissions.rows.map(
-			(rp: any) => rp.permissionId,
-		);
+		const permissionIds = [
+			...new Set(
+				rolePermissions
+					.map((rp) => rp.permissionId)
+					.filter((id): id is string => Boolean(id)),
+			),
+		];
 
 		if (!permissionIds.length) {
 			return [];

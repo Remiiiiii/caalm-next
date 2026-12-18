@@ -2,7 +2,9 @@ import { existsSync } from "node:fs";
 import { readdir, stat } from "node:fs/promises";
 import { join } from "node:path";
 import { type NextRequest, NextResponse } from "next/server";
+import { PERMISSIONS } from "@/constants/permissions";
 import { requireITRole } from "@/lib/auth/it-guards";
+import { requirePermission } from "@/lib/rbac/middleware";
 import { CACHE_KEYS } from "@/lib/services/cache-keys";
 import CacheManager from "@/lib/services/cache-manager";
 
@@ -62,6 +64,11 @@ function formatBytes(bytes: number): { size: number; unit: string } {
 }
 
 export async function GET(request: NextRequest) {
+	const denied = await requirePermission(request, {
+		permission: PERMISSIONS.IT.VIEW_MONITORING,
+	});
+	if (denied) return denied;
+
 	const roleCheck = await requireITRole(request);
 	if (roleCheck) return roleCheck;
 

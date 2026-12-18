@@ -25,24 +25,37 @@ export interface PermissionMiddlewareOptions {
 	useActor?: boolean;
 }
 
+export type PermissionContext = {
+	/** User the permission check ran against (impersonation target while View as is active) */
+	userId: string;
+	/** Auth account id of that user (some tables key rows by it instead of userId) */
+	accountId?: string;
+	/** Org the caller was verified as a member of (request orgId or their default org) */
+	orgId?: string;
+	/** Permissions the caller holds in that org (empty when no permission was required) */
+	permissions: PermissionKey[];
+};
+
 /**
- * Middleware to check if user has required permission(s).
- * Returns a NextResponse error, or null when authorized.
- *
- * While View as user is active, product routes authorize as the target.
- * Mutating methods are blocked (Phase 1 read-only) except impersonation controls.
+ * Same checks as requirePermission, but also returns the verified caller context
+ * so handlers can scope reads and writes to the caller's org (never body.orgId).
  */
-export async function requirePermission(
+export async function requirePermissionWithContext(
 	request: NextRequest,
 	options: PermissionMiddlewareOptions,
-): Promise<NextResponse | null> {
+): Promise<
+	| { denied: NextResponse; context?: undefined }
+	| { denied: null; context: PermissionContext }
+> {
 	const context = await getEffectiveUser(request);
 
 	if (!context) {
-		return NextResponse.json(
-			{ error: "Authentication required" },
-			{ status: 401 },
-		);
+		return {
+			denied: NextResponse.json(
+				{ error: "Authentication required" },
+				{ status: 401 },
+			),
+		};
 	}
 
 	const pathname = request.nextUrl.pathname;
@@ -57,23 +70,20 @@ export async function requirePermission(
 			Boolean(context.impersonation),
 		)
 	) {
-		return NextResponse.json(
-			{
-				error: IMPERSONATION_READ_ONLY_ERROR,
-				code: "IMPERSONATION_READ_ONLY",
-			},
-			{ status: 403 },
-		);
+		return {
+			denied: NextResponse.json(
+				{
+					error: IMPERSONATION_READ_ONLY_ERROR,
+					code: "IMPERSONATION_READ_ONLY",
+				},
+				{ status: 403 },
+			),
+		};
 	}
-
-	const orgId =
-		request.nextUrl.searchParams.get("orgId") ||
-		request.headers.get("x-org-id") ||
-		undefined;
 
 	const decision = await authorize({
 		userId: user.$id,
-		orgId,
+		orgId: getOrgIdFromRequest(request),
 		permission: options.permission,
 		requireAll: options.requireAll,
 		requireOrg: options.requireOrg,
@@ -81,13 +91,50 @@ export async function requirePermission(
 
 	if (!decision.allowed) {
 		const status = decision.reason === "Authentication required" ? 401 : 403;
-		return NextResponse.json(
-			{ error: decision.reason || "Insufficient permissions" },
-			{ status },
-		);
+		return {
+			denied: NextResponse.json(
+				{ error: decision.reason || "Insufficient permissions" },
+				{ status },
+			),
+		};
 	}
 
-	return null;
+	return {
+		denied: null,
+		context: {
+			userId: user.$id,
+			accountId: user.accountId || undefined,
+			orgId: decision.orgId,
+			permissions: decision.permissions ?? [],
+		},
+	};
+}
+
+/** True when `candidate` is the verified caller's users-table id or Auth account id. */
+export function isCallerUserId(
+	context: Pick<PermissionContext, "userId" | "accountId">,
+	candidate: string | null | undefined,
+): boolean {
+	if (!candidate) return false;
+	return (
+		candidate === context.userId ||
+		(Boolean(context.accountId) && candidate === context.accountId)
+	);
+}
+
+/**
+ * Middleware to check if user has required permission(s).
+ * Returns a NextResponse error, or null when authorized.
+ *
+ * While View as user is active, product routes authorize as the target.
+ * Mutating methods are blocked (Phase 1 read-only) except impersonation controls.
+ */
+export async function requirePermission(
+	request: NextRequest,
+	options: PermissionMiddlewareOptions,
+): Promise<NextResponse | null> {
+	const { denied } = await requirePermissionWithContext(request, options);
+	return denied;
 }
 
 /**

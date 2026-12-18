@@ -45,6 +45,12 @@ export const API_AUTHZ_ALLOWLIST: readonly ApiAuthzAllowEntry[] = [
 		reason: "Public demo email OTP confirm; sets a short-lived verified cookie",
 	},
 	{
+		path: "auth/session",
+		class: "token",
+		reason:
+			"Validates the caller's own session cookie and returns only that caller's id, email and name; the proxy calls it before a session is known",
+	},
+	{
 		path: "billing/webhooks",
 		class: "webhook",
 		reason: "Stripe signature verification (constructWebhookEvent)",
