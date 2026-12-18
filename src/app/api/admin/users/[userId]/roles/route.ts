@@ -13,12 +13,11 @@ import {
 import { validateUserOrgAccess } from "@/lib/rbac/permissions";
 import {
 	escalationErrorMessage,
-	findAdminRoleIds,
 	findUngrantablePermissions,
 	isRoleVisibleToOrg,
 	LAST_ADMIN_ERROR,
 	listOrgRoleAssignments,
-	wouldRemoveLastAdmin,
+	wouldLockOutOrg,
 } from "@/lib/rbac/role-guards";
 import { getRole, getRolePermissions } from "@/lib/rbac/roles";
 import {
@@ -237,18 +236,7 @@ export async function POST(
 				...before.filter((a) => a.userId !== userId),
 				...nextRoleIds.map((rid) => ({ userId, roleId: rid })),
 			];
-			const adminRoleIds = await findAdminRoleIds([
-				...before.map((a) => a.roleId),
-				...nextRoleIds,
-			]);
-			if (
-				wouldRemoveLastAdmin({
-					before,
-					after,
-					adminRoleIdsBefore: adminRoleIds,
-					adminRoleIdsAfter: adminRoleIds,
-				})
-			) {
+			if (await wouldLockOutOrg({ before, after })) {
 				return NextResponse.json(
 					{ success: false, error: LAST_ADMIN_ERROR },
 					{ status: 409 },

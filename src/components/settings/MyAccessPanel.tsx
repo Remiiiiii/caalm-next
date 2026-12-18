@@ -28,6 +28,7 @@ import { PERMISSION_DEFINITIONS, PERMISSIONS } from "@/constants/permissions";
 import { useOrganization } from "@/contexts/OrganizationContext";
 import { usePermissions } from "@/hooks/usePermissions";
 import { useUserRoles } from "@/hooks/useUserRoles";
+import { permissionSatisfied } from "@/lib/rbac/permission-implications";
 
 function formatCategoryLabel(category: string): string {
 	return category.replace(/_/g, " ").replace(/\b\w/g, (c) => c.toUpperCase());
@@ -51,7 +52,10 @@ export default function MyAccessPanel() {
 		Record<string, boolean>
 	>({});
 
-	const canManageRoles = permissions.includes(PERMISSIONS.USERS.ASSIGN_ROLES);
+	const canManageRoles = permissionSatisfied(
+		permissions,
+		PERMISSIONS.ROLES.VIEW,
+	);
 
 	const grouped = useMemo(() => {
 		const permissionSet = new Set(permissions);

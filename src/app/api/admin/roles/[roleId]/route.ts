@@ -7,13 +7,11 @@ import { requirePermissionWithContext } from "@/lib/rbac/middleware";
 import {
 	checkRoleMutableByOrg,
 	escalationErrorMessage,
-	findAdminRoleIds,
 	findUngrantablePermissions,
 	isRoleVisibleToOrg,
 	LAST_ADMIN_ERROR,
 	listOrgRoleAssignments,
-	roleGrantsAdmin,
-	wouldRemoveLastAdmin,
+	wouldLockOutOrg,
 } from "@/lib/rbac/role-guards";
 import {
 	assignPermissionsToRole,
@@ -47,7 +45,7 @@ export async function GET(
 ) {
 	try {
 		const { denied, context } = await requirePermissionWithContext(request, {
-			permission: PERMISSIONS.USERS.ASSIGN_ROLES,
+			permission: PERMISSIONS.ROLES.VIEW,
 		});
 		if (denied) return denied;
 
@@ -81,7 +79,7 @@ export async function PUT(
 ) {
 	try {
 		const { denied, context } = await requirePermissionWithContext(request, {
-			permission: PERMISSIONS.USERS.ASSIGN_ROLES,
+			permission: PERMISSIONS.ROLES.MANAGE,
 		});
 		if (denied) return denied;
 
@@ -145,20 +143,13 @@ export async function PUT(
 			);
 		}
 
-		if (roleGrantsAdmin(beforeKeys) && !roleGrantsAdmin(keys)) {
+		if (removed.length > 0) {
 			const assignments = await listOrgRoleAssignments(orgId);
-			const adminBefore = await findAdminRoleIds([
-				...assignments.map((a) => a.roleId),
-				roleId,
-			]);
-			const adminAfter = new Set(adminBefore);
-			adminAfter.delete(roleId);
 			if (
-				wouldRemoveLastAdmin({
+				await wouldLockOutOrg({
 					before: assignments,
 					after: assignments,
-					adminRoleIdsBefore: adminBefore,
-					adminRoleIdsAfter: adminAfter,
+					roleKeysAfter: { [roleId]: keys },
 				})
 			) {
 				return NextResponse.json(
@@ -256,7 +247,7 @@ export async function DELETE(
 ) {
 	try {
 		const { denied, context } = await requirePermissionWithContext(request, {
-			permission: PERMISSIONS.USERS.ASSIGN_ROLES,
+			permission: PERMISSIONS.ROLES.MANAGE,
 		});
 		if (denied) return denied;
 

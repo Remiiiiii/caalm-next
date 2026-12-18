@@ -2,6 +2,7 @@ import { redirect } from "next/navigation";
 import RbacDashboard from "@/components/settings/RbacDashboard";
 import { PERMISSIONS } from "@/constants/permissions";
 import { getCurrentUser } from "@/lib/actions/user.actions";
+import { permissionSatisfied } from "@/lib/rbac/permission-implications";
 import { getUserPermissions } from "@/lib/rbac/permissions";
 
 export default async function SettingsRolesPage() {
@@ -10,7 +11,7 @@ export default async function SettingsRolesPage() {
 
 	// Same permission the admin roles API checks; the API re-checks every call.
 	const permissions = await getUserPermissions(user.$id);
-	if (!permissions.includes(PERMISSIONS.USERS.ASSIGN_ROLES)) {
+	if (!permissionSatisfied(permissions, PERMISSIONS.ROLES.VIEW)) {
 		redirect("/settings/permissions");
 	}
 

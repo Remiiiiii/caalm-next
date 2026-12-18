@@ -209,7 +209,7 @@ const CreateRole = () => {
 			</div>
 
 			<PermissionGate
-				permission={PERMISSIONS.USERS.ASSIGN_ROLES}
+				permission={PERMISSIONS.ROLES.MANAGE}
 				fallback={
 					<p className="body-2 py-10 text-center text-slate-600">
 						You don&apos;t have permission to create roles.

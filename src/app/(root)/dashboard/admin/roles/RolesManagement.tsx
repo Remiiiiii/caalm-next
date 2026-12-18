@@ -180,7 +180,7 @@ const RolesManagement = () => {
 	const { orgId } = useOrganization();
 	const { permissions } = usePermissions();
 
-	const canAssignRoles = permissions.includes(PERMISSIONS.USERS.ASSIGN_ROLES);
+	const canManageRoles = permissions.includes(PERMISSIONS.ROLES.MANAGE);
 
 	const fetchRoles = useCallback(async () => {
 		try {
@@ -333,7 +333,7 @@ const RolesManagement = () => {
 									<RoleActionsMenu
 										role={role}
 										variant={options.actionVariant}
-										canManage={canAssignRoles}
+										canManage={canManageRoles}
 										onDeleteRequest={(r) => {
 											setRoleToDelete(r);
 											setDeleteDialogOpen(true);
@@ -360,7 +360,7 @@ const RolesManagement = () => {
 						permission sets for your organization.
 					</p>
 				</div>
-				<PermissionGate permission={PERMISSIONS.USERS.ASSIGN_ROLES}>
+				<PermissionGate permission={PERMISSIONS.ROLES.MANAGE}>
 					<Button
 						onClick={() => router.push("/dashboard/admin/roles/new")}
 						className="primary-btn shrink-0"

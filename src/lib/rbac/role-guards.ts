@@ -18,6 +18,7 @@ import { getRolePermissions, type Role } from "@/lib/rbac/roles";
  */
 export const ADMIN_PERMISSION_KEYS: readonly PermissionKey[] = [
 	PERMISSIONS.USERS.ASSIGN_ROLES,
+	PERMISSIONS.ROLES.MANAGE,
 ];
 
 type RoleScope = Pick<Role, "orgId" | "isSystemRole">;
@@ -129,15 +130,40 @@ export async function listOrgRoleAssignments(
 		.map((r) => ({ userId: String(r.userId), roleId: String(r.roleId) }));
 }
 
-/** Of the given role ids, the ones whose permissions include an admin key. */
-export async function findAdminRoleIds(
-	roleIds: Iterable<string>,
-): Promise<Set<string>> {
-	const unique = [...new Set(roleIds)];
-	const perms = await Promise.all(unique.map((id) => getRolePermissions(id)));
-	const admin = new Set<string>();
-	unique.forEach((id, i) => {
-		if (roleGrantsAdmin(perms[i] ?? [])) admin.add(id);
+/**
+ * True when the change leaves the org with nobody holding an admin key
+ * (users.assign_roles or roles.manage) that someone holds today.
+ * `roleKeysAfter` overrides a role's permission keys after the change.
+ */
+export async function wouldLockOutOrg(input: {
+	before: readonly RoleAssignment[];
+	after: readonly RoleAssignment[];
+	roleKeysAfter?: Record<string, readonly string[]>;
+}): Promise<boolean> {
+	const roleIds = [
+		...new Set([...input.before, ...input.after].map((a) => a.roleId)),
+	];
+	const keysBefore = new Map<string, Set<string>>();
+	await Promise.all(
+		roleIds.map(async (id) => {
+			keysBefore.set(id, new Set(await getRolePermissions(id)));
+		}),
+	);
+	const keysAfter = (id: string) =>
+		input.roleKeysAfter?.[id]
+			? new Set(input.roleKeysAfter[id])
+			: (keysBefore.get(id) ?? new Set<string>());
+
+	return ADMIN_PERMISSION_KEYS.some((key) => {
+		const holdersBefore = new Set(
+			roleIds.filter((id) => keysBefore.get(id)?.has(key)),
+		);
+		const holdersAfter = new Set(roleIds.filter((id) => keysAfter(id).has(key)));
+		return wouldRemoveLastAdmin({
+			before: input.before,
+			after: input.after,
+			adminRoleIdsBefore: holdersBefore,
+			adminRoleIdsAfter: holdersAfter,
+		});
 	});
-	return admin;
 }
