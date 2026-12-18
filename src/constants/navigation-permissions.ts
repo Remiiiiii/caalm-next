@@ -462,6 +462,13 @@ export const PERMISSION_BASED_NAV: NavigationSection[] = [
 				viewerReadOnly: true,
 			},
 			{
+				name: "Roles & Permissions",
+				icon: "/assets/icons/users.svg",
+				url: "/settings/roles",
+				permissions: [PERMISSIONS.USERS.ASSIGN_ROLES],
+				requiresElevated: true,
+			},
+			{
 				name: "Funds",
 				icon: "/assets/icons/dollar-circle.svg",
 				url: "/settings/funds",
