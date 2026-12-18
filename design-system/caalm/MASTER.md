@@ -13,7 +13,7 @@
 ---
 
 **Project:** CAALM  
-**Updated:** 2026-11-21  
+**Updated:** 2026-12-18  
 **Category:** Enterprise CLM / analytics dashboard (desktop-first)
 
 ---
@@ -85,6 +85,7 @@ Authenticated product UI is **desktop-primary** from **1024px** (`DESKTOP_MIN_WI
 - Classes: `glass-card` + `glass-card-cap` (required). Clickable: also `interactive-glass-card`.
 - Forbidden for main shells: `bg-white` + `border-slate-*` + `shadow-sm` as a stand-in for a card.
 - Nested finding / detail panels inside a glass page may use a light bordered surface when they are **content rows**, not page shells — still use CAALM text/pills.
+- Write only standard `backdrop-filter` in CSS (omit manual `-webkit-backdrop-filter`; declaring both causes the build minifier to drop the unprefixed property, and the build auto-adds `-webkit-`).
 
 ### Buttons
 
@@ -143,7 +144,7 @@ Reference: `src/components/ActionDropdown.tsx`
 
 ### Dropdown menus
 
-Translucent glass (`bg-white/10` + blur) — **never** a card-cap on dropdowns. Nested levels match. Scrollable lists use `DropdownScrollArea`.
+Translucent glass (`bg-white/50` + blur) — **never** a card-cap on dropdowns. Nested levels match. Scrollable lists use `DropdownScrollArea`.
 
 ### Badges / chips
 
@@ -178,7 +179,7 @@ Use CAALM tint pills, not default shadcn Badge variants.
 
 ### Avatars
 
-Uploaded profile photo when available; otherwise initials via `@/components/ui/avatar` with ProfilePicture ring tokens. Table / picker person cells default to size `"md"` (32px) unless a denser stack requires otherwise.
+Uploaded profile photo when available; otherwise initials via `@/components/ui/avatar` with ProfilePicture ring tokens (`userId` is optional; `getAvatarColor` accepts `string | null | undefined`). While a remote photo loads, it shows `PROFILE_AVATAR_PLACEHOLDER` on a `#d1d5db` circle and fades in once decoded. Table / picker person cells default to size `"md"` (32px) unless a denser stack requires otherwise.
 
 Name-only person cells: avatar first; tooltip with full name is allowed **only** on avatar person cells (style-guide exception). Elsewhere: no tooltips unless product asks.
 
@@ -188,11 +189,12 @@ Every standalone text input, select, textarea, and search field must have a **vi
 
 ### Modals / dialogs
 
-- Overlay: dim + light blur
+- Overlay: `MODAL_OVERLAY` (`bg-white/10 backdrop-blur-xs`) by default; switches automatically to `MODAL_OVERLAY_OVER_DARK` (`bg-white/70 backdrop-blur-xs`) via `useDarkSurfaceBehind` when opened over dark sections (e.g. video previews or the Audit Lab live window)
+- `DialogContent` and `AlertDialogContent` set `text-slate-700` by default and rely on Radix automatic `aria-describedby` wiring (no hardcoded `id="dialog-description"`)
 - Header: brand title color `#0f5384`, white icon well, description muted
 - Confirm: `btn-primary`; destructive: `delete-btn`
 - Content area: `bg-slate-50` patterns from the style guide
-- Use `AppDialog` / shared confirm patterns — see style guide Dialog section
+- Use `AppDialog` / shared confirm patterns (`AppDialog` supports optional `titleClassName` and `descriptionClassName` overrides; `descriptionId` was removed) — see style guide Dialog section
 
 ### Meta attribute grids (detail cards)
 
@@ -207,10 +209,15 @@ When a card shows a row of labeled attributes (Severity, Risk, Classification, H
 - **Do not** add tooltips (`title=`, Radix Tooltip, hover hint chips) unless the user or product ticket explicitly asks
 - Exception: avatar person cells may show the full name on hover
 - Truncation is not a reason to invent a tooltip — wrap, reflow, or shorten the visible label instead
+- When a tooltip is used, `TooltipContent` renders in `TooltipPrimitive.Portal` with `collisionPadding={8}`, and its `glass` variant uses `bg-white/75`
 
 ### User-facing errors
 
 Toasts, dialogs, and API `error` fields shown to users must be plain human language via `toUserFacingErrorMessage`. Never surface raw JSON, stack traces, or vendor payloads. See `.cursor/rules/user-facing-errors.mdc`.
+
+### Scoped dark surface (Audit Lab live window)
+
+The Audit Lab live interview window and its consent modal use a standalone dark surface language (`.voice-call-*`, `.ckbox-*`, `.voice-consent-btn-*` in `src/app/globals.css`). Keep those classes strictly scoped to the live interview window so they never leak into the light glass-card product shell.
 
 ---
 
@@ -224,7 +231,7 @@ Toasts, dialogs, and API `error` fields shown to users must be plain human langu
 
 **Key Effects:** Row highlight on hover, hover-reveal row actions, smooth filter animations, skeletons inside glass cards, page-entrance motion that honors `prefers-reduced-motion`
 
-**Loading spinners (hard rule):** The branded CAALM page-load spinner (`LoadingSpinner` `md` / `lg` / `fullScreen`) is **only** for route transitions, auth gates, and initial/full page loads. Glass cards and card-like panels must use `LoadingSpinner size="sm"` or skeletons — never the large page-load spinner.
+**Loading spinners (hard rule):** The branded CAALM page-load spinner (`LoadingSpinner` `md` / `lg` / `fullScreen`) is **only** for route transitions, auth gates, and initial/full page loads. Glass cards and card-like panels must use skeletons (`glass-skeletons`, `CaalmDataTableSkeleton`, or `Skeleton`), never a branded `LoadingSpinner` or spinning icon.
 
 ### Page Pattern
 
@@ -275,7 +282,7 @@ Before delivering any UI code, verify:
 - [ ] User-facing errors are plain language
 - [ ] `prefers-reduced-motion` respected
 - [ ] Desktop-first; phone only for companion routes
-- [ ] Card loading = skeleton / `sm` spinner, not full-page branded spinner
+- [ ] Card loading = skeleton (no branded `LoadingSpinner` or spin icon)
 
 ---
 

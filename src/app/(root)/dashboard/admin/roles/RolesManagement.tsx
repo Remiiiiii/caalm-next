@@ -55,6 +55,7 @@ interface RoleRow {
 	orgId?: string;
 	createdBy: string;
 	memberCount?: number;
+	permissionCount?: number;
 	$createdAt?: string;
 	createdAt?: string;
 }
@@ -112,31 +113,19 @@ function RoleActionsMenu({
 
 	return (
 		<div className={cn("inline-flex justify-end", DATA_TABLE_ACTIONS_TRIGGER)}>
-		<DropdownMenu>
-			<DropdownMenuTrigger asChild>
-				<Button
-					variant="ghost"
-					size="icon"
-					className="h-9 w-9 rounded-full shad-no-focus text-slate-500 transition-colors hover:bg-white/30 hover:text-slate-700"
-					aria-label={`Actions for ${role.name}`}
-				>
-					<Image src="/assets/icons/dots.svg" alt="" width={34} height={34} />
-				</Button>
-			</DropdownMenuTrigger>
-			<AppDropdownMenuContent align="end" className="min-w-[200px]">
-				{variant === "default" ? (
-					<AppDropdownMenuItem
-						icon={PencilIcon}
-						disabled={!canManage}
-						onSelect={(e) => {
-							e.preventDefault();
-							if (canManage) goToRole();
-						}}
+			<DropdownMenu>
+				<DropdownMenuTrigger asChild>
+					<Button
+						variant="ghost"
+						size="icon"
+						className="h-9 w-9 rounded-full shad-no-focus text-slate-500 transition-colors hover:bg-white/30 hover:text-slate-700"
+						aria-label={`Actions for ${role.name}`}
 					>
-						Edit permissions &amp; description
-					</AppDropdownMenuItem>
-				) : (
-					<>
+						<Image src="/assets/icons/dots.svg" alt="" width={34} height={34} />
+					</Button>
+				</DropdownMenuTrigger>
+				<AppDropdownMenuContent align="end" className="min-w-[200px]">
+					{variant === "default" ? (
 						<AppDropdownMenuItem
 							icon={PencilIcon}
 							disabled={!canManage}
@@ -145,24 +134,36 @@ function RoleActionsMenu({
 								if (canManage) goToRole();
 							}}
 						>
-							Edit role &amp; permissions
+							Edit permissions &amp; description
 						</AppDropdownMenuItem>
-						<DropdownMenuSeparator />
-						<AppDropdownMenuItem
-							icon={Trash2Icon}
-							tone="danger"
-							disabled={!canManage}
-							onSelect={(e) => {
-								e.preventDefault();
-								if (canManage) onDeleteRequest(role);
-							}}
-						>
-							Delete role
-						</AppDropdownMenuItem>
-					</>
-				)}
-			</AppDropdownMenuContent>
-		</DropdownMenu>
+					) : (
+						<>
+							<AppDropdownMenuItem
+								icon={PencilIcon}
+								disabled={!canManage}
+								onSelect={(e) => {
+									e.preventDefault();
+									if (canManage) goToRole();
+								}}
+							>
+								Edit role &amp; permissions
+							</AppDropdownMenuItem>
+							<DropdownMenuSeparator />
+							<AppDropdownMenuItem
+								icon={Trash2Icon}
+								tone="danger"
+								disabled={!canManage}
+								onSelect={(e) => {
+									e.preventDefault();
+									if (canManage) onDeleteRequest(role);
+								}}
+							>
+								Delete role
+							</AppDropdownMenuItem>
+						</>
+					)}
+				</AppDropdownMenuContent>
+			</DropdownMenu>
 		</div>
 	);
 }
@@ -274,6 +275,9 @@ const RolesManagement = () => {
 							Members
 						</TableHead>
 						<TableHead className={`${DATA_TABLE_HEADER_CELL} px-3`}>
+							Permissions
+						</TableHead>
+						<TableHead className={`${DATA_TABLE_HEADER_CELL} px-3`}>
 							Type
 						</TableHead>
 						{options.showCreated ? (
@@ -294,20 +298,22 @@ const RolesManagement = () => {
 									<p className={DATA_TABLE_PRIMARY_TITLE}>{role.name}</p>
 								</TableCell>
 								<TableCell className="max-w-md py-4">
-									<span
-										className={cn(DATA_TABLE_BODY_TEXT, "line-clamp-2")}
-									>
+									<span className={cn(DATA_TABLE_BODY_TEXT, "line-clamp-2")}>
 										{role.description?.trim() ? role.description : "—"}
 									</span>
 								</TableCell>
 								<TableCell
-									className={cn(
-										DATA_TABLE_BODY_TEXT,
-										"whitespace-nowrap py-4",
-									)}
+									className={cn(DATA_TABLE_BODY_TEXT, "whitespace-nowrap py-4")}
 								>
 									<span className="font-medium tabular-nums">
 										{role.memberCount ?? 0}
+									</span>
+								</TableCell>
+								<TableCell
+									className={cn(DATA_TABLE_BODY_TEXT, "whitespace-nowrap py-4")}
+								>
+									<span className="font-medium tabular-nums">
+										{role.permissionCount ?? 0}
 									</span>
 								</TableCell>
 								<TableCell className="py-4 whitespace-nowrap">

@@ -6,9 +6,11 @@ import {
 	assignPermissionsToRole,
 	createRole,
 	deleteRole,
-	getRoleMemberCountsForOrg,
+	getPermissionKeysByRole,
+	getRoleMemberIdsForOrg,
 	listRoles,
 } from "@/lib/rbac/roles";
+import { getUserProfiles } from "@/lib/tickets/submitter-avatars";
 
 export async function GET(request: NextRequest) {
 	try {
@@ -22,15 +24,47 @@ export async function GET(request: NextRequest) {
 
 		const orgId = await getOrgIdFromRequest(request);
 		const roles = await listRoles(orgId);
-		const memberCounts =
+		const memberIds =
 			orgId && String(orgId).trim()
-				? await getRoleMemberCountsForOrg(String(orgId))
+				? await getRoleMemberIdsForOrg(String(orgId))
 				: {};
+		const permissionCounts = await getPermissionCountsForRoles(
+			roles.map((role) => role.$id),
+		);
 
-		const data = roles.map((role) => ({
-			...role,
-			memberCount: memberCounts[role.$id] ?? 0,
-		}));
+		// `?include=details` adds each role's permission keys and members for the
+		// Settings RBAC dashboard. Same permission check as the plain list.
+		const includeDetails =
+			new URL(request.url).searchParams.get("include") === "details";
+
+		if (!includeDetails) {
+			const data = roles.map((role) => ({
+				...role,
+				memberCount: memberIds[role.$id]?.length ?? 0,
+			}));
+			return NextResponse.json({ success: true, data });
+		}
+
+		const [permissionKeys, profiles] = await Promise.all([
+			getPermissionKeysByRole(roles.map((role) => role.$id)),
+			getUserProfiles(Object.values(memberIds).flat()),
+		]);
+
+		const data = roles.map((role) => {
+			const ids = memberIds[role.$id] ?? [];
+			return {
+				...role,
+				memberCount: ids.length,
+				permissionKeys: permissionKeys[role.$id] ?? [],
+				members: ids.map((userId) => ({
+					userId,
+					name: profiles[userId]?.name || "Unknown user",
+					...(profiles[userId]?.avatarUrl
+						? { avatarUrl: profiles[userId].avatarUrl }
+						: {}),
+				})),
+			};
+		});
 
 		return NextResponse.json({
 			success: true,

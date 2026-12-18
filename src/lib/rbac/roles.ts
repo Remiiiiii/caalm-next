@@ -107,15 +107,15 @@ export async function listRoles(orgId?: string | null): Promise<Role[]> {
 }
 
 /**
- * Count user_roles rows per roleId for an organization (assignment cardinality).
- * Paginates to handle large orgs.
+ * User ids assigned to each role in an organization, keyed by roleId.
+ * Paginates user_roles to handle large orgs.
  */
-export async function getRoleMemberCountsForOrg(
+export async function getRoleMemberIdsForOrg(
 	orgId: string,
-): Promise<Record<string, number>> {
-	const counts: Record<string, number> = {};
+): Promise<Record<string, string[]>> {
+	const members: Record<string, string[]> = {};
 	if (!orgId?.trim()) {
-		return counts;
+		return members;
 	}
 
 	const { tablesDB } = await createAdminClient();
@@ -135,9 +135,11 @@ export async function getRoleMemberCountsForOrg(
 		});
 
 		for (const row of result.rows) {
-			const rid = (row as { roleId?: string }).roleId;
-			if (rid) {
-				counts[rid] = (counts[rid] ?? 0) + 1;
+			const { roleId, userId } = row as { roleId?: string; userId?: string };
+			if (roleId && userId) {
+				const list = members[roleId] ?? [];
+				if (!list.includes(userId)) list.push(userId);
+				members[roleId] = list;
 			}
 		}
 
@@ -145,16 +147,91 @@ export async function getRoleMemberCountsForOrg(
 			break;
 		}
 		offset += pageSize;
-		// Safety cap — adjust if a single org can exceed this
+		// Safety cap: adjust if a single org can exceed this
 		if (offset > 50_000) {
 			console.warn(
-				"[getRoleMemberCountsForOrg] Stopped pagination at 50k assignments",
+				"[getRoleMemberIdsForOrg] Stopped pagination at 50k assignments",
 			);
 			break;
 		}
 	}
 
+	return members;
+}
+
+/**
+ * Count user_roles rows per roleId for an organization (assignment cardinality).
+ */
+export async function getRoleMemberCountsForOrg(
+	orgId: string,
+): Promise<Record<string, number>> {
+	const members = await getRoleMemberIdsForOrg(orgId);
+	const counts: Record<string, number> = {};
+	for (const [roleId, ids] of Object.entries(members)) {
+		counts[roleId] = ids.length;
+	}
 	return counts;
+}
+
+/**
+ * Permission keys granted to each role, keyed by roleId. Reads role_permissions
+ * for all roles in batches and maps permission row ids to keys with one
+ * catalog read, instead of one lookup per role.
+ */
+export async function getPermissionKeysByRole(
+	roleIds: string[],
+): Promise<Record<string, string[]>> {
+	const ids = [...new Set(roleIds.filter(Boolean))];
+	const result: Record<string, string[]> = {};
+	for (const id of ids) result[id] = [];
+	if (ids.length === 0) return result;
+
+	const { tablesDB } = await createAdminClient();
+	const databaseId = appwriteConfig.databaseId || "default-db";
+
+	const catalog = await tablesDB.listRows({
+		databaseId,
+		tableId: appwriteConfig.permissionsCollectionId || "permissions",
+		queries: [Query.limit(1000)],
+	});
+	const keyById = new Map<string, string>();
+	for (const row of catalog.rows) {
+		const { $id, key } = row as { $id?: string; key?: string };
+		if ($id && key) keyById.set($id, key);
+	}
+
+	const BATCH_SIZE = 25;
+	const pageSize = 100;
+	for (let i = 0; i < ids.length; i += BATCH_SIZE) {
+		const batch = ids.slice(i, i + BATCH_SIZE);
+		let offset = 0;
+		for (;;) {
+			const page = await tablesDB.listRows({
+				databaseId,
+				tableId: "role_permissions",
+				queries: [
+					Query.equal("roleId", batch),
+					Query.limit(pageSize),
+					Query.offset(offset),
+				],
+			});
+			for (const row of page.rows) {
+				const { roleId, permissionId } = row as {
+					roleId?: string;
+					permissionId?: string;
+				};
+				const key = permissionId ? keyById.get(permissionId) : undefined;
+				if (roleId && key && result[roleId] && !result[roleId].includes(key)) {
+					result[roleId].push(key);
+				}
+			}
+			if (page.rows.length < pageSize) break;
+			offset += pageSize;
+			if (offset > 20_000) break;
+		}
+	}
+
+	return result;
 }
 
 /**
