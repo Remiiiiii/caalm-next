@@ -82,6 +82,10 @@
 		{
 			"path": "/api/cron/cleanup-deleted-mail",
 			"schedule": "0 3 * * *"
+		},
+		{
+			"path": "/api/cron/rbac-maintenance",
+			"schedule": "0 2 * * *"
 		}
 	]
 }

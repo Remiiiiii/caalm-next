@@ -2,17 +2,25 @@
 
 import {
 	ArrowLeft,
+	CalendarClock,
 	Copy,
 	KeyRound,
 	Lock,
 	Save,
 	ShieldAlert,
+	ShieldCheck,
 	UserMinus,
+	UserPlus,
 	Users,
 } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import PermissionSelector from "@/components/admin/PermissionSelector";
+import ScopeRuleEditor from "@/components/admin/ScopeRuleEditor";
+import UserSearchPicker, {
+	type PickableUser,
+} from "@/components/admin/UserSearchPicker";
+import { AppDialog } from "@/components/ui/app-dialog";
 import Avatar from "@/components/ui/avatar";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -24,6 +32,7 @@ import {
 	DATA_TABLE_HEADER_ROW,
 	DATA_TABLE_PRIMARY_TITLE,
 } from "@/components/ui/caalm-data-table";
+import { CaalmDatePicker } from "@/components/ui/caalm-date-picker";
 import { Card, CardContent } from "@/components/ui/card";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { Input } from "@/components/ui/input";
@@ -39,8 +48,10 @@ import {
 } from "@/components/ui/table";
 import { PERMISSIONS } from "@/constants/permissions";
 import { useOrganization } from "@/contexts/OrganizationContext";
+import { useStepUp } from "@/contexts/StepUpContext";
 import { useToast } from "@/hooks/use-toast";
 import { usePermissions } from "@/hooks/usePermissions";
+import { toUserFacingErrorMessage } from "@/lib/errors/user-facing";
 import { permissionSatisfied } from "@/lib/rbac/permission-implications";
 import {
 	permissionLabel,
@@ -67,9 +78,10 @@ interface RoleMember {
 	userId: string;
 	name: string;
 	avatarUrl?: string;
+	expiresAt?: string | null;
 }
 
-type DetailTab = "permissions" | "members";
+type DetailTab = "permissions" | "members" | "scope";
 
 function adminQuery(orgId: string | null | undefined) {
 	const q = new URLSearchParams();
@@ -130,6 +142,13 @@ const RoleDetail = ({ roleId }: { roleId: string }) => {
 	const [tab, setTab] = useState<DetailTab>("permissions");
 	const [confirmSaveOpen, setConfirmSaveOpen] = useState(false);
 	const [memberToRemove, setMemberToRemove] = useState<RoleMember | null>(null);
+	const [addMemberOpen, setAddMemberOpen] = useState(false);
+	const [addMemberUser, setAddMemberUser] = useState<PickableUser | null>(null);
+	const [addMemberExpiry, setAddMemberExpiry] = useState("");
+	const [addingMember, setAddingMember] = useState(false);
+	const [expiryEditFor, setExpiryEditFor] = useState<RoleMember | null>(null);
+	const [expiryEditValue, setExpiryEditValue] = useState("");
+	const [savingExpiry, setSavingExpiry] = useState(false);
 	const [formData, setFormData] = useState({
 		name: "",
 		description: "",
@@ -138,6 +157,7 @@ const RoleDetail = ({ roleId }: { roleId: string }) => {
 	const router = useRouter();
 	const { orgId } = useOrganization();
 	const { permissions: heldPermissions } = usePermissions();
+	const { ensureStepUp } = useStepUp();
 
 	const canManageRoles = heldPermissions.includes(PERMISSIONS.ROLES.MANAGE);
 	const canAssignRoles = permissionSatisfied(
@@ -302,6 +322,96 @@ const RoleDetail = ({ roleId }: { roleId: string }) => {
 		});
 	};
 
+	const addMember = async () => {
+		if (!addMemberUser) return;
+		if (!(await ensureStepUp())) return;
+		setAddingMember(true);
+		try {
+			const response = await fetch(
+				`/api/admin/users/${encodeURIComponent(addMemberUser.$id)}/roles`,
+				{
+					method: "POST",
+					headers: { "Content-Type": "application/json", ...orgHeaders },
+					body: JSON.stringify({
+						roleIds: [roleId],
+						mode: "add",
+						expiresAt: addMemberExpiry || null,
+					}),
+				},
+			);
+			const data = await response.json();
+			if (!data.success) {
+				throw new Error(data.error || "Failed to add member");
+			}
+			setMembers((prev) => [
+				...prev.filter((m) => m.userId !== addMemberUser.$id),
+				{
+					userId: addMemberUser.$id,
+					name: addMemberUser.fullName,
+					expiresAt: addMemberExpiry || null,
+				},
+			]);
+			toast({
+				title: "Member added",
+				description: `${addMemberUser.fullName} now has this role${
+					addMemberExpiry ? ` until ${addMemberExpiry}` : ""
+				}`,
+			});
+			setAddMemberOpen(false);
+			setAddMemberUser(null);
+			setAddMemberExpiry("");
+		} catch (error) {
+			toast({
+				title: "Error",
+				description: toUserFacingErrorMessage(error),
+				variant: "destructive",
+			});
+		} finally {
+			setAddingMember(false);
+		}
+	};
+
+	const saveMemberExpiry = async () => {
+		if (!expiryEditFor) return;
+		if (!(await ensureStepUp())) return;
+		setSavingExpiry(true);
+		try {
+			const response = await fetch(
+				`/api/admin/users/${encodeURIComponent(expiryEditFor.userId)}/roles`,
+				{
+					method: "POST",
+					headers: { "Content-Type": "application/json", ...orgHeaders },
+					body: JSON.stringify({
+						roleIds: [roleId],
+						mode: "add",
+						expiresAt: expiryEditValue || null,
+					}),
+				},
+			);
+			const data = await response.json();
+			if (!data.success) {
+				throw new Error(data.error || "Failed to update end date");
+			}
+			setMembers((prev) =>
+				prev.map((m) =>
+					m.userId === expiryEditFor.userId
+						? { ...m, expiresAt: expiryEditValue || null }
+						: m,
+				),
+			);
+			toast({ title: "Saved", description: "End date updated" });
+			setExpiryEditFor(null);
+		} catch (error) {
+			toast({
+				title: "Error",
+				description: toUserFacingErrorMessage(error),
+				variant: "destructive",
+			});
+		} finally {
+			setSavingExpiry(false);
+		}
+	};
+
 	const summaryPhrase = (() => {
 		const { count, groupCount } = selectionSummary;
 		const p = count === 1 ? "permission" : "permissions";
@@ -403,6 +513,7 @@ const RoleDetail = ({ roleId }: { roleId: string }) => {
 							icon: Users,
 							count: memberCount,
 						},
+						{ value: "scope", label: "Scope rule", icon: ShieldCheck },
 					]}
 				/>
 			</div>
@@ -502,15 +613,28 @@ const RoleDetail = ({ roleId }: { roleId: string }) => {
 						)}
 					</footer>
 				</div>
-			) : (
+			) : tab === "members" ? (
 				<section className="mt-8 space-y-3">
-					<div>
-						<h2 className="text-xl font-semibold sidebar-gradient-text">
-							Members
-						</h2>
-						<p className="mt-1 text-sm text-slate-600">
-							People in your organization who have this role.
-						</p>
+					<div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
+						<div>
+							<h2 className="text-xl font-semibold sidebar-gradient-text">
+								Members
+							</h2>
+							<p className="mt-1 text-sm text-slate-600">
+								People in your organization who have this role. Give someone an
+								end date for temporary access.
+							</p>
+						</div>
+						{canAssignRoles ? (
+							<Button
+								type="button"
+								onClick={() => setAddMemberOpen(true)}
+								className="primary-btn shrink-0"
+							>
+								<UserPlus className="h-4 w-4" />
+								Add member
+							</Button>
+						) : null}
 					</div>
 					<Card className="glass-card w-full">
 						<div className="glass-card-cap" />
@@ -527,6 +651,9 @@ const RoleDetail = ({ roleId }: { roleId: string }) => {
 												className={`${DATA_TABLE_HEADER_CELL} pl-4 pr-3`}
 											>
 												Member
+											</TableHead>
+											<TableHead className={`${DATA_TABLE_HEADER_CELL} px-3`}>
+												Access ends
 											</TableHead>
 											<TableHead className={DATA_TABLE_ACTIONS_HEAD}>
 												<span className="sr-only">Actions</span>
@@ -552,19 +679,44 @@ const RoleDetail = ({ roleId }: { roleId: string }) => {
 														</span>
 													</div>
 												</TableCell>
+												<TableCell className="px-3 py-3 text-sm text-slate-600">
+													{member.expiresAt
+														? new Date(member.expiresAt).toLocaleDateString()
+														: "Permanent"}
+												</TableCell>
 												<TableCell className="py-3 text-right">
 													{canAssignRoles ? (
-														<Button
-															type="button"
-															variant="ghost"
-															size="sm"
-															onClick={() => setMemberToRemove(member)}
-															className="text-slate-600 hover:text-slate-700"
-															aria-label={`Remove ${member.name} from this role`}
-														>
-															<UserMinus className="h-4 w-4" />
-															Remove
-														</Button>
+														<div className="inline-flex items-center gap-1">
+															<Button
+																type="button"
+																variant="ghost"
+																size="sm"
+																onClick={() => {
+																	setExpiryEditFor(member);
+																	setExpiryEditValue(
+																		member.expiresAt
+																			? member.expiresAt.slice(0, 10)
+																			: "",
+																	);
+																}}
+																className="text-slate-600 hover:text-slate-700"
+																aria-label={`Change end date for ${member.name}`}
+															>
+																<CalendarClock className="h-4 w-4" />
+																End date
+															</Button>
+															<Button
+																type="button"
+																variant="ghost"
+																size="sm"
+																onClick={() => setMemberToRemove(member)}
+																className="text-slate-600 hover:text-slate-700"
+																aria-label={`Remove ${member.name} from this role`}
+															>
+																<UserMinus className="h-4 w-4" />
+																Remove
+															</Button>
+														</div>
 													) : null}
 												</TableCell>
 											</TableRow>
@@ -574,6 +726,23 @@ const RoleDetail = ({ roleId }: { roleId: string }) => {
 							)}
 						</CardContent>
 					</Card>
+				</section>
+			) : (
+				<section className="mt-8 space-y-3">
+					<div>
+						<h2 className="text-xl font-semibold sidebar-gradient-text">
+							Scope rule
+						</h2>
+						<p className="mt-1 text-sm text-slate-600">
+							Narrow which contracts this role can see by department,
+							jurisdiction, or confidentiality level.
+						</p>
+					</div>
+					<ScopeRuleEditor
+						subjectType="role"
+						subjectId={roleId}
+						readOnly={!canManageRoles}
+					/>
 				</section>
 			)}
 
@@ -665,6 +834,123 @@ const RoleDetail = ({ roleId }: { roleId: string }) => {
 					setMemberToRemove(null);
 				}}
 			/>
+
+			<AppDialog
+				open={addMemberOpen}
+				onOpenChange={(open) => {
+					setAddMemberOpen(open);
+					if (!open) {
+						setAddMemberUser(null);
+						setAddMemberExpiry("");
+					}
+				}}
+				icon={<UserPlus className="h-5 w-5" aria-hidden />}
+				title="Add member"
+				description={`Give someone the "${role.name}" role, optionally until a set date.`}
+				size="form"
+				pending={addingMember}
+				footer={
+					<>
+						<Button
+							type="button"
+							variant="ghost"
+							disabled={addingMember}
+							onClick={() => setAddMemberOpen(false)}
+						>
+							Cancel
+						</Button>
+						<Button
+							type="button"
+							disabled={addingMember || !addMemberUser}
+							onClick={addMember}
+							className="primary-btn px-3 sm:px-4"
+						>
+							<UserPlus className="h-4 w-4" />
+							{addingMember ? "Adding…" : "Add member"}
+						</Button>
+					</>
+				}
+			>
+				<div className="space-y-4">
+					<div className="space-y-2">
+						<Label className="text-slate-700">Person</Label>
+						<UserSearchPicker
+							selected={addMemberUser}
+							onSelect={setAddMemberUser}
+							excludeUserIds={members.map((m) => m.userId)}
+						/>
+					</div>
+					<div className="space-y-2">
+						<Label htmlFor="add-member-expiry" className="text-slate-700">
+							Access ends (optional)
+						</Label>
+						<CaalmDatePicker
+							id="add-member-expiry"
+							value={addMemberExpiry}
+							onChange={setAddMemberExpiry}
+							disablePast
+							placeholder="Permanent"
+						/>
+						<p className="text-xs text-slate-500">
+							Leave blank for permanent access. Access is automatically removed
+							after this date.
+						</p>
+					</div>
+				</div>
+			</AppDialog>
+
+			<AppDialog
+				open={expiryEditFor !== null}
+				onOpenChange={(open) => {
+					if (!open) setExpiryEditFor(null);
+				}}
+				icon={<CalendarClock className="h-5 w-5" aria-hidden />}
+				title="Change end date"
+				description={
+					expiryEditFor
+						? `When ${expiryEditFor.name}'s access to "${role.name}" ends.`
+						: undefined
+				}
+				size="form"
+				pending={savingExpiry}
+				footer={
+					<>
+						<Button
+							type="button"
+							variant="ghost"
+							disabled={savingExpiry}
+							onClick={() => setExpiryEditFor(null)}
+						>
+							Cancel
+						</Button>
+						<Button
+							type="button"
+							disabled={savingExpiry}
+							onClick={saveMemberExpiry}
+							className="primary-btn px-3 sm:px-4"
+						>
+							<Save className="h-4 w-4" />
+							{savingExpiry ? "Saving…" : "Save"}
+						</Button>
+					</>
+				}
+			>
+				<div className="space-y-2">
+					<Label htmlFor="edit-member-expiry" className="text-slate-700">
+						Access ends
+					</Label>
+					<CaalmDatePicker
+						id="edit-member-expiry"
+						value={expiryEditValue}
+						onChange={setExpiryEditValue}
+						disablePast
+						placeholder="Permanent"
+					/>
+					<p className="text-xs text-slate-500">
+						Clear the date and save for permanent access.
+					</p>
+				</div>
+			</AppDialog>
 		</div>
 	);
 };
