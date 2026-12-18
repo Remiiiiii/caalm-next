@@ -1,0 +1,13 @@
+{
+  "title": "Contact page UI redesign",
+  "sourceRef": "Generated from a prompt on the Todo Roadmap page",
+  "description": "Who: A frontend developer, with a designer or product owner reviewing the result. What: Redesign the contact page UI, covering layout, spacing, typography, form field and button styles, and validation and error states, without changing what the form submits. Where: The /contact route of the internal IT dashboard web app (http://localhost:3000/contact in local development). Why: To make the page visually consistent with the rest of the dashboard and easier to read and fill in on desktop and mobile. When: Next sprint, before the next dashboard release. How: Audit the current page and list its issues, sketch the new layout and get sign-off, then rebuild it with the dashboard's existing shared components and design tokens and check it at mobile, tablet and desktop widths.",
+  "acceptanceCriteria": [
+    "At 375 px, 768 px and 1440 px viewport widths, /contact renders the new layout with no horizontal scrolling and no overlapping elements.",
+    "Every form field has a visible label, and submitting with an empty required field or an invalid email shows an inline error message next to that field.",
+    "The form still submits the same fields to the same endpoint as before, and a successful submission shows a confirmation message.",
+    "The page uses the shared design tokens and components (no hard-coded colors or font sizes), and all fields and buttons can be reached and used by keyboard with a visible focus indicator.",
+    "A Lighthouse accessibility audit of /contact scores 90 or higher."
+  ],
+  "testSuiteRef": "tests/roadmap/todo/33-1.test.ts"
+}
