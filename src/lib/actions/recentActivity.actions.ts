@@ -44,6 +44,8 @@ export interface CreateRecentActivityData {
  */
 export async function getRecentActivities(
 	limit: number = 15,
+	/** Tenant scope. Callers serving a user must pass their verified org. */
+	orgId?: string,
 ): Promise<RecentActivity[]> {
 	try {
 		if (!appwriteConfig.recentActivityCollectionId) {
@@ -55,7 +57,11 @@ export async function getRecentActivities(
 		const response = await adminClient.tablesDB.listRows({
 			databaseId: appwriteConfig.databaseId,
 			tableId: appwriteConfig.recentActivityCollectionId,
-			queries: [Query.orderDesc("$createdAt"), Query.limit(limit)],
+			queries: [
+				...(orgId ? [Query.equal("orgId", orgId)] : []),
+				Query.orderDesc("$createdAt"),
+				Query.limit(limit),
+			],
 		});
 
 		return response.rows as unknown as RecentActivity[];

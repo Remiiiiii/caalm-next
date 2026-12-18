@@ -65,9 +65,12 @@ export const performQuickSearch = async ({
 	userDepartment,
 	limit = 25,
 	offset = 0,
+	orgId,
 }: {
 	searchType: "all-contracts" | "departments" | "vendors" | "active";
 	userId: string;
+	/** Tenant scope. Callers serving a user must pass their verified org. */
+	orgId?: string;
 	userRole?: string;
 	userDepartment?: string;
 	limit?: number;
@@ -76,7 +79,8 @@ export const performQuickSearch = async ({
 	const { tablesDB } = await createAdminClient();
 
 	try {
-		const queries = [excludeSoftDeletedQuery()];
+		const orgScope = orgId ? [Query.equal("orgId", orgId)] : [];
+		const queries = [excludeSoftDeletedQuery(), ...orgScope];
 		let results: SearchResult[] = [];
 
 		switch (searchType) {
@@ -123,7 +127,11 @@ export const performQuickSearch = async ({
 				const allContractsResult = await tablesDB.listRows({
 					databaseId: appwriteConfig.databaseId!,
 					tableId: appwriteConfig.contractsCollectionId!,
-					queries: [excludeSoftDeletedQuery(), Query.limit(200)],
+					queries: [
+						excludeSoftDeletedQuery(),
+						...orgScope,
+						Query.limit(200),
+					],
 				});
 
 				// Group by department and create department entries
@@ -154,7 +162,11 @@ export const performQuickSearch = async ({
 				const vendorContractsResult = await tablesDB.listRows({
 					databaseId: appwriteConfig.databaseId!,
 					tableId: appwriteConfig.contractsCollectionId!,
-					queries: [excludeSoftDeletedQuery(), Query.limit(200)],
+					queries: [
+						excludeSoftDeletedQuery(),
+						...orgScope,
+						Query.limit(200),
+					],
 				});
 
 				// Group by vendor and create vendor entries

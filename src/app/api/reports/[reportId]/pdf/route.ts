@@ -4,13 +4,16 @@ import { type NextRequest, NextResponse } from "next/server";
 import { PERMISSIONS } from "@/constants/permissions";
 import { createAdminClient } from "@/lib/appwrite";
 import { appwriteConfig } from "@/lib/appwrite/config";
-import { requirePermission } from "@/lib/rbac/middleware";
+import {
+	isCallerUserId,
+	requirePermissionWithContext,
+} from "@/lib/rbac/middleware";
 
 export async function GET(
 	request: NextRequest,
 	{ params }: { params: Promise<{ reportId: string }> },
 ) {
-	const denied = await requirePermission(request, {
+	const { denied, context } = await requirePermissionWithContext(request, {
 		permission: [
 			PERMISSIONS.CONTRACTS.VIEW,
 			PERMISSIONS.SETTINGS.VIEW,
@@ -38,7 +41,8 @@ export async function GET(
 			rowId: reportId,
 		});
 
-		if (!report) {
+		// Reports belong to the person who generated them; others see "not found"
+		if (!report || !isCallerUserId(context, report.userId as string)) {
 			console.error("Report not found:", {
 				reportId,
 				timestamp: new Date().toISOString(),

@@ -2,26 +2,31 @@ import { type NextRequest, NextResponse } from "next/server";
 import { PERMISSIONS } from "@/constants/permissions";
 import { getRecentActivities } from "@/lib/actions/recentActivity.actions";
 import { listAllUsers } from "@/lib/actions/user.actions";
-import { requirePermission } from "@/lib/rbac/middleware";
+import { requirePermissionWithContext } from "@/lib/rbac/middleware";
+import { getOrgMemberIdSet, isUserRowInOrg } from "@/lib/rbac/org-members";
 
 export async function GET(request: NextRequest) {
 	try {
-		const permissionCheck = await requirePermission(request, {
+		const { denied, context } = await requirePermissionWithContext(request, {
 			permission: [PERMISSIONS.USERS.VIEW, PERMISSIONS.SETTINGS.VIEW],
 		});
-		if (permissionCheck) {
-			return permissionCheck;
-		}
+		if (denied) return denied;
+		const orgId = context.orgId;
 
-		// Fetch users
-		const users = await listAllUsers();
+		// Fetch users (only the caller's org)
+		const memberIds = orgId
+			? await getOrgMemberIdSet(orgId)
+			: new Set<string>();
+		const users = (await listAllUsers())?.filter(
+			(u) => Boolean(orgId) && isUserRowInOrg(u, String(orgId), memberIds),
+		);
 		const totalUsers = users?.length || 0;
 		const activeUsers = users?.filter((u) => u.status === "active").length || 0;
 		const pendingUsers =
 			users?.filter((u) => u.status === "pending").length || 0;
 
 		// Fetch recent activities
-		const activities = await getRecentActivities(100); // Get more activities for admin view
+		const activities = await getRecentActivities(100, orgId); // Get more activities for admin view
 		const totalActivities = activities?.length || 0;
 		const recentActivities =
 			activities?.filter((a) => {

@@ -1,12 +1,18 @@
 import { type NextRequest, NextResponse } from "next/server";
 import { Query } from "node-appwrite";
+import { PERMISSIONS } from "@/constants/permissions";
 import { createAdminClient } from "@/lib/appwrite/admin";
 import { appwriteConfig } from "@/lib/appwrite/config";
-import { requirePermission } from "@/lib/rbac/middleware";
+import { requirePermissionWithContext } from "@/lib/rbac/middleware";
 
 export async function GET(request: NextRequest) {
-	const denied = await requirePermission(request, {});
+	const { denied, context } = await requirePermissionWithContext(request, {
+		permission: PERMISSIONS.CONTRACTS.VIEW,
+	});
 	if (denied) return denied;
+	if (!context.orgId) {
+		return NextResponse.json({ suggestions: [] });
+	}
 
 	try {
 		const { searchParams } = new URL(request.url);
@@ -24,6 +30,8 @@ export async function GET(request: NextRequest) {
 			appwriteConfig.databaseId,
 			appwriteConfig.contractsCollectionId,
 			[
+				// Only suggest from the caller's own org
+				Query.equal("orgId", context.orgId),
 				Query.limit(100), // Get more documents to filter client-side
 				Query.select(["contractName", "vendor", "contractType", "department"]),
 			],

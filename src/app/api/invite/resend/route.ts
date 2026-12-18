@@ -1,6 +1,7 @@
 import { type NextRequest, NextResponse } from "next/server";
 import { PERMISSIONS } from "@/constants/permissions";
 import { createInvitation } from "@/lib/actions/user.actions";
+import { toUserFacingErrorMessage } from "@/lib/errors/user-facing";
 import {
 	isCallerUserId,
 	requirePermissionWithContext,
@@ -39,8 +40,11 @@ export async function POST(req: NextRequest) {
 		});
 		return NextResponse.json(result, { status: 200 });
 	} catch (err) {
-		let message = "Internal Server Error";
-		if (err instanceof Error) message = err.message;
-		return NextResponse.json({ error: message }, { status: 500 });
+		return NextResponse.json(
+			{
+				error: toUserFacingErrorMessage(err, "Could not resend the invitation"),
+			},
+			{ status: 500 },
+		);
 	}
 }
