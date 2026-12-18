@@ -8,6 +8,12 @@ export async function GET(request: NextRequest) {
 		permission: PERMISSIONS.CONTRACTS.VIEW,
 	});
 	if (denied) return denied;
+	if (!context.orgId) {
+		return NextResponse.json(
+			{ error: "Organization context required" },
+			{ status: 400 },
+		);
+	}
 
 	try {
 		const { searchParams } = new URL(request.url);
@@ -46,6 +52,7 @@ export async function GET(request: NextRequest) {
 		const results = await performQuickSearch({
 			searchType,
 			userId,
+			orgId: context.orgId,
 			userRole,
 			userDepartment,
 			limit,

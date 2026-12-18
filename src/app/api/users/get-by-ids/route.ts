@@ -2,7 +2,9 @@ import { type NextRequest, NextResponse } from "next/server";
 import { Query } from "node-appwrite";
 import { createAdminClient } from "@/lib/appwrite";
 import { appwriteConfig } from "@/lib/appwrite/config";
-import { requirePermission } from "@/lib/rbac/middleware";
+import { toUserFacingErrorMessage } from "@/lib/errors/user-facing";
+import { requirePermissionWithContext } from "@/lib/rbac/middleware";
+import { getOrgMemberIdSet, isUserRowInOrg } from "@/lib/rbac/org-members";
 import { CACHE_KEYS, getTTLForRoute } from "@/lib/services/cache-keys";
 import * as cache from "@/lib/services/redis-cache";
 
@@ -175,8 +177,10 @@ async function fetchUserByIdentifier(
 }
 
 export async function POST(request: NextRequest) {
-	const denied = await requirePermission(request, {});
+	const { denied, context } = await requirePermissionWithContext(request, {});
 	if (denied) return denied;
+	const orgId = context.orgId;
+	if (!orgId) return NextResponse.json([]);
 
 	try {
 		let body: unknown;
@@ -219,7 +223,7 @@ export async function POST(request: NextRequest) {
 		}
 
 		// Check cache for the entire batch first
-		const cacheKey = CACHE_KEYS.users.byIds(normalizedIds);
+		const cacheKey = `${CACHE_KEYS.users.byIds(normalizedIds)}:${orgId}`;
 		const cachedResult = await cache.get<any[]>(cacheKey);
 		if (cachedResult) {
 			return NextResponse.json(cachedResult);
@@ -247,7 +251,11 @@ export async function POST(request: NextRequest) {
 			}
 		});
 
-		const users = Array.from(usersMap.values());
+		// Only return people in the caller's org
+		const memberIds = await getOrgMemberIdSet(orgId);
+		const users = Array.from(usersMap.values()).filter((user) =>
+			isUserRowInOrg(user, orgId, memberIds),
+		);
 
 		// Cache the entire batch result
 		const ttl = getTTLForRoute("users/get-by-ids");
@@ -258,7 +266,7 @@ export async function POST(request: NextRequest) {
 		console.error("Error fetching users by IDs:", error);
 		return NextResponse.json(
 			{
-				error: error instanceof Error ? error.message : "Failed to fetch users",
+				error: toUserFacingErrorMessage(error, "Failed to fetch users"),
 			},
 			{ status: 500 },
 		);

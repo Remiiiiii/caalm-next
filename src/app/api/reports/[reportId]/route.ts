@@ -1,13 +1,18 @@
 import { type NextRequest, NextResponse } from "next/server";
 import { PERMISSIONS } from "@/constants/permissions";
 import { deleteReport } from "@/lib/actions/report.actions";
-import { requirePermission } from "@/lib/rbac/middleware";
+import { createAdminClient } from "@/lib/appwrite";
+import { appwriteConfig } from "@/lib/appwrite/config";
+import {
+	isCallerUserId,
+	requirePermissionWithContext,
+} from "@/lib/rbac/middleware";
 
 export async function DELETE(
 	request: NextRequest,
 	{ params }: { params: Promise<{ reportId: string }> },
 ) {
-	const denied = await requirePermission(request, {
+	const { denied, context } = await requirePermissionWithContext(request, {
 		permission: [
 			PERMISSIONS.CONTRACTS.VIEW,
 			PERMISSIONS.SETTINGS.VIEW,
@@ -24,6 +29,19 @@ export async function DELETE(
 				{ error: "Report ID is required" },
 				{ status: 400 },
 			);
+		}
+
+		// Only the person who generated a report may delete it
+		const { tablesDB } = await createAdminClient();
+		const report = await tablesDB
+			.getRow({
+				databaseId: appwriteConfig.databaseId,
+				tableId: appwriteConfig.reportsCollectionId,
+				rowId: reportId,
+			})
+			.catch(() => null);
+		if (!report || !isCallerUserId(context, report.userId as string)) {
+			return NextResponse.json({ error: "Report not found" }, { status: 404 });
 		}
 
 		await deleteReport(reportId);

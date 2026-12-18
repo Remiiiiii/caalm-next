@@ -6,15 +6,28 @@ import { type NextRequest, NextResponse } from "next/server";
 import { Query } from "node-appwrite";
 import { createAdminClient } from "@/lib/appwrite";
 import { appwriteConfig } from "@/lib/appwrite/config";
+import { toUserFacingErrorMessage } from "@/lib/errors/user-facing";
 import { logApiPerformance } from "@/lib/monitoring/performance";
-import { requirePermission } from "@/lib/rbac/middleware";
+import {
+	type PermissionContext,
+	requirePermissionWithContext,
+} from "@/lib/rbac/middleware";
+import { getOrgMemberIdSet, isUserRowInOrg } from "@/lib/rbac/org-members";
 import { CACHE_KEYS, CACHE_TTLS } from "@/lib/services/cache-keys";
 import CacheManager from "@/lib/services/cache-manager";
 import { excludeSoftDeletedQuery } from "@/lib/soft-delete";
 
 export async function GET(request: NextRequest) {
-	const denied = await requirePermission(request, {});
+	const { denied, context } = await requirePermissionWithContext(request, {});
 	if (denied) return denied;
+	// Every query below is scoped to the caller's verified org (reports: their own)
+	const orgId = context.orgId;
+	if (!orgId) {
+		return NextResponse.json(
+			{ success: false, error: "Organization context required" },
+			{ status: 400 },
+		);
+	}
 
 	const startTime = Date.now();
 
@@ -25,7 +38,7 @@ export async function GET(request: NextRequest) {
 		const limit = parseInt(searchParams.get("limit") || "20", 10);
 
 		// Build cache key
-		const cacheKey = `${CACHE_KEYS.search.global(query)}:${type}:${limit}`;
+		const cacheKey = `${CACHE_KEYS.search.global(query)}:${type}:${limit}:${orgId}:${context.userId}`;
 
 		// Check cache (short TTL for search results)
 		const results = await CacheManager.withCache(
@@ -37,17 +50,17 @@ export async function GET(request: NextRequest) {
 				// Search based on type
 				switch (type) {
 					case "users":
-						return await searchUsers(tablesDB, query, limit);
+						return await searchUsers(tablesDB, orgId, query, limit);
 					case "contracts":
-						return await searchContracts(tablesDB, query, limit);
+						return await searchContracts(tablesDB, orgId, query, limit);
 					case "reports":
-						return await searchReports(tablesDB, query, limit);
+						return await searchReports(tablesDB, context, query, limit);
 					default: {
 						// Search all types in parallel
 						const [users, contracts, reports] = await Promise.all([
-							searchUsers(tablesDB, query, Math.ceil(limit / 3)),
-							searchContracts(tablesDB, query, Math.ceil(limit / 3)),
-							searchReports(tablesDB, query, Math.ceil(limit / 3)),
+							searchUsers(tablesDB, orgId, query, Math.ceil(limit / 3)),
+							searchContracts(tablesDB, orgId, query, Math.ceil(limit / 3)),
+							searchReports(tablesDB, context, query, Math.ceil(limit / 3)),
 						]);
 
 						return {
@@ -79,7 +92,7 @@ export async function GET(request: NextRequest) {
 		return NextResponse.json(
 			{
 				success: false,
-				error: error instanceof Error ? error.message : "Search failed",
+				error: toUserFacingErrorMessage(error, "Search failed"),
 			},
 			{ status: 500 },
 		);
@@ -89,7 +102,12 @@ export async function GET(request: NextRequest) {
 /**
  * Search users
  */
-async function searchUsers(tablesDB: any, query: string, limit: number) {
+async function searchUsers(
+	tablesDB: any,
+	orgId: string,
+	query: string,
+	limit: number,
+) {
 	if (!query) return [];
 
 	const response = await tablesDB.listRows(
@@ -100,28 +118,39 @@ async function searchUsers(tablesDB: any, query: string, limit: number) {
 				Query.contains("fullName", query),
 				Query.contains("email", query),
 			]),
-			Query.limit(limit),
+			// Over-fetch, then keep only the caller's org members
+			Query.limit(100),
 		],
 	);
+	const memberIds = await getOrgMemberIdSet(orgId);
 
-	return response.rows.map((user: any) => ({
-		id: user.$id,
-		type: "user",
-		name: user.fullName,
-		email: user.email,
-	}));
+	return response.rows
+		.filter((user: any) => isUserRowInOrg(user, orgId, memberIds))
+		.slice(0, limit)
+		.map((user: any) => ({
+			id: user.$id,
+			type: "user",
+			name: user.fullName,
+			email: user.email,
+		}));
 }
 
 /**
  * Search contracts
  */
-async function searchContracts(tablesDB: any, query: string, limit: number) {
+async function searchContracts(
+	tablesDB: any,
+	orgId: string,
+	query: string,
+	limit: number,
+) {
 	if (!query) return [];
 
 	const response = await tablesDB.listRows(
 		appwriteConfig.databaseId,
 		appwriteConfig.contractsCollectionId,
 		[
+			Query.equal("orgId", orgId),
 			excludeSoftDeletedQuery(),
 			Query.or([
 				Query.contains("title", query),
@@ -142,13 +171,25 @@ async function searchContracts(tablesDB: any, query: string, limit: number) {
 /**
  * Search reports
  */
-async function searchReports(tablesDB: any, query: string, limit: number) {
+async function searchReports(
+	tablesDB: any,
+	context: Pick<PermissionContext, "userId" | "accountId">,
+	query: string,
+	limit: number,
+) {
 	if (!query) return [];
+	const ownerIds = [context.userId, context.accountId].filter(
+		(id): id is string => Boolean(id),
+	);
 
 	const response = await tablesDB.listRows(
 		appwriteConfig.databaseId,
 		appwriteConfig.reportsCollectionId,
-		[Query.contains("title", query), Query.limit(limit)],
+		[
+			Query.equal("userId", ownerIds),
+			Query.contains("title", query),
+			Query.limit(limit),
+		],
 	);
 
 	return response.rows.map((report: any) => ({

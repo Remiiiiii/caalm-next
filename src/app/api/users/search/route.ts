@@ -2,11 +2,14 @@ import { type NextRequest, NextResponse } from "next/server";
 import { Query } from "node-appwrite";
 import { createAdminClient } from "@/lib/appwrite";
 import { appwriteConfig } from "@/lib/appwrite/config";
-import { requirePermission } from "@/lib/rbac/middleware";
+import { requirePermissionWithContext } from "@/lib/rbac/middleware";
+import { getOrgMemberIdSet, isUserRowInOrg } from "@/lib/rbac/org-members";
 
 export async function GET(request: NextRequest) {
-	const denied = await requirePermission(request, {});
+	const { denied, context } = await requirePermissionWithContext(request, {});
 	if (denied) return denied;
+	const orgId = context.orgId;
+	if (!orgId) return NextResponse.json([]);
 
 	try {
 		const { searchParams } = new URL(request.url);
@@ -27,12 +30,17 @@ export async function GET(request: NextRequest) {
 					Query.contains("fullName", query),
 					Query.contains("email", query),
 				]),
-				Query.limit(10), // Limit to 10 results
+				// Over-fetch, then keep only the caller's org members
+				Query.limit(100),
 			],
 		);
+		const memberIds = await getOrgMemberIdSet(orgId);
+		const orgRows = response.rows
+			.filter((user: any) => isUserRowInOrg(user, orgId, memberIds))
+			.slice(0, 10);
 
 		// Filter and sort results for better relevance
-		const users = response.rows
+		const users = orgRows
 			.map((user: any) => ({
 				$id: user.$id,
 				name: user.fullName, // Use fullName as the display name
