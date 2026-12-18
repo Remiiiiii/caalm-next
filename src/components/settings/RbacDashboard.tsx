@@ -39,6 +39,8 @@ import {
 import { useOrganization } from "@/contexts/OrganizationContext";
 import { useStepUp } from "@/contexts/StepUpContext";
 import { useToast } from "@/hooks/use-toast";
+import { usePermissions } from "@/hooks/usePermissions";
+import { PERMISSIONS } from "@/constants/permissions";
 import { toUserFacingErrorMessage } from "@/lib/errors/user-facing";
 import {
 	buildRoleSaveRequest,
@@ -106,6 +108,8 @@ const RbacDashboard = () => {
 	const { orgId } = useOrganization();
 	const { ensureStepUp } = useStepUp();
 	const { toast } = useToast();
+	const { permissions: heldPermissions } = usePermissions();
+	const canManageRoles = heldPermissions.includes(PERMISSIONS.ROLES.MANAGE);
 
 	const [roles, setRoles] = useState<RbacDashboardRole[]>([]);
 	const [catalog, setCatalog] = useState<RbacDashboardPermission[]>([]);
@@ -246,12 +250,14 @@ const RbacDashboard = () => {
 						? "Loading roles"
 						: `${totals.roles} roles (${totals.custom} custom), ${totals.assignments} role assignments`}
 				</p>
-				<Button asChild className="btn-primary px-3 sm:px-4">
-					<Link href="/dashboard/admin/roles/new">
-						<Plus className="h-4 w-4" />
-						Create role
-					</Link>
-				</Button>
+				{canManageRoles ? (
+					<Button asChild className="btn-primary px-3 sm:px-4">
+						<Link href="/dashboard/admin/roles/new">
+							<Plus className="h-4 w-4" />
+							Create role
+						</Link>
+					</Button>
+				) : null}
 			</div>
 
 			{loadError ? (
@@ -468,8 +474,11 @@ const RbacDashboard = () => {
 											Permissions ({draft.size} of {catalog.length})
 										</h3>
 										<p className="caption text-slate-500">
-											Toggle what everyone with this role can do. Saving asks
-											for a confirmation code.
+											{selected.isSystemRole
+												? "Default roles are read-only. Open the role and clone it to make an editable copy."
+												: canManageRoles
+													? "Toggle what everyone with this role can do. Saving asks for a confirmation code."
+													: "You can view this role. Editing roles needs the Manage Roles permission."}
 										</p>
 									</div>
 									<div className="max-h-[55vh] overflow-y-auto pr-2">
@@ -477,7 +486,9 @@ const RbacDashboard = () => {
 											permissions={catalog}
 											selectedPermissions={draft}
 											onSelectionChange={setDraft}
-											disabled={saving}
+											disabled={
+												saving || selected.isSystemRole || !canManageRoles
+											}
 											enforceSod={!selected.isSystemRole}
 										/>
 									</div>
@@ -492,33 +503,37 @@ const RbacDashboard = () => {
 									</p>
 								) : null}
 
-								<footer className="flex items-center justify-between gap-4 border-t border-slate-200 pt-4">
-									<p className="text-sm text-slate-600">
-										{dirty
-											? `Unsaved: ${describePermissionChange(change)}`
-											: "No unsaved changes"}
-									</p>
-									<div className="flex items-center gap-2">
-										<Button
-											type="button"
-											variant="ghost"
-											className={DIALOG_CANCEL_BTN_CLASS}
-											disabled={!dirty || saving}
-											onClick={() => setDraft(new Set(selected.permissionKeys))}
-										>
-											Discard
-										</Button>
-										<Button
-											type="button"
-											className="btn-primary px-3 sm:px-4"
-											disabled={!dirty || saving}
-											onClick={() => void handleSave()}
-										>
-											<Save className="h-4 w-4" />
-											{saving ? "Saving…" : "Save permissions"}
-										</Button>
-									</div>
-								</footer>
+								{selected.isSystemRole || !canManageRoles ? null : (
+									<footer className="flex items-center justify-between gap-4 border-t border-slate-200 pt-4">
+										<p className="text-sm text-slate-600">
+											{dirty
+												? `Unsaved: ${describePermissionChange(change)}`
+												: "No unsaved changes"}
+										</p>
+										<div className="flex items-center gap-2">
+											<Button
+												type="button"
+												variant="ghost"
+												className={DIALOG_CANCEL_BTN_CLASS}
+												disabled={!dirty || saving}
+												onClick={() =>
+													setDraft(new Set(selected.permissionKeys))
+												}
+											>
+												Discard
+											</Button>
+											<Button
+												type="button"
+												className="btn-primary px-3 sm:px-4"
+												disabled={!dirty || saving}
+												onClick={() => void handleSave()}
+											>
+												<Save className="h-4 w-4" />
+												{saving ? "Saving…" : "Save permissions"}
+											</Button>
+										</div>
+									</footer>
+								)}
 							</div>
 						)}
 					</CardContent>
