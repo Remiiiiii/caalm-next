@@ -3,6 +3,7 @@
 import {
 	Eye,
 	KeyRound,
+	ListChecks,
 	LogOut,
 	ShieldCheck,
 	UserRound,
@@ -33,6 +34,7 @@ export function UserManagementRowActions({
 	canAssignRoles,
 	canImpersonate,
 	onAction,
+	onViewPermissions,
 }: {
 	user: UserManagementUser;
 	actor: ActorLike;
@@ -43,6 +45,8 @@ export function UserManagementRowActions({
 		user: UserManagementUser,
 		kind: Exclude<UserActionKind, null>,
 	) => void;
+	/** Shown when set: opens the effective permissions inspector. */
+	onViewPermissions?: (user: UserManagementUser) => void;
 }) {
 	const viewingSelf = isSameUserIdentity(
 		{
@@ -87,6 +91,14 @@ export function UserManagementRowActions({
 				>
 					View as user
 				</AppDropdownMenuItem>
+				{onViewPermissions ? (
+					<AppDropdownMenuItem
+						icon={ListChecks}
+						onSelect={() => onViewPermissions(user)}
+					>
+						View effective permissions
+					</AppDropdownMenuItem>
+				) : null}
 				<AppDropdownMenuItem
 					icon={ShieldCheck}
 					disabled={!canAssignRoles}

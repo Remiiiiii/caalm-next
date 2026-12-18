@@ -21,7 +21,7 @@ import { getUserProfiles } from "@/lib/tickets/submitter-avatars";
 export async function GET(request: NextRequest) {
 	try {
 		const { denied, context } = await requirePermissionWithContext(request, {
-			permission: PERMISSIONS.USERS.ASSIGN_ROLES,
+			permission: PERMISSIONS.ROLES.VIEW,
 		});
 		if (denied) return denied;
 
@@ -85,7 +85,7 @@ export async function GET(request: NextRequest) {
 export async function POST(request: NextRequest) {
 	try {
 		const { denied, context } = await requirePermissionWithContext(request, {
-			permission: PERMISSIONS.USERS.ASSIGN_ROLES,
+			permission: PERMISSIONS.ROLES.MANAGE,
 		});
 		if (denied) return denied;
 

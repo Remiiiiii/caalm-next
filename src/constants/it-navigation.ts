@@ -4,6 +4,7 @@
  */
 
 import { isITPlaceholderNavUrl } from "@/lib/it/placeholder-routes";
+import { permissionSatisfied } from "@/lib/rbac/permission-implications";
 import type { PermissionKey } from "./permissions";
 import { PERMISSIONS } from "./permissions";
 
@@ -455,7 +456,7 @@ export const IT_NAVIGATION: ITSidebarSection[] = [
 				name: "Roles",
 				icon: "userCog",
 				url: "/dashboard/it/team/roles",
-				permission: PERMISSIONS.USERS.ASSIGN_ROLES,
+				permission: PERMISSIONS.ROLES.VIEW,
 			},
 			{
 				name: "Departments",
@@ -556,7 +557,7 @@ export function filterITNavigationByPermissions(
 						return false;
 					}
 					if (!item.permission) return true;
-					return userPermissions.includes(item.permission);
+					return permissionSatisfied(userPermissions, item.permission);
 				})
 				.map((item) => {
 					if (!item.subItems) return item;
@@ -567,7 +568,7 @@ export function filterITNavigationByPermissions(
 								return false;
 							}
 							if (!subItem.permission) return true;
-							return userPermissions.includes(subItem.permission);
+							return permissionSatisfied(userPermissions, subItem.permission);
 						}),
 					};
 				}),

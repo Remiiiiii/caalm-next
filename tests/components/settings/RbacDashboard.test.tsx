@@ -23,6 +23,10 @@ vi.mock("@/hooks/use-toast", () => ({
 	useToast: () => ({ toast: mockToast }),
 }));
 
+vi.mock("@/hooks/usePermissions", () => ({
+	usePermissions: () => ({ permissions: ["roles.manage"], loading: false }),
+}));
+
 vi.mock("next/link", () => ({
 	default: ({
 		children,

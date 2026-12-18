@@ -44,6 +44,7 @@ import {
 	type UserActionKind,
 	UserManagementActionDialogs,
 } from "@/components/users/UserManagementActionDialogs";
+import { EffectivePermissionsDialog } from "@/components/users/EffectivePermissionsDialog";
 import { UserManagementRowActions } from "@/components/users/UserManagementRowActions";
 import {
 	UserManagementBulkBar,
@@ -71,6 +72,7 @@ import { useRealtime } from "@/hooks/useRealtime";
 import { type UserManagementUser, useUsers } from "@/hooks/useUsers";
 import { appwriteConfig } from "@/lib/appwrite/config";
 import { isSameUserIdentity } from "@/lib/impersonation/policy";
+import { permissionSatisfied } from "@/lib/rbac/permission-implications";
 import {
 	formatUserDateTimeLabel,
 	hasAssignedRole,
@@ -130,6 +132,9 @@ const UserManagement = () => {
 		permissions.includes(PERMISSIONS.USERS.ASSIGN_ROLES) && !readOnly;
 	const canImpersonate =
 		permissions.includes(PERMISSIONS.USERS.IMPERSONATE) && !isImpersonating;
+	const canViewRoles = permissionSatisfied(permissions, PERMISSIONS.ROLES.VIEW);
+	const [permissionsUser, setPermissionsUser] =
+		useState<UserManagementUser | null>(null);
 
 	const [searchTerm, setSearchTerm] = useState("");
 	const [selectedRoles, setSelectedRoles] = useState<string[]>([]);
@@ -904,6 +909,9 @@ const UserManagement = () => {
 														canAssignRoles={canAssignRoles}
 														canImpersonate={canImpersonate}
 														onAction={openAction}
+														onViewPermissions={
+															canViewRoles ? setPermissionsUser : undefined
+														}
 													/>
 												</div>
 											</TableCell>
@@ -944,6 +952,15 @@ const UserManagement = () => {
 				</Card>
 			)}
 
+			<EffectivePermissionsDialog
+				open={permissionsUser !== null}
+				onOpenChange={(open) => {
+					if (!open) setPermissionsUser(null);
+				}}
+				userId={permissionsUser?.$id ?? null}
+				userName={permissionsUser?.fullName || "This person"}
+				orgId={orgId}
+			/>
 			<UserManagementActionDialogs
 				user={actionUser}
 				action={actionKind}

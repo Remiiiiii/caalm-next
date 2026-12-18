@@ -1,6 +1,6 @@
 "use client";
 
-import { ArrowLeft, Save } from "lucide-react";
+import { ArrowLeft, Copy, Save } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import PermissionSelector from "@/components/admin/PermissionSelector";
@@ -18,6 +18,7 @@ import {
 import { useOrganization } from "@/contexts/OrganizationContext";
 import { useStepUp } from "@/contexts/StepUpContext";
 import { useToast } from "@/hooks/use-toast";
+import { cloneRoleName } from "@/lib/rbac/role-admin-helpers";
 import { cn } from "@/lib/utils";
 
 interface Permission {
@@ -35,7 +36,7 @@ function adminQuery(orgId: string | null | undefined) {
 	return s ? `?${s}` : "";
 }
 
-const CreateRole = () => {
+const CreateRole = ({ cloneFromRoleId }: { cloneFromRoleId?: string }) => {
 	const [permissions, setPermissions] = useState<Permission[]>([]);
 	const [selectedPermissions, setSelectedPermissions] = useState<Set<string>>(
 		new Set(),
@@ -47,6 +48,7 @@ const CreateRole = () => {
 		description: "",
 	});
 	const [templateId, setTemplateId] = useState<RoleTemplateId>("blank");
+	const [clonedFromName, setClonedFromName] = useState<string | null>(null);
 	const { toast } = useToast();
 	const { ensureStepUp } = useStepUp();
 	const router = useRouter();
@@ -109,6 +111,54 @@ const CreateRole = () => {
 	useEffect(() => {
 		void fetchPermissions();
 	}, [fetchPermissions]);
+
+	// Clone: start from an existing role's description and permissions
+	useEffect(() => {
+		if (!cloneFromRoleId) return;
+		let cancelled = false;
+		const loadSource = async () => {
+			try {
+				const response = await fetch(
+					`/api/admin/roles/${encodeURIComponent(cloneFromRoleId)}`,
+					{
+						headers: orgId?.trim() ? { "x-org-id": orgId.trim() } : undefined,
+					},
+				);
+				const data = await response.json();
+				if (cancelled) return;
+				if (!data.success) {
+					toast({
+						title: "Error",
+						description: data.error || "Could not load the role to clone",
+						variant: "destructive",
+					});
+					return;
+				}
+				const source = data.data.role as { name: string; description?: string };
+				const keys = (data.data.permissions as unknown[]).filter(
+					(k): k is string => typeof k === "string",
+				);
+				setClonedFromName(source.name);
+				setFormData({
+					name: cloneRoleName(source.name),
+					description: source.description || "",
+				});
+				setSelectedPermissions(new Set(keys));
+			} catch {
+				if (!cancelled) {
+					toast({
+						title: "Error",
+						description: "Could not load the role to clone",
+						variant: "destructive",
+					});
+				}
+			}
+		};
+		void loadSource();
+		return () => {
+			cancelled = true;
+		};
+	}, [cloneFromRoleId, orgId, toast]);
 
 	const handleSave = async () => {
 		if (!formData.name.trim()) {
@@ -199,17 +249,26 @@ const CreateRole = () => {
 			<div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
 				<div className="flex flex-col gap-3 sm:flex-row sm:items-start">
 					<div>
-						<h1 className="h1 capitalize sidebar-gradient-text">Create role</h1>
+						<h1 className="h1 capitalize sidebar-gradient-text">
+							{cloneFromRoleId ? "Clone role" : "Create role"}
+						</h1>
 						<p className="mt-2 text-sm text-slate-600 sm:text-base">
-							Define a name and description, then choose permissions from your
-							organization's catalog.
+							{clonedFromName ? (
+								<span className="inline-flex items-center gap-1.5">
+									<Copy className="h-4 w-4 text-slate-500" aria-hidden />
+									Starting from &ldquo;{clonedFromName}&rdquo;. Rename it and
+									adjust permissions, then save as a new custom role.
+								</span>
+							) : (
+								"Define a name and description, then choose permissions from your organization's catalog."
+							)}
 						</p>
 					</div>
 				</div>
 			</div>
 
 			<PermissionGate
-				permission={PERMISSIONS.USERS.ASSIGN_ROLES}
+				permission={PERMISSIONS.ROLES.MANAGE}
 				fallback={
 					<p className="body-2 py-10 text-center text-slate-600">
 						You don&apos;t have permission to create roles.

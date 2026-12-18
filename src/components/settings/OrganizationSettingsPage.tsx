@@ -109,7 +109,10 @@ export default function OrganizationSettingsPage() {
 		permissions,
 		PERMISSIONS.DONATIONS.CONFIG_VIEW,
 	);
-	const canManageRoles = permissions.includes(PERMISSIONS.USERS.ASSIGN_ROLES);
+	const canManageRoles = permissionSatisfied(
+		permissions,
+		PERMISSIONS.ROLES.VIEW,
+	);
 
 	const url = orgId
 		? `/api/organizations?orgId=${encodeURIComponent(orgId)}`

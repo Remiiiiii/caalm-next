@@ -458,7 +458,7 @@ export const PERMISSION_BASED_NAV: NavigationSection[] = [
 				name: "Roles & Permissions",
 				icon: "/assets/icons/users.svg",
 				url: "/settings/roles",
-				permissions: [PERMISSIONS.USERS.ASSIGN_ROLES],
+				permissions: [PERMISSIONS.ROLES.VIEW],
 				requiresElevated: true,
 			},
 			{

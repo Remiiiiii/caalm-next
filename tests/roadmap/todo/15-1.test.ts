@@ -129,7 +129,7 @@ describe("GET /api/admin/roles?include=details", () => {
 		expect(mockGetPermissionKeysByRole).not.toHaveBeenCalled();
 	});
 
-	it("uses the same users.assign_roles check and returns its refusal", async () => {
+	it("uses the roles.view check and returns its refusal", async () => {
 		mockRequirePermission.mockResolvedValue(
 			NextResponse.json({ error: "Forbidden" }, { status: 403 }),
 		);
@@ -140,7 +140,7 @@ describe("GET /api/admin/roles?include=details", () => {
 
 		expect(res.status).toBe(403);
 		expect(mockRequirePermission).toHaveBeenCalledWith(expect.anything(), {
-			permission: PERMISSIONS.USERS.ASSIGN_ROLES,
+			permission: PERMISSIONS.ROLES.VIEW,
 		});
 		expect(mockListRoles).not.toHaveBeenCalled();
 	});
@@ -245,6 +245,6 @@ describe("navigation", () => {
 		const item = PERMISSION_BASED_NAV.flatMap((s) => s.items).find(
 			(i) => i.url === "/settings/roles",
 		);
-		expect(item?.permissions).toEqual([PERMISSIONS.USERS.ASSIGN_ROLES]);
+		expect(item?.permissions).toEqual([PERMISSIONS.ROLES.VIEW]);
 	});
 });

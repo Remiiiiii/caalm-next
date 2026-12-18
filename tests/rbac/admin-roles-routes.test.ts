@@ -31,6 +31,7 @@ const mockValidateUserOrgAccess = vi.fn();
 const mockListRows = vi.fn();
 const mockCreateRow = vi.fn();
 const mockDeleteRow = vi.fn();
+const mockUpdateRow = vi.fn();
 
 vi.mock("@/lib/rbac/middleware", () => ({
 	requirePermissionWithContext: async () => ({ denied: null, context: ctx }),
@@ -82,6 +83,11 @@ vi.mock("@/lib/rbac/separation-of-duties", () => ({
 	validateRoleIdsUnionForSod: async () => ({ ok: true }),
 }));
 
+vi.mock("@/lib/tickets/submitter-avatars", () => ({
+	getUserProfiles: async (ids: string[]) =>
+		Object.fromEntries(ids.map((id) => [id, { name: `Name ${id}` }])),
+}));
+
 vi.mock("@/lib/services/audit-logger", () => ({
 	logAuditEvent: (...a: unknown[]) => mockLogAuditEvent(...a),
 }));
@@ -99,6 +105,7 @@ vi.mock("@/lib/appwrite", () => ({
 			listRows: (...a: unknown[]) => mockListRows(...a),
 			createRow: (...a: unknown[]) => mockCreateRow(...a),
 			deleteRow: (...a: unknown[]) => mockDeleteRow(...a),
+			updateRow: (...a: unknown[]) => mockUpdateRow(...a),
 		},
 	}),
 }));
@@ -140,6 +147,7 @@ beforeEach(() => {
 		...data,
 	}));
 	mockDeleteRow.mockResolvedValue(undefined);
+	mockUpdateRow.mockResolvedValue(undefined);
 });
 
 describe("/api/admin/roles/[roleId] tenant isolation", () => {
@@ -391,5 +399,112 @@ describe("user role assignment escalation and scope", () => {
 				changes: [{ field: "roleIds", before: "", after: "role_custom" }],
 			}),
 		);
+	});
+});
+
+describe("Phase 2: role members and safe delete", () => {
+	const memberRows = [
+		{ $id: "ur1", userId: "u1", roleId: "role_custom" },
+		{ $id: "ur2", userId: "u2", roleId: "role_custom" },
+	];
+	const replacement = {
+		$id: "role_other",
+		name: "Reviewer",
+		orgId: "org-a",
+		isSystemRole: false,
+	};
+
+	function withMembers() {
+		mockListRows.mockImplementation(async ({ tableId }) =>
+			tableId === "user_roles"
+				? { rows: memberRows, total: memberRows.length }
+				: { rows: [], total: 0 },
+		);
+	}
+
+	it("GET lists the role's members in the caller's org", async () => {
+		withMembers();
+		const { GET } = await import("@/app/api/admin/roles/[roleId]/route");
+		const res = await GET(req("GET"), params("role_custom"));
+		const json = await res.json();
+		expect(json.data.memberCount).toBe(2);
+		expect(json.data.members[0]).toEqual({ userId: "u1", name: "Name u1" });
+		const query = mockListRows.mock.calls.find(
+			([a]) => a.tableId === "user_roles",
+		)?.[0];
+		expect(JSON.stringify(query.queries)).toContain("org-a");
+	});
+
+	it("DELETE refuses a role that still has members unless a replacement is given", async () => {
+		withMembers();
+		const { DELETE } = await import("@/app/api/admin/roles/[roleId]/route");
+		const res = await DELETE(req("DELETE"), params("role_custom"));
+		expect(res.status).toBe(409);
+		const json = await res.json();
+		expect(json.memberCount).toBe(2);
+		expect(mockDeleteRole).not.toHaveBeenCalled();
+	});
+
+	it("DELETE moves members to the replacement role, then deletes and audits", async () => {
+		withMembers();
+		mockGetRole.mockImplementation(async (id: string) =>
+			id === "role_other" ? replacement : customRole,
+		);
+		mockListOrgRoleAssignments.mockResolvedValue([
+			{ userId: "u1", roleId: "role_custom" },
+			{ userId: "u2", roleId: "role_custom" },
+			{ userId: "u2", roleId: "role_other" },
+		]);
+		const { DELETE } = await import("@/app/api/admin/roles/[roleId]/route");
+		const res = await DELETE(
+			req("DELETE", { reassignToRoleId: "role_other" }),
+			params("role_custom"),
+		);
+		expect(res.status).toBe(200);
+		// u1 is moved; u2 already holds the replacement so the old row is removed
+		expect(mockUpdateRow).toHaveBeenCalledWith(
+			expect.objectContaining({ rowId: "ur1", data: { roleId: "role_other" } }),
+		);
+		expect(mockDeleteRow).toHaveBeenCalledWith(
+			expect.objectContaining({ rowId: "ur2" }),
+		);
+		expect(mockDeleteRole).toHaveBeenCalledWith("role_custom");
+		expect(mockLogAuditEvent).toHaveBeenCalledWith(
+			expect.objectContaining({ event_id: "rbac_role_members_reassigned" }),
+		);
+	});
+
+	it("DELETE refuses a replacement role whose permissions the caller lacks", async () => {
+		withMembers();
+		mockGetRole.mockImplementation(async (id: string) =>
+			id === "role_other" ? replacement : customRole,
+		);
+		mockGetRolePermissions.mockImplementation(async (id: string) =>
+			id === "role_other"
+				? [PERMISSIONS.SETTINGS.BILLING]
+				: [PERMISSIONS.CONTRACTS.VIEW],
+		);
+		const { DELETE } = await import("@/app/api/admin/roles/[roleId]/route");
+		const res = await DELETE(
+			req("DELETE", { reassignToRoleId: "role_other" }),
+			params("role_custom"),
+		);
+		expect(res.status).toBe(403);
+		expect(mockUpdateRow).not.toHaveBeenCalled();
+		expect(mockDeleteRole).not.toHaveBeenCalled();
+	});
+
+	it("DELETE refuses another org's role as the replacement", async () => {
+		withMembers();
+		mockGetRole.mockImplementation(async (id: string) =>
+			id === "role_other" ? { ...replacement, orgId: "org-b" } : customRole,
+		);
+		const { DELETE } = await import("@/app/api/admin/roles/[roleId]/route");
+		const res = await DELETE(
+			req("DELETE", { reassignToRoleId: "role_other" }),
+			params("role_custom"),
+		);
+		expect(res.status).toBe(404);
+		expect(mockDeleteRole).not.toHaveBeenCalled();
 	});
 });

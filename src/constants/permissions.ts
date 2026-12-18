@@ -59,6 +59,12 @@ export const PERMISSIONS = {
 		IMPERSONATE: "users.impersonate",
 	},
 
+	// Role administration (users.assign_roles stays for assigning roles to people)
+	ROLES: {
+		VIEW: "roles.view",
+		MANAGE: "roles.manage",
+	},
+
 	// Organization Settings Permissions
 	SETTINGS: {
 		VIEW: "settings.view",
@@ -245,6 +251,7 @@ export const PERMISSIONS = {
 /** Permissions that should show a Sensitive badge in the admin UI */
 export const SENSITIVE_PERMISSIONS: readonly string[] = [
 	PERMISSIONS.USERS.ASSIGN_ROLES,
+	PERMISSIONS.ROLES.MANAGE,
 	PERMISSIONS.USERS.DEACTIVATE,
 	PERMISSIONS.USERS.IMPERSONATE,
 	PERMISSIONS.SETTINGS.BILLING,
@@ -471,6 +478,18 @@ export const PERMISSION_DEFINITIONS = [
 		name: "Assign Roles",
 		category: "users",
 		description: "Assign roles to users",
+	},
+	{
+		key: PERMISSIONS.ROLES.VIEW,
+		name: "View Roles",
+		category: "users",
+		description: "View roles, their permissions, members, and effective access",
+	},
+	{
+		key: PERMISSIONS.ROLES.MANAGE,
+		name: "Manage Roles",
+		category: "users",
+		description: "Create, edit, clone, and delete custom roles",
 	},
 	{
 		key: PERMISSIONS.USERS.DEACTIVATE,
