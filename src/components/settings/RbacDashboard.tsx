@@ -1,0 +1,531 @@
+"use client";
+
+import { ExternalLink, Plus, RotateCcw, Save, Search } from "lucide-react";
+import Link from "next/link";
+import { useCallback, useEffect, useMemo, useState } from "react";
+import PermissionSelector from "@/components/admin/PermissionSelector";
+import Avatar from "@/components/ui/avatar";
+import { Button } from "@/components/ui/button";
+import {
+	CaalmDataTable,
+	CaalmDataTableEmpty,
+	CaalmDataTableSkeleton,
+	DATA_TABLE_BODY_ROW_CLICKABLE,
+	DATA_TABLE_BODY_TEXT,
+	DATA_TABLE_CELL,
+	DATA_TABLE_CELL_FIRST,
+	DATA_TABLE_CELL_LAST,
+	DATA_TABLE_HEADER_CELL,
+	DATA_TABLE_HEADER_ROW,
+	DATA_TABLE_PRIMARY_TITLE,
+	DATA_TABLE_TOOLBAR_INSET,
+} from "@/components/ui/caalm-data-table";
+import { Card, CardContent } from "@/components/ui/card";
+import { DIALOG_CANCEL_BTN_CLASS } from "@/components/ui/dialog-cancel";
+import { Input } from "@/components/ui/input";
+import {
+	TableBody,
+	TableCell,
+	TableHead,
+	TableHeader,
+	TableRow,
+} from "@/components/ui/table";
+import {
+	Tooltip,
+	TooltipContent,
+	TooltipProvider,
+	TooltipTrigger,
+} from "@/components/ui/tooltip";
+import { useOrganization } from "@/contexts/OrganizationContext";
+import { useStepUp } from "@/contexts/StepUpContext";
+import { useToast } from "@/hooks/use-toast";
+import { toUserFacingErrorMessage } from "@/lib/errors/user-facing";
+import {
+	buildRoleSaveRequest,
+	describePermissionChange,
+	diffPermissionKeys,
+	filterDashboardRoles,
+	hasPermissionChange,
+	RBAC_DASHBOARD_ROLES_URL,
+	type RbacDashboardPermission,
+	type RbacDashboardRole,
+	sortDashboardRoles,
+	toDashboardRole,
+} from "@/lib/rbac/rbac-dashboard";
+import { cn } from "@/lib/utils";
+
+const BADGE = "inline-block px-2 py-0.5 text-xs rounded-full border";
+const DEFAULT_BADGE = `${BADGE} bg-blue/10 text-blue border-blue/20 whitespace-nowrap`;
+const CUSTOM_BADGE = `${BADGE} bg-slate-100 text-slate-600 border-slate-200 whitespace-nowrap`;
+const MAX_STACKED_AVATARS = 4;
+
+function withOrg(url: string, orgId: string | null | undefined): string {
+	const id = orgId?.trim();
+	if (!id) return url;
+	const sep = url.includes("?") ? "&" : "?";
+	return `${url}${sep}orgId=${encodeURIComponent(id)}`;
+}
+
+function MemberStack({ role }: { role: RbacDashboardRole }) {
+	if (role.members.length === 0) {
+		return <span className={DATA_TABLE_BODY_TEXT}>None</span>;
+	}
+	const shown = role.members.slice(0, MAX_STACKED_AVATARS);
+	const extra = role.memberCount - shown.length;
+	return (
+		<TooltipProvider delayDuration={200}>
+			<div className="flex items-center">
+				<div className="flex -space-x-2">
+					{shown.map((m) => (
+						<Tooltip key={m.userId}>
+							<TooltipTrigger asChild>
+								<span>
+									<Avatar
+										name={m.name}
+										userId={m.userId}
+										imageUrl={m.avatarUrl}
+										size="sm"
+									/>
+								</span>
+							</TooltipTrigger>
+							<TooltipContent>{m.name}</TooltipContent>
+						</Tooltip>
+					))}
+				</div>
+				{extra > 0 ? (
+					<span className={cn(DATA_TABLE_BODY_TEXT, "ml-2 tabular-nums")}>
+						+{extra}
+					</span>
+				) : null}
+			</div>
+		</TooltipProvider>
+	);
+}
+
+const RbacDashboard = () => {
+	const { orgId } = useOrganization();
+	const { ensureStepUp } = useStepUp();
+	const { toast } = useToast();
+
+	const [roles, setRoles] = useState<RbacDashboardRole[]>([]);
+	const [catalog, setCatalog] = useState<RbacDashboardPermission[]>([]);
+	const [loading, setLoading] = useState(true);
+	const [loadError, setLoadError] = useState<string | null>(null);
+	const [search, setSearch] = useState("");
+	const [selectedId, setSelectedId] = useState<string | null>(null);
+	const [draft, setDraft] = useState<Set<string>>(new Set());
+	const [saving, setSaving] = useState(false);
+	const [saveError, setSaveError] = useState<string | null>(null);
+
+	const load = useCallback(async () => {
+		setLoading(true);
+		setLoadError(null);
+		try {
+			const [rolesRes, permsRes] = await Promise.all([
+				fetch(withOrg(RBAC_DASHBOARD_ROLES_URL, orgId)),
+				fetch(withOrg("/api/admin/permissions", orgId)),
+			]);
+			const rolesJson = await rolesRes.json().catch(() => null);
+			const permsJson = await permsRes.json().catch(() => null);
+			if (!rolesRes.ok || !rolesJson?.success) {
+				throw new Error(rolesJson?.error || "Could not load roles");
+			}
+			if (!permsRes.ok || !permsJson?.success) {
+				throw new Error(permsJson?.error || "Could not load permissions");
+			}
+			const next = sortDashboardRoles(
+				(Array.isArray(rolesJson.data) ? rolesJson.data : [])
+					.map(toDashboardRole)
+					.filter((r: RbacDashboardRole | null): r is RbacDashboardRole =>
+						Boolean(r),
+					),
+			);
+			setRoles(next);
+			setCatalog(Array.isArray(permsJson.data?.all) ? permsJson.data.all : []);
+			setSelectedId((current) =>
+				current && next.some((r) => r.$id === current)
+					? current
+					: (next[0]?.$id ?? null),
+			);
+		} catch (error) {
+			setLoadError(
+				toUserFacingErrorMessage(
+					error,
+					"We could not load roles and permissions. Try again in a moment.",
+				),
+			);
+		} finally {
+			setLoading(false);
+		}
+	}, [orgId]);
+
+	useEffect(() => {
+		void load();
+	}, [load]);
+
+	const selected = useMemo(
+		() => roles.find((r) => r.$id === selectedId) ?? null,
+		[roles, selectedId],
+	);
+
+	// Reset the editable draft whenever a different role (or fresh data) is shown.
+	useEffect(() => {
+		setDraft(new Set(selected?.permissionKeys ?? []));
+		setSaveError(null);
+	}, [selected]);
+
+	const visibleRoles = useMemo(
+		() => filterDashboardRoles(roles, search),
+		[roles, search],
+	);
+
+	const change = useMemo(
+		() => diffPermissionKeys(selected?.permissionKeys ?? [], draft),
+		[selected, draft],
+	);
+	const dirty = hasPermissionChange(change);
+
+	const totals = useMemo(
+		() => ({
+			roles: roles.length,
+			custom: roles.filter((r) => !r.isSystemRole).length,
+			assignments: roles.reduce((sum, r) => sum + r.memberCount, 0),
+		}),
+		[roles],
+	);
+
+	const handleSave = async () => {
+		if (!selected || !dirty) return;
+		setSaving(true);
+		setSaveError(null);
+		try {
+			const verified = await ensureStepUp({
+				title: "Confirm permission change",
+				description: `Enter the 6-digit code we emailed you to update ${selected.name}.`,
+				summaryRows: [
+					{ label: "Role", value: selected.name, lead: true },
+					{ label: "Change", value: describePermissionChange(change) },
+					{ label: "Members affected", value: String(selected.memberCount) },
+				],
+				confirmLabel: "Confirm and save",
+			});
+			if (!verified) return;
+
+			const { url, init } = buildRoleSaveRequest({
+				role: selected,
+				permissionKeys: draft,
+				orgId,
+			});
+			const res = await fetch(url, init);
+			const json = await res.json().catch(() => null);
+			if (!res.ok || !json?.success) {
+				throw new Error(json?.error || "Could not save permissions");
+			}
+			toast({
+				title: "Permissions saved",
+				description: `${selected.name}: ${describePermissionChange(change)}.`,
+			});
+			await load();
+		} catch (error) {
+			setSaveError(
+				toUserFacingErrorMessage(
+					error,
+					"We could not save these permissions. Try again in a moment.",
+				),
+			);
+		} finally {
+			setSaving(false);
+		}
+	};
+
+	return (
+		<div className="space-y-6">
+			<div className="flex items-center justify-between gap-4">
+				<p className="text-sm text-slate-600">
+					{loading
+						? "Loading roles"
+						: `${totals.roles} roles (${totals.custom} custom), ${totals.assignments} role assignments`}
+				</p>
+				<Button asChild className="btn-primary px-3 sm:px-4">
+					<Link href="/dashboard/admin/roles/new">
+						<Plus className="h-4 w-4" />
+						Create role
+					</Link>
+				</Button>
+			</div>
+
+			{loadError ? (
+				<div
+					role="alert"
+					className="flex items-center justify-between gap-4 rounded-lg border border-red/20 bg-red/5 px-4 py-3 text-sm text-red"
+				>
+					<span>{loadError}</span>
+					<Button
+						type="button"
+						variant="ghost"
+						className={DIALOG_CANCEL_BTN_CLASS}
+						onClick={() => void load()}
+					>
+						<RotateCcw className="h-4 w-4" />
+						Retry
+					</Button>
+				</div>
+			) : null}
+
+			<div className="grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)]">
+				<Card className="glass-card overflow-hidden">
+					<div className="glass-card-cap" />
+					<CardContent className="p-0 pt-4">
+						<div className={cn(DATA_TABLE_TOOLBAR_INSET, "space-y-3 pb-3")}>
+							<div>
+								<h2 className="h5 sidebar-gradient-text">Roles</h2>
+								<p className="caption text-slate-500">
+									Select a role to see its members and permissions
+								</p>
+							</div>
+							<div className="relative">
+								<Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
+								<Input
+									value={search}
+									onChange={(e) => setSearch(e.target.value)}
+									placeholder="Search roles or members"
+									aria-label="Search roles or members"
+									className="h-10 border-white/40 bg-white/40 pl-9"
+								/>
+							</div>
+						</div>
+						{loading ? (
+							<CaalmDataTableSkeleton columns={3} rows={6} />
+						) : visibleRoles.length === 0 ? (
+							<CaalmDataTableEmpty
+								title={
+									roles.length ? "No roles match your search" : "No roles yet"
+								}
+								description={
+									roles.length
+										? "Try a different role or member name."
+										: "Create a role to get started."
+								}
+							/>
+						) : (
+							<CaalmDataTable>
+								<TableHeader className="[&_tr]:border-b-0">
+									<TableRow className={DATA_TABLE_HEADER_ROW}>
+										<TableHead
+											className={cn(DATA_TABLE_HEADER_CELL, "pl-4 pr-2")}
+										>
+											Role
+										</TableHead>
+										<TableHead className={cn(DATA_TABLE_HEADER_CELL, "px-3")}>
+											Permissions
+										</TableHead>
+										<TableHead
+											className={cn(DATA_TABLE_HEADER_CELL, "pl-3 pr-4")}
+										>
+											Members
+										</TableHead>
+									</TableRow>
+								</TableHeader>
+								<TableBody className="[&_tr:last-child>td]:border-b-0">
+									{visibleRoles.map((role) => {
+										const isSelected = role.$id === selectedId;
+										return (
+											<TableRow
+												key={role.$id}
+												tabIndex={0}
+												aria-selected={isSelected}
+												onClick={() => setSelectedId(role.$id)}
+												onKeyDown={(e) => {
+													if (e.key === "Enter" || e.key === " ") {
+														e.preventDefault();
+														setSelectedId(role.$id);
+													}
+												}}
+												className={cn(
+													DATA_TABLE_BODY_ROW_CLICKABLE,
+													isSelected &&
+														"bg-blue/10 [&>td:first-child]:shadow-[inset_2px_0_0_#0f5384]",
+												)}
+											>
+												<TableCell className={DATA_TABLE_CELL_FIRST}>
+													<p className={DATA_TABLE_PRIMARY_TITLE}>
+														{role.name}
+													</p>
+													<span
+														className={
+															role.isSystemRole ? DEFAULT_BADGE : CUSTOM_BADGE
+														}
+													>
+														{role.isSystemRole ? "Default" : "Custom"}
+													</span>
+												</TableCell>
+												<TableCell
+													className={cn(
+														DATA_TABLE_CELL,
+														DATA_TABLE_BODY_TEXT,
+														"tabular-nums",
+													)}
+												>
+													{role.permissionKeys.length}
+												</TableCell>
+												<TableCell className={DATA_TABLE_CELL_LAST}>
+													<MemberStack role={role} />
+												</TableCell>
+											</TableRow>
+										);
+									})}
+								</TableBody>
+							</CaalmDataTable>
+						)}
+					</CardContent>
+				</Card>
+
+				<Card className="glass-card overflow-hidden">
+					<div className="glass-card-cap" />
+					<CardContent className="p-4 sm:p-6">
+						{loading ? (
+							<CaalmDataTableSkeleton columns={2} rows={8} />
+						) : !selected ? (
+							<CaalmDataTableEmpty
+								title="No role selected"
+								description="Pick a role on the left to review it."
+							/>
+						) : (
+							<div className="space-y-6">
+								<div className="flex items-start justify-between gap-4">
+									<div className="min-w-0">
+										<div className="flex items-center gap-2">
+											<h2 className="h5 sidebar-gradient-text truncate">
+												{selected.name}
+											</h2>
+											<span
+												className={
+													selected.isSystemRole ? DEFAULT_BADGE : CUSTOM_BADGE
+												}
+											>
+												{selected.isSystemRole ? "Default" : "Custom"}
+											</span>
+										</div>
+										<p className="caption text-slate-500">
+											{selected.description?.trim() ||
+												"No description for this role"}
+										</p>
+									</div>
+									<Link
+										href={`/dashboard/admin/roles/${encodeURIComponent(selected.$id)}`}
+										className="inline-flex shrink-0 items-center gap-1 text-sm font-medium text-[#0f5384] hover:underline"
+									>
+										Edit name and description
+										<ExternalLink className="h-3.5 w-3.5" />
+									</Link>
+								</div>
+
+								<section className="space-y-3">
+									<div>
+										<h3 className="text-sm font-semibold text-slate-700">
+											Members ({selected.memberCount})
+										</h3>
+										<p className="caption text-slate-500">
+											People in this organization assigned to this role. Assign
+											roles from{" "}
+											<Link
+												href="/dashboard/user-management"
+												className="text-[#0f5384] hover:underline"
+											>
+												User management
+											</Link>
+											.
+										</p>
+									</div>
+									{selected.members.length === 0 ? (
+										<p className="text-sm text-slate-500">
+											Nobody has this role yet.
+										</p>
+									) : (
+										<ul className="grid grid-cols-2 gap-2 xl:grid-cols-3">
+											{selected.members.map((m) => (
+												<li
+													key={m.userId}
+													className="min-w-0 rounded-lg border border-white/40 bg-white/30 px-3 py-2"
+												>
+													<Avatar
+														name={m.name}
+														userId={m.userId}
+														imageUrl={m.avatarUrl}
+														size="sm"
+														showName
+														className="min-w-0 [&>span]:truncate"
+													/>
+												</li>
+											))}
+										</ul>
+									)}
+								</section>
+
+								<section className="space-y-3">
+									<div>
+										<h3 className="text-sm font-semibold text-slate-700">
+											Permissions ({draft.size} of {catalog.length})
+										</h3>
+										<p className="caption text-slate-500">
+											Toggle what everyone with this role can do. Saving asks
+											for a confirmation code.
+										</p>
+									</div>
+									<div className="max-h-[55vh] overflow-y-auto pr-2">
+										<PermissionSelector
+											permissions={catalog}
+											selectedPermissions={draft}
+											onSelectionChange={setDraft}
+											disabled={saving}
+											enforceSod={!selected.isSystemRole}
+										/>
+									</div>
+								</section>
+
+								{saveError ? (
+									<p
+										role="alert"
+										className="rounded-lg border border-red/20 bg-red/5 px-3 py-2 text-sm text-red"
+									>
+										{saveError}
+									</p>
+								) : null}
+
+								<footer className="flex items-center justify-between gap-4 border-t border-slate-200 pt-4">
+									<p className="text-sm text-slate-600">
+										{dirty
+											? `Unsaved: ${describePermissionChange(change)}`
+											: "No unsaved changes"}
+									</p>
+									<div className="flex items-center gap-2">
+										<Button
+											type="button"
+											variant="ghost"
+											className={DIALOG_CANCEL_BTN_CLASS}
+											disabled={!dirty || saving}
+											onClick={() => setDraft(new Set(selected.permissionKeys))}
+										>
+											Discard
+										</Button>
+										<Button
+											type="button"
+											className="btn-primary px-3 sm:px-4"
+											disabled={!dirty || saving}
+											onClick={() => void handleSave()}
+										>
+											<Save className="h-4 w-4" />
+											{saving ? "Saving…" : "Save permissions"}
+										</Button>
+									</div>
+								</footer>
+							</div>
+						)}
+					</CardContent>
+				</Card>
+			</div>
+		</div>
+	);
+};
+
+export default RbacDashboard;
