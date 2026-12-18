@@ -1,22 +1,20 @@
 import { type NextRequest, NextResponse } from "next/server";
+import { getCurrentUser } from "@/lib/actions/user.actions";
+import { toNotificationSessionUser } from "@/lib/notifications/session";
 import { CACHE_KEYS } from "@/lib/services/cache-keys";
 import CacheManager from "@/lib/services/cache-manager";
 import { notificationService } from "@/lib/services/notificationService";
 
-export async function GET(request: NextRequest) {
+export async function GET(_request: NextRequest) {
 	try {
-		const { searchParams } = new URL(request.url);
-		const userId = searchParams.get("userId") || searchParams.get("user_id");
-
-		if (!userId) {
+		const currentUser = await getCurrentUser();
+		if (!currentUser) {
 			return NextResponse.json(
-				{
-					error: "Missing required parameter: user_id",
-					message: "user_id is required for stats endpoint",
-				},
-				{ status: 400 },
+				{ error: "Authentication required" },
+				{ status: 401 },
 			);
 		}
+		const userId = toNotificationSessionUser(currentUser).accountId;
 
 		const cacheGeneration =
 			await CacheManager.getNotificationsCacheGeneration(userId);

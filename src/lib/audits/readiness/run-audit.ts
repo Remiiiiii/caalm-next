@@ -132,21 +132,25 @@ export async function runReadinessAuditForOrg(options: {
 			(scoreDelta !== null && scoreDelta <= -5));
 
 	if (shouldAlert) {
+		const fallbackMessage = [
+			READINESS_ALERT_DISCLAIMER_SHORT,
+			liveScore === null
+				? "No readiness score yet (add contracts or licenses)."
+				: `Score ${liveScore} (${computeRag(liveScore)}).`,
+			`Critical items: ${summary.severity.critical}.`,
+			scoreDelta !== null
+				? `Change: ${scoreDelta >= 0 ? "+" : ""}${scoreDelta}.`
+				: "",
+		]
+			.filter(Boolean)
+			.join(" ");
+
 		alertsSent = await notifyAuditViewUsers({
 			orgId: options.orgId,
 			title: "Weekly CAALM readiness alert",
-			message: [
-				READINESS_ALERT_DISCLAIMER_SHORT,
-				liveScore === null
-					? "No readiness score yet (add contracts or licenses)."
-					: `Score ${liveScore} (${computeRag(liveScore)}).`,
-				`Critical items: ${summary.severity.critical}.`,
-				scoreDelta !== null
-					? `Change: ${scoreDelta >= 0 ? "+" : ""}${scoreDelta}.`
-					: "",
-			]
-				.filter(Boolean)
-				.join(" "),
+			// Prefer the AI narrative already generated above over the bare template,
+			// since it's already grounded in the same snapshot data.
+			message: aiSummary || fallbackMessage,
 			score: liveScore,
 			ragStatus: computeRag(liveScore),
 			critical: summary.severity.critical,

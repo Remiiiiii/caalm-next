@@ -641,6 +641,14 @@ export const createCalendarEvent = async (
 			...eventData,
 		};
 
+		// Appwrite description is a string max 1000 chars.
+		if (
+			typeof dataToCreate.description === "string" &&
+			dataToCreate.description.length > 1000
+		) {
+			dataToCreate.description = `${dataToCreate.description.slice(0, 999)}…`;
+		}
+
 		// Handle overrides: serialize to JSON string if it's an array (stored as string in DB)
 		if (dataToCreate.overrides && Array.isArray(dataToCreate.overrides)) {
 			dataToCreate.overrides = JSON.stringify(dataToCreate.overrides);

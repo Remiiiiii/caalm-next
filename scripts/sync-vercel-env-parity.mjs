@@ -52,7 +52,9 @@ const SYNC_PLAN = {
 			"CURSOR_API_KEY",
 			"NEXT_SERVER_ACTIONS_ENCRYPTION_KEY",
 		],
-		skipKeys: new Set([]),
+		// Demo docs aren't legally binding and shouldn't share production's
+		// e-sign PDF signing identity.
+		skipKeys: new Set(["ESIGN_SEAL_PRIVATE_KEY", "ESIGN_SEAL_PUBLIC_KEY"]),
 	},
 };
 
@@ -72,7 +74,7 @@ function parseEnvFile(filePath) {
 }
 
 function runVercel(args, input) {
-	const result = spawnSync("npx", ["vercel", ...args], {
+	const result = spawnSync("vercel", args, {
 		cwd: ROOT,
 		input,
 		encoding: "utf8",

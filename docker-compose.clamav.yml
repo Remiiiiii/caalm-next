@@ -1,0 +1,26 @@
+# ClamAV — malware scan for outgoing mail attachments.
+# Usage: docker compose -f docker-compose.clamav.yml up -d
+# Wait until signatures finish downloading (first start can take several minutes).
+# Then in .env.local:
+#   MAIL_ATTACHMENT_CLAMAV_URL=http://127.0.0.1:9000
+#
+# Vercel / production: run this image on a private host/VPS and set
+# MAIL_ATTACHMENT_CLAMAV_URL to that base URL (reachable from the app).
+
+services:
+  clamav-rest:
+    image: ajilaag/clamav-rest:latest
+    ports:
+      - "9000:9000"
+    environment:
+      # Match CAALM mail attachment size caps
+      MAX_FILE_SIZE: 25M
+      MAX_SCAN_SIZE: 100M
+      ALLOW_ORIGINS: ""
+    volumes:
+      # Persist virus definitions across restarts
+      - clamav-data:/clamav/data
+    restart: unless-stopped
+
+volumes:
+  clamav-data:

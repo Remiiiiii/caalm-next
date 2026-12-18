@@ -3,17 +3,39 @@
 import {
 	Archive,
 	ArrowLeft,
+	CalendarPlus,
+	FileDown,
+	Flag,
+	Forward,
 	Loader2,
 	Mail,
 	MailOpen,
+	MoreHorizontal,
+	Paperclip,
+	Pin,
+	Printer,
 	Reply,
+	ReplyAll,
 	Trash2,
 } from "lucide-react";
+import { useState } from "react";
 import { DocsMarkdown } from "@/components/docs/DocsMarkdown";
 import { GmailActionTooltip } from "@/components/gmail/GmailActionTooltip";
 import GmailHtmlFrame from "@/components/gmail/GmailHtmlFrame";
 import { Button } from "@/components/ui/button";
+import {
+	DropdownMenu,
+	DropdownMenuContent,
+	DropdownMenuItem,
+	DropdownMenuLabel,
+	DropdownMenuSeparator,
+	DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
 import { cleanEmailBody } from "@/lib/gmail/humanize-body";
+import {
+	printMailMessage,
+	saveMailMessageAsPdf,
+} from "@/lib/gmail/print-message";
 import { cn } from "@/lib/utils";
 
 export interface GmailMessageDetailView {
@@ -22,10 +44,13 @@ export interface GmailMessageDetailView {
 	subject: string;
 	from: string;
 	to: string;
+	cc?: string;
 	date: string;
 	bodyText: string;
 	bodyHtml: string;
 	unread?: boolean;
+	flagged?: boolean;
+	pinned?: boolean;
 	messageIdHeader?: string;
 	references?: string;
 }
@@ -35,10 +60,19 @@ interface GmailMessageViewProps {
 	message: GmailMessageDetailView | null;
 	onBack: () => void;
 	busyAction?: string | null;
+	providerLabel?: "Gmail" | "Outlook";
 	onArchive?: () => void;
 	onTrash?: () => void;
 	onToggleRead?: () => void;
+	onToggleFlag?: () => void;
+	onTogglePin?: () => void;
 	onReply?: () => void;
+	onReplyAll?: () => void;
+	onForward?: () => void;
+	/** Create a calendar meeting about this email. */
+	onCreateMeeting?: () => void | Promise<void>;
+	/** Open compose with the original message attached as .eml. */
+	onForwardAsAttachment?: () => void;
 }
 
 function parseSender(from: string): { name: string; email: string } {
@@ -79,11 +113,20 @@ export default function GmailMessageView({
 	message,
 	onBack,
 	busyAction,
+	providerLabel,
 	onArchive,
 	onTrash,
 	onToggleRead,
+	onToggleFlag,
+	onTogglePin,
 	onReply,
+	onReplyAll,
+	onForward,
+	onCreateMeeting,
+	onForwardAsAttachment,
 }: GmailMessageViewProps) {
+	const [meetingBusy, setMeetingBusy] = useState(false);
+
 	if (loading) {
 		return (
 			<div className="flex flex-col items-center justify-center gap-2 py-16 text-slate-600">
@@ -134,6 +177,111 @@ export default function GmailMessageView({
 								</Button>
 							</GmailActionTooltip>
 						) : null}
+						{onReplyAll ? (
+							<GmailActionTooltip label="Reply all">
+								<Button
+									type="button"
+									variant="ghost"
+									size="icon"
+									className="h-8 w-8 cursor-pointer text-slate-500 hover:bg-slate-100 hover:text-slate-700"
+									aria-label="Reply all"
+									disabled={actionBusy}
+									onClick={onReplyAll}
+								>
+									<ReplyAll className="h-4 w-4" />
+								</Button>
+							</GmailActionTooltip>
+						) : null}
+						{onForward ? (
+							<GmailActionTooltip label="Forward">
+								<Button
+									type="button"
+									variant="ghost"
+									size="icon"
+									className="h-8 w-8 cursor-pointer text-slate-500 hover:bg-slate-100 hover:text-slate-700"
+									aria-label="Forward"
+									disabled={actionBusy}
+									onClick={onForward}
+								>
+									<Forward className="h-4 w-4" />
+								</Button>
+							</GmailActionTooltip>
+						) : null}
+						{onTogglePin ? (
+							<GmailActionTooltip label={message.pinned ? "Unpin" : "Pin"}>
+								<Button
+									type="button"
+									variant="ghost"
+									size="icon"
+									className={cn(
+										"h-8 w-8 cursor-pointer hover:bg-slate-100",
+										message.pinned
+											? "text-[#0f5384] hover:text-[#0f5384]"
+											: "text-slate-500 hover:text-slate-700",
+									)}
+									aria-label={message.pinned ? "Unpin" : "Pin"}
+									aria-pressed={Boolean(message.pinned)}
+									disabled={actionBusy}
+									onClick={onTogglePin}
+								>
+									{busyAction === "pin" || busyAction === "unpin" ? (
+										<Loader2 className="h-4 w-4 animate-spin" />
+									) : (
+										<Pin
+											className={cn(
+												"h-4 w-4 rotate-45",
+												message.pinned && "fill-current",
+											)}
+										/>
+									)}
+								</Button>
+							</GmailActionTooltip>
+						) : null}
+						{onToggleFlag ? (
+							<GmailActionTooltip
+								label={message.flagged ? "Remove flag" : "Flag"}
+							>
+								<Button
+									type="button"
+									variant="ghost"
+									size="icon"
+									className={cn(
+										"h-8 w-8 cursor-pointer hover:bg-slate-100",
+										message.flagged
+											? "text-amber-600 hover:text-amber-700"
+											: "text-slate-500 hover:text-slate-700",
+									)}
+									aria-label={message.flagged ? "Remove flag" : "Flag"}
+									aria-pressed={Boolean(message.flagged)}
+									disabled={actionBusy}
+									onClick={onToggleFlag}
+								>
+									{busyAction === "flag" || busyAction === "unflag" ? (
+										<Loader2 className="h-4 w-4 animate-spin" />
+									) : (
+										<Flag
+											className={cn(
+												"h-4 w-4",
+												message.flagged && "fill-current",
+											)}
+										/>
+									)}
+								</Button>
+							</GmailActionTooltip>
+						) : null}
+						<GmailActionTooltip label="Print">
+							<Button
+								type="button"
+								variant="ghost"
+								size="icon"
+								className="h-8 w-8 cursor-pointer text-slate-500 hover:bg-slate-100 hover:text-slate-700"
+								aria-label="Print"
+								disabled={actionBusy}
+								onClick={() => printMailMessage(message)}
+							>
+								<Printer className="h-4 w-4" />
+							</Button>
+						</GmailActionTooltip>
 						{onArchive ? (
 							<GmailActionTooltip label="Archive">
 								<Button
@@ -197,6 +345,79 @@ export default function GmailMessageView({
 								</Button>
 							</GmailActionTooltip>
 						) : null}
+						{onCreateMeeting || onForwardAsAttachment ? (
+							<DropdownMenu>
+								<GmailActionTooltip
+									label="More actions"
+									side="bottom"
+									align="end"
+								>
+									<DropdownMenuTrigger asChild>
+										<Button
+											type="button"
+											variant="ghost"
+											size="icon"
+											className="h-8 w-8 cursor-pointer text-slate-500 hover:bg-slate-100 hover:text-slate-700"
+											aria-label="More actions"
+											disabled={actionBusy || meetingBusy}
+										>
+											{meetingBusy ? (
+												<Loader2 className="h-4 w-4 animate-spin" />
+											) : (
+												<MoreHorizontal className="h-4 w-4" />
+											)}
+										</Button>
+									</DropdownMenuTrigger>
+								</GmailActionTooltip>
+								<DropdownMenuContent align="end" className="w-56">
+									<DropdownMenuLabel>More actions</DropdownMenuLabel>
+									<DropdownMenuSeparator />
+									{onCreateMeeting ? (
+										<DropdownMenuItem
+											className="cursor-pointer"
+											disabled={meetingBusy}
+											onSelect={() => {
+												void (async () => {
+													setMeetingBusy(true);
+													try {
+														await onCreateMeeting();
+													} finally {
+														setMeetingBusy(false);
+													}
+												})();
+											}}
+										>
+											<div className="flex items-center gap-1">
+												<CalendarPlus className="h-4 w-4" />
+												Meeting
+											</div>
+										</DropdownMenuItem>
+									) : null}
+									{onForwardAsAttachment ? (
+										<DropdownMenuItem
+											className="cursor-pointer"
+											disabled={meetingBusy}
+											onSelect={() => onForwardAsAttachment()}
+										>
+											<div className="flex items-center gap-1">
+												<Paperclip className="h-4 w-4" />
+												Forward as attachment
+											</div>
+										</DropdownMenuItem>
+									) : null}
+									<DropdownMenuItem
+										className="cursor-pointer"
+										disabled={meetingBusy}
+										onSelect={() => saveMailMessageAsPdf(message)}
+									>
+										<div className="flex items-center gap-1">
+											<FileDown className="h-4 w-4" />
+											Save as PDF
+										</div>
+									</DropdownMenuItem>
+								</DropdownMenuContent>
+							</DropdownMenu>
+						) : null}
 					</div>
 				</div>
 			</div>
@@ -207,47 +428,76 @@ export default function GmailMessageView({
 				</h3>
 			</div>
 
-			<div className="flex min-w-0 items-start gap-3 rounded-xl border border-slate-200/80 bg-slate-50/80 px-3 py-3">
-				<div
-					className={cn(
-						"flex h-10 w-10 shrink-0 items-center justify-center rounded-full text-sm font-semibold",
-						"bg-[#0f5384]/15 text-[#0f5384]",
-					)}
-				>
-					{initials(sender.name)}
-				</div>
-				<div className="min-w-0 flex-1 overflow-hidden">
-					<div className="flex items-start justify-between gap-2">
-						<div className="min-w-0">
-							<p className="truncate text-sm font-semibold text-slate-700">
-								{sender.name}
-							</p>
-							{sender.email && sender.email !== sender.name ? (
-								<p className="truncate text-xs text-slate-500">
-									{sender.email}
-								</p>
+			{/* Sender / recipient banner with divider between them */}
+			<div className="flex min-w-0 flex-col rounded-xl border border-slate-200/80 bg-slate-50/80 px-3 py-3">
+				<div className="flex min-w-0 items-start gap-3">
+					<div
+						className={cn(
+							"flex h-10 w-10 shrink-0 items-center justify-center rounded-full text-sm font-semibold",
+							"bg-[#0f5384]/15 text-[#0f5384]",
+						)}
+					>
+						{initials(sender.name)}
+					</div>
+					<div className="min-w-0 flex-1 overflow-hidden">
+						<div className="flex items-start justify-between gap-2">
+							<div className="min-w-0">
+								<div className="flex min-w-0 items-center gap-1.5">
+									<p className="truncate text-sm font-semibold text-slate-700">
+										{sender.name}
+									</p>
+									{providerLabel ? (
+										<span className="shrink-0 text-[10px] font-medium uppercase tracking-wide text-slate-400">
+											{providerLabel}
+										</span>
+									) : null}
+									{message.pinned ? (
+										<Pin
+											className="h-3.5 w-3.5 shrink-0 rotate-45 fill-current text-[#0f5384]"
+											aria-label="Pinned"
+										/>
+									) : null}
+									{message.flagged ? (
+										<Flag
+											className="h-3.5 w-3.5 shrink-0 fill-current text-amber-600"
+											aria-label="Flagged"
+										/>
+									) : null}
+								</div>
+								{sender.email && sender.email !== sender.name ? (
+									<p className="truncate text-xs text-slate-500">
+										{sender.email}
+									</p>
+								) : null}
+							</div>
+							{message.date ? (
+								<span className="shrink-0 text-[11px] tabular-nums text-slate-500">
+									{formatDetailDate(message.date)}
+								</span>
 							) : null}
 						</div>
-						{message.date ? (
-							<span className="shrink-0 text-[11px] tabular-nums text-slate-500">
-								{formatDetailDate(message.date)}
-							</span>
-						) : null}
 					</div>
-					{message.to ? (
-						<p className="mt-1.5 truncate text-xs text-slate-500">
-							To <span className="text-slate-600">{message.to}</span>
-						</p>
-					) : null}
 				</div>
+
+				{message.to ? (
+					<>
+						<div
+							className="my-2.5 border-t border-slate-200"
+							role="separator"
+							aria-hidden
+						/>
+						<p className="truncate text-xs text-slate-500">
+							To: <span className="text-slate-600">{message.to}</span>
+						</p>
+					</>
+				) : null}
 			</div>
 
-			<div
-				className={cn(
-					"min-w-0 overflow-hidden rounded-xl border border-slate-200/80 bg-white",
-					showHtml ? "p-0" : "px-4 py-4",
-				)}
-			>
+			{/* Rule between from/to card and message body */}
+			<div className="h-px w-full bg-slate-200" role="separator" aria-hidden />
+
+			{/* Message body — no card chrome; padding lives on the sheet */}
+			<div className="min-w-0">
 				{showHtml ? (
 					<GmailHtmlFrame html={html} />
 				) : cleaned?.isLinkedInPymk ? (
@@ -260,7 +510,7 @@ export default function GmailMessageView({
 					</p>
 				)}
 				{cleaned && cleaned.notes.length > 0 ? (
-					<div className="mt-4 border-t border-slate-100 px-4 py-3">
+					<div className="mt-4 border-t border-slate-100 pt-3">
 						<p className="text-xs font-medium text-slate-600">Notes</p>
 						<ul className="mt-1 list-disc space-y-0.5 pl-4 text-xs text-slate-500">
 							{cleaned.notes.map((note) => (

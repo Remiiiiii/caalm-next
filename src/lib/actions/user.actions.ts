@@ -939,6 +939,13 @@ export async function getCurrentUser() {
 	return getCurrentUserCached();
 }
 
+const CURRENT_USER_2FA_L1_TTL_MS = 15_000;
+const CURRENT_USER_2FA_L1_MAX = 200;
+const currentUser2FAL1 = new Map<
+	string,
+	{ value: unknown; expiry: number }
+>();
+
 const getCurrentUserFrom2FAImpl = async () => {
 	try {
 		const cookieStore = await cookies();
@@ -950,6 +957,11 @@ const getCurrentUserFrom2FAImpl = async () => {
 				"getCurrentUserFrom2FA - No 2FA completion or user ID cookie found",
 			);
 			return null;
+		}
+
+		const cached = currentUser2FAL1.get(userIdFromCookie.value);
+		if (cached && Date.now() < cached.expiry) {
+			return cached.value;
 		}
 
 		try {
@@ -975,7 +987,7 @@ const getCurrentUserFrom2FAImpl = async () => {
 				: [];
 			const roleName = userRoles[0]?.roleName || "";
 
-			return parseStringify({
+			const parsed = parseStringify({
 				$id: user.$id,
 				fullName: user.fullName,
 				email: user.email,
@@ -995,6 +1007,17 @@ const getCurrentUserFrom2FAImpl = async () => {
 				$createdAt: user.$createdAt,
 				$updatedAt: user.$updatedAt,
 			});
+
+			if (currentUser2FAL1.size >= CURRENT_USER_2FA_L1_MAX) {
+				const oldest = currentUser2FAL1.keys().next().value;
+				if (oldest) currentUser2FAL1.delete(oldest);
+			}
+			currentUser2FAL1.set(userIdFromCookie.value, {
+				value: parsed,
+				expiry: Date.now() + CURRENT_USER_2FA_L1_TTL_MS,
+			});
+
+			return parsed;
 		} catch (fetchError) {
 			console.error(
 				"getCurrentUserFrom2FA - Database fetch failed:",

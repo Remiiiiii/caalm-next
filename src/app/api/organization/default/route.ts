@@ -5,6 +5,7 @@
 
 import { type NextRequest, NextResponse } from "next/server";
 import { getCurrentUser } from "@/lib/actions/user.actions";
+import { getOrgLogoUrlFromSettings } from "@/lib/organizations/org-logo";
 import { getOrganization } from "@/lib/rbac/organizations";
 import {
 	getUserDefaultOrganization,
@@ -57,6 +58,8 @@ export async function GET(request: NextRequest) {
 			orgStatus: org?.status || null,
 			currentPeriodEnd: org?.currentPeriodEnd || null,
 			pilotMonths,
+			logoUrl: getOrgLogoUrlFromSettings(org?.settings) || null,
+			orgName: org?.name || null,
 		});
 	} catch (error) {
 		console.error("[organization/default] Error:", error);

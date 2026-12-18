@@ -131,6 +131,11 @@ const AuthForm = ({ type }: { type: FormType }) => {
 	const [logoutMessage, setLogoutMessage] = useState("");
 	const [accountId, setAccountId] = useState<string | null>(null); // Only used for sign-in OTP
 	const [showOTPModal, setShowOTPModal] = useState(false); // Control OTP modal visibility
+	// Bumped every time a fresh OTP is actually dispatched, so OTPModal can
+	// tell "new code just sent" apart from "same modal still open" and reset
+	// its expired-code banner/timer even when the user retriggers sign-in
+	// without the page ever reloading.
+	const [otpRequestToken, setOtpRequestToken] = useState(0);
 	const [userId, setUserId] = useState<string | null>(null); // For 2FA verification
 	const [success, setSuccess] = useState(false);
 	const [pendingSignup, setPendingSignup] = useState<{
@@ -275,6 +280,7 @@ const AuthForm = ({ type }: { type: FormType }) => {
 					// Always require OTP so an Appwrite session can be established
 					// (including invitees who just accepted an invitation).
 					setShowOTPModal(true);
+					setOtpRequestToken((token) => token + 1);
 				} else {
 					setErrorMessage(res?.error || "Failed to sign in. Please try again.");
 				}
@@ -297,6 +303,7 @@ const AuthForm = ({ type }: { type: FormType }) => {
 					email: values.email,
 					fullName: values.fullName || "",
 				});
+				setOtpRequestToken((token) => token + 1);
 			} catch {
 				setErrorMessage("Failed to create an account. Please try again.");
 			} finally {
@@ -673,6 +680,7 @@ const AuthForm = ({ type }: { type: FormType }) => {
 					email={form.getValues("email")}
 					accountId={accountId || ""}
 					isOpen={showOTPModal && !!accountId}
+					requestToken={otpRequestToken}
 					onClose={() => {
 						setShowOTPModal(false);
 					}}
@@ -822,6 +830,7 @@ const AuthForm = ({ type }: { type: FormType }) => {
 				<OTPModal
 					email={pendingSignup.email}
 					isOpen={!!pendingSignup}
+					requestToken={otpRequestToken}
 					onClose={() => {
 						setPendingSignup(null);
 					}}

@@ -87,6 +87,10 @@ export type Ticket = {
 	environment?: string | null;
 	confirmedNoDuplicate?: boolean | null;
 	confirmedProductBug?: boolean | null;
+	/** AI-suggested priority bucket, a hint only. Never used by assignment/status logic. */
+	suggestedPriority?: TicketSeverity | null;
+	/** One-sentence rationale for suggestedPriority, from the same agent. */
+	suggestedPriorityReason?: string | null;
 	$createdAt?: string;
 	$updatedAt?: string;
 };

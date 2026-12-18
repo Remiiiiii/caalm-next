@@ -4,6 +4,19 @@ import { ID, Query } from "node-appwrite";
 import { createAdminClient } from "@/lib/appwrite";
 import { appwriteConfig } from "@/lib/appwrite/config";
 import {
+	EMPTY_MAILBOX_SIGNATURES,
+	getActiveMailboxSignatureHtml,
+	type MailboxSignaturesStore,
+	parseMailboxSignaturesStore,
+	serializeMailboxSignaturesStore,
+	upsertMailboxSignature,
+} from "@/lib/email/mailbox-signatures";
+import {
+	type MailPrefs,
+	parseMailPrefsJson,
+	serializeMailPrefs,
+} from "@/lib/mail/mail-prefs";
+import {
 	calculateTokenExpiry,
 	isTokenExpired,
 	refreshAccessToken,
@@ -21,6 +34,11 @@ export interface OutlookMailIntegration {
 	connected_at?: string;
 	access_token?: string;
 	refresh_token?: string;
+	/** CAALM-saved mailbox signature HTML (Outlook has no Graph signature API). */
+	signature_html?: string;
+	/** JSON library of named signatures + activeId. */
+	signatures_json?: string;
+	mail_prefs_json?: string;
 }
 
 export interface UpsertOutlookMailIntegrationData {
@@ -213,4 +231,87 @@ export async function getOutlookMailIntegrationStatus(userId: string): Promise<{
 		status: integration.status,
 		lastError: integration.last_error || undefined,
 	};
+}
+
+export async function getOutlookMailSignaturesStore(
+	userId: string,
+): Promise<MailboxSignaturesStore | null> {
+	const integration = await getOutlookMailIntegration(userId);
+	if (!integration || integration.status === "disconnected") return null;
+	return parseMailboxSignaturesStore(
+		integration.signatures_json,
+		integration.signature_html,
+	);
+}
+
+export async function getOutlookMailSignatureHtml(
+	userId: string,
+): Promise<string | null> {
+	const store = await getOutlookMailSignaturesStore(userId);
+	if (!store) return null;
+	return getActiveMailboxSignatureHtml(store);
+}
+
+export async function saveOutlookMailSignaturesStore(
+	userId: string,
+	store: MailboxSignaturesStore,
+): Promise<void> {
+	const integration = await getOutlookMailIntegration(userId);
+	if (!integration?.$id || integration.status === "disconnected") {
+		throw new Error("Outlook mail not connected");
+	}
+	const adminClient = await createAdminClient();
+	await adminClient.tablesDB.updateRow({
+		databaseId: appwriteConfig.databaseId!,
+		tableId: appwriteConfig.outlookMailIntegrationsCollectionId!,
+		rowId: integration.$id,
+		data: {
+			signatures_json: serializeMailboxSignaturesStore(store),
+			signature_html: getActiveMailboxSignatureHtml(store) || "",
+		},
+	});
+}
+
+export async function setOutlookMailSignatureHtml(
+	userId: string,
+	signatureHtml: string | null,
+): Promise<void> {
+	const existing =
+		(await getOutlookMailSignaturesStore(userId)) || EMPTY_MAILBOX_SIGNATURES;
+	if (!signatureHtml?.trim()) {
+		await saveOutlookMailSignaturesStore(userId, EMPTY_MAILBOX_SIGNATURES);
+		return;
+	}
+	const active = existing.items.find((item) => item.id === existing.activeId);
+	const next = upsertMailboxSignature(existing, {
+		id: active?.id,
+		name: active?.name || "Signature",
+		html: signatureHtml,
+	});
+	await saveOutlookMailSignaturesStore(userId, next);
+}
+
+export async function getOutlookMailPrefs(
+	userId: string,
+): Promise<MailPrefs | null> {
+	const integration = await getOutlookMailIntegration(userId);
+	if (!integration || integration.status === "disconnected") return null;
+	return parseMailPrefsJson(integration.mail_prefs_json);
+}
+
+export async function saveOutlookMailPrefs(
+	userId: string,
+	prefs: MailPrefs,
+): Promise<void> {
+	const integration = await getOutlookMailIntegration(userId);
+	if (!integration?.$id || integration.status === "disconnected") {
+		throw new Error("Outlook mail not connected");
+	}
+	const adminClient = await createAdminClient();
+	await adminClient.tablesDB.updateRow({
+		databaseId: appwriteConfig.databaseId!,
+		tableId: appwriteConfig.outlookMailIntegrationsCollectionId!,
+		rowId: integration.$id,
+		data: { mail_prefs_json: serializeMailPrefs(prefs) },
+	});
 }

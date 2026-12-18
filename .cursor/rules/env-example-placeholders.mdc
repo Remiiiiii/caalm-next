@@ -36,7 +36,7 @@ CRON_SECRET=7f3a9c2e1b...
 These are OK because they are public, local, or flags — not credentials:
 
 - Localhost URLs (`http://localhost:3000`)
-- Public Appwrite endpoint (`https://fra.cloud.appwrite.io/v1`)
+- Public Appwrite endpoint (`https://nyc.cloud.appwrite.io/v1`)
 - Booleans / numbers (`true`, `false`, `30`, `90`)
 - Documented public demo names (`caalm-demo`, `APP_MODE=demo`)
 - Example domains already in the file (`caalmsolutions.com`)

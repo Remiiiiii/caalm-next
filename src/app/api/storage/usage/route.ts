@@ -16,17 +16,24 @@ export async function GET(_request: NextRequest) {
 		}
 
 		const cacheKey = CACHE_KEYS.storage.usage(user.$id);
-		const { limitBytes, limitGB } = await resolveStorageLimitForUser(user.$id);
 
-		try {
-			const totalSpace = await CacheManager.withCache(
+		const [limitResult, usageResult] = await Promise.all([
+			resolveStorageLimitForUser(user.$id),
+			CacheManager.withCache(
 				"storage/usage",
 				cacheKey,
 				async () => await getTotalSpaceUsed(),
-			);
+			).then(
+				(totalSpace) => ({ ok: true as const, totalSpace }),
+				(usageError: unknown) => ({ ok: false as const, usageError }),
+			),
+		]);
+		const { limitBytes, limitGB } = limitResult;
 
+		try {
+			if (!usageResult.ok) throw usageResult.usageError;
 			return NextResponse.json({
-				...totalSpace,
+				...usageResult.totalSpace,
 				limitBytes,
 				limitGB,
 			});

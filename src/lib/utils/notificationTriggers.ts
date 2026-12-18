@@ -1,3 +1,6 @@
+import { notificationHrefFor } from "@/lib/notifications/entityLinks";
+import { ensureTaskNotificationTypes } from "@/lib/notifications/task-notification-types";
+
 // Lazy import to avoid initialization errors when Twilio is not configured
 let notificationService: any = null; // eslint-disable-line @typescript-eslint/no-explicit-any
 
@@ -141,6 +144,12 @@ function getFallbackTriggers(): Record<string, NotificationTrigger> {
 			defaultTitle: "Obligation reminder",
 			defaultMessage: "A contract obligation is due soon.",
 		},
+		"trial-expiry-warning": {
+			type: "trial-expiry-warning",
+			priority: "high" as const,
+			defaultTitle: "Trial ending soon",
+			defaultMessage: "Your organization's trial has 7 days left.",
+		},
 		"task-completed": {
 			type: "task-completed",
 			priority: "low" as const,
@@ -248,9 +257,13 @@ export async function triggerContractExpiryNotification(
 	contractName: string,
 	expiryDate: string,
 	daysUntilExpiry: number,
+	contractId?: string,
 ): Promise<void> {
 	const priority =
 		daysUntilExpiry <= 7 ? "urgent" : daysUntilExpiry <= 30 ? "high" : "medium";
+	const href = contractId
+		? notificationHrefFor("contract", contractId)
+		: null;
 
 	await triggerNotification("contract-expiry", {
 		userId,
@@ -263,8 +276,11 @@ export async function triggerContractExpiryNotification(
 			contractName,
 			expiryDate,
 			daysUntilExpiry,
-			actionUrl: "/contracts",
-			actionText: "View Contracts",
+			entityType: "contract",
+			entityId: contractId,
+			dueAt: expiryDate,
+			actionUrl: href || "/contracts",
+			actionText: href ? "Open contract" : "View Contracts",
 		},
 	});
 }
@@ -375,6 +391,21 @@ export async function triggerNewUserRequestNotification(
 		const { getAllSuperAdmins, getAllAdmins } = await import(
 			"./get-users-by-role"
 		);
+		const { getUserByEmail } = await import("@/lib/actions/user.actions");
+		const requester = await getUserByEmail(userEmail).catch(() => null);
+		const requestedOn = new Date().toISOString().slice(0, 10);
+		const requestMetadata = {
+			userEmail,
+			userFullName,
+			userId: requester?.$id || null,
+			department: requester?.department || requester?.departmentLabel || null,
+			organization: requester?.orgId || "default_organization",
+			requestedAccess: "CAALM account",
+			requestStatus: "Pending review",
+			requestedOn,
+			actionUrl: "/dashboard",
+			actionText: "Review Request",
+		};
 		const recipients = [
 			...(await getAllSuperAdmins()),
 			...(await getAllAdmins()),
@@ -389,12 +420,7 @@ export async function triggerNewUserRequestNotification(
 				userId: recipient.$id || recipient.accountId,
 				title: "New User Request",
 				message: `${userFullName} (${userEmail}) has requested access to CAALM Solutions.`,
-				metadata: {
-					userEmail,
-					userFullName,
-					actionUrl: "/dashboard",
-					actionText: "Review Request",
-				},
+				metadata: requestMetadata,
 			});
 		}
 
@@ -676,14 +702,10 @@ export async function triggerTaskStatusChangedNotification({
 		actionText: "View Tasks",
 	};
 
+	await ensureTaskNotificationTypes();
+
 	const service = await getNotificationService();
-	const triggers = await getNotificationTriggers();
-	const type =
-		newStatus === "done" && triggers["task-completed"]
-			? "task-completed"
-			: triggers["task-assigned"]
-				? "task-assigned"
-				: "info";
+	const type = newStatus === "done" ? "task-completed" : "task-assigned";
 
 	try {
 		await service.createNotification({
@@ -696,6 +718,8 @@ export async function triggerTaskStatusChangedNotification({
 			metadata,
 			actionUrl: "/team/tasks",
 			actionText: "View Tasks",
+			entityType: "task",
+			entityId: taskId,
 			priority:
 				newStatus === "done" || newStatus === "blocked" ? "high" : "medium",
 		});
@@ -714,12 +738,14 @@ export async function triggerTaskStatusChangedNotification({
 		userId,
 		title,
 		message,
-		type: "info",
+		type,
 		priority:
 			newStatus === "done" || newStatus === "blocked" ? "high" : "medium",
 		triggerType: "automatic",
 		actionUrl: "/team/tasks",
 		actionText: "View Tasks",
+		entityType: "task",
+		entityId: taskId,
 		metadata: JSON.stringify(metadata),
 	});
 }
@@ -745,20 +771,22 @@ export async function triggerTaskAssignedNotification({
 	const dueLabel = formatDate(dueDate);
 	const title = `Task assigned: ${taskTitle}`;
 	const message = `${assignedBy} assigned you "${taskTitle}" due ${dueLabel}.`;
+	const actionUrl = `/team/tasks?taskId=${encodeURIComponent(taskId)}`;
 	const metadata = {
 		taskTitle,
 		dueDate,
 		assignedBy,
 		taskId,
 		eventId,
-		actionUrl: "/team/tasks",
+		actionUrl,
 		actionText: "View Tasks",
 		priority: "high",
 	};
 
+	await ensureTaskNotificationTypes();
+
 	const service = await getNotificationService();
-	const triggers = await getNotificationTriggers();
-	const type = triggers["task-assigned"] ? "task-assigned" : "info";
+	const type = "task-assigned";
 
 	try {
 		await service.createNotification({
@@ -769,8 +797,11 @@ export async function triggerTaskAssignedNotification({
 			triggerType: "automatic",
 			triggeredBy: "system",
 			metadata,
-			actionUrl: "/team/tasks",
+			actionUrl,
 			actionText: "View Tasks",
+			entityType: "task",
+			entityId: taskId,
+			dueAt: dueDate,
 			priority: "high",
 		});
 		return;
@@ -788,11 +819,13 @@ export async function triggerTaskAssignedNotification({
 		userId,
 		title,
 		message,
-		type: "info",
+		type,
 		priority: "high",
 		triggerType: "automatic",
-		actionUrl: "/team/tasks",
+		actionUrl,
 		actionText: "View Tasks",
+		entityType: "task",
+		entityId: taskId,
 		metadata: JSON.stringify(metadata),
 	});
 }

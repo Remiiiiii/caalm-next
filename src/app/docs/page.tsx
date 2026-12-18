@@ -1,6 +1,7 @@
 import {
 	ArrowRight,
 	BookOpen,
+	Bot,
 	Compass,
 	HeartHandshake,
 	LifeBuoy,
@@ -41,6 +42,12 @@ const highlights = [
 		body: "Constituents, gifts, campaigns, volunteers, and fund/990 settings.",
 		href: "/docs/reference/constituents",
 		icon: HeartHandshake,
+	},
+	{
+		title: "Get help with Ask CAALM",
+		body: "Error messages, wrong answers, missing tasks, and how to report a bad answer.",
+		href: "/docs/ask-caalm/troubleshooting",
+		icon: Bot,
 	},
 	{
 		title: "Unstick a problem",

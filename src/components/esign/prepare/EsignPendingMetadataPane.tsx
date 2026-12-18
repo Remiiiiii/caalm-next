@@ -1,6 +1,6 @@
 "use client";
 
-import { Check, Copy, PenLine } from "lucide-react";
+import { Check, Copy, Loader2, PenLine, ShieldCheck } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
@@ -10,6 +10,7 @@ import {
 	TooltipProvider,
 	TooltipTrigger,
 } from "@/components/ui/tooltip";
+import { useToast } from "@/hooks/use-toast";
 import { getSignerColorWay } from "@/lib/esign/signer-colors";
 import type { EsignEnvelope, EsignRecipient } from "@/lib/esign/types";
 import { cn } from "@/lib/utils";
@@ -45,6 +46,8 @@ export function EsignPendingMetadataPane({
 	links: Array<{ recipientId: string; url: string; token?: string }>;
 }) {
 	const router = useRouter();
+	const { toast } = useToast();
+	const [verifying, setVerifying] = useState(false);
 	const [copiedRecipientId, setCopiedRecipientId] = useState<string | null>(
 		null,
 	);
@@ -87,6 +90,39 @@ export function EsignPendingMetadataPane({
 		}, 1500);
 	};
 
+	const verifyIntegrity = async () => {
+		if (verifying) return;
+		setVerifying(true);
+		try {
+			const res = await fetch(`/api/esign/envelopes/${envelope.$id}/verify`);
+			const result = await res.json();
+			if (!result.sealed) {
+				toast({
+					title: "No integrity seal",
+					description: result.reason || "This document has no recorded seal.",
+				});
+				return;
+			}
+			toast({
+				title: result.verified
+					? "Document is legitimate"
+					: "Verification failed",
+				description: result.verified
+					? "The signed document matches its recorded cryptographic seal."
+					: "This document does not match its recorded seal — it may have been altered.",
+				variant: result.verified ? undefined : "destructive",
+			});
+		} catch {
+			toast({
+				title: "Verification failed",
+				description: "Could not reach the verification service.",
+				variant: "destructive",
+			});
+		} finally {
+			setVerifying(false);
+		}
+	};
+
 	const activity = [
 		{
 			id: "sent",
@@ -106,11 +142,20 @@ export function EsignPendingMetadataPane({
 		<div className="space-y-4">
 			<div>
 				<h2 className="text-xl font-semibold sidebar-gradient-text">
-					Document pending
+					{envelope.status === "completed"
+						? "Document completed"
+						: "Document pending"}
 				</h2>
 				<p className="mt-1 text-sm text-slate-600">
-					Waiting on {signers.length - signedCount} recipient
-					{signers.length - signedCount === 1 ? "" : "s"}
+					{envelope.status === "completed"
+						? `Signed by all ${signers.length} recipient${signers.length === 1 ? "" : "s"}${
+								envelope.completedAt
+									? ` on ${new Date(envelope.completedAt).toLocaleDateString()}`
+									: ""
+							}`
+						: `Waiting on ${signers.length - signedCount} recipient${
+								signers.length - signedCount === 1 ? "" : "s"
+							}`}
 				</p>
 				{selfLink ? (
 					<Button
@@ -123,6 +168,22 @@ export function EsignPendingMetadataPane({
 					>
 						<PenLine className="h-4 w-4" />
 						Sign
+					</Button>
+				) : null}
+				{envelope.status === "completed" && envelope.signedDocumentFileId ? (
+					<Button
+						variant="outline"
+						size="sm"
+						className="mt-3"
+						disabled={verifying}
+						onClick={verifyIntegrity}
+					>
+						{verifying ? (
+							<Loader2 className="h-4 w-4 animate-spin" />
+						) : (
+							<ShieldCheck className="h-4 w-4" />
+						)}
+						{verifying ? "Checking…" : "Verify integrity"}
 					</Button>
 				) : null}
 			</div>

@@ -3,6 +3,7 @@
 import { AlertTriangle } from "lucide-react";
 import type { Models } from "node-appwrite";
 import ContractExpiryAlertsWidget from "@/components/ContractExpiryAlertsWidget";
+import { DailyBriefTrigger } from "@/components/dashboard/daily-brief/DailyBriefTrigger";
 import { DepartmentActionQueue } from "@/components/dashboard/department/DepartmentActionQueue";
 import { DepartmentComplianceHero } from "@/components/dashboard/department/DepartmentComplianceHero";
 import { DepartmentContractsTable } from "@/components/dashboard/department/DepartmentContractsTable";
@@ -120,6 +121,8 @@ export default function DepartmentManagerDashboard({
 				userName={displayName}
 				user={user}
 			/>
+
+			<DailyBriefTrigger division={data?.division || division} />
 
 			<RiskImpactHeroCard
 				snapshot={riskImpact}
