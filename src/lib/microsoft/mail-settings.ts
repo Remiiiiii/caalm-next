@@ -1,5 +1,4 @@
 import type { AutomaticRepliesState } from "@/lib/mail/automatic-replies";
-import { listMailFolders } from "@/lib/microsoft/mail-client";
 
 const GRAPH_BASE = "https://graph.microsoft.com/v1.0";
 
@@ -133,29 +132,96 @@ export type MailStorageSummary = {
 	folders: MailStorageFolderRow[];
 };
 
+const PR_MESSAGE_SIZE_EXTENDED_ID = "Long 0x0E08";
+
+type GraphStorageFolder = {
+	id: string;
+	displayName: string;
+	totalItemCount?: number;
+	singleValueExtendedProperties?: { id?: string; value?: string }[];
+};
+
+function isMessageSizeExtendedProp(id: string | undefined): boolean {
+	if (!id) return false;
+	const normalized = id.trim().toLowerCase();
+	return normalized === "long 0xe08" || normalized === "long 0x0e08";
+}
+
+async function fetchOutlookStorageFolders(
+	accessToken: string,
+	includeSize: boolean,
+): Promise<GraphStorageFolder[]> {
+	const expand = includeSize
+		? `&$expand=singleValueExtendedProperties($filter=id%20eq%20'${encodeURIComponent(PR_MESSAGE_SIZE_EXTENDED_ID)}')`
+		: "";
+	let nextPath: string | null =
+		`/me/mailFolders?$top=100&$select=id,displayName,totalItemCount${expand}`;
+	const folders: GraphStorageFolder[] = [];
+
+	while (nextPath) {
+		const page = await graphFetch<{
+			value?: GraphStorageFolder[];
+			"@odata.nextLink"?: string;
+		}>(accessToken, nextPath);
+		folders.push(...(page.value || []));
+		const nextLink = page["@odata.nextLink"];
+		nextPath = nextLink
+			? nextLink.startsWith(GRAPH_BASE)
+				? nextLink.slice(GRAPH_BASE.length)
+				: nextLink
+			: null;
+	}
+
+	return folders;
+}
+
 export async function getOutlookStorageSummary(
 	accessToken: string,
 ): Promise<MailStorageSummary> {
-	const [settings, folders] = await Promise.all([
-		graphFetch<{
-			storageQuota?: {
-				used?: number;
-				storageQuotaLimit?: number;
-			};
-		}>(accessToken, "/me/mailboxSettings?$select=storageQuota"),
-		listMailFolders(accessToken),
-	]);
-	const used = settings.storageQuota?.used ?? null;
-	const limit = settings.storageQuota?.storageQuotaLimit ?? null;
-	return {
-		usedBytes: used,
-		quotaBytes: limit,
-		folders: folders.map((f) => ({
+	// Graph v1.0 mailboxSettings has no storageQuota property, and total mailbox
+	// quota is not exposed to delegated mail tokens without admin Reports.Read.All.
+	// Read folder item counts and PR_MESSAGE_SIZE_EXTENDED (Long 0x0E08) instead.
+	let rawFolders: GraphStorageFolder[];
+	try {
+		rawFolders = await fetchOutlookStorageFolders(accessToken, true);
+	} catch (error) {
+		const status = (error as { status?: number })?.status;
+		if (status !== 400) throw error;
+		// Some mailboxes reject the extended property expand; retry with counts only.
+		rawFolders = await fetchOutlookStorageFolders(accessToken, false);
+	}
+
+	let usedTotal = 0;
+	let hasAnySize = false;
+	const folders: MailStorageFolderRow[] = rawFolders.map((f) => {
+		const sizeProp = f.singleValueExtendedProperties?.find((p) =>
+			isMessageSizeExtendedProp(p.id),
+		);
+		const rawValue = sizeProp?.value?.trim();
+		const parsedSize = rawValue ? Number(rawValue) : Number.NaN;
+		const sizeBytes =
+			Number.isFinite(parsedSize) && parsedSize >= 0
+				? Math.trunc(parsedSize)
+				: null;
+		if (sizeBytes !== null) {
+			usedTotal += sizeBytes;
+			hasAnySize = true;
+		}
+		return {
 			id: f.id,
 			name: f.displayName,
-			messageCount: 0,
-			sizeBytes: null,
-		})),
+			messageCount:
+				typeof f.totalItemCount === "number" && f.totalItemCount >= 0
+					? f.totalItemCount
+					: 0,
+			sizeBytes,
+		};
+	});
+
+	return {
+		usedBytes: hasAnySize ? usedTotal : null,
+		quotaBytes: null,
+		folders,
 	};
 }
 

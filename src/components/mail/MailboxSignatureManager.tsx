@@ -80,7 +80,7 @@ type MailboxSignatureManagerProps = {
 type View = "list" | "edit";
 
 const FIELD_INPUT_CLASS =
-	"h-auto rounded-lg border border-slate-300 bg-white px-2.5 py-[7px] text-[12px] text-slate-800 placeholder:text-slate-400";
+	"h-auto w-full rounded-lg border-[0.25px] border-slate-300 bg-white px-2.5 py-[7px] text-[12px] text-slate-700 placeholder:text-slate-400";
 
 export const MailboxSignatureManager = forwardRef<
 	MailboxSignatureManagerHandle,
@@ -374,7 +374,7 @@ export const MailboxSignatureManager = forwardRef<
 										aria-label="Use this signature on new messages"
 										className="h-[17px] w-[17px] shrink-0 accent-[#0f5384]"
 									/>
-									<span className="truncate text-sm font-medium text-[#1C2733]">
+									<span className="truncate text-sm font-medium text-slate-700">
 										{item.name}
 									</span>
 									{isActive ? (
@@ -389,7 +389,7 @@ export const MailboxSignatureManager = forwardRef<
 								</label>
 								<button
 									type="button"
-									className="rounded p-1.5 text-slate-500 hover:bg-slate-100 hover:text-navy"
+									className="rounded p-1.5 text-slate-500 hover:bg-slate-100 hover:text-slate-700"
 									aria-label={`Edit ${item.name}`}
 									onClick={() => openEdit(item)}
 								>
@@ -418,10 +418,10 @@ export const MailboxSignatureManager = forwardRef<
 	const editBody = (
 		<Form {...form}>
 			<form
-				className="grid grid-cols-1 items-start gap-5 min-[720px]:grid-cols-[1.1fr_1fr]"
+				className="grid grid-cols-1 gap-5"
 				onSubmit={(e) => e.preventDefault()}
 			>
-				<div className="rounded-xl border border-slate-200 bg-white p-5 shadow-sm">
+				<div className="w-full rounded-xl border border-slate-200 bg-white p-5 shadow-sm">
 					{logoAvailable ? (
 						<FormField
 							control={form.control}
@@ -435,7 +435,7 @@ export const MailboxSignatureManager = forwardRef<
 											aria-label="Include organization logo"
 										/>
 									</FormControl>
-									<FormLabel className="text-[12px] font-semibold text-slate-800">
+									<FormLabel className="text-[12px] font-semibold text-slate-700">
 										Organization logo
 									</FormLabel>
 								</FormItem>
@@ -446,13 +446,13 @@ export const MailboxSignatureManager = forwardRef<
 							Set an organization logo in Settings to show it above the name.
 						</p>
 					)}
-					<div className="grid grid-cols-1 gap-3 min-[400px]:grid-cols-2">
+					<div className="grid grid-cols-1 gap-4 min-[400px]:grid-cols-2">
 						<FormField
 							control={form.control}
 							name="name"
 							render={({ field }) => (
-								<FormItem className="mb-0">
-									<FormLabel className="mb-1 block text-[11px] font-semibold text-slate-800">
+								<FormItem className="mb-0 min-w-0">
+									<FormLabel className="mb-1 block text-[11px] font-semibold text-slate-700">
 										Name
 									</FormLabel>
 									<FormControl>
@@ -471,8 +471,8 @@ export const MailboxSignatureManager = forwardRef<
 							control={form.control}
 							name="position"
 							render={({ field }) => (
-								<FormItem className="mb-0">
-									<FormLabel className="mb-1 block text-[11px] font-semibold text-slate-800">
+								<FormItem className="mb-0 min-w-0">
+									<FormLabel className="mb-1 block text-[11px] font-semibold text-slate-700">
 										Position
 									</FormLabel>
 									<FormControl>
@@ -491,8 +491,8 @@ export const MailboxSignatureManager = forwardRef<
 							control={form.control}
 							name="phone"
 							render={({ field }) => (
-								<FormItem className="mb-0">
-									<FormLabel className="mb-1 block text-[11px] font-semibold text-slate-800">
+								<FormItem className="mb-0 min-w-0">
+									<FormLabel className="mb-1 block text-[11px] font-semibold text-slate-700">
 										Phone number
 									</FormLabel>
 									<FormControl>
@@ -518,8 +518,8 @@ export const MailboxSignatureManager = forwardRef<
 							control={form.control}
 							name="email"
 							render={({ field }) => (
-								<FormItem className="mb-0">
-									<FormLabel className="mb-1 block text-[11px] font-semibold text-slate-800">
+								<FormItem className="mb-0 min-w-0">
+									<FormLabel className="mb-1 block text-[11px] font-semibold text-slate-700">
 										Email address
 									</FormLabel>
 									<FormControl>
@@ -539,8 +539,8 @@ export const MailboxSignatureManager = forwardRef<
 							control={form.control}
 							name="website"
 							render={({ field }) => (
-								<FormItem className="mb-0">
-									<FormLabel className="mb-1 block text-[11px] font-semibold text-slate-800">
+								<FormItem className="mb-0 min-w-0">
+									<FormLabel className="mb-1 block text-[11px] font-semibold text-slate-700">
 										Website
 									</FormLabel>
 									<FormControl>
@@ -559,8 +559,8 @@ export const MailboxSignatureManager = forwardRef<
 							control={form.control}
 							name="address"
 							render={({ field }) => (
-								<FormItem className="mb-0">
-									<FormLabel className="mb-1 block text-[11px] font-semibold text-slate-800">
+								<FormItem className="mb-0 min-w-0">
+									<FormLabel className="mb-1 block text-[11px] font-semibold text-slate-700">
 										Address
 									</FormLabel>
 									<FormControl>
@@ -580,8 +580,8 @@ export const MailboxSignatureManager = forwardRef<
 						control={form.control}
 						name="quote"
 						render={({ field }) => (
-							<FormItem className="mt-3">
-								<FormLabel className="mb-1 block text-[11px] font-semibold text-slate-800">
+							<FormItem className="mt-4">
+								<FormLabel className="mb-1 block text-[11px] font-semibold text-slate-700">
 									Quote
 								</FormLabel>
 								<FormControl>
@@ -601,7 +601,7 @@ export const MailboxSignatureManager = forwardRef<
 						)}
 					/>
 				</div>
-				<div className="rounded-xl border border-dashed border-slate-300 bg-slate-50 p-[22px] min-[720px]:sticky min-[720px]:top-0">
+				<div className="w-full rounded-xl border border-dashed border-slate-300 bg-slate-50 p-[22px]">
 					<p className="mb-3.5 text-[10px] font-bold uppercase tracking-[0.05em] text-slate-400">
 						Live preview
 					</p>
@@ -624,7 +624,7 @@ export const MailboxSignatureManager = forwardRef<
 											"rounded-full border px-3 py-1.5 text-[11px] font-semibold transition-colors",
 											active
 												? "border-[#C9DFF0] bg-[#E8F1FA] text-[#0f5384]"
-												: "border-transparent bg-transparent text-slate-600 hover:text-slate-800",
+												: "border-transparent bg-transparent text-slate-600 hover:text-slate-700",
 										)}
 									>
 										{label}
@@ -706,7 +706,7 @@ export const MailboxSignatureManager = forwardRef<
 					<p className="text-sm font-medium text-slate-700">Email signature</p>
 					<button
 						type="button"
-						className="shrink-0 text-sm font-medium text-navy hover:underline"
+						className="shrink-0 text-sm font-medium text-slate-700 hover:underline"
 						onClick={openManage}
 					>
 						Manage

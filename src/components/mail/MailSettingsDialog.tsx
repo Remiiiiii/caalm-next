@@ -3,7 +3,7 @@
 import {
 	Loader2,
 	Mail,
-	Reply,
+	Save,
 	Settings,
 	User,
 	Users,
@@ -13,8 +13,15 @@ import {
 	MailboxSignatureManager,
 	type MailboxActiveSignature,
 } from "@/components/mail/MailboxSignatureManager";
+import { NoteTimePicker } from "@/components/notes/NoteCalendarPinFields";
 import { AppDialog } from "@/components/ui/app-dialog";
 import { Button } from "@/components/ui/button";
+import {
+	CaalmDatePicker,
+	parseIsoDateLocal,
+	toIsoDateLocal,
+} from "@/components/ui/caalm-date-picker";
+import { Label } from "@/components/ui/label";
 import { Switch } from "@/components/ui/switch";
 import { Textarea } from "@/components/ui/textarea";
 import { useToast } from "@/hooks/use-toast";
@@ -36,6 +43,39 @@ type MailSubNav =
 	| "attachments"
 	| "retention"
 	| "people";
+
+const DEFAULT_START_TIME = "09:00";
+const DEFAULT_END_TIME = "17:00";
+
+/** Parse an ISO timestamp (treating timezone-less Graph UTC values as UTC) into local date and time parts. */
+function splitIsoToLocalDateTime(value: string | null): {
+	date: string;
+	time: string;
+} {
+	if (!value) return { date: "", time: "" };
+	const trimmed = value.trim();
+	if (!trimmed) return { date: "", time: "" };
+	const hasZone = /([zZ]|[+-]\d{2}:\d{2})$/.test(trimmed);
+	const parsed = new Date(hasZone ? trimmed : `${trimmed}Z`);
+	if (Number.isNaN(parsed.getTime())) return { date: "", time: "" };
+	return {
+		date: toIsoDateLocal(parsed),
+		time: `${String(parsed.getHours()).padStart(2, "0")}:${String(parsed.getMinutes()).padStart(2, "0")}`,
+	};
+}
+
+/** Combine a local yyyy-MM-dd date and HH:mm time into a UTC ISO string. */
+function combineLocalDateTimeToIso(
+	dateIso: string,
+	time: string,
+): string | null {
+	const day = parseIsoDateLocal(dateIso);
+	if (!day) return null;
+	const match = /^(\d{1,2}):(\d{2})$/.exec(time.trim());
+	if (!match) return null;
+	day.setHours(Number(match[1]), Number(match[2]), 0, 0);
+	return day.toISOString();
+}
 
 function formatBytes(bytes: number | null | undefined): string {
 	if (bytes == null || Number.isNaN(bytes)) return "—";
@@ -285,7 +325,7 @@ export function MailSettingsDialog({
 						<p className="text-[11px] font-semibold uppercase tracking-wide text-slate-400">
 							Signed in as
 						</p>
-						<p className="mt-1 text-sm font-medium text-slate-800">
+						<p className="mt-1 text-sm font-medium text-slate-700">
 							{accountEmail || mailboxEmail || "—"}
 						</p>
 					</div>
@@ -303,12 +343,15 @@ export function MailSettingsDialog({
 				);
 			}
 			if (!ooo) return null;
+			const startParts = splitIsoToLocalDateTime(ooo.startAt);
+			const endParts = splitIsoToLocalDateTime(ooo.endAt);
+			const oooDisabled = Boolean(ooo.needsReconnect || oooSaving);
 			return (
 				<div className="space-y-4">
 					{ooo.needsReconnect && provider === "outlook" ? (
-						<div className="rounded-lg border border-amber-200 bg-amber-50 px-3 py-2.5 text-sm text-amber-900">
-							<p className="font-medium">Reconnect Outlook mail</p>
-							<p className="mt-1 text-[13px]">
+						<div className="rounded-lg border border-orange/20 bg-orange/10 px-3 py-2.5 text-sm text-slate-700">
+							<p className="font-medium text-slate-700">Reconnect Outlook mail</p>
+							<p className="mt-1 text-[13px] text-slate-600">
 								CAALM needs mailbox settings permission to sync automatic
 								replies. Reconnect in Integrations, then return here.
 							</p>
@@ -325,7 +368,7 @@ export function MailSettingsDialog({
 					) : null}
 					<div className="flex items-center justify-between gap-3 rounded-lg border border-slate-200 bg-white px-3 py-2.5">
 						<div>
-							<p className="text-sm font-medium text-slate-800">
+							<p className="text-sm font-medium text-slate-700">
 								Send automatic replies
 							</p>
 							<p className="text-xs text-slate-500">
@@ -335,7 +378,7 @@ export function MailSettingsDialog({
 						</div>
 						<Switch
 							checked={ooo.enabled}
-							disabled={ooo.needsReconnect || oooSaving}
+							disabled={oooDisabled}
 							onCheckedChange={(enabled) =>
 								setOoo((prev) => (prev ? { ...prev, enabled } : prev))
 							}
@@ -348,7 +391,7 @@ export function MailSettingsDialog({
 								<p className="text-sm text-slate-700">Only during a date range</p>
 								<Switch
 									checked={ooo.scheduledOnly}
-									disabled={oooSaving}
+									disabled={oooDisabled}
 									onCheckedChange={(scheduledOnly) =>
 										setOoo((prev) =>
 											prev ? { ...prev, scheduledOnly } : prev,
@@ -357,57 +400,115 @@ export function MailSettingsDialog({
 								/>
 							</div>
 							{ooo.scheduledOnly ? (
-								<div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-									<label className="block text-sm">
-										<span className="mb-1 block text-xs font-medium text-slate-600">
+								<div className="space-y-3">
+									<div className="space-y-1.5">
+										<Label
+											htmlFor="ooo-start-date"
+											className="block text-xs font-medium text-slate-600"
+										>
 											Start
-										</span>
-										<input
-											type="datetime-local"
-											className="w-full rounded-lg border border-slate-300 px-2 py-1.5 text-sm"
-											value={
-												ooo.startAt
-													? ooo.startAt.slice(0, 16)
-													: ""
-											}
-											onChange={(e) =>
-												setOoo((prev) =>
-													prev
-														? {
-																...prev,
-																startAt: e.target.value
-																	? new Date(e.target.value).toISOString()
-																	: null,
-															}
-														: prev,
-												)
-											}
-										/>
-									</label>
-									<label className="block text-sm">
-										<span className="mb-1 block text-xs font-medium text-slate-600">
+										</Label>
+										<div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+											<CaalmDatePicker
+												id="ooo-start-date"
+												value={startParts.date}
+												disabled={oooDisabled}
+												placeholder="Pick start date"
+												onChange={(nextDate) =>
+													setOoo((prev) =>
+														prev
+															? {
+																	...prev,
+																	startAt: nextDate
+																		? combineLocalDateTimeToIso(
+																				nextDate,
+																				startParts.time || DEFAULT_START_TIME,
+																			)
+																		: null,
+																}
+															: prev,
+													)
+												}
+											/>
+											<NoteTimePicker
+												id="ooo-start-time"
+												value={startParts.time}
+												disabled={oooDisabled}
+												restrictToFuture={false}
+												hasPastError={false}
+												placeholder="Pick start time"
+												onChange={(nextTime) =>
+													setOoo((prev) =>
+														prev
+															? {
+																	...prev,
+																	startAt: combineLocalDateTimeToIso(
+																		startParts.date ||
+																			toIsoDateLocal(new Date()),
+																		nextTime,
+																	),
+																}
+															: prev,
+													)
+												}
+											/>
+										</div>
+									</div>
+									<div className="space-y-1.5">
+										<Label
+											htmlFor="ooo-end-date"
+											className="block text-xs font-medium text-slate-600"
+										>
 											End
-										</span>
-										<input
-											type="datetime-local"
-											className="w-full rounded-lg border border-slate-300 px-2 py-1.5 text-sm"
-											value={
-												ooo.endAt ? ooo.endAt.slice(0, 16) : ""
-											}
-											onChange={(e) =>
-												setOoo((prev) =>
-													prev
-														? {
-																...prev,
-																endAt: e.target.value
-																	? new Date(e.target.value).toISOString()
-																	: null,
-															}
-														: prev,
-												)
-											}
-										/>
-									</label>
+										</Label>
+										<div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+											<CaalmDatePicker
+												id="ooo-end-date"
+												value={endParts.date}
+												minDate={startParts.date || undefined}
+												disabled={oooDisabled}
+												placeholder="Pick end date"
+												onChange={(nextDate) =>
+													setOoo((prev) =>
+														prev
+															? {
+																	...prev,
+																	endAt: nextDate
+																		? combineLocalDateTimeToIso(
+																				nextDate,
+																				endParts.time || DEFAULT_END_TIME,
+																			)
+																		: null,
+																}
+															: prev,
+													)
+												}
+											/>
+											<NoteTimePicker
+												id="ooo-end-time"
+												value={endParts.time}
+												disabled={oooDisabled}
+												restrictToFuture={false}
+												hasPastError={false}
+												placeholder="Pick end time"
+												onChange={(nextTime) =>
+													setOoo((prev) =>
+														prev
+															? {
+																	...prev,
+																	endAt: combineLocalDateTimeToIso(
+																		endParts.date ||
+																			startParts.date ||
+																			toIsoDateLocal(new Date()),
+																		nextTime,
+																	),
+																}
+															: prev,
+													)
+												}
+											/>
+										</div>
+									</div>
 								</div>
 							) : null}
 							<div className="flex items-center justify-between gap-3 rounded-lg border border-slate-200 bg-white px-3 py-2.5">
@@ -416,7 +517,7 @@ export function MailSettingsDialog({
 								</p>
 								<Switch
 									checked={ooo.restrictToContacts}
-									disabled={oooSaving}
+									disabled={oooDisabled}
 									onCheckedChange={(restrictToContacts) =>
 										setOoo((prev) =>
 											prev ? { ...prev, restrictToContacts } : prev,
@@ -431,13 +532,13 @@ export function MailSettingsDialog({
 								<Textarea
 									value={ooo.message}
 									rows={5}
-									disabled={oooSaving}
+									disabled={oooDisabled}
 									onChange={(e) =>
 										setOoo((prev) =>
 											prev ? { ...prev, message: e.target.value } : prev,
 										)
 									}
-									className="border-slate-300 text-sm"
+									className="border-[0.25px] border-slate-300 text-sm text-slate-700"
 								/>
 							</label>
 							{provider === "gmail" ? (
@@ -447,8 +548,9 @@ export function MailSettingsDialog({
 									</span>
 									<input
 										type="text"
-										className="w-full rounded-lg border border-slate-300 px-2 py-1.5 text-sm"
+										className="w-full rounded-lg border-[0.25px] border-slate-300 bg-white px-2.5 py-1.5 text-sm text-slate-700 focus-visible:border-[#078FAB] focus-visible:outline-none"
 										value={ooo.subject || ""}
+										disabled={oooDisabled}
 										onChange={(e) =>
 											setOoo((prev) =>
 												prev ? { ...prev, subject: e.target.value } : prev,
@@ -462,14 +564,14 @@ export function MailSettingsDialog({
 					<div className="flex justify-end">
 						<Button
 							type="button"
-							className="btn-primary"
-							disabled={ooo.needsReconnect || oooSaving}
+							className="btn-primary px-3 sm:px-4"
+							disabled={oooDisabled}
 							onClick={() => void saveOoo()}
 						>
 							{oooSaving ? (
 								<Loader2 className="h-4 w-4 animate-spin" />
 							) : (
-								<Reply className="h-4 w-4" />
+								<Save className="h-4 w-4" />
 							)}
 							{oooSaving ? "Saving…" : "Save"}
 						</Button>
@@ -480,7 +582,7 @@ export function MailSettingsDialog({
 
 		if (activeSub === "signatures") {
 			return (
-				<div className="flex min-h-0 flex-1 flex-col overflow-hidden">
+				<div className="flex min-h-0 flex-1 flex-col">
 					<MailboxSignatureManager
 						presentation="embedded"
 						signatureUrl={urls.signature}
@@ -514,7 +616,7 @@ export function MailSettingsDialog({
 						<p className="text-[11px] font-semibold uppercase tracking-wide text-slate-400">
 							Mailbox usage
 						</p>
-						<p className="mt-1 text-sm font-medium text-slate-800">
+						<p className="mt-1 text-sm font-medium text-slate-700">
 							{formatBytes(storage?.usedBytes)}
 							{storage?.quotaBytes != null
 								? ` of ${formatBytes(storage.quotaBytes)}`
@@ -554,7 +656,7 @@ export function MailSettingsDialog({
 				<div className="space-y-4">
 					<div className="flex items-center justify-between gap-3 rounded-lg border border-slate-200 bg-white px-3 py-2.5">
 						<div>
-							<p className="text-sm font-medium text-slate-800">
+							<p className="text-sm font-medium text-slate-700">
 								Warn when attachments may be missing
 							</p>
 							<p className="text-xs text-slate-500">
@@ -577,13 +679,13 @@ export function MailSettingsDialog({
 			return (
 				<div className="space-y-4 text-sm text-slate-700">
 					<p>
-						When you delete mail in CAALM, it stays in Deleted items for{" "}
+						When you delete mail in CAALM, it stays in Trash for{" "}
 						<strong>{MAIL_DELETED_RETENTION_DAYS} days</strong> before CAALM removes
 						its copy. Your {provider === "gmail" ? "Google" : "Microsoft"} mailbox
 						follows its own retention rules.
 					</p>
 					<div className="rounded-lg border border-slate-200 bg-slate-50 px-3 py-2.5">
-						<p className="font-medium text-slate-800">CAALM deleted items</p>
+						<p className="font-medium text-slate-700">CAALM Trash</p>
 						<p className="mt-1 text-[13px] text-slate-600">
 							{MAIL_DELETED_RETENTION_DAYS}-day retention in the mail panel.
 						</p>
@@ -627,7 +729,7 @@ export function MailSettingsDialog({
 									}
 									className="accent-[#0f5384]"
 								/>
-								<span className="text-sm text-slate-800">{label}</span>
+								<span className="text-sm text-slate-700">{label}</span>
 							</label>
 						))}
 					</div>
@@ -651,18 +753,8 @@ export function MailSettingsDialog({
 			}
 			size="form"
 			className="max-h-[90vh] w-[calc(100%-1.5rem)] max-w-[960px] sm:w-full"
-			footer={
-				<Button
-					type="button"
-					variant="ghost"
-					className="ml-auto"
-					onClick={() => onOpenChange(false)}
-				>
-					Close
-				</Button>
-			}
 		>
-			<div className="flex min-h-[420px] gap-0 overflow-hidden rounded-lg border border-slate-200">
+			<div className="mb-6 flex min-h-[420px] gap-0 overflow-hidden rounded-lg border border-slate-200">
 				<nav
 					className="w-[148px] shrink-0 space-y-0.5 border-r border-slate-200 bg-slate-50 p-2"
 					aria-label="Settings sections"
@@ -711,8 +803,8 @@ export function MailSettingsDialog({
 						</button>
 					))}
 				</nav>
-				<div className="flex min-w-0 flex-1 flex-col overflow-hidden bg-white p-4">
-					<h3 className="mb-3 text-sm font-semibold text-slate-800">
+				<div className="flex min-w-0 flex-1 flex-col overflow-hidden bg-white p-4 text-slate-700">
+					<h3 className="mb-3 text-sm font-semibold text-slate-700">
 						{paneTitle}
 					</h3>
 					<div className="min-h-0 flex-1 overflow-y-auto">{rightPane()}</div>

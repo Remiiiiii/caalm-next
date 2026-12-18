@@ -2,7 +2,7 @@ import { cookies } from "next/headers";
 import { type NextRequest, NextResponse } from "next/server";
 import { createCalendarIntegration } from "@/lib/actions/calendar-integration.actions";
 import { upsertOutlookMailIntegration } from "@/lib/actions/outlook-mail-integration.actions";
-import { getAppUrl } from "@/lib/config/environment";
+import { getRequestOrigin } from "@/lib/config/environment";
 import { getCurrentUserId } from "@/lib/microsoft/auth-utils";
 import {
 	calculateTokenExpiry,
@@ -14,13 +14,14 @@ import {
 export async function GET(request: NextRequest) {
 	// Hoist purpose so catch still knows mail vs calendar after the purpose cookie is cleared.
 	let purpose: "mail" | "calendar" = "calendar";
-	const settingsIntegrations = `${getAppUrl()}/settings/billing?tab=integrations`;
+	const appOrigin = getRequestOrigin(request);
+	const settingsIntegrations = `${appOrigin}/settings/billing?tab=integrations`;
 
 	try {
 		const { isDemoMode } = await import("@/lib/config/demo-mode");
 		if (isDemoMode()) {
 			return NextResponse.redirect(
-				`${getAppUrl()}/settings/billing?tab=integrations&error=demo_integrations_disabled`,
+				`${settingsIntegrations}&error=demo_integrations_disabled`,
 			);
 		}
 
@@ -43,9 +44,7 @@ export async function GET(request: NextRequest) {
 				);
 			}
 			return NextResponse.redirect(
-				`${
-					process.env.NEXT_PUBLIC_APP_URL || "http://localhost:3000"
-				}/calendar?error=microsoft_oauth_${error}`,
+				`${appOrigin}/calendar?error=microsoft_oauth_${error}`,
 			);
 		}
 
@@ -56,9 +55,7 @@ export async function GET(request: NextRequest) {
 				);
 			}
 			return NextResponse.redirect(
-				`${
-					process.env.NEXT_PUBLIC_APP_URL || "http://localhost:3000"
-				}/calendar?error=missing_parameters`,
+				`${appOrigin}/calendar?error=missing_parameters`,
 			);
 		}
 
@@ -75,9 +72,7 @@ export async function GET(request: NextRequest) {
 				);
 			}
 			return NextResponse.redirect(
-				`${
-					process.env.NEXT_PUBLIC_APP_URL || "http://localhost:3000"
-				}/calendar?error=invalid_state`,
+				`${appOrigin}/calendar?error=invalid_state`,
 			);
 		}
 
@@ -93,7 +88,7 @@ export async function GET(request: NextRequest) {
 					`${settingsIntegrations}&outlook_mail=no_session`,
 				);
 			}
-			return NextResponse.redirect(`${getAppUrl()}/calendar?error=no_session`);
+			return NextResponse.redirect(`${appOrigin}/calendar?error=no_session`);
 		}
 
 		const tokens = await exchangeCodeForTokens(code, state);
@@ -127,7 +122,7 @@ export async function GET(request: NextRequest) {
 		});
 
 		return NextResponse.redirect(
-			`${getAppUrl()}/calendar?success=microsoft_connected&user=${encodeURIComponent(
+			`${appOrigin}/calendar?success=microsoft_connected&user=${encodeURIComponent(
 				userInfo.displayName,
 			)}`,
 		);
@@ -161,7 +156,7 @@ export async function GET(request: NextRequest) {
 		}
 
 		return NextResponse.redirect(
-			`${getAppUrl()}/dashboard?error=microsoft_callback_${errorMessage}`,
+			`${appOrigin}/dashboard?error=microsoft_callback_${errorMessage}`,
 		);
 	}
 }

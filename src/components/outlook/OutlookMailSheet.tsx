@@ -1324,7 +1324,7 @@ export default function OutlookMailSheet({
 									itemLabel={
 										selectedFolder.kind === "drafts" ? "drafts" : "messages"
 									}
-									hideWhenSinglePage
+									className="mx-0 my-0 sm:mx-0"
 									aria-label="Mail pagination"
 								/>
 							</div>

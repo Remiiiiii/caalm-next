@@ -423,7 +423,8 @@ const unreadCountFetcher = async (url: string) => {
 			networkError instanceof Error
 				? networkError.message
 				: String(networkError);
-		console.error(
+		// Warn instead of error so brief dev-server disconnects do not pop the Next.js overlay
+		console.warn(
 			`[CLIENT] Failed to fetch unread count from ${url}: network error`,
 			message,
 		);

@@ -185,7 +185,9 @@ export const swrConfig: SWRConfiguration = {
 			status === 0 ||
 			fetcherError?.isAborted ||
 			fetcherError?.isTimeout ||
-			fetcherError?.isNetworkError
+			fetcherError?.isNetworkError ||
+			// Custom SWR fetchers throw raw TypeError instead of createFetcher's tagged error
+			(error instanceof TypeError && message.toLowerCase().includes("fetch"))
 		) {
 			return;
 		}

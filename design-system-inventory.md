@@ -155,7 +155,7 @@ Values are HSL components (no `hsl()` wrapper in the variable).
 | Danger badge | `bg-red/10 text-red border-red/20` | style guide |
 | Info badge | `bg-blue/10 text-blue border-blue/20` | style guide |
 | Neutral badge | `bg-slate-100 text-slate-600 border-slate-200` | style guide |
-| Text primary / secondary / muted | `text-slate-700` / `600` / `500` | style guide |
+| Text primary / secondary / muted | `text-slate-700` (darkest allowed; never black or `*-800/900/950`) / `600` / `500` | style guide |
 | Borders (cards) | `border-slate-200` | style guide |
 | Borders (fields) | `border-slate-300` (`#cbd5e1`), width `0.25px` | style guide + components |
 | Focus teal | `#078FAB` | style guide / `--ring` comment |
@@ -164,6 +164,8 @@ Values are HSL components (no `hsl()` wrapper in the variable).
 | Cap bar | `#d6d7d8` @ opacity `0.7` | `.glass-card-cap` |
 | Main content surface | `#f0eded` + overlay image | `.main-content` in `globals.css` |
 | Badge emerald (misc) | `--badge-emerald: #00c1cb` | `globals.css` ~2494 |
+
+**Text color rule:** The darkest text color allowed in CAALM is `text-slate-700` (`#334155`). Never use `text-black`, `text-slate-800/900/950`, `text-gray-800/900/950`, `text-zinc-800/900/950`, `text-neutral-800/900/950`, `text-stone-800/900/950`, `#000`, or inherited near-black `--foreground` / `--card-foreground` on UI containers.
 
 ### 2.4 Typography
 
