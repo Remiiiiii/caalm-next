@@ -1,10 +1,17 @@
 import { type NextRequest, NextResponse } from "next/server";
 import { addUserSmsTarget } from "@/lib/actions/user.actions";
+import {
+	isCallerUserId,
+	requirePermissionWithContext,
+} from "@/lib/rbac/middleware";
 import { CACHE_KEYS } from "@/lib/services/cache-keys";
 import CacheManager from "@/lib/services/cache-manager";
 import { notificationService } from "@/lib/services/notificationService";
 
 export async function GET(request: NextRequest) {
+	const { denied, context } = await requirePermissionWithContext(request, {});
+	if (denied) return denied;
+
 	try {
 		const { searchParams } = new URL(request.url);
 		const userId = searchParams.get("userId");
@@ -12,6 +19,12 @@ export async function GET(request: NextRequest) {
 			return NextResponse.json(
 				{ error: "User ID is required" },
 				{ status: 400 },
+			);
+		}
+		if (!isCallerUserId(context, userId)) {
+			return NextResponse.json(
+				{ error: "You can only access your own settings" },
+				{ status: 403 },
 			);
 		}
 
@@ -36,12 +49,21 @@ export async function GET(request: NextRequest) {
 }
 
 export async function PUT(request: NextRequest) {
+	const { denied, context } = await requirePermissionWithContext(request, {});
+	if (denied) return denied;
+
 	try {
 		const body = await request.json();
 		if (!body?.userId) {
 			return NextResponse.json(
 				{ error: "userId is required" },
 				{ status: 400 },
+			);
+		}
+		if (!isCallerUserId(context, body.userId)) {
+			return NextResponse.json(
+				{ error: "You can only access your own settings" },
+				{ status: 403 },
 			);
 		}
 

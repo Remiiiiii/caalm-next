@@ -7,11 +7,15 @@ import { Query } from "node-appwrite";
 import { createAdminClient } from "@/lib/appwrite";
 import { appwriteConfig } from "@/lib/appwrite/config";
 import { logApiPerformance } from "@/lib/monitoring/performance";
+import { requirePermission } from "@/lib/rbac/middleware";
 import { CACHE_KEYS, CACHE_TTLS } from "@/lib/services/cache-keys";
 import CacheManager from "@/lib/services/cache-manager";
 import { excludeSoftDeletedQuery } from "@/lib/soft-delete";
 
 export async function GET(request: NextRequest) {
+	const denied = await requirePermission(request, {});
+	if (denied) return denied;
+
 	const startTime = Date.now();
 
 	try {

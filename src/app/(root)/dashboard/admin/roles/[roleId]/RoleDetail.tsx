@@ -76,7 +76,9 @@ const RoleDetail = ({ roleId }: { roleId: string }) => {
 
 	const loadRole = useCallback(async () => {
 		try {
-			const response = await fetch(`/api/admin/roles/${roleId}`);
+			const response = await fetch(`/api/admin/roles/${roleId}`, {
+				headers: orgId?.trim() ? { "x-org-id": orgId.trim() } : undefined,
+			});
 			const data = await response.json();
 
 			if (data.success) {
@@ -103,7 +105,7 @@ const RoleDetail = ({ roleId }: { roleId: string }) => {
 				variant: "destructive",
 			});
 		}
-	}, [roleId, toast]);
+	}, [roleId, orgId, toast]);
 
 	const fetchPermissionsCatalog = useCallback(async () => {
 		try {

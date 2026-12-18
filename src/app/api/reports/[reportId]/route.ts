@@ -1,10 +1,21 @@
 import { type NextRequest, NextResponse } from "next/server";
+import { PERMISSIONS } from "@/constants/permissions";
 import { deleteReport } from "@/lib/actions/report.actions";
+import { requirePermission } from "@/lib/rbac/middleware";
 
 export async function DELETE(
-	_request: NextRequest,
+	request: NextRequest,
 	{ params }: { params: Promise<{ reportId: string }> },
 ) {
+	const denied = await requirePermission(request, {
+		permission: [
+			PERMISSIONS.CONTRACTS.VIEW,
+			PERMISSIONS.SETTINGS.VIEW,
+			PERMISSIONS.AUDIT.VIEW,
+		],
+	});
+	if (denied) return denied;
+
 	try {
 		const { reportId } = await params;
 

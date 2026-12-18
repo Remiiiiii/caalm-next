@@ -1,7 +1,14 @@
 import { type NextRequest, NextResponse } from "next/server";
+import { PERMISSIONS } from "@/constants/permissions";
 import { performQuickSearch } from "@/lib/actions/search.actions";
+import { requirePermissionWithContext } from "@/lib/rbac/middleware";
 
 export async function GET(request: NextRequest) {
+	const { denied, context } = await requirePermissionWithContext(request, {
+		permission: PERMISSIONS.CONTRACTS.VIEW,
+	});
+	if (denied) return denied;
+
 	try {
 		const { searchParams } = new URL(request.url);
 		const searchType = searchParams.get("type") as
@@ -9,7 +16,8 @@ export async function GET(request: NextRequest) {
 			| "departments"
 			| "vendors"
 			| "active";
-		const userId = searchParams.get("userId") || "anonymous";
+		// Search as the signed-in user, not a userId from the query string
+		const userId = context.userId;
 		const userRole = searchParams.get("userRole") || undefined;
 		const userDepartment = searchParams.get("userDepartment") || undefined;
 		const limit = parseInt(searchParams.get("limit") || "25", 10);

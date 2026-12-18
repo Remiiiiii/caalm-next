@@ -2693,6 +2693,8 @@ export async function fetchUserNamesByIds(
 			method: "POST",
 			headers: {
 				"Content-Type": "application/json",
+				// The route checks org membership, so pass the caller's session along
+				cookie: (await cookies()).toString(),
 			},
 			body: JSON.stringify({ userIds }),
 		});

@@ -4,9 +4,11 @@
  */
 
 import { type NextRequest, NextResponse } from "next/server";
+import { PERMISSIONS } from "@/constants/permissions";
 import { createAdminClient } from "@/lib/appwrite";
 import { requireITRole } from "@/lib/auth/it-guards";
 import { formatUptime } from "@/lib/it/format-uptime";
+import { requirePermission } from "@/lib/rbac/middleware";
 
 type ServiceStatus = "up" | "down" | "degraded";
 
@@ -36,6 +38,11 @@ async function probeAppwrite(): Promise<{
 }
 
 export async function GET(request: NextRequest) {
+	const denied = await requirePermission(request, {
+		permission: PERMISSIONS.IT.VIEW_MONITORING,
+	});
+	if (denied) return denied;
+
 	const roleCheck = await requireITRole(request);
 	if (roleCheck) return roleCheck;
 

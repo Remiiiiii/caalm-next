@@ -9,15 +9,20 @@ import { flattenTableRow } from "@/lib/contracts/contract-row-to-file";
 import { computeContractKpis } from "@/lib/dashboard/contract-kpis";
 import { computeRiskImpact } from "@/lib/dashboard/risk-impact.service";
 import { getDashboardUserComposition } from "@/lib/dashboard/user-composition";
+import { requirePermissionWithContext } from "@/lib/rbac/middleware";
 import { CACHE_KEYS, CACHE_TTLS } from "@/lib/services/cache-keys";
 import CacheManager from "@/lib/services/cache-manager";
 import { constructFileUrl } from "@/lib/utils";
 
 export async function GET(request: NextRequest) {
+	// Org member gate; orgId and userId come from the verified session, not the query
+	const { denied, context } = await requirePermissionWithContext(request, {});
+	if (denied) return denied;
+
 	try {
 		const { searchParams } = new URL(request.url);
-		const orgId = searchParams.get("orgId") || "default_organization";
-		const userId = searchParams.get("userId");
+		const orgId = context.orgId || "default_organization";
+		const userId = context.userId;
 
 		// Pagination parameters
 		const page = parseInt(searchParams.get("page") || "1", 10);

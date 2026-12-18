@@ -2,8 +2,15 @@ import { type NextRequest, NextResponse } from "next/server";
 import { ID, Query } from "node-appwrite";
 import { createAdminClient } from "@/lib/appwrite/admin";
 import { appwriteConfig } from "@/lib/appwrite/config";
+import {
+	isCallerUserId,
+	requirePermissionWithContext,
+} from "@/lib/rbac/middleware";
 
 export async function GET(request: NextRequest) {
+	const { denied, context } = await requirePermissionWithContext(request, {});
+	if (denied) return denied;
+
 	try {
 		const { searchParams } = new URL(request.url);
 		const userId = searchParams.get("userId");
@@ -12,6 +19,12 @@ export async function GET(request: NextRequest) {
 			return NextResponse.json(
 				{ error: "User ID is required" },
 				{ status: 400 },
+			);
+		}
+		if (!isCallerUserId(context, userId)) {
+			return NextResponse.json(
+				{ error: "You can only access your own searches" },
+				{ status: 403 },
 			);
 		}
 
@@ -37,6 +50,9 @@ export async function GET(request: NextRequest) {
 }
 
 export async function POST(request: NextRequest) {
+	const { denied, context } = await requirePermissionWithContext(request, {});
+	if (denied) return denied;
+
 	try {
 		const body = await request.json();
 		const { userId, name, query, filters } = body;
@@ -45,6 +61,12 @@ export async function POST(request: NextRequest) {
 			return NextResponse.json(
 				{ error: "User ID, name, and query are required" },
 				{ status: 400 },
+			);
+		}
+		if (!isCallerUserId(context, userId)) {
+			return NextResponse.json(
+				{ error: "You can only access your own searches" },
+				{ status: 403 },
 			);
 		}
 
@@ -89,6 +111,9 @@ export async function POST(request: NextRequest) {
 }
 
 export async function DELETE(request: NextRequest) {
+	const { denied, context } = await requirePermissionWithContext(request, {});
+	if (denied) return denied;
+
 	try {
 		const { searchParams } = new URL(request.url);
 		const searchId = searchParams.get("searchId");
@@ -98,6 +123,12 @@ export async function DELETE(request: NextRequest) {
 			return NextResponse.json(
 				{ error: "Search ID and User ID are required" },
 				{ status: 400 },
+			);
+		}
+		if (!isCallerUserId(context, userId)) {
+			return NextResponse.json(
+				{ error: "You can only access your own searches" },
+				{ status: 403 },
 			);
 		}
 

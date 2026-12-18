@@ -4,7 +4,23 @@ import { PERMISSIONS } from "@/constants/permissions";
 import { getCurrentUser } from "@/lib/actions/user.actions";
 import { createAdminClient } from "@/lib/appwrite";
 import { appwriteConfig } from "@/lib/appwrite/config";
-import { getOrgIdFromRequest, requirePermission } from "@/lib/rbac/middleware";
+import { requireStepUpForSession } from "@/lib/auth/step-up";
+import {
+	getOrgIdFromRequest,
+	requirePermission,
+	requirePermissionWithContext,
+} from "@/lib/rbac/middleware";
+import { validateUserOrgAccess } from "@/lib/rbac/permissions";
+import {
+	escalationErrorMessage,
+	findAdminRoleIds,
+	findUngrantablePermissions,
+	isRoleVisibleToOrg,
+	LAST_ADMIN_ERROR,
+	listOrgRoleAssignments,
+	wouldRemoveLastAdmin,
+} from "@/lib/rbac/role-guards";
+import { getRole, getRolePermissions } from "@/lib/rbac/roles";
 import {
 	validateRoleAssignmentForSod,
 	validateRoleIdsUnionForSod,
@@ -100,13 +116,13 @@ export async function POST(
 	{ params }: { params: Promise<{ userId: string }> },
 ) {
 	try {
-		const permissionCheck = await requirePermission(request, {
+		const { denied, context } = await requirePermissionWithContext(request, {
 			permission: PERMISSIONS.USERS.ASSIGN_ROLES,
 		});
+		if (denied) return denied;
 
-		if (permissionCheck) {
-			return permissionCheck;
-		}
+		const stepUpCheck = await requireStepUpForSession(request);
+		if (stepUpCheck) return stepUpCheck;
 
 		const { userId } = await params;
 		const body = await request.json();
@@ -125,11 +141,25 @@ export async function POST(
 		} = body;
 
 		const op = mode || action || "replace";
-		const targetOrgId = orgId || (await getOrgIdFromRequest(request));
+		// Always act in the caller's verified org; a different body.orgId is refused
+		const targetOrgId = context.orgId;
 		if (!targetOrgId) {
 			return NextResponse.json(
 				{ success: false, error: "Organization context required" },
 				{ status: 400 },
+			);
+		}
+		if (orgId && orgId !== targetOrgId) {
+			return NextResponse.json(
+				{ success: false, error: "Access denied to this organization" },
+				{ status: 403 },
+			);
+		}
+
+		if (!(await validateUserOrgAccess(userId, targetOrgId))) {
+			return NextResponse.json(
+				{ success: false, error: "User not found in this organization" },
+				{ status: 404 },
 			);
 		}
 
@@ -168,6 +198,62 @@ export async function POST(
 		} else if (op === "remove") {
 			const removeSet = new Set(incomingIds);
 			nextRoleIds = existingRoleIds.filter((id) => !removeSet.has(id));
+		}
+
+		// Roles being newly granted must belong to this org (or be shared defaults),
+		// and the caller must already hold every permission they carry.
+		const existingSet = new Set(existingRoleIds);
+		const grantedRoleIds = [...new Set(nextRoleIds)].filter(
+			(id) => !existingSet.has(id),
+		);
+		const grantedKeys: string[] = [];
+		for (const grantedId of grantedRoleIds) {
+			const role = await getRole(grantedId);
+			if (!role || !isRoleVisibleToOrg(role, targetOrgId)) {
+				return NextResponse.json(
+					{ success: false, error: "Role not found" },
+					{ status: 404 },
+				);
+			}
+			grantedKeys.push(...(await getRolePermissions(grantedId)));
+		}
+		const missing = findUngrantablePermissions(
+			context.permissions,
+			grantedKeys,
+		);
+		if (missing.length > 0) {
+			return NextResponse.json(
+				{ success: false, error: escalationErrorMessage(missing) },
+				{ status: 403 },
+			);
+		}
+
+		const removedRoleIds = existingRoleIds.filter(
+			(id) => !nextRoleIds.includes(id),
+		);
+		if (removedRoleIds.length > 0) {
+			const before = await listOrgRoleAssignments(targetOrgId);
+			const after = [
+				...before.filter((a) => a.userId !== userId),
+				...nextRoleIds.map((rid) => ({ userId, roleId: rid })),
+			];
+			const adminRoleIds = await findAdminRoleIds([
+				...before.map((a) => a.roleId),
+				...nextRoleIds,
+			]);
+			if (
+				wouldRemoveLastAdmin({
+					before,
+					after,
+					adminRoleIdsBefore: adminRoleIds,
+					adminRoleIdsAfter: adminRoleIds,
+				})
+			) {
+				return NextResponse.json(
+					{ success: false, error: LAST_ADMIN_ERROR },
+					{ status: 409 },
+				);
+			}
 		}
 
 		const sod =
@@ -229,9 +315,17 @@ export async function POST(
 			target_id: userId,
 			target_label: userId,
 			summary: `${(currentUser as { fullName?: string }).fullName || currentUser.email} updated roles for user ${userId} (${op})`,
+			changes: [
+				{
+					field: "roleIds",
+					before: [...existingRoleIds].sort().join(", "),
+					after: [...nextRoleIds].sort().join(", "),
+				},
+			],
 			metadata: {
 				targetUserId: userId,
 				roleIds: nextRoleIds,
+				previousRoleIds: existingRoleIds,
 				mode: op,
 			},
 		});

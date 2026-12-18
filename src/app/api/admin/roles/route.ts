@@ -1,7 +1,11 @@
 import { type NextRequest, NextResponse } from "next/server";
 import { PERMISSIONS, type PermissionKey } from "@/constants/permissions";
 import { requireStepUpForSession } from "@/lib/auth/step-up";
-import { getOrgIdFromRequest, requirePermission } from "@/lib/rbac/middleware";
+import { requirePermissionWithContext } from "@/lib/rbac/middleware";
+import {
+	escalationErrorMessage,
+	findUngrantablePermissions,
+} from "@/lib/rbac/role-guards";
 import {
 	assignPermissionsToRole,
 	createRole,
@@ -9,18 +13,16 @@ import {
 	getRoleMemberCountsForOrg,
 	listRoles,
 } from "@/lib/rbac/roles";
+import { logAuditEvent } from "@/lib/services/audit-logger";
 
 export async function GET(request: NextRequest) {
 	try {
-		const permissionCheck = await requirePermission(request, {
+		const { denied, context } = await requirePermissionWithContext(request, {
 			permission: PERMISSIONS.USERS.ASSIGN_ROLES,
 		});
+		if (denied) return denied;
 
-		if (permissionCheck) {
-			return permissionCheck;
-		}
-
-		const orgId = await getOrgIdFromRequest(request);
+		const orgId = context.orgId;
 		const roles = await listRoles(orgId);
 		const memberCounts =
 			orgId && String(orgId).trim()
@@ -47,27 +49,19 @@ export async function GET(request: NextRequest) {
 
 export async function POST(request: NextRequest) {
 	try {
-		const permissionCheck = await requirePermission(request, {
+		const { denied, context } = await requirePermissionWithContext(request, {
 			permission: PERMISSIONS.USERS.ASSIGN_ROLES,
 		});
-
-		if (permissionCheck) {
-			return permissionCheck;
-		}
+		if (denied) return denied;
 
 		const stepUpCheck = await requireStepUpForSession(request);
 		if (stepUpCheck) return stepUpCheck;
 
 		const body = await request.json();
-		const {
-			name,
-			description,
-			orgId: orgIdBody,
-			permissionKeys,
-		} = body as {
+		// body.orgId is ignored: roles are always created in the caller's verified org
+		const { name, description, permissionKeys } = body as {
 			name?: string;
 			description?: string;
-			orgId?: string | null;
 			permissionKeys?: string[];
 		};
 
@@ -88,14 +82,26 @@ export async function POST(request: NextRequest) {
 			);
 		}
 
-		const fromRequest = getOrgIdFromRequest(request);
-		const fromBody =
-			orgIdBody != null && String(orgIdBody).trim()
-				? String(orgIdBody).trim()
-				: undefined;
-		const resolvedOrgId = fromRequest?.trim() || fromBody || null;
+		const orgId = context.orgId?.trim();
+		if (!orgId) {
+			return NextResponse.json(
+				{ success: false, error: "Organization context required" },
+				{ status: 400 },
+			);
+		}
 
-		const keys = (permissionKeys ?? []) as PermissionKey[];
+		const keys = [
+			...new Set((permissionKeys ?? []).map((k) => String(k).trim())),
+		].filter(Boolean) as PermissionKey[];
+
+		const missing = findUngrantablePermissions(context.permissions, keys);
+		if (missing.length > 0) {
+			return NextResponse.json(
+				{ success: false, error: escalationErrorMessage(missing) },
+				{ status: 403 },
+			);
+		}
+
 		const { validatePermissionsForSod } = await import(
 			"@/lib/rbac/separation-of-duties"
 		);
@@ -110,7 +116,7 @@ export async function POST(request: NextRequest) {
 		const role = await createRole({
 			name: name.trim(),
 			description: description || "",
-			orgId: resolvedOrgId,
+			orgId,
 			isSystemRole: false,
 			createdBy: currentUser.$id,
 		});
@@ -134,6 +140,32 @@ export async function POST(request: NextRequest) {
 
 		const CacheManager = (await import("@/lib/services/cache-manager")).default;
 		await CacheManager.invalidateRBAC();
+
+		const actorName =
+			(currentUser as { fullName?: string }).fullName ||
+			currentUser.email ||
+			"unknown";
+		await logAuditEvent({
+			event_id: "rbac_role_created",
+			event_title: "Role created",
+			action: "create",
+			source: "caalm",
+			user_id: currentUser.$id,
+			user_name: actorName,
+			user_email: currentUser.email || "",
+			orgId,
+			status: "success",
+			module: "governance",
+			target_type: "role",
+			target_id: role.$id,
+			target_label: role.name,
+			summary: `${actorName} created role "${role.name}" with ${keys.length} permission(s)`,
+			changes: [
+				{ field: "name", before: null, after: role.name },
+				{ field: "permissions", before: null, after: keys.join(", ") },
+			],
+			metadata: { roleId: role.$id, addedPermissions: keys },
+		});
 
 		return NextResponse.json({
 			success: true,
