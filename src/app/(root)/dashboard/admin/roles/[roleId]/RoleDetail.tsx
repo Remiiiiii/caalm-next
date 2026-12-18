@@ -1,20 +1,51 @@
 "use client";
 
-import { ArrowLeft, Save } from "lucide-react";
+import {
+	ArrowLeft,
+	Copy,
+	KeyRound,
+	Lock,
+	Save,
+	ShieldAlert,
+	UserMinus,
+	Users,
+} from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import PermissionSelector from "@/components/admin/PermissionSelector";
-import { PermissionGate } from "@/components/PermissionGate";
+import Avatar from "@/components/ui/avatar";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import {
+	CaalmDataTable,
+	DATA_TABLE_ACTIONS_HEAD,
+	DATA_TABLE_BODY_ROW_BASE,
+	DATA_TABLE_HEADER_CELL,
+	DATA_TABLE_HEADER_ROW,
+	DATA_TABLE_PRIMARY_TITLE,
+} from "@/components/ui/caalm-data-table";
 import { Card, CardContent } from "@/components/ui/card";
+import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { LoadingSpinner } from "@/components/ui/loading";
+import { SegmentedToggle } from "@/components/ui/segmented-toggle";
+import {
+	TableBody,
+	TableCell,
+	TableHead,
+	TableHeader,
+	TableRow,
+} from "@/components/ui/table";
 import { PERMISSIONS } from "@/constants/permissions";
 import { useOrganization } from "@/contexts/OrganizationContext";
-import { useStepUp } from "@/contexts/StepUpContext";
 import { useToast } from "@/hooks/use-toast";
+import { usePermissions } from "@/hooks/usePermissions";
+import { permissionSatisfied } from "@/lib/rbac/permission-implications";
+import {
+	permissionLabel,
+	summarizePermissionEdit,
+} from "@/lib/rbac/role-admin-helpers";
 
 interface Role {
 	$id: string;
@@ -32,6 +63,14 @@ interface Permission {
 	description?: string;
 }
 
+interface RoleMember {
+	userId: string;
+	name: string;
+	avatarUrl?: string;
+}
+
+type DetailTab = "permissions" | "members";
+
 function adminQuery(orgId: string | null | undefined) {
 	const q = new URLSearchParams();
 	if (orgId?.trim()) q.set("orgId", orgId.trim());
@@ -46,22 +85,69 @@ function normalizePermissionKeys(raw: unknown): string[] {
 		.filter((k): k is string => typeof k === "string" && k.length > 0);
 }
 
+function PermissionChangeList({
+	title,
+	keys,
+	sensitive,
+}: {
+	title: string;
+	keys: string[];
+	sensitive: string[];
+}) {
+	if (keys.length === 0) return null;
+	const sensitiveSet = new Set(sensitive);
+	return (
+		<div className="space-y-1">
+			<p className="text-xs font-semibold uppercase tracking-wide text-slate-500">
+				{title}
+			</p>
+			<ul className="max-h-32 space-y-0.5 overflow-y-auto text-sm text-slate-700">
+				{keys.map((key) => (
+					<li key={key} className="flex items-center gap-1.5">
+						<span>{permissionLabel(key)}</span>
+						{sensitiveSet.has(key) ? (
+							<span className="rounded bg-amber-100 px-1.5 py-0.5 text-[11px] font-medium text-amber-800">
+								Sensitive
+							</span>
+						) : null}
+					</li>
+				))}
+			</ul>
+		</div>
+	);
+}
+
 const RoleDetail = ({ roleId }: { roleId: string }) => {
 	const [role, setRole] = useState<Role | null>(null);
 	const [permissions, setPermissions] = useState<Permission[]>([]);
+	const [savedPermissions, setSavedPermissions] = useState<string[]>([]);
 	const [selectedPermissions, setSelectedPermissions] = useState<Set<string>>(
 		new Set(),
 	);
+	const [members, setMembers] = useState<RoleMember[]>([]);
 	const [loading, setLoading] = useState(true);
 	const [saving, setSaving] = useState(false);
+	const [tab, setTab] = useState<DetailTab>("permissions");
+	const [confirmSaveOpen, setConfirmSaveOpen] = useState(false);
+	const [memberToRemove, setMemberToRemove] = useState<RoleMember | null>(null);
 	const [formData, setFormData] = useState({
 		name: "",
 		description: "",
 	});
 	const { toast } = useToast();
-	const { ensureStepUp } = useStepUp();
 	const router = useRouter();
 	const { orgId } = useOrganization();
+	const { permissions: heldPermissions } = usePermissions();
+
+	const canManageRoles = heldPermissions.includes(PERMISSIONS.ROLES.MANAGE);
+	const canAssignRoles = permissionSatisfied(
+		heldPermissions,
+		PERMISSIONS.USERS.ASSIGN_ROLES,
+	);
+	const orgHeaders = useMemo((): Record<string, string> => {
+		const id = orgId?.trim();
+		return id ? { "x-org-id": id } : {};
+	}, [orgId]);
 
 	const selectionSummary = useMemo(() => {
 		const count = selectedPermissions.size;
@@ -74,23 +160,29 @@ const RoleDetail = ({ roleId }: { roleId: string }) => {
 		return { count, groupCount: groups.size };
 	}, [permissions, selectedPermissions]);
 
+	const impact = useMemo(
+		() => summarizePermissionEdit(savedPermissions, selectedPermissions),
+		[savedPermissions, selectedPermissions],
+	);
+
 	const loadRole = useCallback(async () => {
 		try {
 			const response = await fetch(`/api/admin/roles/${roleId}`, {
-				headers: orgId?.trim() ? { "x-org-id": orgId.trim() } : undefined,
+				headers: orgHeaders,
 			});
 			const data = await response.json();
 
 			if (data.success) {
 				const r = data.data.role as Role;
+				const keys = normalizePermissionKeys(data.data.permissions);
 				setRole(r);
 				setFormData({
 					name: r.name,
 					description: r.description || "",
 				});
-				setSelectedPermissions(
-					new Set(normalizePermissionKeys(data.data.permissions)),
-				);
+				setSavedPermissions(keys);
+				setSelectedPermissions(new Set(keys));
+				setMembers((data.data.members as RoleMember[] | undefined) ?? []);
 			} else {
 				toast({
 					title: "Error",
@@ -105,7 +197,7 @@ const RoleDetail = ({ roleId }: { roleId: string }) => {
 				variant: "destructive",
 			});
 		}
-	}, [roleId, orgId, toast]);
+	}, [roleId, orgHeaders, toast]);
 
 	const fetchPermissionsCatalog = useCallback(async () => {
 		try {
@@ -152,10 +244,9 @@ const RoleDetail = ({ roleId }: { roleId: string }) => {
 		router.prefetch("/dashboard/admin/roles");
 	}, [router]);
 
-	const handleSave = async () => {
+	const requestSave = () => {
 		if (!role) return;
-
-		if (!role.isSystemRole && !formData.name.trim()) {
+		if (!formData.name.trim()) {
 			toast({
 				title: "Error",
 				description: "Role name is required",
@@ -163,50 +254,52 @@ const RoleDetail = ({ roleId }: { roleId: string }) => {
 			});
 			return;
 		}
+		setConfirmSaveOpen(true);
+	};
 
+	// Runs after the impact preview is confirmed (ConfirmDialog handles step-up)
+	const saveRole = async () => {
+		if (!role) return;
+		setSaving(true);
 		try {
-			setSaving(true);
-			if (!(await ensureStepUp())) {
-				setSaving(false);
-				return;
-			}
 			const response = await fetch(`/api/admin/roles/${roleId}`, {
 				method: "PUT",
-				headers: {
-					"Content-Type": "application/json",
-					...(orgId?.trim() ? { "x-org-id": orgId.trim() } : {}),
-				},
+				headers: { "Content-Type": "application/json", ...orgHeaders },
 				body: JSON.stringify({
-					name: formData.name.trim() || role.name,
+					name: formData.name.trim(),
 					description: formData.description,
 					permissionKeys: Array.from(selectedPermissions),
 				}),
 			});
-
 			const data = await response.json();
-
-			if (data.success) {
-				toast({
-					title: "Success",
-					description: "Role updated successfully",
-				});
-				router.push("/dashboard/admin/roles");
-			} else {
-				toast({
-					title: "Error",
-					description: data.error || "Failed to update role",
-					variant: "destructive",
-				});
+			if (!data.success) {
+				throw new Error(data.error || "Failed to update role");
 			}
-		} catch {
-			toast({
-				title: "Error",
-				description: "Failed to update role",
-				variant: "destructive",
-			});
+			toast({ title: "Success", description: "Role updated successfully" });
+			router.push("/dashboard/admin/roles");
 		} finally {
 			setSaving(false);
 		}
+	};
+
+	const removeMember = async (member: RoleMember) => {
+		const response = await fetch(
+			`/api/admin/users/${encodeURIComponent(member.userId)}/roles`,
+			{
+				method: "POST",
+				headers: { "Content-Type": "application/json", ...orgHeaders },
+				body: JSON.stringify({ roleIds: [roleId], mode: "remove" }),
+			},
+		);
+		const data = await response.json();
+		if (!data.success) {
+			throw new Error(data.error || "Failed to remove member");
+		}
+		setMembers((prev) => prev.filter((m) => m.userId !== member.userId));
+		toast({
+			title: "Member removed",
+			description: `${member.name} no longer has this role`,
+		});
 	};
 
 	const summaryPhrase = (() => {
@@ -236,8 +329,15 @@ const RoleDetail = ({ roleId }: { roleId: string }) => {
 		);
 	}
 
-	const nameEditable = !role.isSystemRole;
-	const saveDisabled = saving || (!role.isSystemRole && !formData.name.trim());
+	// Default roles are shared by every org, so they stay read-only; clone to customize
+	const readOnly = role.isSystemRole || !canManageRoles;
+	const hasChanges =
+		impact.added.length > 0 ||
+		impact.removed.length > 0 ||
+		formData.name.trim() !== role.name ||
+		formData.description !== (role.description || "");
+	const saveDisabled = saving || !formData.name.trim() || !hasChanges;
+	const memberCount = members.length;
 
 	return (
 		<div className="w-full px-4 sm:px-6 lg:px-8 xl:px-12 py-6">
@@ -252,35 +352,62 @@ const RoleDetail = ({ roleId }: { roleId: string }) => {
 			</Button>
 
 			<div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
-				<div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:gap-4">
-					<div>
-						<div className="flex items-center gap-2">
-							<h1 className="h1 capitalize sidebar-gradient-text">Edit role</h1>
-							{role.isSystemRole ? (
-								<Badge
-									variant="secondary"
-									className="h-5 shrink-0 w-fit  text-slate-600 hover:text-slate-700 bg-white/20 backdrop-blur border border-white/40 hover:bg-white/30 transition-all duration-300 px-1.5 py-3 text-xs font-medium leading-none"
-								>
-									Default Role
-								</Badge>
-							) : null}
-						</div>
-						<p className="mt-2 text-sm text-slate-600 sm:text-base">
-							Update the description and permission set for this role. Toggles
-							reflect the access users assigned to this role receive.
-						</p>
+				<div>
+					<div className="flex items-center gap-2">
+						<h1 className="h1 capitalize sidebar-gradient-text">
+							{readOnly ? role.name : "Edit role"}
+						</h1>
+						{role.isSystemRole ? (
+							<Badge
+								variant="secondary"
+								className="h-5 shrink-0 w-fit  text-slate-600 hover:text-slate-700 bg-white/20 backdrop-blur border border-white/40 hover:bg-white/30 transition-all duration-300 px-1.5 py-3 text-xs font-medium leading-none"
+							>
+								Default Role
+							</Badge>
+						) : null}
 					</div>
+					<p className="mt-2 text-sm text-slate-600 sm:text-base">
+						{role.isSystemRole
+							? "Default roles are read-only. Clone this role to make a custom version you can edit."
+							: readOnly
+								? "You can view this role. Editing roles needs the Manage Roles permission."
+								: "Update the description and permission set for this role. Toggles reflect the access users assigned to this role receive."}
+					</p>
 				</div>
+				{canManageRoles ? (
+					<Button
+						type="button"
+						onClick={() =>
+							router.push(
+								`/dashboard/admin/roles/new?cloneFrom=${encodeURIComponent(role.$id)}`,
+							)
+						}
+						className="primary-btn shrink-0"
+					>
+						<Copy className="h-4 w-4" />
+						Clone role
+					</Button>
+				) : null}
 			</div>
 
-			<PermissionGate
-				permission={PERMISSIONS.ROLES.MANAGE}
-				fallback={
-					<p className="body-2 py-10 text-center text-slate-600">
-						You don&apos;t have permission to edit roles.
-					</p>
-				}
-			>
+			<div className="mt-6">
+				<SegmentedToggle<DetailTab>
+					value={tab}
+					onChange={setTab}
+					ariaLabel="Role sections"
+					tabs={[
+						{ value: "permissions", label: "Permissions", icon: KeyRound },
+						{
+							value: "members",
+							label: "Members",
+							icon: Users,
+							count: memberCount,
+						},
+					]}
+				/>
+			</div>
+
+			{tab === "permissions" ? (
 				<div className="mt-8 space-y-8">
 					<section className="space-y-3">
 						<div>
@@ -288,15 +415,14 @@ const RoleDetail = ({ roleId }: { roleId: string }) => {
 								Role details
 							</h2>
 							<p className="mt-1 text-sm text-slate-600">
-								{nameEditable
-									? "Name and description appear in admin lists and assignment pickers."
-									: "Default roles keep a fixed name; you can still adjust the description for your org."}
+								Name and description appear in admin lists and assignment
+								pickers.
 							</p>
 						</div>
 						<div className="grid grid-cols-1 gap-4 md:grid-cols-2 md:items-end">
 							<div className="space-y-2">
 								<Label htmlFor="name" className="text-slate-700">
-									Name {nameEditable ? "*" : ""}
+									Name {readOnly ? "" : "*"}
 								</Label>
 								<Input
 									id="name"
@@ -304,7 +430,7 @@ const RoleDetail = ({ roleId }: { roleId: string }) => {
 									onChange={(e) =>
 										setFormData({ ...formData, name: e.target.value })
 									}
-									disabled={!nameEditable || saving}
+									disabled={readOnly || saving}
 									placeholder="Role name"
 									className="border-white/40 bg-white/40 disabled:opacity-80"
 								/>
@@ -322,9 +448,9 @@ const RoleDetail = ({ roleId }: { roleId: string }) => {
 											description: e.target.value,
 										})
 									}
-									disabled={saving}
+									disabled={readOnly || saving}
 									placeholder="Short summary of what this role is for"
-									className="border-white/40 bg-white/40"
+									className="border-white/40 bg-white/40 disabled:opacity-80"
 								/>
 							</div>
 						</div>
@@ -340,6 +466,12 @@ const RoleDetail = ({ roleId }: { roleId: string }) => {
 								perform. Only toggled items are granted.
 							</p>
 						</div>
+						{readOnly ? (
+							<p className="flex items-center gap-2 text-sm text-slate-600">
+								<Lock className="h-4 w-4 text-slate-500" aria-hidden />
+								Read-only view
+							</p>
+						) : null}
 						<Card className="glass-card w-full">
 							<div className="glass-card-cap" />
 							<CardContent className="p-4 sm:p-6">
@@ -348,7 +480,7 @@ const RoleDetail = ({ roleId }: { roleId: string }) => {
 										permissions={permissions}
 										selectedPermissions={selectedPermissions}
 										onSelectionChange={setSelectedPermissions}
-										disabled={saving}
+										disabled={readOnly || saving}
 									/>
 								</div>
 							</CardContent>
@@ -357,18 +489,182 @@ const RoleDetail = ({ roleId }: { roleId: string }) => {
 
 					<footer className="flex flex-col gap-4 border-t border-slate-200 pt-6 sm:flex-row sm:items-center sm:justify-between">
 						<p className="text-sm text-slate-600">{summaryPhrase}</p>
-						<Button
-							type="button"
-							onClick={() => void handleSave()}
-							disabled={saveDisabled}
-							className="primary-btn w-full sm:w-auto sm:shrink-0"
-						>
-							<Save className="h-4 w-4" />
-							{saving ? "Saving…" : "Save changes"}
-						</Button>
+						{readOnly ? null : (
+							<Button
+								type="button"
+								onClick={requestSave}
+								disabled={saveDisabled}
+								className="primary-btn w-full sm:w-auto sm:shrink-0"
+							>
+								<Save className="h-4 w-4" />
+								{saving ? "Saving…" : "Save changes"}
+							</Button>
+						)}
 					</footer>
 				</div>
-			</PermissionGate>
+			) : (
+				<section className="mt-8 space-y-3">
+					<div>
+						<h2 className="text-xl font-semibold sidebar-gradient-text">
+							Members
+						</h2>
+						<p className="mt-1 text-sm text-slate-600">
+							People in your organization who have this role.
+						</p>
+					</div>
+					<Card className="glass-card w-full">
+						<div className="glass-card-cap" />
+						<CardContent className="p-6">
+							{memberCount === 0 ? (
+								<p className="body-2 py-10 text-center text-slate-500">
+									Nobody in your organization has this role yet.
+								</p>
+							) : (
+								<CaalmDataTable className="pb-0">
+									<TableHeader className="[&_tr]:border-b-0">
+										<TableRow className={DATA_TABLE_HEADER_ROW}>
+											<TableHead
+												className={`${DATA_TABLE_HEADER_CELL} pl-4 pr-3`}
+											>
+												Member
+											</TableHead>
+											<TableHead className={DATA_TABLE_ACTIONS_HEAD}>
+												<span className="sr-only">Actions</span>
+											</TableHead>
+										</TableRow>
+									</TableHeader>
+									<TableBody className="[&_tr:last-child>td]:border-b-0">
+										{members.map((member) => (
+											<TableRow
+												key={member.userId}
+												className={DATA_TABLE_BODY_ROW_BASE}
+											>
+												<TableCell className="py-3">
+													<div className="flex items-center gap-3">
+														<Avatar
+															name={member.name}
+															userId={member.userId}
+															imageUrl={member.avatarUrl}
+															size="md"
+														/>
+														<span className={DATA_TABLE_PRIMARY_TITLE}>
+															{member.name}
+														</span>
+													</div>
+												</TableCell>
+												<TableCell className="py-3 text-right">
+													{canAssignRoles ? (
+														<Button
+															type="button"
+															variant="ghost"
+															size="sm"
+															onClick={() => setMemberToRemove(member)}
+															className="text-slate-600 hover:text-slate-700"
+															aria-label={`Remove ${member.name} from this role`}
+														>
+															<UserMinus className="h-4 w-4" />
+															Remove
+														</Button>
+													) : null}
+												</TableCell>
+											</TableRow>
+										))}
+									</TableBody>
+								</CaalmDataTable>
+							)}
+						</CardContent>
+					</Card>
+				</section>
+			)}
+
+			<ConfirmDialog
+				open={confirmSaveOpen}
+				onOpenChange={setConfirmSaveOpen}
+				icon={<ShieldAlert className="h-5 w-5" aria-hidden />}
+				confirmIcon={<Save className="h-4 w-4" aria-hidden />}
+				title="Review role changes"
+				description={
+					<>
+						Saving changes access for{" "}
+						<strong>
+							{memberCount} {memberCount === 1 ? "person" : "people"}
+						</strong>{" "}
+						with this role right away.
+					</>
+				}
+				summaryRows={[
+					{
+						label: "Role",
+						value: formData.name.trim() || role.name,
+						lead: true,
+					},
+					{ label: "Members affected", value: String(memberCount) },
+					{ label: "Permissions added", value: String(impact.added.length) },
+					{
+						label: "Permissions removed",
+						value: String(impact.removed.length),
+					},
+				]}
+				helperText={
+					<div className="space-y-3">
+						<PermissionChangeList
+							title="Added"
+							keys={impact.added}
+							sensitive={impact.sensitiveAdded}
+						/>
+						<PermissionChangeList
+							title="Removed"
+							keys={impact.removed}
+							sensitive={impact.sensitiveRemoved}
+						/>
+						{impact.newSodConflicts.length > 0 ? (
+							<div className="space-y-1">
+								<p className="text-xs font-semibold uppercase tracking-wide text-amber-700">
+									Separation of duties
+								</p>
+								{impact.newSodConflicts.map(([a, b]) => (
+									<p key={`${a}|${b}`} className="text-sm text-slate-700">
+										{permissionLabel(a)} and {permissionLabel(b)} should not be
+										held by the same person.
+									</p>
+								))}
+							</div>
+						) : null}
+					</div>
+				}
+				confirmLabel="Save changes"
+				pendingLabel="Saving…"
+				requireStepUp
+				onConfirm={saveRole}
+			/>
+
+			<ConfirmDialog
+				open={memberToRemove !== null}
+				onOpenChange={(open) => {
+					if (!open) setMemberToRemove(null);
+				}}
+				variant="destructive"
+				icon={<UserMinus className="h-5 w-5" aria-hidden />}
+				confirmIcon={<UserMinus className="h-4 w-4" aria-hidden />}
+				title="Remove member"
+				description={
+					memberToRemove
+						? `${memberToRemove.name} will lose the access this role gives them.`
+						: "This person will lose the access this role gives them."
+				}
+				summaryRows={[
+					{ label: "Role", value: role.name, lead: true },
+					...(memberToRemove
+						? [{ label: "Member", value: memberToRemove.name }]
+						: []),
+				]}
+				confirmLabel="Remove member"
+				pendingLabel="Removing…"
+				onConfirm={async () => {
+					if (memberToRemove) await removeMember(memberToRemove);
+					setMemberToRemove(null);
+				}}
+			/>
 		</div>
 	);
 };
