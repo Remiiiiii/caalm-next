@@ -13,7 +13,6 @@ import {
 	loadOrgAccessSnapshot,
 } from "@/lib/rbac/groups";
 import { requirePermissionWithContext } from "@/lib/rbac/middleware";
-import { deleteScopeRuleForSubject } from "@/lib/rbac/scope-rules";
 import { permissionSatisfied } from "@/lib/rbac/permission-implications";
 import {
 	checkRoleMutableByOrg,
@@ -32,6 +31,7 @@ import {
 	getRolePermissions,
 	updateRole,
 } from "@/lib/rbac/roles";
+import { deleteScopeRuleForSubject } from "@/lib/rbac/scope-rules";
 import {
 	validatePermissionsForSod,
 	validateRoleIdsUnionForSod,

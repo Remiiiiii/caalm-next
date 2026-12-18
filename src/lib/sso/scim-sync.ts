@@ -11,10 +11,11 @@
  */
 
 import { ID, Query } from "node-appwrite";
+import { updateUserProfile } from "@/lib/actions/user.actions";
 import { createAdminClient } from "@/lib/appwrite";
 import { appwriteConfig } from "@/lib/appwrite/config";
-import { updateUserProfile } from "@/lib/actions/user.actions";
 import { isAssignmentActive } from "@/lib/rbac/access-expiry";
+import { type AuditActor, GovernanceError } from "@/lib/rbac/governance-http";
 import { effectiveAssignmentsFromSnapshot } from "@/lib/rbac/group-grants";
 import {
 	GROUP_TABLES,
@@ -24,16 +25,20 @@ import {
 	loadOrgAccessSnapshot,
 	type RbacGroup,
 } from "@/lib/rbac/groups";
-import { type AuditActor, GovernanceError } from "@/lib/rbac/governance-http";
 import { getOrgMemberIdSet } from "@/lib/rbac/org-members";
 import { getOrganization } from "@/lib/rbac/organizations";
 import { listAllRows } from "@/lib/rbac/paginate";
 import { roleGrantsAdmin } from "@/lib/rbac/role-guards";
 import { getPermissionKeysByRole } from "@/lib/rbac/roles";
 import { validateRoleIdsUnionForSod } from "@/lib/rbac/separation-of-duties";
+import { logAuditEvent } from "@/lib/services/audit-logger";
+import CacheManager from "@/lib/services/cache-manager";
 import { getAdminUsersApi } from "@/lib/sso/appwrite-users";
 import { getSsoConnection } from "@/lib/sso/connections";
-import { canUseEnterpriseSso, SSO_UPGRADE_MESSAGE } from "@/lib/sso/entitlement";
+import {
+	canUseEnterpriseSso,
+	SSO_UPGRADE_MESSAGE,
+} from "@/lib/sso/entitlement";
 import {
 	isRoleBlockedForScim,
 	type OrgMember,
@@ -43,8 +48,6 @@ import {
 	createSsoReadyClient,
 	type SsoReadyClient,
 } from "@/lib/sso/ssoready-client";
-import { logAuditEvent } from "@/lib/services/audit-logger";
-import CacheManager from "@/lib/services/cache-manager";
 
 export type ScimSyncResult = {
 	groupsSynced: number;
@@ -173,9 +176,7 @@ export async function runScimSync(input: {
 			wanted.has(group.id.toLowerCase()) ||
 			wanted.has(String(group.displayName ?? "").toLowerCase());
 		if (!matches) continue;
-		membersByScimGroup[group.id] = (
-			await client.listScimUsers(ref, group.id)
-		)
+		membersByScimGroup[group.id] = (await client.listScimUsers(ref, group.id))
 			.map((u) => u.id)
 			.filter((id): id is string => Boolean(id));
 	}
@@ -202,7 +203,9 @@ export async function runScimSync(input: {
 			.map((m) => m.userId),
 	);
 	const blockedRoleIds = new Set(
-		mappedRoleIds.filter((id) => isRoleBlockedForScim(id, keysByRole[id] ?? [])),
+		mappedRoleIds.filter((id) =>
+			isRoleBlockedForScim(id, keysByRole[id] ?? []),
+		),
 	);
 
 	const plan = planScimSync({
@@ -324,7 +327,9 @@ export async function runScimSync(input: {
 			if (current.has(userId)) continue;
 			const roleIds = [
 				...new Set([
-					...assignments.filter((a) => a.userId === userId).map((a) => a.roleId),
+					...assignments
+						.filter((a) => a.userId === userId)
+						.map((a) => a.roleId),
 					...planned.roleIds,
 				]),
 			];
@@ -389,7 +394,10 @@ export async function runScimSync(input: {
 		const member = orgMembers.find((m) => m.userId === userId);
 		if (!member?.accountId) continue;
 		try {
-			await updateUserProfile({ accountId: member.accountId, status: "inactive" });
+			await updateUserProfile({
+				accountId: member.accountId,
+				status: "inactive",
+			});
 			await users.deleteSessions({ userId: member.accountId }).catch(() => {});
 			result.deactivated++;
 			await auditSync(actor, orgId, {
@@ -401,7 +409,11 @@ export async function runScimSync(input: {
 				target_label: member.email,
 				summary: `Directory sync deactivated ${member.email} after they were removed from the identity provider`,
 				changes: [
-					{ field: "status", before: member.status ?? "active", after: "inactive" },
+					{
+						field: "status",
+						before: member.status ?? "active",
+						after: "inactive",
+					},
 				],
 			});
 		} catch (error) {

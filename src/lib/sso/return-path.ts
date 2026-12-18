@@ -2,10 +2,15 @@
 export function safeReturnPath(raw: unknown, fallback = "/dashboard"): string {
 	if (typeof raw !== "string") return fallback;
 	const value = raw.trim();
-	if (!value.startsWith("/") || value.startsWith("//") || value.includes("\\")) {
+	if (
+		!value.startsWith("/") ||
+		value.startsWith("//") ||
+		value.includes("\\")
+	) {
 		return fallback;
 	}
-	if (value.startsWith("/sign-in") || value.startsWith("/api/")) return fallback;
+	if (value.startsWith("/sign-in") || value.startsWith("/api/"))
+		return fallback;
 	return value.slice(0, 512);
 }
 

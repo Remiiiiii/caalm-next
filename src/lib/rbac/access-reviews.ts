@@ -20,13 +20,13 @@ import {
 	snapshotAfterRevocations,
 	summarizeReview,
 } from "@/lib/rbac/access-review-logic";
+import { type AuditActor, GovernanceError } from "@/lib/rbac/governance-http";
 import { effectiveAssignmentsFromSnapshot } from "@/lib/rbac/group-grants";
 import {
 	GROUP_TABLES,
 	listGroupsForOrg,
 	loadOrgAccessSnapshot,
 } from "@/lib/rbac/groups";
-import { type AuditActor, GovernanceError } from "@/lib/rbac/governance-http";
 import { listAllRows } from "@/lib/rbac/paginate";
 import { LAST_ADMIN_ERROR, wouldLockOutOrg } from "@/lib/rbac/role-guards";
 import { getPermissionKeysByRole, getRole } from "@/lib/rbac/roles";
@@ -132,17 +132,14 @@ export async function listAccessReviews(orgId: string) {
 		tableId: reviewsTable(),
 		queries: [Query.equal("orgId", orgId)],
 	});
-	const items = await listAllRows<ReviewItem & { reviewId: string }>(
-		tablesDB,
-		{
-			databaseId: databaseId(),
-			tableId: itemsTable(),
-			queries: [
-				Query.equal("orgId", orgId),
-				Query.select(["$id", "reviewId", "decision", "appliedAt"]),
-			],
-		},
-	);
+	const items = await listAllRows<ReviewItem & { reviewId: string }>(tablesDB, {
+		databaseId: databaseId(),
+		tableId: itemsTable(),
+		queries: [
+			Query.equal("orgId", orgId),
+			Query.select(["$id", "reviewId", "decision", "appliedAt"]),
+		],
+	});
 	return reviews
 		.map((r) => ({
 			...r,
@@ -169,7 +166,10 @@ export async function createAccessReview(input: {
 	const name = typeof input.name === "string" ? input.name.trim() : "";
 	if (!name) throw new GovernanceError(400, "Give the review a name.");
 	if (name.length > 160) {
-		throw new GovernanceError(400, "Review names can be at most 160 characters.");
+		throw new GovernanceError(
+			400,
+			"Review names can be at most 160 characters.",
+		);
 	}
 	const keys = Array.isArray(input.permissionKeys)
 		? [
@@ -261,7 +261,9 @@ export async function createAccessReview(input: {
 		event_title: "Access review started",
 		action: "create",
 		summary: `${input.actor.name} started access review "${name}" covering ${drafts.length} assignments`,
-		changes: [{ field: "permissionKeys", before: null, after: keys.join(", ") }],
+		changes: [
+			{ field: "permissionKeys", before: null, after: keys.join(", ") },
+		],
 		metadata: { itemCount: drafts.length, roleIds: [...roleIds] },
 	});
 	return review;

@@ -3,7 +3,9 @@ import { toRedisScan } from "@/lib/services/redis-cache";
 
 describe("toRedisScan", () => {
 	it("turns ^prefix regexes into a SCAN glob plus an exact filter", () => {
-		const { glob, regex } = toRedisScan("^rbac:userRoles:[^:]*u1[^:]*:org\\-a$");
+		const { glob, regex } = toRedisScan(
+			"^rbac:userRoles:[^:]*u1[^:]*:org\\-a$",
+		);
 		expect(glob).toBe("rbac:userRoles:*");
 		expect(regex?.test("rbac:userRoles:acct|u1:org-a")).toBe(true);
 		expect(regex?.test("rbac:userRoles:u2:org-a")).toBe(false);

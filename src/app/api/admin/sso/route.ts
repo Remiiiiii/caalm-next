@@ -10,7 +10,10 @@ import {
 import { requirePermissionWithContext } from "@/lib/rbac/middleware";
 import { getOrganization } from "@/lib/rbac/organizations";
 import { getSsoConnection, saveSsoConnection } from "@/lib/sso/connections";
-import { canUseEnterpriseSso, SSO_UPGRADE_MESSAGE } from "@/lib/sso/entitlement";
+import {
+	canUseEnterpriseSso,
+	SSO_UPGRADE_MESSAGE,
+} from "@/lib/sso/entitlement";
 import { getSsoReadyConfig } from "@/lib/sso/ssoready-client";
 
 async function isEntitled(orgId: string): Promise<boolean> {

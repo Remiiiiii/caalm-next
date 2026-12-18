@@ -26,7 +26,11 @@ function matches(row: Row, q: Q): boolean {
 		case "isNotNull":
 			return value !== null && value !== undefined;
 		case "lessThanEqual":
-			return value !== null && value !== undefined && String(value) <= String(values[0]);
+			return (
+				value !== null &&
+				value !== undefined &&
+				String(value) <= String(values[0])
+			);
 		case "or":
 			return (values as Q[]).some((sub) => matches(row, sub));
 		case "and":
@@ -49,18 +53,30 @@ export function createFakeTablesDB(seed: Record<string, Row[]> = {}) {
 	return {
 		tables,
 		rows: (id: string) => table(id),
-		listRows: async ({ tableId, queries = [] }: { tableId: string; queries?: string[] }) => {
+		listRows: async ({
+			tableId,
+			queries = [],
+		}: {
+			tableId: string;
+			queries?: string[];
+		}) => {
 			const parsed = queries.map((q) => JSON.parse(q) as Q);
 			let rows = table(tableId).filter((row) =>
 				parsed.every((q) =>
-					["limit", "offset", "cursorAfter", "select", "orderAsc", "orderDesc"].includes(
-						q.method,
-					)
+					[
+						"limit",
+						"offset",
+						"cursorAfter",
+						"select",
+						"orderAsc",
+						"orderDesc",
+					].includes(q.method)
 						? true
 						: matches(row, q),
 				),
 			);
-			const cursor = parsed.find((q) => q.method === "cursorAfter")?.values?.[0];
+			const cursor = parsed.find((q) => q.method === "cursorAfter")
+				?.values?.[0];
 			if (cursor) {
 				const index = rows.findIndex((r) => r.$id === cursor);
 				rows = rows.slice(index + 1);
@@ -102,7 +118,13 @@ export function createFakeTablesDB(seed: Record<string, Row[]> = {}) {
 			Object.assign(row, data);
 			return { ...row };
 		},
-		deleteRow: async ({ tableId, rowId }: { tableId: string; rowId: string }) => {
+		deleteRow: async ({
+			tableId,
+			rowId,
+		}: {
+			tableId: string;
+			rowId: string;
+		}) => {
 			const rows = table(tableId);
 			const index = rows.findIndex((r) => r.$id === rowId);
 			if (index >= 0) rows.splice(index, 1);

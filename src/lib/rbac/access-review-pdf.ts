@@ -58,11 +58,14 @@ export async function buildAccessReviewPdf(input: {
 		});
 	};
 
-	const fit = (text: string, width: number, size = 8) => {
+	const fitText = (text: string, width: number, size = 8) => {
 		const value = pdfSafeText(text);
 		if (font.widthOfTextAtSize(value, size) <= width) return value;
 		let cut = value;
-		while (cut.length > 1 && font.widthOfTextAtSize(`${cut}...`, size) > width) {
+		while (
+			cut.length > 1 &&
+			font.widthOfTextAtSize(`${cut}...`, size) > width
+		) {
 			cut = cut.slice(0, -1);
 		}
 		return `${cut}...`;
@@ -140,7 +143,7 @@ export async function buildAccessReviewPdf(input: {
 		let x = margin;
 		cells.forEach((cell, i) => {
 			const width = columns[i].width - 6;
-			page.drawText(fit(cell, width), { x, y, size: 8, font, color: dark });
+			page.drawText(fitText(cell, width), { x, y, size: 8, font, color: dark });
 			x += columns[i].width;
 		});
 		y -= lineHeight;

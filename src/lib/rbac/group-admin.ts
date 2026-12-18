@@ -9,6 +9,7 @@ import type { PermissionKey } from "@/constants/permissions";
 import { createAdminClient } from "@/lib/appwrite";
 import { appwriteConfig } from "@/lib/appwrite/config";
 import { parseExpiresAtInput } from "@/lib/rbac/access-expiry";
+import { type AuditActor, GovernanceError } from "@/lib/rbac/governance-http";
 import {
 	type AccessSnapshot,
 	effectiveAssignmentsFromSnapshot,
@@ -21,7 +22,6 @@ import {
 	loadOrgAccessSnapshot,
 	type RbacGroup,
 } from "@/lib/rbac/groups";
-import { type AuditActor, GovernanceError } from "@/lib/rbac/governance-http";
 import { validateUserOrgAccess } from "@/lib/rbac/permissions";
 import {
 	escalationErrorMessage,
@@ -82,7 +82,10 @@ function validateName(raw: unknown): string {
 	const name = typeof raw === "string" ? raw.trim() : "";
 	if (!name) throw new GovernanceError(400, "Give the group a name.");
 	if (name.length > 128) {
-		throw new GovernanceError(400, "Group names can be at most 128 characters.");
+		throw new GovernanceError(
+			400,
+			"Group names can be at most 128 characters.",
+		);
 	}
 	return name;
 }
@@ -111,7 +114,8 @@ async function assertSodForUsers(userIds: string[], after: AccessSnapshot) {
 
 async function permissionKeysForRoles(roleIds: string[]): Promise<string[]> {
 	const keys: string[] = [];
-	for (const roleId of roleIds) keys.push(...(await getRolePermissions(roleId)));
+	for (const roleId of roleIds)
+		keys.push(...(await getRolePermissions(roleId)));
 	return keys;
 }
 
@@ -427,8 +431,11 @@ export async function addGroupMembers(input: {
 
 	const existing = await listGroupMemberRows(group.$id, input.orgId);
 	const { tablesDB } = await createAdminClient();
-	const changes: Array<{ field: string; before: string | null; after: string }> =
-		[];
+	const changes: Array<{
+		field: string;
+		before: string | null;
+		after: string;
+	}> = [];
 	for (const userId of userIds) {
 		const rows = existing.filter((m) => m.userId === userId);
 		const [keep, ...dupes] = rows;
@@ -529,7 +536,9 @@ export async function removeGroupMember(input: {
 		target_id: group.$id,
 		target_label: group.name,
 		summary: `${input.actor.name} removed a member from group "${group.name}"${input.reason ? ` (${input.reason})` : ""}`,
-		changes: [{ field: `member:${input.userId}`, before: "member", after: null }],
+		changes: [
+			{ field: `member:${input.userId}`, before: "member", after: null },
+		],
 		metadata: { userId: input.userId, reason: input.reason },
 	});
 }

@@ -4,6 +4,7 @@
  */
 
 import { ID, Query } from "node-appwrite";
+import type { PermissionKey } from "@/constants/permissions";
 import { createAdminClient } from "@/lib/appwrite";
 import { appwriteConfig } from "@/lib/appwrite/config";
 import { type AuditActor, GovernanceError } from "@/lib/rbac/governance-http";
@@ -20,7 +21,6 @@ import {
 	selectApplicableRules,
 } from "@/lib/rbac/scope-rule-logic";
 import { logAuditEvent } from "@/lib/services/audit-logger";
-import type { PermissionKey } from "@/constants/permissions";
 
 type ScopeRuleRow = ScopeRule & { $id: string; orgId: string };
 
@@ -147,7 +147,9 @@ export async function saveScopeRule(input: {
 	const fmt = (list?: string[]) => (list?.length ? list.join(", ") : "any");
 	await logAuditEvent({
 		event_id: "rbac_scope_rule_saved",
-		event_title: saved ? "Access scope rule saved" : "Access scope rule removed",
+		event_title: saved
+			? "Access scope rule saved"
+			: "Access scope rule removed",
 		action: saved ? (before ? "update" : "create") : "delete",
 		source: "caalm",
 		user_id: input.actor.id,

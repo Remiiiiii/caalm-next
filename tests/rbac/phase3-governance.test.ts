@@ -21,7 +21,10 @@ import {
 	snapshotAfterRevocations,
 	summarizeReview,
 } from "@/lib/rbac/access-review-logic";
-import { buildAccessReviewPdf, pdfSafeText } from "@/lib/rbac/access-review-pdf";
+import {
+	buildAccessReviewPdf,
+	pdfSafeText,
+} from "@/lib/rbac/access-review-pdf";
 import {
 	type AccessSnapshot,
 	effectiveAssignmentsFromSnapshot,
@@ -206,8 +209,18 @@ describe("scoped access rules", () => {
 	it("does not narrow when any contract grant has no rule", () => {
 		const result = selectApplicableRules({
 			grants: [
-				{ roleId: "role_legal", expiresAt: null, direct: true, viaGroupIds: [] },
-				{ roleId: "role_viewer", expiresAt: null, direct: true, viaGroupIds: [] },
+				{
+					roleId: "role_legal",
+					expiresAt: null,
+					direct: true,
+					viaGroupIds: [],
+				},
+				{
+					roleId: "role_viewer",
+					expiresAt: null,
+					direct: true,
+					viaGroupIds: [],
+				},
 			],
 			contractRoleIds: new Set(["role_legal", "role_viewer"]),
 			rules: [rule({ departments: ["Legal"] })],
@@ -218,7 +231,12 @@ describe("scoped access rules", () => {
 	it("ignores roles without contract access when deciding", () => {
 		const result = selectApplicableRules({
 			grants: [
-				{ roleId: "role_legal", expiresAt: null, direct: true, viaGroupIds: [] },
+				{
+					roleId: "role_legal",
+					expiresAt: null,
+					direct: true,
+					viaGroupIds: [],
+				},
 				{ roleId: "role_hr", expiresAt: null, direct: true, viaGroupIds: [] },
 			],
 			contractRoleIds: new Set(["role_legal"]),
@@ -263,7 +281,11 @@ describe("scoped access rules", () => {
 
 		const two = buildScopeRuleQueries(
 			[
-				{ departments: ["Legal"], allowedContractIds: null, excludedContractIds: [] },
+				{
+					departments: ["Legal"],
+					allowedContractIds: null,
+					excludedContractIds: [],
+				},
 				{
 					departments: [],
 					allowedContractIds: ["c1", "c2"],
@@ -350,14 +372,21 @@ describe("access reviews", () => {
 			{ decision: "pending" },
 		]);
 		expect(closeBlocker(pending)).toMatch(/needs a decision/);
-		const unapplied = summarizeReview([{ decision: "revoke", appliedAt: null }]);
+		const unapplied = summarizeReview([
+			{ decision: "revoke", appliedAt: null },
+		]);
 		expect(closeBlocker(unapplied)).toMatch(/Apply the revocations/);
 		const done = summarizeReview([
 			{ decision: "revoke", appliedAt: NOW.toISOString() },
 			{ decision: "keep" },
 		]);
 		expect(closeBlocker(done)).toBeNull();
-		expect(done).toMatchObject({ total: 2, keep: 1, revoke: 1, revokeApplied: 1 });
+		expect(done).toMatchObject({
+			total: 2,
+			keep: 1,
+			revoke: 1,
+			revokeApplied: 1,
+		});
 	});
 
 	it("stops people from reviewing their own access", () => {
@@ -457,7 +486,10 @@ describe("SCIM mapping", () => {
 			],
 			membersByScimGroup: { sg1: ["s1", "s2"] },
 			mappings: [
-				{ scimGroup: "legal team", roleIds: ["role_legal", "role_super_admin"] },
+				{
+					scimGroup: "legal team",
+					roleIds: ["role_legal", "role_super_admin"],
+				},
 				{ scimGroup: "Missing", roleIds: ["role_legal"] },
 			],
 			blockedRoleIds: new Set(["role_super_admin"]),
@@ -530,7 +562,9 @@ describe("Enterprise gate and SSO helpers", () => {
 			baseUrl: "https://sso.example.com/",
 			fetchImpl: fetchImpl as unknown as typeof fetch,
 		});
-		const users = await client.listScimUsers({ organizationExternalId: "org-a" });
+		const users = await client.listScimUsers({
+			organizationExternalId: "org-a",
+		});
 		expect(users.map((u) => u.id)).toEqual(["s1", "s2"]);
 		const [url, init] = fetchImpl.mock.calls[0] as unknown as [
 			string,

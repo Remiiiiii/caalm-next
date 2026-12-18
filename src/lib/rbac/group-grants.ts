@@ -103,8 +103,7 @@ export function expandGroupAssignments(input: {
 		rolesByGroup.set(gr.groupId, list);
 	}
 	const seen = new Set<string>();
-	const result: Array<{ userId: string; roleId: string; groupId: string }> =
-		[];
+	const result: Array<{ userId: string; roleId: string; groupId: string }> = [];
 	for (const m of input.memberships) {
 		if (!isAssignmentActive(m.expiresAt, now)) continue;
 		for (const roleId of rolesByGroup.get(m.groupId) ?? []) {

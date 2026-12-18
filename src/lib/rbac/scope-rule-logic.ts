@@ -241,6 +241,8 @@ export function buildScopeRuleQueries(
 	if (perRule.some((conds) => conds.length === 0)) return [];
 	if (perRule.length === 1) return perRule[0];
 	return [
-		q.or(perRule.map((conds) => (conds.length === 1 ? conds[0] : q.and(conds)))),
+		q.or(
+			perRule.map((conds) => (conds.length === 1 ? conds[0] : q.and(conds))),
+		),
 	];
 }

@@ -48,8 +48,9 @@ export function getSsoReadyConfig(env: NodeJS.ProcessEnv = process.env): {
 } | null {
 	const apiKey = env.SSOREADY_API_KEY?.trim();
 	if (!apiKey) return null;
-	const baseUrl = (env.SSOREADY_BASE_URL?.trim() || SSOREADY_DEFAULT_BASE_URL)
-		.replace(/\/+$/, "");
+	const baseUrl = (
+		env.SSOREADY_BASE_URL?.trim() || SSOREADY_DEFAULT_BASE_URL
+	).replace(/\/+$/, "");
 	return { apiKey, baseUrl };
 }
 
@@ -153,7 +154,11 @@ export function createSsoReadyClient(options?: {
 		},
 
 		listScimGroups(ref: SsoReadyOrgRef) {
-			return listAll<ScimGroup>("/v1/scim/groups", "scimGroups", orgParams(ref));
+			return listAll<ScimGroup>(
+				"/v1/scim/groups",
+				"scimGroups",
+				orgParams(ref),
+			);
 		},
 	};
 }

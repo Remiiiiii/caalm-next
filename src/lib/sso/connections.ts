@@ -14,13 +14,13 @@ import {
 	isRoleVisibleToOrg,
 } from "@/lib/rbac/role-guards";
 import { getPermissionKeysByRole, getRole } from "@/lib/rbac/roles";
+import { logAuditEvent } from "@/lib/services/audit-logger";
 import {
 	isRoleBlockedForScim,
 	normalizeGroupRoleMapInput,
 	parseGroupRoleMap,
 	type ScimGroupMapping,
 } from "@/lib/sso/scim-mapping";
-import { logAuditEvent } from "@/lib/services/audit-logger";
 
 export type SsoConnection = {
 	$id?: string;
@@ -81,7 +81,8 @@ export async function getSsoConnection(orgId: string): Promise<SsoConnection> {
 	return row ? fromRow(row) : emptyConnection(orgId);
 }
 
-const DOMAIN_RE = /^(?=.{3,253}$)([a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z]{2,63}$/;
+const DOMAIN_RE =
+	/^(?=.{3,253}$)([a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z]{2,63}$/;
 
 export function normalizeDomains(raw: unknown): string[] {
 	if (!Array.isArray(raw)) return [];

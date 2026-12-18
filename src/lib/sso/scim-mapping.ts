@@ -49,9 +49,7 @@ export function parseGroupRoleMap(
 
 export function normalizeGroupRoleMapInput(
 	raw: unknown,
-):
-	| { ok: true; value: ScimGroupMapping[] }
-	| { ok: false; error: string } {
+): { ok: true; value: ScimGroupMapping[] } | { ok: false; error: string } {
 	if (raw === null || raw === undefined) return { ok: true, value: [] };
 	if (!Array.isArray(raw)) {
 		return { ok: false, error: "Group mapping must be a list." };
@@ -65,7 +63,10 @@ export function normalizeGroupRoleMapInput(
 		const scimGroup =
 			typeof entry?.scimGroup === "string" ? entry.scimGroup.trim() : "";
 		if (!scimGroup) {
-			return { ok: false, error: "Every mapping needs a directory group name." };
+			return {
+				ok: false,
+				error: "Every mapping needs a directory group name.",
+			};
 		}
 		const key = scimGroup.toLowerCase();
 		if (seen.has(key)) {
@@ -143,7 +144,11 @@ export function planScimSync(input: {
 		const email = normEmail(u.email);
 		if (!email || activeEmails.has(email)) continue;
 		const member = memberByEmail.get(email);
-		if (!member || member.status === "inactive" || member.status === "suspended")
+		if (
+			!member ||
+			member.status === "inactive" ||
+			member.status === "suspended"
+		)
 			continue;
 		if (!toDeactivate.includes(member.userId)) toDeactivate.push(member.userId);
 	}

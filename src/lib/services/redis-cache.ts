@@ -273,7 +273,9 @@ const L1_MAX_KEYS = 1000;
 type L1Entry = { value: unknown; expiry: number };
 const l1 = new Map<string, L1Entry>();
 
-function l1Get<T>(key: string): { hit: true; value: T | null } | { hit: false } {
+function l1Get<T>(
+	key: string,
+): { hit: true; value: T | null } | { hit: false } {
 	const item = l1.get(key);
 	if (!item) return { hit: false };
 	if (Date.now() > item.expiry) {
