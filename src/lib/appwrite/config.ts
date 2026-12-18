@@ -416,6 +416,42 @@ export const appwriteConfig = {
 		"69f8f1a0001d4e8c2b23",
 	),
 
+	/** RBAC user groups (name: rbac_groups) */
+	rbacGroupsCollectionId: getTestFallback(
+		"NEXT_PUBLIC_APPWRITE_RBAC_GROUPS_COLLECTION",
+		"rbacgroups",
+	),
+	/** RBAC group membership, optional expiry (name: rbac_group_members) */
+	rbacGroupMembersCollectionId: getTestFallback(
+		"NEXT_PUBLIC_APPWRITE_RBAC_GROUP_MEMBERS_COLLECTION",
+		"rbacgroupmembers",
+	),
+	/** Roles granted to an RBAC group (name: rbac_group_roles) */
+	rbacGroupRolesCollectionId: getTestFallback(
+		"NEXT_PUBLIC_APPWRITE_RBAC_GROUP_ROLES_COLLECTION",
+		"rbacgrouproles",
+	),
+	/** Contract visibility rules on roles and groups (name: rbac_scope_rules) */
+	rbacScopeRulesCollectionId: getTestFallback(
+		"NEXT_PUBLIC_APPWRITE_RBAC_SCOPE_RULES_COLLECTION",
+		"rbacscoperules",
+	),
+	/** Access review campaigns (name: access_reviews) */
+	accessReviewsCollectionId: getTestFallback(
+		"NEXT_PUBLIC_APPWRITE_ACCESS_REVIEWS_COLLECTION",
+		"accessreviews",
+	),
+	/** One row per user and role under review (name: access_review_items) */
+	accessReviewItemsCollectionId: getTestFallback(
+		"NEXT_PUBLIC_APPWRITE_ACCESS_REVIEW_ITEMS_COLLECTION",
+		"accessreviewitems",
+	),
+	/** Enterprise SSO and SCIM settings per org (name: sso_connections) */
+	ssoConnectionsCollectionId: getTestFallback(
+		"NEXT_PUBLIC_APPWRITE_SSO_CONNECTIONS_COLLECTION",
+		"ssoconnections",
+	),
+
 	secretKey: getTestFallback("NEXT_APPWRITE_API_KEY", "test-api-key-for-ci"),
 
 	govApiKey: process.env.GOV_API_KEY,

@@ -126,6 +126,30 @@ class VercelKVCache implements CacheService {
 }
 
 /**
+ * Turn a clear() pattern into a Redis SCAN glob. "^prefix..." regexes scan by
+ * their literal prefix and return the regex for exact filtering; anything
+ * else is treated as a glob already.
+ */
+export function toRedisScan(pattern: string): {
+	glob: string;
+	regex: RegExp | null;
+} {
+	if (!pattern.startsWith("^")) return { glob: pattern, regex: null };
+	let prefix = "";
+	for (let i = 1; i < pattern.length; i++) {
+		const ch = pattern[i];
+		if (ch === "\\" && i + 1 < pattern.length) {
+			prefix += pattern[++i];
+			continue;
+		}
+		if (".*+?()[]{}|$".includes(ch)) break;
+		prefix += ch;
+	}
+	const escaped = prefix.replace(/[*?[\]\\]/g, (c) => `\\${c}`);
+	return { glob: `${escaped}*`, regex: new RegExp(pattern) };
+}
+
+/**
  * Standard Redis implementation using ioredis
  * Uses shared Layerbase Redis client
  */
@@ -177,28 +201,26 @@ class StandardRedisCache implements CacheService {
 
 	async clear(pattern: string): Promise<void> {
 		try {
-			const stream = this.client.scanStream({
-				match: pattern,
-				count: 100,
+			// Callers pass "^prefix" regexes (shared with the in-memory cache) or
+			// Redis globs. SCAN only understands globs, so regexes scan by their
+			// literal prefix and are then filtered here.
+			const { glob, regex } = toRedisScan(pattern);
+			const stream = this.client.scanStream({ match: glob, count: 100 });
+			const keys: string[] = [];
+			await new Promise<void>((resolve, reject) => {
+				stream.on("data", (batch: string[]) => {
+					for (const key of batch) {
+						if (!regex || regex.test(key)) keys.push(key);
+					}
+				});
+				stream.on("end", () => resolve());
+				stream.on("error", reject);
 			});
-
-			const pipeline = this.client.pipeline();
-			let keysToDelete: string[] = [];
-
-			stream.on("data", (keys: string[]) => {
-				keysToDelete = keysToDelete.concat(keys);
-				if (keysToDelete.length >= 100) {
-					keysToDelete.forEach((key) => pipeline.del(key));
-					keysToDelete = [];
-				}
-			});
-
-			stream.on("end", async () => {
-				if (keysToDelete.length > 0) {
-					keysToDelete.forEach((key) => pipeline.del(key));
-				}
+			for (let i = 0; i < keys.length; i += 100) {
+				const pipeline = this.client.pipeline();
+				for (const key of keys.slice(i, i + 100)) pipeline.del(key);
 				await pipeline.exec();
-			});
+			}
 		} catch (error) {
 			console.error("Redis CLEAR error:", error);
 		}

@@ -73,6 +73,26 @@ vi.mock("@/lib/rbac/role-guards", async (importOriginal) => {
 	};
 });
 
+vi.mock("@/lib/rbac/groups", () => ({
+	GROUP_TABLES: {
+		groups: () => "rbacgroups",
+		members: () => "rbacgroupmembers",
+		roles: () => "rbacgrouproles",
+	},
+	listOrgGroupRoles: vi.fn().mockResolvedValue([]),
+	listOrgEffectiveAssignments: (...a: unknown[]) =>
+		mockListOrgRoleAssignments(...a),
+	loadOrgAccessSnapshot: async (...a: unknown[]) => ({
+		direct: await mockListOrgRoleAssignments(...a),
+		memberships: [],
+		groupRoles: [],
+	}),
+}));
+
+vi.mock("@/lib/rbac/scope-rules", () => ({
+	deleteScopeRuleForSubject: vi.fn().mockResolvedValue(undefined),
+}));
+
 vi.mock("@/lib/rbac/permissions", () => ({
 	validateUserOrgAccess: (...a: unknown[]) => mockValidateUserOrgAccess(...a),
 }));
@@ -81,6 +101,7 @@ vi.mock("@/lib/rbac/separation-of-duties", () => ({
 	validatePermissionsForSod: () => ({ ok: true, warnings: [] }),
 	validateRoleAssignmentForSod: async () => ({ ok: true }),
 	validateRoleIdsUnionForSod: async () => ({ ok: true }),
+	validateUserRolesWithGroupsForSod: async () => ({ ok: true }),
 }));
 
 vi.mock("@/lib/tickets/submitter-avatars", () => ({

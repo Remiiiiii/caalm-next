@@ -51,6 +51,18 @@ export const API_AUTHZ_ALLOWLIST: readonly ApiAuthzAllowEntry[] = [
 			"Validates the caller's own session cookie and returns only that caller's id, email and name; the proxy calls it before a session is known",
 	},
 	{
+		path: "auth/sso/start",
+		class: "public",
+		reason:
+			"Enterprise SSO entry: maps a work email domain to its org's SSOReady connection and returns the identity provider URL; reveals nothing beyond whether SSO exists for the domain",
+	},
+	{
+		path: "auth/sso/callback",
+		class: "oauth",
+		reason:
+			"SAML return from SSOReady: the one-time access code is redeemed server-side with the SSOReady API key; signs in only existing, active members of the matched Enterprise org",
+	},
+	{
 		path: "billing/webhooks",
 		class: "webhook",
 		reason: "Stripe signature verification (constructWebhookEvent)",
