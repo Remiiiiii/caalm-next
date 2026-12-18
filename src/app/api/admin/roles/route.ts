@@ -6,6 +6,7 @@ import {
 	assignPermissionsToRole,
 	createRole,
 	deleteRole,
+	getPermissionCountsForRoles,
 	getRoleMemberCountsForOrg,
 	listRoles,
 } from "@/lib/rbac/roles";
@@ -26,10 +27,14 @@ export async function GET(request: NextRequest) {
 			orgId && String(orgId).trim()
 				? await getRoleMemberCountsForOrg(String(orgId))
 				: {};
+		const permissionCounts = await getPermissionCountsForRoles(
+			roles.map((role) => role.$id),
+		);
 
 		const data = roles.map((role) => ({
 			...role,
 			memberCount: memberCounts[role.$id] ?? 0,
+			permissionCount: permissionCounts[role.$id] ?? 0,
 		}));
 
 		return NextResponse.json({

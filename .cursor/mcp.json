@@ -1,8 +1,12 @@
 {
-	"mcpServers": {
-		"graft": {
-			"command": "C:\\Users\\victo\\AppData\\Local\\pnpm\\bin\\graft.CMD",
-			"args": ["mcp", "c:\\Users\\victo\\Development\\caalm-next"]
-		}
-	}
+  "mcpServers": {
+    "graft": {
+      "command": "npx",
+      "args": [
+        "-y",
+        "@nanonets/graft",
+        "mcp"
+      ]
+    }
+  }
 }
