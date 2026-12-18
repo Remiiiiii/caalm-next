@@ -314,6 +314,7 @@ import { DIALOG_CANCEL_BTN_CLASS } from "@/components/ui/dialog-cancel";
 - Full-width tinted title banner (`from-blue-50 to-indigo-50`, `glass-dialog-wizard-header`)
 - Two gradient buttons in one dialog
 - `window.confirm` / `confirm()`
+- Black or near-black text (`text-black`, `text-slate-800/900/950`, `text-gray-800/900/950`, `text-zinc-800/900/950`, `text-neutral-800/900/950`, `#000`): darkest allowed text is `text-slate-700`
 - New colors, fonts, radii, shadows, or z-index values
 
 **Reference:** `src/components/ui/app-dialog.tsx`, `src/components/ui/confirm-dialog.tsx`, snapshot confirm on `src/app/(root)/audits/readiness/page.tsx`
@@ -374,7 +375,8 @@ Use custom colors defined in `tailwind.config.mjs` without intermediate suffixes
 - **Secondary text**: `text-slate-600`
 - **Muted text**: `text-slate-500`
 - **Headers and card titles**: `sidebar-gradient-text` (brand colors)
-- **Never leave body text at the inherited black.** `Card` sets `text-card-foreground` (near black); put `text-slate-700` on `CardContent` (or the page root) and on table cells that would otherwise inherit it. `#000000` text is not part of the palette.
+- **Hard rule (no black or near-black text)**: The darkest text color allowed in the app is `text-slate-700` (`#334155`). Never use `text-black`, `text-slate-800`, `text-slate-900`, `text-slate-950`, `text-gray-800`, `text-gray-900`, `text-gray-950`, `text-zinc-800`, `text-zinc-900`, `text-zinc-950`, `text-neutral-800`, `text-neutral-900`, `text-neutral-950`, `text-stone-800`, `text-stone-900`, `text-stone-950`, `text-dark-*`, `#000`, or `#000000` for text.
+- **Never leave body text at inherited near-black**: `body` uses `text-foreground` and `Card` sets `text-card-foreground` (both near black). Put `text-slate-700` on containers such as `CardContent`, `DialogContent`, `AlertDialogContent`, page roots, and table cells that would otherwise inherit it.
 - **Accents**: `text-[#0f5384]` (brand blue), `text-blue-600`, `text-green`, `text-purple-600`
 
 ---
@@ -896,6 +898,7 @@ When creating a new page or component, verify:
 - [ ] Stat cards grid uses: `gap-6` (NOT `gap-4`)
 - [ ] Dialogs use professional structure with cap bar, gradient header, and `bg-slate-50` content
 - [ ] Custom colors use opacity syntax: `bg-blue/10` (NOT `bg-blue-100`)
+- [ ] No black or near-black text colors (`text-black`, `*-800/900/950`, `#000`); darkest text is `text-slate-700`
 - [ ] Icons use brand color: `text-[#0f5384]` for headers
 - [ ] Primary buttons use: `btn-primary px-3 sm:px-4` (or `primary-btn`) **with a Lucide icon**
 - [ ] Delete buttons use: `delete-btn px-3 sm:px-4` (or `btn-delete`) **with a Lucide icon**

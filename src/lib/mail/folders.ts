@@ -16,6 +16,8 @@ export interface MailFolder {
 	/** User-visible label (Outlook-style names on Microsoft, Gmail names on Google). */
 	name: string;
 	parentId?: string;
+	/** Total number of items/messages in the folder, when provided by the mail service. */
+	itemCount?: number;
 }
 
 export interface MailFolderTreeSection {
@@ -35,7 +37,7 @@ export const OUTLOOK_SYSTEM_FOLDER_ORDER: {
 	{ kind: "sent", wellKnownId: "sentitems", displayName: "Sent Items" },
 	{ kind: "archive", wellKnownId: "archive", displayName: "Archive" },
 	{ kind: "junk", wellKnownId: "junkemail", displayName: "Junk Email" },
-	{ kind: "deleted", wellKnownId: "deleteditems", displayName: "Deleted Items" },
+	{ kind: "deleted", wellKnownId: "deleteditems", displayName: "Trash" },
 ];
 
 export const GMAIL_SYSTEM_FOLDER_ORDER: {
@@ -67,7 +69,7 @@ export function folderSearchPlaceholder(folder: MailFolder): string {
 	if (folder.kind === "drafts") return "Search drafts…";
 	if (folder.kind === "sent") return "Search sent mail…";
 	if (folder.kind === "junk") return "Search junk…";
-	if (folder.kind === "deleted") return "Search deleted items…";
+	if (folder.kind === "deleted") return "Search trash…";
 	if (folder.kind === "archive") return "Search archive…";
 	if (folder.kind === "starred") return "Search starred mail…";
 	if (folder.kind === "custom") return `Search ${folder.name}…`;
@@ -79,7 +81,7 @@ export function folderEmptyLabel(folder: MailFolder, hasSearch: boolean): string
 	if (folder.kind === "drafts") return "No drafts yet";
 	if (folder.kind === "sent") return "No sent mail yet";
 	if (folder.kind === "junk") return "Junk folder is empty";
-	if (folder.kind === "deleted") return "Deleted items is empty";
+	if (folder.kind === "deleted") return "Trash is empty";
 	if (folder.kind === "archive") return "Archive is empty";
 	if (folder.kind === "starred") return "No starred mail";
 	if (folder.kind === "custom") return `${folder.name} is empty`;

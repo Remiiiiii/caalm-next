@@ -18,7 +18,7 @@ import {
 	ReplyAll,
 	Trash2,
 } from "lucide-react";
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { DocsMarkdown } from "@/components/docs/DocsMarkdown";
 import { GmailActionTooltip } from "@/components/gmail/GmailActionTooltip";
 import GmailHtmlFrame from "@/components/gmail/GmailHtmlFrame";
@@ -31,7 +31,6 @@ import {
 	DropdownMenuSeparator,
 	DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
-import { useOrganization } from "@/contexts/OrganizationContext";
 import { cleanEmailBody } from "@/lib/gmail/humanize-body";
 import {
 	printMailMessage,
@@ -126,36 +125,7 @@ export default function GmailMessageView({
 	onCreateMeeting,
 	onForwardAsAttachment,
 }: GmailMessageViewProps) {
-	const { orgId } = useOrganization();
-	const [orgLogoUrl, setOrgLogoUrl] = useState<string | null>(null);
-	const [orgLogoAlt, setOrgLogoAlt] = useState("Organization logo");
 	const [meetingBusy, setMeetingBusy] = useState(false);
-
-	useEffect(() => {
-		let cancelled = false;
-		const url = orgId
-			? `/api/organization/default?orgId=${encodeURIComponent(orgId)}`
-			: "/api/organization/default";
-		void fetch(url)
-			.then((res) => (res.ok ? res.json() : null))
-			.then((data) => {
-				if (cancelled || !data) return;
-				const logo =
-					typeof data.logoUrl === "string" && data.logoUrl.trim()
-						? data.logoUrl.trim()
-						: null;
-				setOrgLogoUrl(logo);
-				if (typeof data.orgName === "string" && data.orgName.trim()) {
-					setOrgLogoAlt(`${data.orgName.trim()} logo`);
-				}
-			})
-			.catch(() => {
-				if (!cancelled) setOrgLogoUrl(null);
-			});
-		return () => {
-			cancelled = true;
-		};
-	}, [orgId]);
 
 	if (loading) {
 		return (
@@ -547,18 +517,6 @@ export default function GmailMessageView({
 								<li key={note}>{note}</li>
 							))}
 						</ul>
-					</div>
-				) : null}
-
-				{/* Org logo only when configured — nothing if missing */}
-				{orgLogoUrl ? (
-					<div className="mt-4 flex justify-end">
-						{/* Appwrite view URL includes query params; plain img matches org settings uploader. */}
-						<img
-							src={orgLogoUrl}
-							alt={orgLogoAlt}
-							className="h-10 max-w-[160px] object-contain object-right"
-						/>
 					</div>
 				) : null}
 			</div>

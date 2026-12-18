@@ -1,5 +1,6 @@
 import { type NextRequest, NextResponse } from "next/server";
-import { createLabel, listLabels } from "@/lib/gmail/client";
+import { listLabels } from "@/lib/gmail/client";
+import { createGmailLabel } from "@/lib/gmail/mail-settings";
 import { toUserFacingErrorMessage } from "@/lib/errors/user-facing";
 import { buildGmailFolderTree } from "@/lib/mail/build-folder-tree";
 import { requireGmailAccess } from "@/lib/gmail/require-access";
@@ -30,7 +31,7 @@ export async function POST(request: NextRequest) {
 	const access = await requireGmailAccess(request);
 	if (!access.ok) return access.response;
 
-	let body: { name?: string };
+	let body: { name?: string; parentFolderId?: string };
 	try {
 		body = await request.json();
 	} catch {
@@ -48,8 +49,17 @@ export async function POST(request: NextRequest) {
 		);
 	}
 
+	const parentFolderId =
+		typeof body.parentFolderId === "string" && body.parentFolderId.trim()
+			? body.parentFolderId.trim()
+			: undefined;
+
 	try {
-		const label = await createLabel(access.accessToken, name);
+		const label = await createGmailLabel(
+			access.accessToken,
+			name,
+			parentFolderId,
+		);
 		return NextResponse.json({
 			folder: {
 				id: label.id,

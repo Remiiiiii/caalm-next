@@ -109,6 +109,43 @@ function toSummary(msg: GraphMessage): OutlookMailSummary {
 	};
 }
 
+const MAX_OUTLOOK_ATTACHMENT_CHECKS = 25;
+
+async function resolveOutlookRealAttachments(
+	accessToken: string,
+	messages: OutlookMailSummary[],
+): Promise<OutlookMailSummary[]> {
+	// Microsoft Graph sets hasAttachments=true for inline images (such as signature logos).
+	// Inspect attachment metadata only for flagged-true rows so inline-only emails do not show a paperclip.
+	const candidates = messages
+		.filter((m) => m.hasAttachments)
+		.slice(0, MAX_OUTLOOK_ATTACHMENT_CHECKS);
+	if (candidates.length === 0) return messages;
+
+	const results = await Promise.allSettled(
+		candidates.map((m) =>
+			graphFetch<{ value?: { id?: string; isInline?: boolean }[] }>(
+				accessToken,
+				`/me/messages/${encodeURIComponent(m.id)}/attachments?$select=id,isInline&$top=25`,
+			),
+		),
+	);
+	const realById = new Map<string, boolean>();
+	for (let i = 0; i < candidates.length; i += 1) {
+		const res = results[i];
+		if (res.status === "fulfilled") {
+			realById.set(
+				candidates[i].id,
+				(res.value.value || []).some((att) => att.isInline !== true),
+			);
+		}
+	}
+
+	return messages.map((m) =>
+		realById.has(m.id) ? { ...m, hasAttachments: realById.get(m.id) } : m,
+	);
+}
+
 export async function listFolderMessages(
 	accessToken: string,
 	folderId: string,
@@ -122,7 +159,8 @@ export async function listFolderMessages(
 		accessToken,
 		`/me/mailFolders/${encodedFolder}/messages?$top=${top}&$orderby=receivedDateTime desc&$select=${select}`,
 	);
-	return (data.value || []).map(toSummary);
+	const summaries = (data.value || []).map(toSummary);
+	return resolveOutlookRealAttachments(accessToken, summaries);
 }
 
 export async function listInboxMessages(
@@ -144,28 +182,65 @@ export interface OutlookMailFolder {
 	displayName: string;
 	parentFolderId?: string;
 	childFolderCount?: number;
+	totalItemCount?: number;
 }
 
-export async function listMailFolders(
+async function fetchMailFolderPages(
 	accessToken: string,
+	initialPath: string,
 ): Promise<OutlookMailFolder[]> {
-	const folders: OutlookMailFolder[] = [];
-	// Graph mailFolder has no wellKnownName; match system folders by displayName / well-known id.
-	let nextPath: string | null =
-		"/me/mailFolders?$top=100&$select=id,displayName,parentFolderId,childFolderCount";
+	const pageFolders: OutlookMailFolder[] = [];
+	let nextPath: string | null = initialPath;
 
 	while (nextPath) {
 		const data = await graphFetch<{
 			value?: OutlookMailFolder[];
 			"@odata.nextLink"?: string;
 		}>(accessToken, nextPath);
-		folders.push(...(data.value || []));
+		pageFolders.push(...(data.value || []));
 		const nextLink = data["@odata.nextLink"];
-		if (nextLink) {
-			nextPath = nextLink.replace(GRAPH_BASE, "");
-		} else {
-			nextPath = null;
+		nextPath = nextLink ? nextLink.replace(GRAPH_BASE, "") : null;
+	}
+
+	return pageFolders;
+}
+
+const MAX_MAIL_FOLDER_DEPTH = 10;
+
+export async function listMailFolders(
+	accessToken: string,
+): Promise<OutlookMailFolder[]> {
+	const select = "id,displayName,parentFolderId,childFolderCount,totalItemCount";
+	// Graph /me/mailFolders returns only top-level folders; walk childFolders for nested subfolders.
+	const folders: OutlookMailFolder[] = [];
+	const seenIds = new Set<string>();
+	let currentLevel = await fetchMailFolderPages(
+		accessToken,
+		`/me/mailFolders?$top=100&$select=${select}`,
+	);
+	let depth = 0;
+
+	while (currentLevel.length > 0 && depth < MAX_MAIL_FOLDER_DEPTH) {
+		const parentsWithChildren: OutlookMailFolder[] = [];
+		for (const folder of currentLevel) {
+			if (!folder.id || seenIds.has(folder.id)) continue;
+			seenIds.add(folder.id);
+			folders.push(folder);
+			if ((folder.childFolderCount ?? 0) > 0) {
+				parentsWithChildren.push(folder);
+			}
 		}
+		if (parentsWithChildren.length === 0) break;
+		const childBatches = await Promise.all(
+			parentsWithChildren.map((parent) =>
+				fetchMailFolderPages(
+					accessToken,
+					`/me/mailFolders/${encodeURIComponent(parent.id)}/childFolders?$top=100&$select=${select}`,
+				),
+			),
+		);
+		currentLevel = childBatches.flat();
+		depth += 1;
 	}
 
 	return folders;

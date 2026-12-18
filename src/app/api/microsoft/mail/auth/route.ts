@@ -1,7 +1,7 @@
 import { cookies } from "next/headers";
 import { type NextRequest, NextResponse } from "next/server";
 import { PERMISSIONS } from "@/constants/permissions";
-import { getAppUrl } from "@/lib/config/environment";
+import { getRequestOrigin } from "@/lib/config/environment";
 import { getCurrentUserId } from "@/lib/microsoft/auth-utils";
 import { generateAuthUrl, validateConfig } from "@/lib/microsoft/oauth";
 import { requirePermission } from "@/lib/rbac/middleware";
@@ -16,7 +16,7 @@ export async function GET(request: NextRequest) {
 		const { isDemoMode } = await import("@/lib/config/demo-mode");
 		if (isDemoMode()) {
 			return NextResponse.redirect(
-				`${getAppUrl()}/settings/billing?tab=integrations&error=demo_integrations_disabled`,
+				`${getRequestOrigin(request)}/settings/billing?tab=integrations&error=demo_integrations_disabled`,
 			);
 		}
 

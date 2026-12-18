@@ -13,7 +13,7 @@ function SignaturePersonBlock({
 	return (
 		<div className="min-w-0">
 			{fields.name.trim() ? (
-				<p className="mb-0.5 text-[14px] font-semibold leading-snug text-slate-800">
+				<p className="mb-0.5 text-[14px] font-semibold leading-snug text-slate-700">
 					{fields.name}
 				</p>
 			) : (

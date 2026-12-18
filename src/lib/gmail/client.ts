@@ -114,20 +114,22 @@ interface GmailPayloadPart {
 	parts?: GmailPayloadPart[];
 }
 
-/** True when a part is a real file attachment (not the main body). */
+/** True when a part is a real file attachment (not the main body or an inline image). */
 function partLooksLikeAttachment(part: GmailPayloadPart): boolean {
-	const filename = (part.filename || "").trim();
-	if (filename) return true;
 	const mime = (part.mimeType || "").toLowerCase();
 	if (mime.startsWith("multipart/")) {
 		return (part.parts || []).some(partLooksLikeAttachment);
 	}
-	if (mime === "text/calendar") return true;
 	const disposition = (part.headers || [])
 		.find((h) => h.name?.toLowerCase() === "content-disposition")
 		?.value?.toLowerCase();
+	if (disposition?.includes("inline") && !disposition.includes("attachment")) {
+		return false;
+	}
 	if (disposition?.includes("attachment")) return true;
-	return Boolean(part.body?.attachmentId && filename);
+	if (mime === "text/calendar") return true;
+	const filename = (part.filename || "").trim();
+	return Boolean(filename);
 }
 
 function payloadHasAttachments(payload?: GmailPayloadPart): boolean {
@@ -360,14 +362,61 @@ export interface GmailLabel {
 	id: string;
 	name: string;
 	type?: string;
+	messagesTotal?: number;
+	threadsTotal?: number;
 }
+
+const GMAIL_DISPLAYED_SYSTEM_LABEL_IDS = new Set([
+	"INBOX",
+	"DRAFT",
+	"SENT",
+	"STARRED",
+	"SPAM",
+	"TRASH",
+]);
+const MAX_GMAIL_LABEL_COUNT_LOOKUPS = 30;
 
 export async function listLabels(accessToken: string): Promise<GmailLabel[]> {
 	const data = await gmailFetch<{ labels?: GmailLabel[] }>(
 		accessToken,
 		"/labels",
 	);
-	return data.labels || [];
+	const labels = data.labels || [];
+	// Gmail's /labels list omits message counts; fetch details for displayed labels only.
+	const toEnrich = labels
+		.filter(
+			(label) =>
+				label.id &&
+				typeof label.messagesTotal !== "number" &&
+				(label.type === "user" || GMAIL_DISPLAYED_SYSTEM_LABEL_IDS.has(label.id)),
+		)
+		.slice(0, MAX_GMAIL_LABEL_COUNT_LOOKUPS);
+
+	if (toEnrich.length === 0) return labels;
+
+	const details = await Promise.allSettled(
+		toEnrich.map((label) =>
+			gmailFetch<GmailLabel>(
+				accessToken,
+				`/labels/${encodeURIComponent(label.id)}`,
+			),
+		),
+	);
+	const countsById = new Map<string, Pick<GmailLabel, "messagesTotal" | "threadsTotal">>();
+	for (let i = 0; i < toEnrich.length; i += 1) {
+		const result = details[i];
+		if (result.status === "fulfilled") {
+			countsById.set(toEnrich[i].id, {
+				messagesTotal: result.value.messagesTotal,
+				threadsTotal: result.value.threadsTotal,
+			});
+		}
+	}
+
+	return labels.map((label) => {
+		const counts = countsById.get(label.id);
+		return counts ? { ...label, ...counts } : label;
+	});
 }
 
 export async function createLabel(

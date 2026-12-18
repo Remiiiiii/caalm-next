@@ -16,9 +16,10 @@ FROM base AS build
 
 WORKDIR /app
 
-# Copy dependency files — pnpm-lock.yaml and pnpm-workspace.yaml must exist
-# in worker/voice-agent/ before building (copy them down from project root first)
-COPY package.json pnpm-lock.yaml pnpm-workspace.yaml ./
+# Copy dependency files for Docker builds (named .docker.yaml here so pnpm
+# does not warn about a nested pnpm-workspace.yaml inside the root workspace).
+COPY package.json pnpm-lock.yaml ./
+COPY pnpm-workspace.docker.yaml ./pnpm-workspace.yaml
 
 RUN pnpm install --no-frozen-lockfile
 

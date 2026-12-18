@@ -131,6 +131,12 @@ interface GmailComposeFormProps {
 	onOpenSignatureManage?: () => void;
 	/** When set, adds “Open in device mail” to the action switch. */
 	onDeviceMail?: () => void;
+	/** CAALM mail pref: warn before send when the body mentions attachments but none are added. */
+	attachmentWarnMissing?: boolean;
+}
+
+function bodyMentionsAttachments(text: string): boolean {
+	return /\battach(ed|ment|ments)?\b/i.test(text);
 }
 
 const FIELD_INPUT =
@@ -418,6 +424,7 @@ export default function GmailComposeForm({
 	signatureOrgName = null,
 	onOpenSignatureManage,
 	onDeviceMail,
+	attachmentWarnMissing = true,
 }: GmailComposeFormProps) {
 	const { orgId } = useOrganization();
 	const { toast } = useToast();
@@ -775,6 +782,16 @@ export default function GmailComposeForm({
 
 	const handleSend = async () => {
 		setError(null);
+		if (
+			attachmentWarnMissing &&
+			attachments.length === 0 &&
+			bodyMentionsAttachments(body)
+		) {
+			const proceed = window.confirm(
+				"Your message mentions an attachment, but no files are attached. Send anyway?",
+			);
+			if (!proceed) return;
+		}
 		setSending(true);
 		try {
 			const res = await fetch(sendUrl, {

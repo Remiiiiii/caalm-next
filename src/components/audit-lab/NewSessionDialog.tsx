@@ -738,7 +738,7 @@ export function NewSessionDialog({
 							>
 								<li className="grid grid-cols-[1fr_9.5rem_1.75rem] items-center gap-2 px-3 py-2.5">
 									<div className="min-w-0">
-										<p className="truncate text-sm font-semibold text-slate-800">
+										<p className="truncate text-sm font-semibold text-slate-700">
 											{AI_MOCK_AUDITOR.name}
 										</p>
 										<p className="text-[11px] text-slate-500">
@@ -760,7 +760,7 @@ export function NewSessionDialog({
 										key={person.userId}
 										className="grid grid-cols-[1fr_9.5rem_1.75rem] items-center gap-2 px-3 py-2.5"
 									>
-										<p className="truncate text-sm font-semibold text-slate-800">
+										<p className="truncate text-sm font-semibold text-slate-700">
 											{person.name || person.userId}
 										</p>
 										<Select
@@ -815,7 +815,7 @@ export function NewSessionDialog({
 						{conflicts.length > 0 ? (
 							<>
 								<p className="text-sm text-slate-600">
-									<strong className="font-semibold text-slate-800">
+									<strong className="font-semibold text-slate-700">
 										{conflicts.length} participant
 										{conflicts.length === 1 ? "" : "s"}
 									</strong>{" "}
@@ -833,7 +833,7 @@ export function NewSessionDialog({
 												key={`${conflict.participantId}-${conflict.conflictingSimulationId}-${conflict.overlapDate}`}
 												className="grid grid-cols-[1fr_1.2fr] items-center gap-2 px-3 py-2.5 text-sm"
 											>
-												<span className="font-semibold text-slate-800">
+												<span className="font-semibold text-slate-700">
 													{conflict.participantName}
 												</span>
 												<div className="min-w-0 space-y-0.5">

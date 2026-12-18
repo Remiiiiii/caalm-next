@@ -30,7 +30,7 @@
 | Warning orange | `orange` → `#F9AB72` | Pending / draft pills |
 | Danger red | `red` → `#FF7474` | Expired / action-required / stuck pills |
 | Info blue | `blue` → `#56B8FF` | Category / in-progress / signature pills |
-| Body text | slate-700 / 600 / 500 | Primary / secondary / muted — never inherited black |
+| Body text | slate-700 / 600 / 500 | Primary / secondary / muted (darkest allowed is `text-slate-700`; never black or `*-800/900/950`) |
 | Borders | `border-slate-200` | Cards, dividers; form fields use `border-[0.25px] border-slate-300` (`#CBD5E1`) |
 | Dropdown hover fill | `#F2F5F9` | Menu row highlight; text `#3d5677` when selected |
 
@@ -248,7 +248,7 @@ Authenticated product pages: full-width container `w-full px-4 sm:px-6 lg:px-8 x
 - ❌ Emojis as icons — use Lucide SVG
 - ❌ Missing `cursor-pointer` on clickable elements
 - ❌ Layout-shifting hover scales
-- ❌ Low-contrast or inherited black body text
+- ❌ Black or near-black text (`text-black`, `*-800/900/950`, `#000`) or inherited black body text; darkest allowed is `text-slate-700`
 - ❌ Instant state changes with no 150–300ms transition
 - ❌ Invisible focus rings
 - ❌ Branded page-load spinner inside glass cards
@@ -271,7 +271,7 @@ Before delivering any UI code, verify:
 - [ ] No emojis as icons (Lucide)
 - [ ] `cursor-pointer` on clickable elements
 - [ ] Hover / focus transitions 150–300ms; focus rings visible
-- [ ] Body text `text-slate-700` (not inherited black)
+- [ ] Body text is `text-slate-700` at darkest (no black, `*-800/900/950`, `#000`, or inherited black)
 - [ ] User-facing errors are plain language
 - [ ] `prefers-reduced-motion` respected
 - [ ] Desktop-first; phone only for companion routes

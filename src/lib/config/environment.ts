@@ -58,6 +58,34 @@ export const isDevelopment = () => env.isDevelopment;
 export const isProduction = () => env.isProduction;
 export const getAppUrl = () => env.appUrl;
 export const getRedirectUri = () => env.redirectUri;
+
+/**
+ * Resolve the incoming request's http(s) origin so OAuth and demo redirects stay
+ * on the same host/port that holds the user's session cookie, falling back to getAppUrl().
+ */
+export function getRequestOrigin(request: {
+	url: string;
+	nextUrl?: { origin?: string; protocol?: string };
+}): string {
+	const nextOrigin = request.nextUrl?.origin;
+	const nextProtocol = request.nextUrl?.protocol;
+	if (
+		nextOrigin &&
+		nextOrigin !== "null" &&
+		(nextProtocol === "http:" || nextProtocol === "https:")
+	) {
+		return nextOrigin;
+	}
+	try {
+		const parsed = new URL(request.url);
+		if (parsed.protocol === "http:" || parsed.protocol === "https:") {
+			return parsed.origin;
+		}
+	} catch {
+		// Fall through to configured app URL.
+	}
+	return getAppUrl();
+}
 export {
 	assertDemoNotUsingProdDatabase,
 	getDemoOrgTtlDays,
