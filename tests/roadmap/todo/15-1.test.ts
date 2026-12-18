@@ -29,6 +29,11 @@ const mockGetUserProfiles = vi.fn();
 vi.mock("@/lib/rbac/middleware", () => ({
 	requirePermission: (req: NextRequest, opts: unknown) =>
 		mockRequirePermission(req, opts),
+	// The roles route reads the verified org from the permission check
+	requirePermissionWithContext: async (req: NextRequest, opts: unknown) => ({
+		denied: await mockRequirePermission(req, opts),
+		context: { userId: "user-1", orgId: "org-1", permissions: [] },
+	}),
 	getOrgIdFromRequest: () => "org-1",
 }));
 
@@ -38,6 +43,7 @@ vi.mock("@/lib/rbac/roles", () => ({
 		mockGetRoleMemberIdsForOrg(...args),
 	getPermissionKeysByRole: (...args: unknown[]) =>
 		mockGetPermissionKeysByRole(...args),
+	getPermissionCountsForRoles: async () => ({}),
 	assignPermissionsToRole: vi.fn(),
 	createRole: vi.fn(),
 	deleteRole: vi.fn(),
