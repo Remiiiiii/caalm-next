@@ -10,6 +10,7 @@ import {
 	assignPermissionsToRole,
 	createRole,
 	deleteRole,
+	getPermissionCountsForRoles,
 	getPermissionKeysByRole,
 	getRoleMemberIdsForOrg,
 	listRoles,
@@ -26,13 +27,12 @@ export async function GET(request: NextRequest) {
 
 		const orgId = context.orgId;
 		const roles = await listRoles(orgId);
-		const memberIds =
+		const [memberIds, permissionCounts] = await Promise.all([
 			orgId && String(orgId).trim()
-				? await getRoleMemberIdsForOrg(String(orgId))
-				: {};
-		const permissionCounts = await getPermissionCountsForRoles(
-			roles.map((role) => role.$id),
-		);
+				? getRoleMemberIdsForOrg(String(orgId))
+				: Promise.resolve({} as Record<string, string[]>),
+			getPermissionCountsForRoles(roles.map((role) => role.$id)),
+		]);
 
 		// `?include=details` adds each role's permission keys and members for the
 		// Settings RBAC dashboard. Same permission check as the plain list.
@@ -43,6 +43,7 @@ export async function GET(request: NextRequest) {
 			const data = roles.map((role) => ({
 				...role,
 				memberCount: memberIds[role.$id]?.length ?? 0,
+				permissionCount: permissionCounts[role.$id] ?? 0,
 			}));
 			return NextResponse.json({ success: true, data });
 		}

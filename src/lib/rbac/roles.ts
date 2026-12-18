@@ -236,6 +236,62 @@ export async function getPermissionKeysByRole(
 }
 
 /**
+ * Count role_permissions rows per roleId, for a given set of roles.
+ * Batches roleIds (Appwrite query string length) and paginates per batch.
+ */
+export async function getPermissionCountsForRoles(
+	roleIds: string[],
+): Promise<Record<string, number>> {
+	const counts: Record<string, number> = {};
+	const uniqueIds = [...new Set(roleIds.filter((id) => id?.trim()))];
+	if (!uniqueIds.length) {
+		return counts;
+	}
+
+	const { tablesDB } = await createAdminClient();
+	const databaseId = appwriteConfig.databaseId || "default-db";
+	const BATCH_SIZE = 50;
+	const pageSize = 100;
+
+	for (let i = 0; i < uniqueIds.length; i += BATCH_SIZE) {
+		const batch = uniqueIds.slice(i, i + BATCH_SIZE);
+		const roleFilter =
+			batch.length === 1
+				? Query.equal("roleId", batch[0])
+				: Query.or(batch.map((roleId) => Query.equal("roleId", roleId)));
+
+		let offset = 0;
+		for (;;) {
+			const result = await tablesDB.listRows({
+				databaseId,
+				tableId: "role_permissions",
+				queries: [roleFilter, Query.limit(pageSize), Query.offset(offset)],
+			});
+
+			for (const row of result.rows) {
+				const rid = (row as { roleId?: string }).roleId;
+				if (rid) {
+					counts[rid] = (counts[rid] ?? 0) + 1;
+				}
+			}
+
+			if (result.rows.length < pageSize) {
+				break;
+			}
+			offset += pageSize;
+			if (offset > 50_000) {
+				console.warn(
+					"[getPermissionCountsForRoles] Stopped pagination at 50k rows for a batch",
+				);
+				break;
+			}
+		}
+	}
+
+	return counts;
+}
+
+/**
  * Update a role
  */
 export async function updateRole(
