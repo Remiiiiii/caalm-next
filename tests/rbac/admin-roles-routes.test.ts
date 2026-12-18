@@ -449,7 +449,11 @@ describe("Phase 2: role members and safe delete", () => {
 		const res = await GET(req("GET"), params("role_custom"));
 		const json = await res.json();
 		expect(json.data.memberCount).toBe(2);
-		expect(json.data.members[0]).toEqual({ userId: "u1", name: "Name u1" });
+		expect(json.data.members[0]).toEqual({
+			userId: "u1",
+			name: "Name u1",
+			expiresAt: null,
+		});
 		const query = mockListRows.mock.calls.find(
 			([a]) => a.tableId === "user_roles",
 		)?.[0];

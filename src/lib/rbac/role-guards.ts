@@ -170,7 +170,10 @@ export async function wouldLockOutOrg(input: {
 	});
 }
 
-export type RoleAssignmentRow = RoleAssignment & { rowId: string };
+export type RoleAssignmentRow = RoleAssignment & {
+	rowId: string;
+	expiresAt?: string | null;
+};
 
 /** user_roles rows that give `roleId` to members of `orgId` (all pages). */
 export async function listRoleAssignmentRows(
@@ -182,6 +185,7 @@ export async function listRoleAssignmentRows(
 		$id: string;
 		userId?: string;
 		roleId?: string;
+		expiresAt?: string | null;
 	}>(tablesDB, {
 		databaseId: appwriteConfig.databaseId || "default-db",
 		tableId: "user_roles",
@@ -189,7 +193,12 @@ export async function listRoleAssignmentRows(
 	});
 	return rows
 		.filter((r) => r.userId)
-		.map((r) => ({ rowId: r.$id, userId: String(r.userId), roleId }));
+		.map((r) => ({
+			rowId: r.$id,
+			userId: String(r.userId),
+			roleId,
+			expiresAt: r.expiresAt ?? null,
+		}));
 }
 
 /**

@@ -79,9 +79,13 @@ export async function GET(
 		]);
 		const memberIds = [...new Set(memberRows.map((m) => m.userId))];
 		const profiles = await getUserProfiles(memberIds);
+		const expiresByUser = new Map(
+			memberRows.map((m) => [m.userId, m.expiresAt ?? null]),
+		);
 		const members = memberIds.map((userId) => ({
 			userId,
 			name: profiles[userId]?.name || "Unknown user",
+			expiresAt: expiresByUser.get(userId) ?? null,
 			...(profiles[userId]?.avatarUrl
 				? { avatarUrl: profiles[userId].avatarUrl }
 				: {}),
