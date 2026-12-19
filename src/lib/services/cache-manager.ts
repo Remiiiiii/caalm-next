@@ -297,6 +297,10 @@ export class CacheManager {
 			if (orgId) {
 				await cache.del(CACHE_KEYS.rbac.permissions(userId, orgId));
 				await cache.del(CACHE_KEYS.rbac.userRoles(userId, orgId));
+				// Role lists are keyed by every id the user goes by ("a|b|c")
+				await cache.clear(
+					`^rbac:userRoles:[^:]*${escapeRegex(userId)}[^:]*:${escapeRegex(orgId)}$`,
+				);
 				await cache.del(CACHE_KEYS.rbac.check(userId, orgId));
 			} else {
 				// Invalidate all orgs for this user (including no-orgId keys)
