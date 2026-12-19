@@ -8,13 +8,33 @@
 import { Query } from "node-appwrite";
 import { PERMISSIONS } from "@/constants/permissions";
 import { getUserById } from "@/lib/actions/user.actions";
-import { hasPermission } from "@/lib/rbac/permissions";
+import { getUserRoles, hasPermission } from "@/lib/rbac/permissions";
+import {
+	buildScopeRuleQueries,
+	type ResolvedScopeRule,
+} from "@/lib/rbac/scope-rule-logic";
+import { resolveContractScopeRules } from "@/lib/rbac/scope-rules";
 import { excludeSoftDeletedQuery } from "@/lib/soft-delete";
 
-export type ContractListScope =
+type BaseContractListScope =
 	| { mode: "all_org"; orgId: string }
 	| { mode: "department"; department: string; orgId: string }
 	| { mode: "own"; userId: string; orgId: string };
+
+/**
+ * "ruled" wraps a base scope with role or group access rules (department,
+ * region, confidentiality). It is a separate mode so org-wide list caches
+ * are never shared with someone whose view is narrowed.
+ */
+export type ContractListScope =
+	| BaseContractListScope
+	| {
+			mode: "ruled";
+			orgId: string;
+			userId: string;
+			base: BaseContractListScope;
+			rules: ResolvedScopeRule[];
+	  };
 
 /**
  * Decide how broadly the user may list contracts within their workspace.
@@ -23,6 +43,19 @@ export async function getContractListScope(
 	userId: string,
 	orgId: string,
 ): Promise<ContractListScope> {
+	const base = await getBaseContractListScope(userId, orgId);
+	const rules = await resolveContractScopeRules(
+		orgId,
+		await getUserRoles(userId, orgId),
+	);
+	if (!rules) return base;
+	return { mode: "ruled", orgId, userId, base, rules };
+}
+
+async function getBaseContractListScope(
+	userId: string,
+	orgId: string,
+): Promise<BaseContractListScope> {
 	const viewAll =
 		(await hasPermission(userId, PERMISSIONS.CONTRACTS.VIEW_ALL, orgId)) ||
 		(await hasPermission(userId, PERMISSIONS.CONTRACTS.REVIEW, orgId)) ||
@@ -55,7 +88,18 @@ export async function getContractListScope(
  * Appwrite query fragments for contract listRows (AND).
  * Always includes orgId — including all_org (view-all inside one workspace).
  */
-export function buildContractQueries(scope: ContractListScope) {
+export function buildContractQueries(scope: ContractListScope): string[] {
+	if (scope.mode === "ruled") {
+		return [
+			...buildContractQueries(scope.base),
+			...buildScopeRuleQueries(scope.rules, {
+				equal: (attribute, value) => Query.equal(attribute, value),
+				notEqual: (attribute, value) => Query.notEqual(attribute, value),
+				and: (queries) => Query.and(queries),
+				or: (queries) => Query.or(queries),
+			}),
+		];
+	}
 	const hidden = excludeSoftDeletedQuery();
 	const orgFilter = Query.equal("orgId", scope.orgId);
 	switch (scope.mode) {

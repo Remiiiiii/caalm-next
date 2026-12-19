@@ -6,6 +6,12 @@ import { createAdminClient } from "@/lib/appwrite";
 import { appwriteConfig } from "@/lib/appwrite/config";
 import { requireStepUpForSession } from "@/lib/auth/step-up";
 import {
+	isAssignmentActive,
+	parseExpiresAtInput,
+} from "@/lib/rbac/access-expiry";
+import { effectiveAssignmentsFromSnapshot } from "@/lib/rbac/group-grants";
+import { loadOrgAccessSnapshot } from "@/lib/rbac/groups";
+import {
 	getOrgIdFromRequest,
 	requirePermission,
 	requirePermissionWithContext,
@@ -16,14 +22,11 @@ import {
 	findUngrantablePermissions,
 	isRoleVisibleToOrg,
 	LAST_ADMIN_ERROR,
-	listOrgRoleAssignments,
 	wouldLockOutOrg,
 } from "@/lib/rbac/role-guards";
 import { getRole, getRolePermissions } from "@/lib/rbac/roles";
-import {
-	validateRoleAssignmentForSod,
-	validateRoleIdsUnionForSod,
-} from "@/lib/rbac/separation-of-duties";
+import { validateUserRolesWithGroupsForSod } from "@/lib/rbac/separation-of-duties";
+import { planUserRoleRowChanges } from "@/lib/rbac/user-role-rows";
 import { logAuditEvent } from "@/lib/services/audit-logger";
 import CacheManager from "@/lib/services/cache-manager";
 
@@ -139,6 +142,18 @@ export async function POST(
 			mode?: "replace" | "add" | "remove";
 		} = body;
 
+		// Optional end date for the roles in this request (temporary access).
+		// Leave it out to keep current end dates; send null for permanent.
+		const hasExpiry = Object.hasOwn(body ?? {}, "expiresAt");
+		const parsedExpiry = parseExpiresAtInput(body?.expiresAt);
+		if (hasExpiry && !parsedExpiry.ok) {
+			return NextResponse.json(
+				{ success: false, error: parsedExpiry.error },
+				{ status: 400 },
+			);
+		}
+		const requestedExpiry = parsedExpiry.ok ? parsedExpiry.value : null;
+
 		const op = mode || action || "replace";
 		// Always act in the caller's verified org; a different body.orgId is refused
 		const targetOrgId = context.orgId;
@@ -185,9 +200,19 @@ export async function POST(
 
 		const { tablesDB } = await createAdminClient();
 		const existing = await listUserRoleRows(tablesDB, userId, targetOrgId);
-		const existingRoleIds = existing.rows.map(
-			(ur) => (ur as unknown as { roleId: string }).roleId,
-		);
+		const existingRows = existing.rows as unknown as Array<{
+			$id: string;
+			roleId: string;
+			expiresAt?: string | null;
+		}>;
+		// Expired rows grant nothing, so treat them as already gone
+		const existingRoleIds = [
+			...new Set(
+				existingRows
+					.filter((r) => isAssignmentActive(r.expiresAt))
+					.map((r) => r.roleId),
+			),
+		];
 
 		let nextRoleIds: string[] = existingRoleIds;
 		if (op === "replace") {
@@ -231,11 +256,16 @@ export async function POST(
 			(id) => !nextRoleIds.includes(id),
 		);
 		if (removedRoleIds.length > 0) {
-			const before = await listOrgRoleAssignments(targetOrgId);
-			const after = [
-				...before.filter((a) => a.userId !== userId),
-				...nextRoleIds.map((rid) => ({ userId, roleId: rid })),
-			];
+			// Includes roles from groups, so a group admin still counts
+			const snapshot = await loadOrgAccessSnapshot(targetOrgId);
+			const before = effectiveAssignmentsFromSnapshot(snapshot);
+			const after = effectiveAssignmentsFromSnapshot({
+				...snapshot,
+				direct: [
+					...snapshot.direct.filter((a) => a.userId !== userId),
+					...nextRoleIds.map((rid) => ({ userId, roleId: rid })),
+				],
+			});
 			if (await wouldLockOutOrg({ before, after })) {
 				return NextResponse.json(
 					{ success: false, error: LAST_ADMIN_ERROR },
@@ -244,10 +274,11 @@ export async function POST(
 			}
 		}
 
-		const sod =
-			nextRoleIds.length === 1
-				? await validateRoleAssignmentForSod(nextRoleIds[0])
-				: await validateRoleIdsUnionForSod(nextRoleIds);
+		const sod = await validateUserRolesWithGroupsForSod(
+			userId,
+			targetOrgId,
+			nextRoleIds,
+		);
 		if (!sod.ok) {
 			return NextResponse.json(
 				{ success: false, error: sod.message },
@@ -255,28 +286,42 @@ export async function POST(
 			);
 		}
 
+		// Only touch rows that change, so roles that stay keep their end dates
+		const plan = planUserRoleRowChanges({
+			existing: existingRows,
+			nextRoleIds,
+			touchedRoleIds: op === "remove" ? [] : incomingIds,
+			expiresAt: hasExpiry ? requestedExpiry : undefined,
+		});
+		const databaseId = appwriteConfig.databaseId || "default-db";
 		await Promise.all(
-			existing.rows.map((ur) =>
-				tablesDB.deleteRow({
-					databaseId: appwriteConfig.databaseId || "default-db",
+			plan.deleteRowIds.map((rowId) =>
+				tablesDB.deleteRow({ databaseId, tableId: "user_roles", rowId }),
+			),
+		);
+		await Promise.all(
+			plan.updates.map((u) =>
+				tablesDB.updateRow({
+					databaseId,
 					tableId: "user_roles",
-					rowId: ur.$id,
+					rowId: u.rowId,
+					data: { expiresAt: u.expiresAt },
 				}),
 			),
 		);
-
 		const assignments = await Promise.all(
-			nextRoleIds.map((nextRoleId) =>
+			plan.creates.map((c) =>
 				tablesDB.createRow({
-					databaseId: appwriteConfig.databaseId || "default-db",
+					databaseId,
 					tableId: "user_roles",
 					rowId: ID.unique(),
 					data: {
 						userId,
-						roleId: nextRoleId,
+						roleId: c.roleId,
 						orgId: targetOrgId,
 						assignedBy: currentUser.$id,
 						assignedAt: new Date().toISOString(),
+						expiresAt: c.expiresAt,
 					},
 				}),
 			),
@@ -309,12 +354,22 @@ export async function POST(
 					before: [...existingRoleIds].sort().join(", "),
 					after: [...nextRoleIds].sort().join(", "),
 				},
+				...(hasExpiry
+					? [
+							{
+								field: "expiresAt",
+								before: null,
+								after: requestedExpiry ?? "permanent",
+							},
+						]
+					: []),
 			],
 			metadata: {
 				targetUserId: userId,
 				roleIds: nextRoleIds,
 				previousRoleIds: existingRoleIds,
 				mode: op,
+				expiresAt: hasExpiry ? requestedExpiry : undefined,
 			},
 		});
 

@@ -5,6 +5,13 @@ import { createAdminClient } from "@/lib/appwrite";
 import { appwriteConfig } from "@/lib/appwrite/config";
 import { requireStepUpForSession } from "@/lib/auth/step-up";
 import { toUserFacingErrorMessage } from "@/lib/errors/user-facing";
+import { effectiveAssignmentsFromSnapshot } from "@/lib/rbac/group-grants";
+import {
+	GROUP_TABLES,
+	listOrgEffectiveAssignments,
+	listOrgGroupRoles,
+	loadOrgAccessSnapshot,
+} from "@/lib/rbac/groups";
 import { requirePermissionWithContext } from "@/lib/rbac/middleware";
 import { permissionSatisfied } from "@/lib/rbac/permission-implications";
 import {
@@ -13,7 +20,6 @@ import {
 	findUngrantablePermissions,
 	isRoleVisibleToOrg,
 	LAST_ADMIN_ERROR,
-	listOrgRoleAssignments,
 	listRoleAssignmentRows,
 	reassignRoleMembers,
 	wouldLockOutOrg,
@@ -25,6 +31,7 @@ import {
 	getRolePermissions,
 	updateRole,
 } from "@/lib/rbac/roles";
+import { deleteScopeRuleForSubject } from "@/lib/rbac/scope-rules";
 import {
 	validatePermissionsForSod,
 	validateRoleIdsUnionForSod,
@@ -72,9 +79,13 @@ export async function GET(
 		]);
 		const memberIds = [...new Set(memberRows.map((m) => m.userId))];
 		const profiles = await getUserProfiles(memberIds);
+		const expiresByUser = new Map(
+			memberRows.map((m) => [m.userId, m.expiresAt ?? null]),
+		);
 		const members = memberIds.map((userId) => ({
 			userId,
 			name: profiles[userId]?.name || "Unknown user",
+			expiresAt: expiresByUser.get(userId) ?? null,
 			...(profiles[userId]?.avatarUrl
 				? { avatarUrl: profiles[userId].avatarUrl }
 				: {}),
@@ -169,7 +180,7 @@ export async function PUT(
 		}
 
 		if (removed.length > 0) {
-			const assignments = await listOrgRoleAssignments(orgId);
+			const assignments = await listOrgEffectiveAssignments(orgId);
 			if (
 				await wouldLockOutOrg({
 					before: assignments,
@@ -301,15 +312,31 @@ export async function DELETE(
 
 		const memberRows = await listRoleAssignmentRows(roleId, orgId);
 		const movedUserIds = [...new Set(memberRows.map((m) => m.userId))];
+		// Groups that grant this role move with its members
+		const groupRoleRows = (await listOrgGroupRoles(orgId)).filter(
+			(g) => g.roleId === roleId,
+		);
 		let replacementName: string | null = null;
 
-		if (movedUserIds.length > 0) {
+		if (movedUserIds.length > 0 || groupRoleRows.length > 0) {
 			if (!reassignToRoleId) {
+				const parts: string[] = [];
+				if (movedUserIds.length > 0) {
+					parts.push(
+						`${movedUserIds.length} ${movedUserIds.length === 1 ? "member" : "members"}`,
+					);
+				}
+				if (groupRoleRows.length > 0) {
+					parts.push(
+						`${groupRoleRows.length} ${groupRoleRows.length === 1 ? "group" : "groups"}`,
+					);
+				}
 				return NextResponse.json(
 					{
 						success: false,
-						error: `This role still has ${movedUserIds.length} ${movedUserIds.length === 1 ? "member" : "members"}. Pick a replacement role to move them to, then delete.`,
+						error: `This role is still used by ${parts.join(" and ")}. Pick a replacement role to move them to, then delete.`,
 						memberCount: movedUserIds.length,
+						groupCount: groupRoleRows.length,
 					},
 					{ status: 409 },
 				);
@@ -360,7 +387,9 @@ export async function DELETE(
 				);
 			}
 
-			const before = await listOrgRoleAssignments(orgId);
+			// Count roles that come through groups, so group admins are not missed
+			const snapshot = await loadOrgAccessSnapshot(orgId);
+			const before = effectiveAssignmentsFromSnapshot(snapshot);
 			const after = reassignRoleMembers(before, roleId, reassignToRoleId);
 			if (await wouldLockOutOrg({ before, after })) {
 				return NextResponse.json(
@@ -369,7 +398,12 @@ export async function DELETE(
 				);
 			}
 
-			for (const userId of movedUserIds) {
+			const affectedUserIds = [
+				...new Set(
+					before.filter((a) => a.roleId === roleId).map((a) => a.userId),
+				),
+			];
+			for (const userId of affectedUserIds) {
 				const nextRoleIds = after
 					.filter((a) => a.userId === userId)
 					.map((a) => a.roleId);
@@ -385,7 +419,7 @@ export async function DELETE(
 			const { tablesDB } = await createAdminClient();
 			const databaseId = appwriteConfig.databaseId || "default-db";
 			const alreadyHolds = new Set(
-				before
+				snapshot.direct
 					.filter((a) => a.roleId === reassignToRoleId)
 					.map((a) => a.userId),
 			);
@@ -406,6 +440,28 @@ export async function DELETE(
 					alreadyHolds.add(row.userId);
 				}
 			}
+			const groupsWithReplacement = new Set(
+				snapshot.groupRoles
+					.filter((g) => g.roleId === reassignToRoleId)
+					.map((g) => g.groupId),
+			);
+			for (const row of groupRoleRows) {
+				if (groupsWithReplacement.has(row.groupId)) {
+					await tablesDB.deleteRow({
+						databaseId,
+						tableId: GROUP_TABLES.roles(),
+						rowId: row.$id,
+					});
+				} else {
+					await tablesDB.updateRow({
+						databaseId,
+						tableId: GROUP_TABLES.roles(),
+						rowId: row.$id,
+						data: { roleId: reassignToRoleId },
+					});
+					groupsWithReplacement.add(row.groupId);
+				}
+			}
 			await Promise.all(
 				movedUserIds.map((userId) =>
 					CacheManager.invalidateRBAC(userId, orgId),
@@ -414,11 +470,16 @@ export async function DELETE(
 		}
 
 		const beforeKeys = await getRolePermissions(roleId);
+		await deleteScopeRuleForSubject(orgId, "role", roleId);
 		await deleteRole(roleId);
 		await CacheManager.invalidateRBAC();
 
 		const actor = await auditActor();
-		if (actor && reassignToRoleId && movedUserIds.length > 0) {
+		if (
+			actor &&
+			reassignToRoleId &&
+			(movedUserIds.length > 0 || groupRoleRows.length > 0)
+		) {
 			await logAuditEvent({
 				event_id: "rbac_role_members_reassigned",
 				event_title: "Role members reassigned",
@@ -433,12 +494,13 @@ export async function DELETE(
 				target_type: "role",
 				target_id: roleId,
 				target_label: existing.name,
-				summary: `${actor.name} moved ${movedUserIds.length} ${movedUserIds.length === 1 ? "member" : "members"} from "${existing.name}" to "${replacementName}" before deleting it`,
+				summary: `${actor.name} moved ${movedUserIds.length} ${movedUserIds.length === 1 ? "member" : "members"} and ${groupRoleRows.length} ${groupRoleRows.length === 1 ? "group" : "groups"} from "${existing.name}" to "${replacementName}" before deleting it`,
 				changes: [{ field: "roleId", before: roleId, after: reassignToRoleId }],
 				metadata: {
 					fromRoleId: roleId,
 					toRoleId: reassignToRoleId,
 					userIds: movedUserIds,
+					groupIds: groupRoleRows.map((g) => g.groupId),
 				},
 			});
 		}

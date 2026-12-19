@@ -36,11 +36,11 @@ import {
 	TooltipProvider,
 	TooltipTrigger,
 } from "@/components/ui/tooltip";
+import { PERMISSIONS } from "@/constants/permissions";
 import { useOrganization } from "@/contexts/OrganizationContext";
 import { useStepUp } from "@/contexts/StepUpContext";
 import { useToast } from "@/hooks/use-toast";
 import { usePermissions } from "@/hooks/usePermissions";
-import { PERMISSIONS } from "@/constants/permissions";
 import { toUserFacingErrorMessage } from "@/lib/errors/user-facing";
 import {
 	buildRoleSaveRequest,
@@ -244,6 +244,31 @@ const RbacDashboard = () => {
 
 	return (
 		<div className="space-y-6">
+			<div className="flex flex-wrap items-center gap-2">
+				<Link
+					href="/dashboard/admin/groups"
+					className="inline-flex items-center gap-1.5 rounded-lg border border-white/40 bg-white/20 px-3 py-1.5 text-sm text-slate-600 backdrop-blur transition-all duration-300 hover:bg-white/30 hover:text-slate-700"
+				>
+					Groups
+				</Link>
+				{heldPermissions.includes(PERMISSIONS.ACCESS_REVIEWS.MANAGE) ? (
+					<Link
+						href="/dashboard/admin/access-reviews"
+						className="inline-flex items-center gap-1.5 rounded-lg border border-white/40 bg-white/20 px-3 py-1.5 text-sm text-slate-600 backdrop-blur transition-all duration-300 hover:bg-white/30 hover:text-slate-700"
+					>
+						Access reviews
+					</Link>
+				) : null}
+				{heldPermissions.includes(PERMISSIONS.SSO.MANAGE) ? (
+					<Link
+						href="/dashboard/admin/sso"
+						className="inline-flex items-center gap-1.5 rounded-lg border border-white/40 bg-white/20 px-3 py-1.5 text-sm text-slate-600 backdrop-blur transition-all duration-300 hover:bg-white/30 hover:text-slate-700"
+					>
+						SSO &amp; SCIM
+					</Link>
+				) : null}
+			</div>
+
 			<div className="flex items-center justify-between gap-4">
 				<p className="text-sm text-slate-600">
 					{loading
