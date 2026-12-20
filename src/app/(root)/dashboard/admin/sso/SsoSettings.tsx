@@ -62,6 +62,7 @@ const SsoSettings = () => {
 	const [domains, setDomains] = useState("");
 	const [enabled, setEnabled] = useState(false);
 	const [scimEnabled, setScimEnabled] = useState(false);
+	const [breakGlassEmails, setBreakGlassEmails] = useState<string[]>([]);
 	const [groupRoleMap, setGroupRoleMap] = useState<GroupRoleMapRow[]>([]);
 	const [roleOptions, setRoleOptions] = useState<RoleOption[]>([]);
 	const [syncResult, setSyncResult] = useState<SyncResult | null>(null);
@@ -87,6 +88,11 @@ const SsoSettings = () => {
 			if (ssoData.success) {
 				setEntitled(Boolean(ssoData.data.entitled));
 				setServerConfigured(Boolean(ssoData.data.serverConfigured));
+				setBreakGlassEmails(
+					Array.isArray(ssoData.data.breakGlassEmails)
+						? ssoData.data.breakGlassEmails
+						: [],
+				);
 				const connection = ssoData.data.connection;
 				if (connection) {
 					setSsoreadyOrganizationId(connection.ssoreadyOrganizationId || "");
@@ -281,6 +287,18 @@ const SsoSettings = () => {
 							/>
 							SCIM provisioning enabled
 						</label>
+					</div>
+					<div className="space-y-1 text-xs text-slate-500">
+						<p>
+							While SSO sign-in is on, people with these email domains must sign
+							in through your identity provider. CAALM won&apos;t send them an
+							email sign-in code.
+						</p>
+						<p>
+							{breakGlassEmails.length > 0
+								? `Emergency accounts that can still sign in with an email code: ${breakGlassEmails.join(", ")}. Each use is recorded in the audit log.`
+								: "No emergency accounts are set up. To add one for when your identity provider is down, contact CAALM support."}
+						</p>
 					</div>
 				</CardContent>
 			</Card>
