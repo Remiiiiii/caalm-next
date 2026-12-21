@@ -10,6 +10,7 @@ import {
 import { requirePermissionWithContext } from "@/lib/rbac/middleware";
 import { getOrganization } from "@/lib/rbac/organizations";
 import { getSsoConnection, saveSsoConnection } from "@/lib/sso/connections";
+import { breakGlassEmailsForDomains } from "@/lib/sso/enforcement";
 import {
 	canUseEnterpriseSso,
 	SSO_UPGRADE_MESSAGE,
@@ -30,12 +31,16 @@ export async function GET(request: NextRequest) {
 		if (denied) return denied;
 		const orgId = requireOrgId(context.orgId);
 		const entitled = await isEntitled(orgId);
+		const connection = entitled ? await getSsoConnection(orgId) : null;
 		return NextResponse.json({
 			success: true,
 			data: {
 				entitled,
 				serverConfigured: Boolean(getSsoReadyConfig()),
-				connection: entitled ? await getSsoConnection(orgId) : null,
+				connection,
+				breakGlassEmails: connection
+					? breakGlassEmailsForDomains(connection.domains)
+					: [],
 			},
 		});
 	} catch (error) {
