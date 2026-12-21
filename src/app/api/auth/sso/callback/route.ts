@@ -1,7 +1,9 @@
 import { type NextRequest, NextResponse } from "next/server";
 import { Query } from "node-appwrite";
+import { getCurrentUser } from "@/lib/actions/user.actions";
 import { createAdminClient } from "@/lib/appwrite";
 import { appwriteConfig } from "@/lib/appwrite/config";
+import { issueStepUpGrant } from "@/lib/auth/step-up";
 import { getOrganization } from "@/lib/rbac/organizations";
 import { validateUserOrgAccess } from "@/lib/rbac/permissions";
 import { logAuditEvent } from "@/lib/services/audit-logger";
@@ -10,6 +12,7 @@ import { findConnectionForSsoReadyOrg } from "@/lib/sso/connections";
 import { canUseEnterpriseSso } from "@/lib/sso/entitlement";
 import { emailDomain, safeReturnPath } from "@/lib/sso/return-path";
 import { createSsoReadyClient } from "@/lib/sso/ssoready-client";
+import { isSsoStepUpState, SSO_STEP_UP_DONE_PATH } from "@/lib/sso/step-up";
 
 const COOKIE_OPTS = {
 	path: "/",
@@ -51,6 +54,50 @@ async function auditRefused(
 	} catch (error) {
 		console.error("[sso/callback] Audit failed:", error);
 	}
+}
+
+/**
+ * Step-up through the identity provider: grant the 5-minute step-up window
+ * only when the person who just signed in is the one already signed in to
+ * CAALM. The existing session is kept; no new session is started.
+ */
+async function completeStepUp(
+	request: NextRequest,
+	user: { $id: string; fullName?: string },
+	email: string,
+	orgId: string,
+) {
+	const done = (status: string) =>
+		new URL(`${SSO_STEP_UP_DONE_PATH}?status=${status}`, request.url);
+	const current = (await getCurrentUser()) as { $id?: string } | null;
+	if (!current?.$id || current.$id !== user.$id) {
+		await auditRefused(orgId, email, "step_up_mismatch", user.$id);
+		return NextResponse.redirect(done("mismatch"));
+	}
+	const response = NextResponse.redirect(done("ok"));
+	issueStepUpGrant(user.$id, response);
+	try {
+		await logAuditEvent({
+			event_id: `step_up_verified_${user.$id}_${Date.now()}`,
+			event_title: "Step-up verification completed",
+			action: "update",
+			source: "caalm",
+			user_id: user.$id,
+			user_name: user.fullName || email,
+			user_email: email,
+			orgId,
+			status: "success",
+			module: "auth",
+			target_type: "session",
+			target_id: user.$id,
+			target_label: email,
+			summary: `${email} completed step-up verification with single sign-on`,
+			metadata: { method: "sso" },
+		});
+	} catch (error) {
+		console.error("[sso/callback] Step-up audit failed:", error);
+	}
+	return response;
 }
 
 /**
@@ -107,6 +154,10 @@ export async function GET(request: NextRequest) {
 		if (!(await validateUserOrgAccess(user.$id, connection.orgId))) {
 			await auditRefused(connection.orgId, email, "no_account", user.$id);
 			return fail(request, "no_account");
+		}
+
+		if (isSsoStepUpState(login.state)) {
+			return completeStepUp(request, user, email, connection.orgId);
 		}
 
 		const session = await getAdminUsersApi().createSession({

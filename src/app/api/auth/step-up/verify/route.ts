@@ -4,6 +4,8 @@ import { getCurrentUser } from "@/lib/actions/user.actions";
 import { issueStepUpGrant } from "@/lib/auth/step-up";
 import { verifyStepUpOtp } from "@/lib/auth/step-up-otp";
 import { logAuditEvent } from "@/lib/services/audit-logger";
+import { resolveSsoRequirement } from "@/lib/sso/enforcement";
+import { SSO_STEP_UP_EMAIL_REFUSED } from "@/lib/sso/step-up";
 
 const bodySchema = z.object({
 	otp: z.string().trim().min(6).max(6),
@@ -16,6 +18,14 @@ export async function POST(request: NextRequest) {
 			return NextResponse.json(
 				{ error: "Authentication required" },
 				{ status: 401 },
+			);
+		}
+
+		// SSO-required accounts confirm through their identity provider instead
+		if ((await resolveSsoRequirement(user.email)).required) {
+			return NextResponse.json(
+				{ error: SSO_STEP_UP_EMAIL_REFUSED, code: "SSO_STEP_UP" },
+				{ status: 403 },
 			);
 		}
 

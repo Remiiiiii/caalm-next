@@ -31,6 +31,13 @@ describe("AuthForm sign-in when the org requires SSO", () => {
 		vi.restoreAllMocks();
 	});
 
+	it("has no manual SSO link; SSO is detected from the email", () => {
+		render(<AuthForm type="sign-in" />);
+		expect(
+			screen.queryByRole("link", { name: /sign in with sso/i }),
+		).toBeNull();
+	});
+
 	it("skips the email code and sends the person to their identity provider", async () => {
 		signInUser.mockResolvedValue({ accountId: null, ssoRequired: true });
 		const fetchMock = vi
