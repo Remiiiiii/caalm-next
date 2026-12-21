@@ -620,15 +620,6 @@ const AuthForm = ({ type }: { type: FormType }) => {
 							</span>
 							<div className="h-px flex-1 bg-slate-200" />
 						</div>
-						<div className="body-2 mb-2 flex justify-center">
-							<p className="text-light-100">Company uses single sign-on?</p>
-							<Link
-								href="/sign-in/sso"
-								className="ml-1 font-medium sidebar-gradient-text"
-							>
-								Sign in with SSO
-							</Link>
-						</div>
 						<div className="body-2 flex justify-center">
 							<p className="text-light-100">New to CAALM?</p>
 							<button
