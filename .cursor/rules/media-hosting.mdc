@@ -3,7 +3,8 @@
 ## Current: Option A — `public/` on Vercel
 
 - Canonical URL map: `src/lib/media/urls.ts` → `/assets/video/…`, `/assets/demo/tour/…`.
-- Large binaries are **gitignored**; production builds must include those files on disk under `public/` (local copy, CI artifact, or restore from backup — not Vercel Blob while Hobby Blob transfer is exhausted).
+- Large videos are **gitignored**; production builds must include those files on disk under `public/` (local copy, CI artifact, or restore from backup — not Vercel Blob while Hobby Blob transfer is exhausted).
+- Demo tour screenshots under `public/assets/demo/tour/` are committed. Sign-in fan cards and demo tip cards load those files. Git deploys 404 if they are gitignored.
 - Meter: **Fast Data Transfer** on the Vercel team (~100 GB / 30-day window on Hobby), not Blob Data Transfer.
 - Optional env: `NEXT_PUBLIC_MEDIA_BASE_URL` — absolute origin prefix with no trailing slash.
 

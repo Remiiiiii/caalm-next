@@ -195,7 +195,6 @@ caalm-demo-video/
 public/assets/video/*.mp4
 !public/assets/video/doc-upload.mp4
 public/assets/video/wave.original.mp4
-public/assets/demo/tour/*.webp
 scripts/.blob-media-urls.json
 
 # Local Vercel/env dumps (never commit)
