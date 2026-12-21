@@ -24,6 +24,35 @@ function fail(request: NextRequest, reason: string) {
 	);
 }
 
+/** Record refused SSO sign-ins for orgs we could identify, so admins can see them. */
+async function auditRefused(
+	orgId: string,
+	email: string,
+	reason: string,
+	userId = "unknown",
+) {
+	try {
+		await logAuditEvent({
+			event_id: "sso_login_refused",
+			event_title: "Single sign-on refused",
+			action: "login",
+			source: "caalm",
+			user_id: userId,
+			user_email: email,
+			user_name: email,
+			orgId,
+			status: "failed",
+			module: "auth",
+			target_type: "user",
+			target_label: email,
+			summary: `Single sign-on was refused for ${email}`,
+			metadata: { reason },
+		});
+	} catch (error) {
+		console.error("[sso/callback] Audit failed:", error);
+	}
+}
+
 /**
  * Public: SSOReady sends people here after the identity provider signs them
  * in. Redeem the one-time code, match an active CAALM member of that org,
@@ -49,6 +78,7 @@ export async function GET(request: NextRequest) {
 		}
 		const domain = emailDomain(email);
 		if (!domain || !connection.domains.includes(domain)) {
+			await auditRefused(connection.orgId, email, "wrong_domain");
 			return fail(request, "wrong_domain");
 		}
 
@@ -66,11 +96,16 @@ export async function GET(request: NextRequest) {
 					fullName?: string;
 			  }
 			| undefined;
-		if (!user?.accountId) return fail(request, "no_account");
+		if (!user?.accountId) {
+			await auditRefused(connection.orgId, email, "no_account");
+			return fail(request, "no_account");
+		}
 		if (user.status === "inactive" || user.status === "suspended") {
+			await auditRefused(connection.orgId, email, "inactive", user.$id);
 			return fail(request, "inactive");
 		}
 		if (!(await validateUserOrgAccess(user.$id, connection.orgId))) {
+			await auditRefused(connection.orgId, email, "no_account", user.$id);
 			return fail(request, "no_account");
 		}
 
