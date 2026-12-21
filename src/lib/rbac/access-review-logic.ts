@@ -7,6 +7,7 @@ import type { PermissionKey } from "@/constants/permissions";
 import { isAssignmentActive } from "@/lib/rbac/access-expiry";
 import {
 	type AccessSnapshot,
+	effectiveAssignmentsFromSnapshot,
 	expandGroupAssignments,
 } from "@/lib/rbac/group-grants";
 import { permissionSatisfied } from "@/lib/rbac/permission-implications";
@@ -87,6 +88,48 @@ export function buildReviewItems(
 	);
 }
 
+/**
+ * Unique people who currently hold each permission, through a direct role or
+ * a group. Same grant rule as starting a review, including implied keys.
+ */
+export function holdersByPermission(
+	snapshot: AccessSnapshot,
+	keysByRole: Record<string, readonly string[]>,
+	permissionKeys: readonly string[],
+	now: Date = new Date(),
+): Record<string, string[]> {
+	const holders = new Map<string, Set<string>>();
+	for (const key of permissionKeys) holders.set(key, new Set());
+	for (const { userId, roleId } of effectiveAssignmentsFromSnapshot(
+		snapshot,
+		now,
+	)) {
+		const keys = keysByRole[roleId] ?? [];
+		for (const key of permissionKeys) {
+			if (permissionSatisfied(keys, key as PermissionKey)) {
+				holders.get(key)?.add(userId);
+			}
+		}
+	}
+	const result: Record<string, string[]> = {};
+	for (const [key, set] of holders) {
+		result[key] = [...set].sort();
+	}
+	return result;
+}
+
+/** How many distinct people hold any of the selected keys. */
+export function uniqueHolderCount(
+	holderIds: Record<string, readonly string[]>,
+	selectedKeys: Iterable<string>,
+): number {
+	const people = new Set<string>();
+	for (const key of selectedKeys) {
+		for (const id of holderIds[key] ?? []) people.add(id);
+	}
+	return people.size;
+}
+
 export type ReviewSummary = {
 	total: number;
 	pending: number;
@@ -127,6 +170,15 @@ export function closeBlocker(summary: ReviewSummary): string | null {
 		return "Apply the revocations before closing the review.";
 	}
 	return null;
+}
+
+/** Set on a review item when the holder escalated self-review to the campaign owner. */
+export const SELF_REVIEW_ESCALATION_NOTE = "self_escalated_to_campaign_owner";
+
+export function isSelfReviewEscalated(
+	item: Pick<ReviewItem, "note">,
+): boolean {
+	return item.note === SELF_REVIEW_ESCALATION_NOTE;
 }
 
 /** Nobody signs off on their own access. */

@@ -9,7 +9,6 @@ import {
 	AccordionItem,
 	AccordionTrigger,
 } from "@/components/ui/accordion";
-import { Badge } from "@/components/ui/badge";
 import { Label } from "@/components/ui/label";
 import { SearchField } from "@/components/ui/search-field";
 import { Switch } from "@/components/ui/switch";
@@ -232,16 +231,14 @@ const PermissionSelector: React.FC<PermissionSelectorProps> = ({
 											<span className="truncate text-sm font-semibold text-slate-700">
 												{formatCategoryLabel(category)}
 											</span>
-											<Badge
-												variant={selectedInGroup > 0 ? "default" : "outline"}
+											<span
 												className={cn(
-													"h-6 min-h-0 shrink-0 border-slate-200 px-2 py-0 text-xs font-semibold",
-													"bg-white/50 text-slate-600",
+													"caalm-pill border-slate-200 bg-white/50 text-slate-600",
 													partiallySelected && "ring-1 ring-blueInk/30",
 												)}
 											>
 												{selectedInGroup}/{totalInGroup}
-											</Badge>
+											</span>
 										</div>
 									</AccordionTrigger>
 									{readOnly ? (

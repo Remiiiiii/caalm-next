@@ -7,6 +7,7 @@ import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import RoleDetail from "@/app/(root)/dashboard/admin/roles/[roleId]/RoleDetail";
+import CreateRole from "@/app/(root)/dashboard/admin/roles/new/CreateRole";
 import RoleCompare from "@/app/(root)/dashboard/admin/roles/compare/RoleCompare";
 
 const mockPush = vi.fn();
@@ -27,7 +28,15 @@ vi.mock("@/hooks/use-toast", () => ({
 	useToast: () => ({ toast: mockToast }),
 }));
 vi.mock("@/hooks/usePermissions", () => ({
-	usePermissions: () => ({ permissions: heldPermissions, loading: false }),
+	usePermissions: () => ({
+		permissions: heldPermissions,
+		loading: false,
+		hasPermission: async (key: string) => heldPermissions.includes(key),
+		hasAnyPermission: async (keys: string[]) =>
+			keys.some((key) => heldPermissions.includes(key)),
+		hasAllPermissions: async (keys: string[]) =>
+			keys.every((key) => heldPermissions.includes(key)),
+	}),
 }));
 
 const CATALOG = [
@@ -61,7 +70,7 @@ const fetchMock = vi.fn();
 
 beforeEach(() => {
 	vi.clearAllMocks();
-	heldPermissions = ["roles.manage", "users.assign_roles"];
+	heldPermissions = ["roles.manage", "roles.view", "users.assign_roles"];
 	vi.stubGlobal("fetch", fetchMock);
 });
 
@@ -242,5 +251,29 @@ describe("RoleCompare", () => {
 		await userEvent.click(screen.getByRole("tab", { name: /all permissions/i }));
 		expect(await screen.findByText("Sign contracts")).toBeInTheDocument();
 		expect(screen.getByText("None grant this")).toBeInTheDocument();
+	});
+});
+
+describe("CreateRole", () => {
+	it("shows a retry when the permission catalog fails to load", async () => {
+		let fail = true;
+		fetchMock.mockImplementation(async () => {
+			if (fail) {
+				return new Response(
+					JSON.stringify({ success: false, error: "catalog down" }),
+					{ status: 500 },
+				);
+			}
+			return new Response(
+				JSON.stringify({ success: true, data: { all: CATALOG } }),
+			);
+		});
+		render(<CreateRole />);
+		expect(
+			await screen.findByText("We couldn't load the permission catalog"),
+		).toBeInTheDocument();
+		fail = false;
+		await userEvent.click(screen.getByRole("button", { name: /try again/i }));
+		expect(await screen.findByLabelText("Name *")).toBeInTheDocument();
 	});
 });

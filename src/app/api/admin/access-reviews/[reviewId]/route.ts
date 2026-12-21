@@ -1,14 +1,23 @@
+import { Query } from "node-appwrite";
 import { type NextRequest, NextResponse } from "next/server";
-import { PERMISSIONS } from "@/constants/permissions";
+import { type PermissionKey, PERMISSIONS } from "@/constants/permissions";
+import { createAdminClient } from "@/lib/appwrite";
+import { appwriteConfig } from "@/lib/appwrite/config";
 import { requireStepUpForSession } from "@/lib/auth/step-up";
-import { summarizeReview } from "@/lib/rbac/access-review-logic";
+import { flattenTableRow } from "@/lib/appwrite/flatten-row";
+import {
+	isSelfReviewEscalated,
+	summarizeReview,
+} from "@/lib/rbac/access-review-logic";
 import {
 	applyReviewRevocations,
 	closeAccessReview,
 	decideReviewItems,
+	escalateSelfReviewItem,
 	getReviewForOrg,
 	listReviewItems,
 } from "@/lib/rbac/access-reviews";
+import { getPermissionKeysByRole } from "@/lib/rbac/roles";
 import {
 	GovernanceError,
 	governanceErrorResponse,
@@ -39,19 +48,66 @@ export async function GET(request: NextRequest, { params }: Params) {
 			),
 		]);
 		const groupNames = Object.fromEntries(groups.map((g) => [g.$id, g.name]));
+		const reviewKeys = review.permissionKeys ?? [];
+		const roleIds = [...new Set(items.map((i) => i.roleId))];
+		const keysByRole = await getPermissionKeysByRole(roleIds);
+		const rolesByUser = new Map<string, Set<string>>();
+		for (const item of items) {
+			const label = item.roleName || item.roleId;
+			const set = rolesByUser.get(item.userId) ?? new Set<string>();
+			set.add(label);
+			rolesByUser.set(item.userId, set);
+		}
+		const userIds = [...new Set(items.map((i) => i.userId))];
+		const lastActiveByUser: Record<string, string | null> = {};
+		if (userIds.length > 0) {
+			const { tablesDB } = await createAdminClient();
+			for (let i = 0; i < userIds.length; i += 100) {
+				const batch = userIds.slice(i, i + 100);
+				const result = await tablesDB.listRows({
+					databaseId: appwriteConfig.databaseId || "default-db",
+					tableId: appwriteConfig.usersCollectionId || "users",
+					queries: [Query.equal("$id", batch), Query.limit(batch.length)],
+				});
+				for (const row of result.rows) {
+					const user = flattenTableRow(
+						row as unknown as Record<string, unknown>,
+					);
+					const id = String(user.$id);
+					const lastActive =
+						(typeof user.lastActiveAt === "string" && user.lastActiveAt) ||
+						(typeof user.$updatedAt === "string" ? user.$updatedAt : null);
+					lastActiveByUser[id] = lastActive;
+				}
+			}
+		}
 		return NextResponse.json({
 			success: true,
 			data: {
 				review,
 				summary: summarizeReview(items),
-				items: items.map((i) => ({
-					...i,
-					groupName: i.viaGroupId ? (groupNames[i.viaGroupId] ?? null) : null,
-					reviewerName: i.reviewerId
-						? (reviewers[i.reviewerId]?.name ?? null)
-						: null,
-					isSelf: i.userId === context.userId || i.userId === context.accountId,
-				})),
+				items: items.map((i) => {
+					const roleKeys = keysByRole[i.roleId] ?? [];
+					const reviewedPermissionKeys = reviewKeys.filter((key) =>
+						permissionSatisfied(roleKeys, key as PermissionKey),
+					);
+					const otherRoleNames = [...(rolesByUser.get(i.userId) ?? [])].filter(
+						(name) => name !== (i.roleName || i.roleId),
+					);
+					return {
+						...i,
+						groupName: i.viaGroupId ? (groupNames[i.viaGroupId] ?? null) : null,
+						reviewerName: i.reviewerId
+							? (reviewers[i.reviewerId]?.name ?? null)
+							: null,
+						isSelf:
+							i.userId === context.userId || i.userId === context.accountId,
+						selfEscalated: isSelfReviewEscalated(i),
+						reviewedPermissionKeys,
+						lastActiveAt: lastActiveByUser[i.userId] ?? null,
+						otherRoleNames,
+					};
+				}),
 			},
 		});
 	} catch (error) {
@@ -78,6 +134,17 @@ export async function POST(request: NextRequest, { params }: Params) {
 			string,
 			unknown
 		>;
+
+		if (body.action === "reassign") {
+			await escalateSelfReviewItem({
+				orgId,
+				reviewId,
+				itemId: String(body.itemId ?? ""),
+				actor,
+				reviewerIds: [context.userId, context.accountId],
+			});
+			return NextResponse.json({ success: true });
+		}
 
 		if (body.action === "decide") {
 			const updated = await decideReviewItems({

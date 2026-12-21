@@ -2,7 +2,7 @@
 
 import { ArrowLeft, Copy, Save } from "lucide-react";
 import { useRouter } from "next/navigation";
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import PermissionSelector from "@/components/admin/PermissionSelector";
 import { PermissionGate } from "@/components/PermissionGate";
 import { Button } from "@/components/ui/button";
@@ -88,6 +88,7 @@ const CreateRole = ({ cloneFromRoleId }: { cloneFromRoleId?: string }) => {
 	const [clonedCount, setClonedCount] = useState(0);
 	const [cloneLoading, setCloneLoading] = useState(isClone);
 	const [cloneError, setCloneError] = useState(false);
+	const [catalogError, setCatalogError] = useState(false);
 	const [dirty, setDirty] = useState(false);
 	const [backConfirmOpen, setBackConfirmOpen] = useState(false);
 	const [pendingTemplate, setPendingTemplate] = useState<RoleTemplateId | null>(
@@ -97,6 +98,7 @@ const CreateRole = ({ cloneFromRoleId }: { cloneFromRoleId?: string }) => {
 	const { ensureStepUp } = useStepUp();
 	const router = useRouter();
 	const { orgId } = useOrganization();
+	const catalogRequestSeq = useRef(0);
 
 	const applyTemplate = (id: RoleTemplateId) => {
 		const template = ROLE_TEMPLATES.find((t) => t.id === id);
@@ -136,30 +138,45 @@ const CreateRole = ({ cloneFromRoleId }: { cloneFromRoleId?: string }) => {
 	}, [permissions, selectedPermissions]);
 
 	const fetchPermissions = useCallback(async () => {
+		const seq = ++catalogRequestSeq.current;
 		try {
 			setLoading(true);
+			setCatalogError(false);
 			const response = await fetch(
 				`/api/admin/permissions${adminQuery(orgId)}`,
+				{
+					headers: orgId?.trim() ? { "x-org-id": orgId.trim() } : undefined,
+				},
 			);
 			const data = await response.json();
+			if (seq !== catalogRequestSeq.current) return;
 
 			if (data.success) {
 				setPermissions(data.data.all || []);
 			} else {
+				setCatalogError(true);
 				toast({
 					title: "Error",
-					description: data.error || "Failed to fetch permissions",
+					description: toUserFacingErrorMessage(
+						data.error,
+						"Could not load the permission catalog",
+					),
 					variant: "destructive",
 				});
 			}
-		} catch {
+		} catch (error) {
+			if (seq !== catalogRequestSeq.current) return;
+			setCatalogError(true);
 			toast({
 				title: "Error",
-				description: "Failed to fetch permissions",
+				description: toUserFacingErrorMessage(
+					error,
+					"Could not load the permission catalog",
+				),
 				variant: "destructive",
 			});
 		} finally {
-			setLoading(false);
+			if (seq === catalogRequestSeq.current) setLoading(false);
 		}
 	}, [orgId, toast]);
 
@@ -315,6 +332,40 @@ const CreateRole = ({ cloneFromRoleId }: { cloneFromRoleId?: string }) => {
 							type="button"
 							className="primary-btn"
 							onClick={() => void loadClone()}
+						>
+							Try again
+						</Button>
+					</CardContent>
+				</Card>
+			</div>
+		);
+	}
+
+	if (catalogError) {
+		return (
+			<div className="w-full px-4 sm:px-6 lg:px-8 xl:px-12 py-6">
+				<Button
+					variant="ghost"
+					size="sm"
+					className="mb-4 shrink-0 border border-white/40 bg-white/20 text-slate-600 backdrop-blur transition-all duration-300 hover:bg-white/30 hover:text-slate-700"
+					onClick={() => router.push("/dashboard/admin/roles")}
+				>
+					<ArrowLeft className="h-4 w-4" />
+					Back
+				</Button>
+				<Card className="glass-card overflow-hidden">
+					<div className="glass-card-cap" />
+					<CardContent className="flex flex-col items-center gap-3 py-16 text-center">
+						<p className="h5 sidebar-gradient-text">
+							We couldn't load the permission catalog
+						</p>
+						<p className="body-2 max-w-md text-slate-600">
+							Check your connection and try again.
+						</p>
+						<Button
+							type="button"
+							className="primary-btn"
+							onClick={() => void fetchPermissions()}
 						>
 							Try again
 						</Button>

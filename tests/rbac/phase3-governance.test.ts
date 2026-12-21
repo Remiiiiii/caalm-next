@@ -16,10 +16,14 @@ import {
 	buildReviewItems,
 	closeBlocker,
 	csvCell,
+	holdersByPermission,
 	isSelfReview,
+	isSelfReviewEscalated,
+	SELF_REVIEW_ESCALATION_NOTE,
 	rolesGrantingAny,
 	snapshotAfterRevocations,
 	summarizeReview,
+	uniqueHolderCount,
 } from "@/lib/rbac/access-review-logic";
 import {
 	buildAccessReviewPdf,
@@ -356,6 +360,26 @@ describe("access reviews", () => {
 		]);
 	});
 
+	it("counts unique current holders per permission, skipping expired grants", () => {
+		const holderIds = holdersByPermission(
+			snapshot,
+			{
+				role_admin: [PERMISSIONS.ROLES.MANAGE],
+				role_viewer: [PERMISSIONS.CONTRACTS.VIEW],
+			},
+			[PERMISSIONS.ROLES.MANAGE, PERMISSIONS.CONTRACTS.VIEW],
+			NOW,
+		);
+		expect(holderIds[PERMISSIONS.ROLES.MANAGE]).toEqual(["u1", "u4"]);
+		expect(holderIds[PERMISSIONS.CONTRACTS.VIEW]).toEqual(["u2"]);
+		expect(
+			uniqueHolderCount(holderIds, [
+				PERMISSIONS.ROLES.MANAGE,
+				PERMISSIONS.CONTRACTS.VIEW,
+			]),
+		).toBe(3);
+	});
+
 	it("revocation removes the assignment or the group membership", () => {
 		const after = snapshotAfterRevocations(snapshot, [
 			{ userId: "u1", roleId: "role_admin", viaGroupId: null },
@@ -392,6 +416,10 @@ describe("access reviews", () => {
 	it("stops people from reviewing their own access", () => {
 		expect(isSelfReview({ userId: "u1" }, ["u1", undefined])).toBe(true);
 		expect(isSelfReview({ userId: "u2" }, ["u1", null])).toBe(false);
+		expect(
+			isSelfReviewEscalated({ note: SELF_REVIEW_ESCALATION_NOTE }),
+		).toBe(true);
+		expect(isSelfReviewEscalated({ note: null })).toBe(false);
 	});
 
 	it("writes CSV evidence that spreadsheets cannot execute", () => {

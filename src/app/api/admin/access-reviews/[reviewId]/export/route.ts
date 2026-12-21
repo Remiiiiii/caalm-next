@@ -5,6 +5,8 @@ import {
 	summarizeReview,
 } from "@/lib/rbac/access-review-logic";
 import { buildAccessReviewPdf } from "@/lib/rbac/access-review-pdf";
+import { buildAccessReviewXlsx } from "@/lib/rbac/access-review-xlsx";
+import { xlsxResponse } from "@/lib/export/xlsx-response";
 import {
 	auditReviewExport,
 	getReviewForOrg,
@@ -32,8 +34,13 @@ export async function GET(request: NextRequest, { params }: Params) {
 		const orgId = requireOrgId(context.orgId);
 		const actor = await requireAuditActor();
 		const { reviewId } = await params;
+		const formatParam = request.nextUrl.searchParams.get("format");
 		const format =
-			request.nextUrl.searchParams.get("format") === "pdf" ? "pdf" : "csv";
+			formatParam === "pdf"
+				? "pdf"
+				: formatParam === "xlsx"
+					? "xlsx"
+					: "csv";
 
 		const review = await getReviewForOrg(reviewId, orgId);
 		const items = await listReviewItems(review.$id, orgId);
@@ -59,6 +66,18 @@ export async function GET(request: NextRequest, { params }: Params) {
 			"access-review";
 
 		await auditReviewExport(actor, review, format, items.length);
+
+		if (format === "xlsx") {
+			return xlsxResponse(
+				`${safeName}.xlsx`,
+				buildAccessReviewXlsx({
+					review: reviewInfo,
+					items,
+					groupNames,
+					reviewerNames,
+				}),
+			);
+		}
 
 		if (format === "pdf") {
 			const org = await getOrganization(orgId).catch(() => null);

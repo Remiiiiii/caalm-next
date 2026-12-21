@@ -1,9 +1,12 @@
 "use client";
 
-import { ClipboardCheck, Plus } from "lucide-react";
+import { ClipboardCheck, Lock, Play, Users } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useMemo, useState } from "react";
-import PermissionSelector from "@/components/admin/PermissionSelector";
+import {
+	type AccessReviewPermission,
+	AccessReviewPermissionPicker,
+} from "@/components/admin/AccessReviewPermissionPicker";
 import { PermissionGate } from "@/components/PermissionGate";
 import { AppDialog } from "@/components/ui/app-dialog";
 import { Button } from "@/components/ui/button";
@@ -35,6 +38,7 @@ import { useOrganization } from "@/contexts/OrganizationContext";
 import { useStepUp } from "@/contexts/StepUpContext";
 import { useToast } from "@/hooks/use-toast";
 import { toUserFacingErrorMessage } from "@/lib/errors/user-facing";
+import { uniqueHolderCount } from "@/lib/rbac/access-review-logic";
 import { cn } from "@/lib/utils";
 
 interface ReviewRow {
@@ -46,13 +50,7 @@ interface ReviewRow {
 	$createdAt?: string;
 }
 
-interface PermissionOption {
-	$id: string;
-	key: string;
-	name: string;
-	category: string;
-	description?: string;
-}
+type PermissionOption = AccessReviewPermission;
 
 type StatusFilter = "all" | "open" | "closed";
 
@@ -69,8 +67,17 @@ const AccessReviewsManagement = () => {
 	const [permissionOptions, setPermissionOptions] = useState<
 		PermissionOption[]
 	>([]);
-	const [catalogLoading, setCatalogLoading] = useState(true);
+	const [catalogLoading, setCatalogLoading] = useState(false);
 	const [catalogError, setCatalogError] = useState(false);
+	const [pickerQuery, setPickerQuery] = useState("");
+	const [activeCategory, setActiveCategory] = useState<string | null>(null);
+	const [holderCounts, setHolderCounts] = useState<Record<
+		string,
+		number
+	> | null>(null);
+	const [holderIds, setHolderIds] = useState<Record<string, string[]> | null>(
+		null,
+	);
 	const [searchTerm, setSearchTerm] = useState("");
 	const [statusFilter, setStatusFilter] = useState<StatusFilter>("all");
 	const [loadError, setLoadError] = useState<string | null>(null);
@@ -115,16 +122,18 @@ const AccessReviewsManagement = () => {
 		try {
 			const response = await fetch(
 				`/api/admin/permissions?orgId=${orgId || ""}`,
+				{ headers: orgHeaders },
 			);
 			const data = await response.json();
 			if (!data.success) {
 				throw new Error(data.error || "Failed to load the permission catalog");
 			}
-			setPermissionOptions(
-				(data.data.all || []).filter((p: PermissionOption) =>
-					SENSITIVE_PERMISSIONS.includes(p.key),
-				),
-			);
+			const options = (data.data.all || []).filter((p: PermissionOption) =>
+				SENSITIVE_PERMISSIONS.includes(p.key),
+			) as PermissionOption[];
+			setPermissionOptions(options);
+			setSelectedKeys(new Set(options.map((p) => p.key)));
+			setActiveCategory(options[0]?.category ?? null);
 		} catch {
 			// Surface the failure instead of swallowing it: Start stays disabled
 			// while the picker can't load, so a review never starts with no scope.
@@ -133,11 +142,40 @@ const AccessReviewsManagement = () => {
 		} finally {
 			setCatalogLoading(false);
 		}
-	}, [orgId]);
+	}, [orgId, orgHeaders]);
 
-	useEffect(() => {
+	const fetchHolderCounts = useCallback(async () => {
+		// Counts are a hint. A failure must not block Start.
+		try {
+			const response = await fetch("/api/admin/permissions/holder-counts", {
+				headers: orgHeaders,
+			});
+			const data = await response.json();
+			if (!data.success) {
+				setHolderCounts(null);
+				setHolderIds(null);
+				return;
+			}
+			setHolderCounts(
+				(data.data?.counts as Record<string, number> | undefined) ?? null,
+			);
+			setHolderIds(
+				(data.data?.holderIds as Record<string, string[]> | undefined) ?? null,
+			);
+		} catch {
+			setHolderCounts(null);
+			setHolderIds(null);
+		}
+	}, [orgHeaders]);
+
+	const openCreate = () => {
+		setCreateOpen(true);
+		setPickerQuery("");
+		setNewName("");
+		setNewDueAt("");
 		void fetchCatalog();
-	}, [fetchCatalog]);
+		void fetchHolderCounts();
+	};
 
 	const createReview = async () => {
 		if (!(await ensureStepUp())) return;
@@ -172,13 +210,25 @@ const AccessReviewsManagement = () => {
 		}
 	};
 
+	const startBlockReason = !newName.trim()
+		? "Give the review a name"
+		: catalogError
+			? "The permission list failed to load"
+			: catalogLoading
+				? "Loading permissions"
+				: selectedKeys.size === 0
+					? "Pick at least one permission"
+					: null;
+
+	const uniquePeople =
+		holderIds != null ? uniqueHolderCount(holderIds, selectedKeys) : null;
+
 	const filteredReviews = useMemo(() => {
 		const q = searchTerm.trim().toLowerCase();
 		return reviews.filter((review) => {
 			const matchesStatus =
 				statusFilter === "all" || review.status === statusFilter;
-			const matchesSearch =
-				!q || review.name.toLowerCase().includes(q);
+			const matchesSearch = !q || review.name.toLowerCase().includes(q);
 			return matchesStatus && matchesSearch;
 		});
 	}, [reviews, searchTerm, statusFilter]);
@@ -194,11 +244,8 @@ const AccessReviewsManagement = () => {
 					</p>
 				</div>
 				<PermissionGate permission={PERMISSIONS.ACCESS_REVIEWS.MANAGE}>
-					<Button
-						onClick={() => setCreateOpen(true)}
-						className="primary-btn shrink-0"
-					>
-						<Plus className="h-4 w-4" />
+					<Button onClick={openCreate} className="primary-btn shrink-0">
+						<Play className="h-4 w-4" />
 						Start review
 					</Button>
 				</PermissionGate>
@@ -232,10 +279,7 @@ const AccessReviewsManagement = () => {
 				<Card className="glass-card overflow-hidden">
 					<div className="glass-card-cap" />
 					<CardContent className="flex flex-col items-center justify-center gap-2 py-16 text-center">
-						<ClipboardCheck
-							className="h-10 w-10 text-slate-400"
-							aria-hidden
-						/>
+						<ClipboardCheck className="h-10 w-10 text-slate-400" aria-hidden />
 						<p className="h5 sidebar-gradient-text">No access reviews yet</p>
 						<p className="body-2 max-w-md text-slate-600">
 							Start one to snapshot who holds sensitive access and certify it.
@@ -345,97 +389,105 @@ const AccessReviewsManagement = () => {
 				icon={<ClipboardCheck className="h-5 w-5" aria-hidden />}
 				title="Start access review"
 				description="Snapshot everyone who currently holds the selected permissions."
-				size="form"
+				size="wide"
 				pending={creating}
+				footerClassName="-mx-4 -mb-4 justify-between gap-4 border-t border-[#e8edf3] bg-[#f9fbff] px-[26px] py-[14px] sm:-mx-6 sm:-mb-6"
 				footer={
 					<>
-						<Button
-							type="button"
-							variant="ghost"
-							className={DIALOG_CANCEL_BTN_CLASS}
-							disabled={creating}
-							onClick={() => setCreateOpen(false)}
-						>
-							Cancel
-						</Button>
-						<Button
-							type="button"
-							disabled={
-								creating ||
-								!newName.trim() ||
-								selectedKeys.size === 0 ||
-								catalogLoading ||
-								catalogError
-							}
-							onClick={createReview}
-							className="primary-btn px-3 sm:px-4"
-						>
-							<Plus className="h-4 w-4" />
-							{creating ? "Starting…" : "Start review"}
-						</Button>
+						<p className="flex min-w-0 flex-1 items-start gap-1 text-[10.5px] leading-snug text-slate-400">
+							<Lock
+								className="mt-0.5 h-3 w-3 shrink-0 text-slate-500"
+								aria-hidden
+							/>
+							Asks for your emailed code
+						</p>
+						{startBlockReason && newName.trim() ? (
+							<p className="text-xs text-slate-500">{startBlockReason}</p>
+						) : null}
+						<div className="flex shrink-0 items-center gap-2.5">
+							<Button
+								type="button"
+								variant="ghost"
+								className={DIALOG_CANCEL_BTN_CLASS}
+								disabled={creating}
+								onClick={() => setCreateOpen(false)}
+							>
+								Cancel
+							</Button>
+							<Button
+								type="button"
+								disabled={creating || Boolean(startBlockReason)}
+								onClick={createReview}
+								className="btn-primary px-3 sm:px-4"
+							>
+								<Play className="h-4 w-4" />
+								{creating ? "Starting…" : "Start review"}
+							</Button>
+						</div>
 					</>
 				}
 			>
-				<div className="space-y-4">
-					<div className="space-y-2">
-						<Label htmlFor="review-name" className="text-slate-700">
-							Name
-						</Label>
-						<Input
-							id="review-name"
-							value={newName}
-							onChange={(e) => setNewName(e.target.value)}
-							placeholder="e.g. Q1 sensitive access certification"
-							className="glass-form-control"
+				<div className="space-y-4 pb-4">
+					<div className="grid grid-cols-1 gap-4 min-[900px]:grid-cols-[1.6fr_1fr]">
+						<div className="space-y-2">
+							<Label htmlFor="review-name" className="text-slate-700">
+								Name
+							</Label>
+							<Input
+								id="review-name"
+								value={newName}
+								onChange={(e) => setNewName(e.target.value)}
+								placeholder="e.g. Q1 sensitive access certification"
+								className="glass-form-control"
+							/>
+						</div>
+						<div className="space-y-2">
+							<Label htmlFor="review-due" className="text-slate-700">
+								Due date
+							</Label>
+							<CaalmDatePicker
+								id="review-due"
+								value={newDueAt}
+								onChange={setNewDueAt}
+								placeholder="No due date"
+							/>
+						</div>
+					</div>
+					{!catalogLoading &&
+					!catalogError &&
+					permissionOptions.length === 0 ? (
+						<p className="rounded-lg border border-white/40 bg-white/30 p-3 text-sm text-slate-500">
+							No sensitive permissions found in the catalog.
+						</p>
+					) : (
+						<AccessReviewPermissionPicker
+							permissions={permissionOptions}
+							selectedKeys={selectedKeys}
+							onSelectionChange={setSelectedKeys}
+							query={pickerQuery}
+							onQueryChange={setPickerQuery}
+							activeCategory={activeCategory}
+							onActiveCategoryChange={setActiveCategory}
+							holderCounts={holderCounts}
+							loading={catalogLoading}
+							catalogError={catalogError}
+							onRetry={() => void fetchCatalog()}
 						/>
-					</div>
-					<div className="space-y-2">
-						<Label htmlFor="review-due" className="text-slate-700">
-							Due date (optional)
-						</Label>
-						<CaalmDatePicker
-							id="review-due"
-							value={newDueAt}
-							onChange={setNewDueAt}
-							placeholder="No due date"
-						/>
-					</div>
-					<div className="space-y-2">
-						<Label className="text-slate-700">Permissions to review</Label>
-						{catalogError ? (
-							<div className="flex flex-col items-start gap-2 rounded-lg border border-white/40 bg-white/30 p-3 text-sm text-slate-700">
-								<p>
-									We couldn't load the list of permissions to review. Start
-									stays off until it loads.
-								</p>
-								<Button
-									type="button"
-									variant="ghost"
-									size="sm"
-									onClick={() => void fetchCatalog()}
-								>
-									Try again
-								</Button>
-							</div>
-						) : catalogLoading ? (
-							<p className="rounded-lg border border-white/40 bg-white/30 p-3 text-sm text-slate-500">
-								Loading permissions…
+					)}
+					{uniquePeople != null && selectedKeys.size > 0 ? (
+						<div className="flex items-start gap-2 rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 text-sm text-slate-600">
+							<Users
+								className="mt-0.5 h-4 w-4 shrink-0 text-slate-500"
+								aria-hidden
+							/>
+							<p>
+								About {uniquePeople}{" "}
+								{uniquePeople === 1 ? "person holds" : "people hold"} these{" "}
+								{selectedKeys.size} permissions today. The review snapshots
+								holders when you start.
 							</p>
-						) : permissionOptions.length === 0 ? (
-							<p className="rounded-lg border border-white/40 bg-white/30 p-3 text-sm text-slate-500">
-								No sensitive permissions found in the catalog.
-							</p>
-						) : (
-							<div className="max-h-72 overflow-y-auto pr-1">
-								<PermissionSelector
-									permissions={permissionOptions}
-									selectedPermissions={selectedKeys}
-									onSelectionChange={setSelectedKeys}
-									enforceSod={false}
-								/>
-							</div>
-						)}
-					</div>
+						</div>
+					) : null}
 				</div>
 			</AppDialog>
 		</div>

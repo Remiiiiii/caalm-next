@@ -267,7 +267,7 @@ const GroupsManagement = () => {
 															: "border-slate-200 bg-slate-100 text-slate-600",
 													)}
 												>
-													{isScim ? "Directory" : "Manual"}
+													{isScim ? "Directory synced" : "Manual"}
 												</span>
 											</TableCell>
 											<TableCell
