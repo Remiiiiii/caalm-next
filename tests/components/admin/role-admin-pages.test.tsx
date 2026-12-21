@@ -126,16 +126,45 @@ describe("RoleDetail", () => {
 		await screen.findByText("Edit role");
 		await userEvent.click(screen.getByRole("tab", { name: /members/i }));
 		expect(await screen.findByText("Elena Vance")).toBeInTheDocument();
+		await userEvent.click(
+			screen.getByRole("button", { name: /actions for elena vance/i }),
+		);
 		expect(
-			screen.getByRole("button", { name: /remove elena vance/i }),
+			await screen.findByRole("menuitem", { name: /remove member/i }),
 		).toBeInTheDocument();
 	});
 });
 
 describe("RoleCompare", () => {
 	it("shows only differing permissions by default", async () => {
-		fetchMock.mockResolvedValue(
-			new Response(
+		fetchMock.mockImplementation(async (url: string) => {
+			if (String(url).startsWith("/api/admin/permissions")) {
+				return new Response(
+					JSON.stringify({
+						success: true,
+						data: {
+							all: [
+								{
+									key: "contracts.view",
+									name: "View contracts",
+									category: "contracts",
+								},
+								{
+									key: "contracts.edit",
+									name: "Edit contracts",
+									category: "contracts",
+								},
+								{
+									key: "contracts.sign",
+									name: "Sign contracts",
+									category: "contracts",
+								},
+							],
+						},
+					}),
+				);
+			}
+			return new Response(
 				JSON.stringify({
 					success: true,
 					data: [
@@ -144,6 +173,59 @@ describe("RoleCompare", () => {
 							name: "Alpha",
 							isSystemRole: false,
 							permissionKeys: ["contracts.view", "contracts.edit"],
+							memberCount: 2,
+						},
+						{
+							$id: "b",
+							name: "Beta",
+							isSystemRole: false,
+							permissionKeys: ["contracts.view"],
+							memberCount: 1,
+						},
+					],
+				}),
+			);
+		});
+		render(<RoleCompare />);
+		await screen.findAllByText("Alpha");
+		expect(screen.getByText("Edit contracts")).toBeInTheDocument();
+		expect(screen.queryByText("Sign contracts")).toBeNull();
+		expect(screen.getAllByText("Granted").length).toBeGreaterThan(0);
+		expect(screen.getAllByText("Not granted").length).toBeGreaterThan(0);
+	});
+
+	it("shows a permission none of the selected roles grant when All is on", async () => {
+		fetchMock.mockImplementation(async (url: string) => {
+			if (String(url).startsWith("/api/admin/permissions")) {
+				return new Response(
+					JSON.stringify({
+						success: true,
+						data: {
+							all: [
+								{
+									key: "contracts.view",
+									name: "View contracts",
+									category: "contracts",
+								},
+								{
+									key: "contracts.sign",
+									name: "Sign contracts",
+									category: "contracts",
+								},
+							],
+						},
+					}),
+				);
+			}
+			return new Response(
+				JSON.stringify({
+					success: true,
+					data: [
+						{
+							$id: "a",
+							name: "Alpha",
+							isSystemRole: false,
+							permissionKeys: ["contracts.view"],
 						},
 						{
 							$id: "b",
@@ -153,14 +235,12 @@ describe("RoleCompare", () => {
 						},
 					],
 				}),
-			),
-		);
+			);
+		});
 		render(<RoleCompare />);
 		await screen.findAllByText("Alpha");
-		const rows = screen.getAllByRole("row");
-		// header + the one permission the roles disagree on
-		expect(rows).toHaveLength(2);
-		expect(within(rows[1]!).getByLabelText("Granted")).toBeInTheDocument();
-		expect(within(rows[1]!).getByLabelText("Not granted")).toBeInTheDocument();
+		await userEvent.click(screen.getByRole("tab", { name: /all permissions/i }));
+		expect(await screen.findByText("Sign contracts")).toBeInTheDocument();
+		expect(screen.getByText("None grant this")).toBeInTheDocument();
 	});
 });

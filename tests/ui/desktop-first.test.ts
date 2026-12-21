@@ -44,6 +44,11 @@ describe("desktop-first path policy", () => {
 			true,
 		);
 		expect(isDesktopRequiredPath("/dashboard/admin/roles")).toBe(true);
+		expect(
+			isDesktopRequiredPath(
+				"/dashboard/admin/users/u1/effective-permissions",
+			),
+		).toBe(true);
 		expect(isDesktopRequiredPath("/dashboard/user-management")).toBe(true);
 		expect(isCompanionPath("/dashboard/admin")).toBe(true);
 	});

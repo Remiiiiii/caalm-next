@@ -95,6 +95,10 @@ export const DASHBOARD_ROUTE_POLICY: DashboardPolicyEntry[] = [
 		anyOf: [PERMISSIONS.SSO.MANAGE],
 	},
 	{
+		pathPrefix: "/dashboard/admin/users",
+		anyOf: [PERMISSIONS.ROLES.VIEW],
+	},
+	{
 		pathPrefix: "/dashboard/admin/rate-limits",
 		anyOf: [PERMISSIONS.IT.VIEW_RATE_LIMITS, PERMISSIONS.PLATFORM.DIAGNOSE],
 	},

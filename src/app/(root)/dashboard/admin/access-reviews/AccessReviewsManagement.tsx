@@ -1,15 +1,15 @@
 "use client";
 
 import { ClipboardCheck, Plus } from "lucide-react";
-import Image from "next/image";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useMemo, useState } from "react";
+import PermissionSelector from "@/components/admin/PermissionSelector";
 import { PermissionGate } from "@/components/PermissionGate";
 import { AppDialog } from "@/components/ui/app-dialog";
-import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import {
 	CaalmDataTable,
+	CaalmDataTableSkeleton,
 	DATA_TABLE_BODY_ROW_CLICKABLE,
 	DATA_TABLE_BODY_TEXT,
 	DATA_TABLE_HEADER_CELL,
@@ -18,10 +18,11 @@ import {
 } from "@/components/ui/caalm-data-table";
 import { CaalmDatePicker } from "@/components/ui/caalm-date-picker";
 import { Card, CardContent } from "@/components/ui/card";
-import { Checkbox } from "@/components/ui/checkbox";
+import { DIALOG_CANCEL_BTN_CLASS } from "@/components/ui/dialog-cancel";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { LoadingSpinner } from "@/components/ui/loading";
+import { SearchField } from "@/components/ui/search-field";
+import { SegmentedToggle } from "@/components/ui/segmented-toggle";
 import {
 	TableBody,
 	TableCell,
@@ -31,8 +32,10 @@ import {
 } from "@/components/ui/table";
 import { PERMISSIONS, SENSITIVE_PERMISSIONS } from "@/constants/permissions";
 import { useOrganization } from "@/contexts/OrganizationContext";
+import { useStepUp } from "@/contexts/StepUpContext";
 import { useToast } from "@/hooks/use-toast";
 import { toUserFacingErrorMessage } from "@/lib/errors/user-facing";
+import { cn } from "@/lib/utils";
 
 interface ReviewRow {
 	$id: string;
@@ -44,9 +47,14 @@ interface ReviewRow {
 }
 
 interface PermissionOption {
+	$id: string;
 	key: string;
 	name: string;
+	category: string;
+	description?: string;
 }
+
+type StatusFilter = "all" | "open" | "closed";
 
 const AccessReviewsManagement = () => {
 	const [reviews, setReviews] = useState<ReviewRow[]>([]);
@@ -61,9 +69,15 @@ const AccessReviewsManagement = () => {
 	const [permissionOptions, setPermissionOptions] = useState<
 		PermissionOption[]
 	>([]);
+	const [catalogLoading, setCatalogLoading] = useState(true);
+	const [catalogError, setCatalogError] = useState(false);
+	const [searchTerm, setSearchTerm] = useState("");
+	const [statusFilter, setStatusFilter] = useState<StatusFilter>("all");
+	const [loadError, setLoadError] = useState<string | null>(null);
 	const { toast } = useToast();
 	const router = useRouter();
 	const { orgId } = useOrganization();
+	const { ensureStepUp } = useStepUp();
 
 	const orgHeaders = useMemo(
 		(): Record<string, string> =>
@@ -74,6 +88,7 @@ const AccessReviewsManagement = () => {
 	const fetchReviews = useCallback(async () => {
 		try {
 			setLoading(true);
+			setLoadError(null);
 			const response = await fetch("/api/admin/access-reviews", {
 				headers: orgHeaders,
 			});
@@ -81,37 +96,51 @@ const AccessReviewsManagement = () => {
 			if (data.success) {
 				setReviews(data.data || []);
 			} else {
-				toast({
-					title: "Error",
-					description: data.error || "Failed to fetch access reviews",
-					variant: "destructive",
-				});
+				setLoadError(data.error || "Failed to fetch access reviews");
 			}
+		} catch {
+			setLoadError("Failed to fetch access reviews");
 		} finally {
 			setLoading(false);
 		}
-	}, [orgHeaders, toast]);
+	}, [orgHeaders]);
 
 	useEffect(() => {
 		void fetchReviews();
 	}, [fetchReviews]);
 
-	useEffect(() => {
-		fetch(`/api/admin/permissions?orgId=${orgId || ""}`)
-			.then((r) => r.json())
-			.then((data) => {
-				if (data.success) {
-					setPermissionOptions(
-						(data.data.all || []).filter((p: PermissionOption) =>
-							SENSITIVE_PERMISSIONS.includes(p.key),
-						),
-					);
-				}
-			})
-			.catch(() => {});
+	const fetchCatalog = useCallback(async () => {
+		setCatalogLoading(true);
+		setCatalogError(false);
+		try {
+			const response = await fetch(
+				`/api/admin/permissions?orgId=${orgId || ""}`,
+			);
+			const data = await response.json();
+			if (!data.success) {
+				throw new Error(data.error || "Failed to load the permission catalog");
+			}
+			setPermissionOptions(
+				(data.data.all || []).filter((p: PermissionOption) =>
+					SENSITIVE_PERMISSIONS.includes(p.key),
+				),
+			);
+		} catch {
+			// Surface the failure instead of swallowing it: Start stays disabled
+			// while the picker can't load, so a review never starts with no scope.
+			setCatalogError(true);
+			setPermissionOptions([]);
+		} finally {
+			setCatalogLoading(false);
+		}
 	}, [orgId]);
 
+	useEffect(() => {
+		void fetchCatalog();
+	}, [fetchCatalog]);
+
 	const createReview = async () => {
+		if (!(await ensureStepUp())) return;
 		setCreating(true);
 		try {
 			const response = await fetch("/api/admin/access-reviews", {
@@ -143,13 +172,22 @@ const AccessReviewsManagement = () => {
 		}
 	};
 
+	const filteredReviews = useMemo(() => {
+		const q = searchTerm.trim().toLowerCase();
+		return reviews.filter((review) => {
+			const matchesStatus =
+				statusFilter === "all" || review.status === statusFilter;
+			const matchesSearch =
+				!q || review.name.toLowerCase().includes(q);
+			return matchesStatus && matchesSearch;
+		});
+	}, [reviews, searchTerm, statusFilter]);
+
 	return (
 		<div className="page-container space-y-8 py-6">
 			<div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
 				<div>
-					<h1 className="text-3xl font-bold sidebar-gradient-text">
-						Access reviews
-					</h1>
+					<h1 className="h1 sidebar-gradient-text">Access reviews</h1>
 					<p className="mt-2 text-slate-600">
 						Periodically certify who holds sensitive access. Reviewers keep or
 						revoke each holder, then the revocations apply with an audit trail.
@@ -167,87 +205,138 @@ const AccessReviewsManagement = () => {
 			</div>
 
 			{loading ? (
-				<LoadingSpinner
-					size="lg"
-					label="Loading access reviews…"
-					className="min-h-[200px] !p-0 py-16"
-				/>
-			) : reviews.length === 0 ? (
-				<div className="flex flex-col items-center justify-center text-center py-12 px-4">
-					<Image
-						src="/assets/icons/no-data.svg"
-						alt="No access reviews found"
-						width={250}
-						height={250}
-						className="mx-auto mb-4"
-					/>
-					<p className="text-2xl font-bold text-slate-700">OOPS!</p>
-					<p className="body-1 text-slate-700">
-						No access reviews yet. Start one to certify sensitive access.
-					</p>
-				</div>
-			) : (
-				<Card className="w-full glass-card border border-white/40 bg-white/30 shadow-lg backdrop-blur">
+				<Card className="glass-card overflow-hidden">
 					<div className="glass-card-cap" />
 					<CardContent className="p-6">
-						<CaalmDataTable className="pb-0">
-							<TableHeader className="[&_tr]:border-b-0">
-								<TableRow className={DATA_TABLE_HEADER_ROW}>
-									<TableHead className={`${DATA_TABLE_HEADER_CELL} pl-4 pr-3`}>
-										Name
-									</TableHead>
-									<TableHead className={`${DATA_TABLE_HEADER_CELL} px-3`}>
-										Status
-									</TableHead>
-									<TableHead className={`${DATA_TABLE_HEADER_CELL} px-3`}>
-										Permissions reviewed
-									</TableHead>
-									<TableHead className={`${DATA_TABLE_HEADER_CELL} px-3`}>
-										Due
-									</TableHead>
-								</TableRow>
-							</TableHeader>
-							<TableBody className="[&_tr:last-child>td]:border-b-0">
-								{reviews.map((review) => (
-									<TableRow
-										key={review.$id}
-										className={DATA_TABLE_BODY_ROW_CLICKABLE}
-										onClick={() =>
-											router.push(
-												`/dashboard/admin/access-reviews/${review.$id}`,
-											)
-										}
-									>
-										<TableCell className="py-4">
-											<p className={DATA_TABLE_PRIMARY_TITLE}>{review.name}</p>
-										</TableCell>
-										<TableCell className="py-4">
-											<Badge
-												variant={
-													review.status === "open" ? "default" : "secondary"
-												}
-											>
-												{review.status === "open" ? "Open" : "Closed"}
-											</Badge>
-										</TableCell>
-										<TableCell
-											className={`${DATA_TABLE_BODY_TEXT} whitespace-nowrap py-4`}
-										>
-											<span className="font-medium tabular-nums">
-												{review.permissionKeys?.length ?? 0}
-											</span>
-										</TableCell>
-										<TableCell className={`${DATA_TABLE_BODY_TEXT} py-4`}>
-											{review.dueAt
-												? new Date(review.dueAt).toLocaleDateString()
-												: "—"}
-										</TableCell>
-									</TableRow>
-								))}
-							</TableBody>
-						</CaalmDataTable>
+						<CaalmDataTableSkeleton columns={4} rows={5} />
 					</CardContent>
 				</Card>
+			) : loadError ? (
+				<Card className="glass-card overflow-hidden">
+					<div className="glass-card-cap" />
+					<CardContent className="flex flex-col items-center gap-3 py-16 text-center">
+						<p className="h5 sidebar-gradient-text">
+							Could not load access reviews
+						</p>
+						<p className="body-2 max-w-md text-slate-600">{loadError}</p>
+						<Button
+							type="button"
+							className="primary-btn"
+							onClick={() => void fetchReviews()}
+						>
+							Try again
+						</Button>
+					</CardContent>
+				</Card>
+			) : reviews.length === 0 ? (
+				<Card className="glass-card overflow-hidden">
+					<div className="glass-card-cap" />
+					<CardContent className="flex flex-col items-center justify-center gap-2 py-16 text-center">
+						<ClipboardCheck
+							className="h-10 w-10 text-slate-400"
+							aria-hidden
+						/>
+						<p className="h5 sidebar-gradient-text">No access reviews yet</p>
+						<p className="body-2 max-w-md text-slate-600">
+							Start one to snapshot who holds sensitive access and certify it.
+						</p>
+					</CardContent>
+				</Card>
+			) : (
+				<div className="space-y-4">
+					<div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+						<SearchField
+							value={searchTerm}
+							onChange={(e) => setSearchTerm(e.target.value)}
+							placeholder="Search reviews by name"
+							aria-label="Search access reviews"
+						/>
+						<SegmentedToggle<StatusFilter>
+							value={statusFilter}
+							onChange={setStatusFilter}
+							ariaLabel="Filter by status"
+							tabs={[
+								{ value: "all", label: "All" },
+								{ value: "open", label: "Open" },
+								{ value: "closed", label: "Closed" },
+							]}
+						/>
+					</div>
+					<Card className="glass-card overflow-hidden">
+						<div className="glass-card-cap" />
+						<CardContent className="p-6">
+							{filteredReviews.length === 0 ? (
+								<p className="py-10 text-center text-sm text-slate-600">
+									No reviews match your search.
+								</p>
+							) : (
+								<CaalmDataTable className="pb-0">
+									<TableHeader className="[&_tr]:border-b-0">
+										<TableRow className={DATA_TABLE_HEADER_ROW}>
+											<TableHead
+												className={`${DATA_TABLE_HEADER_CELL} pl-4 pr-3`}
+											>
+												Name
+											</TableHead>
+											<TableHead className={`${DATA_TABLE_HEADER_CELL} px-3`}>
+												Status
+											</TableHead>
+											<TableHead className={`${DATA_TABLE_HEADER_CELL} px-3`}>
+												Permissions reviewed
+											</TableHead>
+											<TableHead className={`${DATA_TABLE_HEADER_CELL} px-3`}>
+												Due
+											</TableHead>
+										</TableRow>
+									</TableHeader>
+									<TableBody className="[&_tr:last-child>td]:border-b-0">
+										{filteredReviews.map((review) => (
+											<TableRow
+												key={review.$id}
+												className={DATA_TABLE_BODY_ROW_CLICKABLE}
+												onClick={() =>
+													router.push(
+														`/dashboard/admin/access-reviews/${review.$id}`,
+													)
+												}
+											>
+												<TableCell className="py-4">
+													<p className={DATA_TABLE_PRIMARY_TITLE}>
+														{review.name}
+													</p>
+												</TableCell>
+												<TableCell className="py-4">
+													<span
+														className={cn(
+															"caalm-pill",
+															review.status === "open"
+																? "bg-green/10 text-greenInk border-green/30"
+																: "border-slate-300 bg-white/50 text-slate-600",
+														)}
+													>
+														{review.status === "open" ? "Open" : "Closed"}
+													</span>
+												</TableCell>
+												<TableCell
+													className={`${DATA_TABLE_BODY_TEXT} whitespace-nowrap py-4`}
+												>
+													<span className="font-medium tabular-nums">
+														{review.permissionKeys?.length ?? 0}
+													</span>
+												</TableCell>
+												<TableCell className={`${DATA_TABLE_BODY_TEXT} py-4`}>
+													{review.dueAt
+														? new Date(review.dueAt).toLocaleDateString()
+														: "—"}
+												</TableCell>
+											</TableRow>
+										))}
+									</TableBody>
+								</CaalmDataTable>
+							)}
+						</CardContent>
+					</Card>
+				</div>
 			)}
 
 			<AppDialog
@@ -263,6 +352,7 @@ const AccessReviewsManagement = () => {
 						<Button
 							type="button"
 							variant="ghost"
+							className={DIALOG_CANCEL_BTN_CLASS}
 							disabled={creating}
 							onClick={() => setCreateOpen(false)}
 						>
@@ -270,7 +360,13 @@ const AccessReviewsManagement = () => {
 						</Button>
 						<Button
 							type="button"
-							disabled={creating || !newName.trim() || selectedKeys.size === 0}
+							disabled={
+								creating ||
+								!newName.trim() ||
+								selectedKeys.size === 0 ||
+								catalogLoading ||
+								catalogError
+							}
 							onClick={createReview}
 							className="primary-btn px-3 sm:px-4"
 						>
@@ -290,7 +386,7 @@ const AccessReviewsManagement = () => {
 							value={newName}
 							onChange={(e) => setNewName(e.target.value)}
 							placeholder="e.g. Q1 sensitive access certification"
-							className="border-white/40 bg-white/40"
+							className="glass-form-control"
 						/>
 					</div>
 					<div className="space-y-2">
@@ -306,33 +402,39 @@ const AccessReviewsManagement = () => {
 					</div>
 					<div className="space-y-2">
 						<Label className="text-slate-700">Permissions to review</Label>
-						<div className="max-h-56 space-y-1 overflow-y-auto rounded-lg border border-white/40 bg-white/30 p-3">
-							{permissionOptions.length === 0 ? (
-								<p className="text-sm text-slate-500">
-									No sensitive permissions found in the catalog.
+						{catalogError ? (
+							<div className="flex flex-col items-start gap-2 rounded-lg border border-white/40 bg-white/30 p-3 text-sm text-slate-700">
+								<p>
+									We couldn't load the list of permissions to review. Start
+									stays off until it loads.
 								</p>
-							) : (
-								permissionOptions.map((p) => (
-									<label
-										key={p.key}
-										className="flex items-center gap-2 text-sm text-slate-700"
-									>
-										<Checkbox
-											checked={selectedKeys.has(p.key)}
-											onCheckedChange={(checked) => {
-												setSelectedKeys((prev) => {
-													const next = new Set(prev);
-													if (checked) next.add(p.key);
-													else next.delete(p.key);
-													return next;
-												});
-											}}
-										/>
-										{p.name}
-									</label>
-								))
-							)}
-						</div>
+								<Button
+									type="button"
+									variant="ghost"
+									size="sm"
+									onClick={() => void fetchCatalog()}
+								>
+									Try again
+								</Button>
+							</div>
+						) : catalogLoading ? (
+							<p className="rounded-lg border border-white/40 bg-white/30 p-3 text-sm text-slate-500">
+								Loading permissions…
+							</p>
+						) : permissionOptions.length === 0 ? (
+							<p className="rounded-lg border border-white/40 bg-white/30 p-3 text-sm text-slate-500">
+								No sensitive permissions found in the catalog.
+							</p>
+						) : (
+							<div className="max-h-72 overflow-y-auto pr-1">
+								<PermissionSelector
+									permissions={permissionOptions}
+									selectedPermissions={selectedKeys}
+									onSelectionChange={setSelectedKeys}
+									enforceSod={false}
+								/>
+							</div>
+						)}
 					</div>
 				</div>
 			</AppDialog>

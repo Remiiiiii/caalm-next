@@ -1,5 +1,6 @@
 "use client";
 
+import { Check, Minus } from "lucide-react";
 import type React from "react";
 import { useMemo, useState } from "react";
 import {
@@ -9,8 +10,8 @@ import {
 	AccordionTrigger,
 } from "@/components/ui/accordion";
 import { Badge } from "@/components/ui/badge";
-import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { SearchField } from "@/components/ui/search-field";
 import { Switch } from "@/components/ui/switch";
 import type { PermissionKey } from "@/constants/permissions";
 import { SENSITIVE_PERMISSIONS } from "@/constants/permissions";
@@ -30,6 +31,12 @@ interface PermissionSelectorProps {
 	selectedPermissions: Set<string>;
 	onSelectionChange: (selected: Set<string>) => void;
 	disabled?: boolean;
+	/**
+	 * Read-only view: shows a Granted / Not granted list instead of editable
+	 * switches. Use for default/system roles and any viewer without edit rights,
+	 * so a locked role never looks like a broken editable one.
+	 */
+	readOnly?: boolean;
 	/** When true, SoD conflicts are shown as errors (custom roles) */
 	enforceSod?: boolean;
 }
@@ -40,11 +47,36 @@ function formatCategoryLabel(category: string): string {
 
 const sensitiveSet = new Set(SENSITIVE_PERMISSIONS);
 
+function SensitivePill() {
+	return (
+		<span className="caalm-pill bg-red/10 text-redInk border-red/30">
+			Sensitive
+		</span>
+	);
+}
+
+/** Granted / Not granted status pill. Pairs color with an icon and a word so
+ * the state never rides on color alone. */
+function GrantPill({ granted }: { granted: boolean }) {
+	return granted ? (
+		<span className="caalm-pill bg-green/10 text-greenInk border-green/30">
+			<Check className="h-3 w-3" aria-hidden />
+			Granted
+		</span>
+	) : (
+		<span className="caalm-pill border-slate-300 bg-white/50 text-slate-600">
+			<Minus className="h-3 w-3" aria-hidden />
+			Not granted
+		</span>
+	);
+}
+
 const PermissionSelector: React.FC<PermissionSelectorProps> = ({
 	permissions,
 	selectedPermissions,
 	onSelectionChange,
 	disabled = false,
+	readOnly = false,
 	enforceSod = true,
 }) => {
 	const [search, setSearch] = useState("");
@@ -81,7 +113,7 @@ const PermissionSelector: React.FC<PermissionSelectorProps> = ({
 	);
 
 	const handleToggle = (permissionKey: string) => {
-		if (disabled) return;
+		if (disabled || readOnly) return;
 
 		const newSelected = new Set(selectedPermissions);
 		if (newSelected.has(permissionKey)) {
@@ -93,7 +125,7 @@ const PermissionSelector: React.FC<PermissionSelectorProps> = ({
 	};
 
 	const handleCategoryToggle = (category: string, select: boolean) => {
-		if (disabled) return;
+		if (disabled || readOnly) return;
 
 		const newSelected = new Set(selectedPermissions);
 		const categoryPermissions = permissionsByCategory[category] || [];
@@ -133,12 +165,12 @@ const PermissionSelector: React.FC<PermissionSelectorProps> = ({
 
 	return (
 		<div className="space-y-3">
-			<Input
+			<SearchField
 				value={search}
 				onChange={(e) => setSearch(e.target.value)}
 				placeholder="Search permissions by name, key, or category…"
-				className="bg-white/60"
 				aria-label="Search permissions"
+				containerClassName="md:max-w-none"
 			/>
 
 			{sodConflicts.length > 0 ? (
@@ -153,8 +185,12 @@ const PermissionSelector: React.FC<PermissionSelectorProps> = ({
 				>
 					<p className="font-medium">
 						{enforceSod
-							? "Separation of duties conflict"
-							: "Separation of duties warning"}
+							? `Separation of duties conflict (${sodConflicts.length} ${
+									sodConflicts.length === 1 ? "pair" : "pairs"
+								})`
+							: `Separation of duties note (${sodConflicts.length} ${
+									sodConflicts.length === 1 ? "pair" : "pairs"
+								})`}
 					</p>
 					<ul className="mt-1 list-disc space-y-0.5 pl-5 text-xs text-slate-700">
 						{sodConflicts.map(([a, b]) => (
@@ -186,14 +222,13 @@ const PermissionSelector: React.FC<PermissionSelectorProps> = ({
 								value={category}
 								className="rounded-lg border border-white/35 bg-white/15 px-1 backdrop-blur-sm"
 							>
-								<AccordionTrigger
-									className={cn(
-										"px-3 py-3 text-left hover:no-underline",
-										"data-[state=open]:border-b data-[state=open]:border-white/25",
-									)}
-								>
-									<div className="flex min-w-0 flex-1 items-center justify-between gap-3 pr-2">
-										<div className="flex min-w-0 items-center gap-2 sm:gap-3">
+								{/* Header row: the trigger owns the label; the Select All
+								   control and Switch sit beside it, never inside the trigger
+								   button (a button nested in a button is invalid DOM and was
+								   the source of the hydration mismatch). */}
+								<div className="flex items-center gap-2 pr-3">
+									<AccordionTrigger className="min-w-0 flex-1 px-3 py-3 text-left hover:no-underline data-[state=open]:border-b data-[state=open]:border-white/25">
+										<div className="flex min-w-0 flex-1 items-center gap-2 pr-2 sm:gap-3">
 											<span className="truncate text-sm font-semibold text-slate-700">
 												{formatCategoryLabel(category)}
 											</span>
@@ -202,37 +237,29 @@ const PermissionSelector: React.FC<PermissionSelectorProps> = ({
 												className={cn(
 													"h-6 min-h-0 shrink-0 border-slate-200 px-2 py-0 text-xs font-semibold",
 													"bg-white/50 text-slate-600",
-													partiallySelected && "ring-1 ring-[#0f5384]/30",
+													partiallySelected && "ring-1 ring-blueInk/30",
 												)}
 											>
 												{selectedInGroup}/{totalInGroup}
 											</Badge>
 										</div>
-										<div
-											className="flex shrink-0 items-center gap-2"
-											onClick={(e) => e.stopPropagation()}
-											onPointerDown={(e) => e.stopPropagation()}
-											onKeyDown={(e) => e.stopPropagation()}
-										>
-											{allSelected ? (
-												<button
-													type="button"
-													className="text-xs font-medium text-[#0f5384] hover:underline"
-													disabled={disabled}
-													onClick={() => handleCategoryToggle(category, false)}
-												>
-													Deselect All
-												</button>
-											) : (
-												<button
-													type="button"
-													className="text-xs font-medium text-[#0f5384] hover:underline"
-													disabled={disabled}
-													onClick={() => handleCategoryToggle(category, true)}
-												>
-													Select All
-												</button>
-											)}
+									</AccordionTrigger>
+									{readOnly ? (
+										<span className="shrink-0 text-xs font-medium text-slate-500">
+											Locked
+										</span>
+									) : (
+										<div className="flex shrink-0 items-center gap-2">
+											<button
+												type="button"
+												className="text-xs font-medium text-blueInk hover:underline"
+												disabled={disabled}
+												onClick={() =>
+													handleCategoryToggle(category, !allSelected)
+												}
+											>
+												{allSelected ? "Deselect All" : "Select All"}
+											</button>
 											<Switch
 												checked={allSelected}
 												disabled={disabled || totalInGroup === 0}
@@ -246,8 +273,8 @@ const PermissionSelector: React.FC<PermissionSelectorProps> = ({
 												}
 											/>
 										</div>
-									</div>
-								</AccordionTrigger>
+									)}
+								</div>
 								<AccordionContent className="px-3 pb-2 pt-0">
 									<div className="divide-y divide-white/20 rounded-md border border-white/20 bg-white/10">
 										{perms.map((perm) => {
@@ -262,19 +289,15 @@ const PermissionSelector: React.FC<PermissionSelectorProps> = ({
 													<div className="min-w-0 flex-1">
 														<div className="flex flex-wrap items-center gap-2">
 															<Label
-																htmlFor={rowId}
-																className="cursor-pointer text-sm font-medium text-slate-700"
+																htmlFor={readOnly ? undefined : rowId}
+																className={cn(
+																	"text-sm font-medium text-slate-700",
+																	!readOnly && "cursor-pointer",
+																)}
 															>
 																{perm.name}
 															</Label>
-															{sensitive ? (
-																<Badge
-																	variant="outline"
-																	className="border-red/30 bg-red/10 text-[10px] font-semibold uppercase tracking-wide text-red"
-																>
-																	Sensitive
-																</Badge>
-															) : null}
+															{sensitive ? <SensitivePill /> : null}
 														</div>
 														{perm.description ? (
 															<p className="mt-0.5 text-xs text-slate-600">
@@ -285,14 +308,18 @@ const PermissionSelector: React.FC<PermissionSelectorProps> = ({
 															{perm.key}
 														</p>
 													</div>
-													<Switch
-														id={rowId}
-														checked={on}
-														disabled={disabled}
-														onCheckedChange={() => handleToggle(perm.key)}
-														className="mt-0.5 mr-2 shrink-0 sm:mt-0"
-														aria-label={`${on ? "Revoke" : "Grant"} ${perm.name}`}
-													/>
+													{readOnly ? (
+														<GrantPill granted={on} />
+													) : (
+														<Switch
+															id={rowId}
+															checked={on}
+															disabled={disabled}
+															onCheckedChange={() => handleToggle(perm.key)}
+															className="mt-0.5 mr-2 shrink-0 sm:mt-0"
+															aria-label={`${on ? "Revoke" : "Grant"} ${perm.name}`}
+														/>
+													)}
 												</div>
 											);
 										})}

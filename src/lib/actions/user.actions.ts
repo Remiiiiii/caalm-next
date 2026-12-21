@@ -261,7 +261,7 @@ export const sendEmailOTP = async ({ email }: { email: string }) => {
 		expirationTime.setMinutes(expirationTime.getMinutes() + 5);
 
 		// Store OTP in the database and get user name in parallel
-		const [_, user] = await Promise.all([
+		const [createdRow, user] = await Promise.all([
 			tablesDB.createRow({
 				databaseId: appwriteConfig.databaseId || "default-db",
 				tableId: appwriteConfig.otpTokensCollectionId || "otp-tokens",
@@ -276,16 +276,55 @@ export const sendEmailOTP = async ({ email }: { email: string }) => {
 			getUserByEmail(email).catch(() => null), // Get user in parallel
 		]);
 
+		// Two overlapping sends can both pass the empty checks above.
+		// Keep the earliest unused code. OTP table has no indexes, so sort here.
+		const unusedAfterCreate = await tablesDB.listRows({
+			databaseId: appwriteConfig.databaseId || "default-db",
+			tableId: appwriteConfig.otpTokensCollectionId || "otp-tokens",
+			queries: [
+				Query.equal("email", email),
+				Query.equal("used", false),
+				Query.greaterThan("expiresAt", new Date().toISOString()),
+			],
+		});
+		const winner = [...unusedAfterCreate.rows].sort((a, b) => {
+			const byTime = String(a.$createdAt).localeCompare(String(b.$createdAt));
+			return byTime !== 0
+				? byTime
+				: String(a.$id).localeCompare(String(b.$id));
+		})[0];
+		if (winner && winner.$id !== createdRow.$id) {
+			await tablesDB.updateRow({
+				databaseId: appwriteConfig.databaseId || "default-db",
+				tableId: appwriteConfig.otpTokensCollectionId || "otp-tokens",
+				rowId: createdRow.$id,
+				data: { used: true },
+			});
+			return ID.unique();
+		}
+
 		// Use user data from parallel fetch
 		const userFullName = user?.fullName || "User";
 
-		// Send OTP via Mailgun (non-blocking for faster response)
+		// Wait for Mailgun so a serverless freeze cannot drop the email
 		const { mailgunService } = await import("../services/mailgun");
-		mailgunService
-			.sendOTPEmail(email, otp, { fullName: userFullName })
-			.catch(() => {
-				// Silently fail - email sending shouldn't block sign-in
+		try {
+			await mailgunService.sendOTPEmail(email, otp, {
+				fullName: userFullName,
 			});
+		} catch (error) {
+			console.error("[SERVER] sendEmailOTP:", error);
+			// Mark used so resend can issue a fresh code instead of skipping
+			await tablesDB
+				.updateRow({
+					databaseId: appwriteConfig.databaseId || "default-db",
+					tableId: appwriteConfig.otpTokensCollectionId || "otp-tokens",
+					rowId: createdRow.$id,
+					data: { used: true },
+				})
+				.catch(() => {});
+			throw new Error("Failed to send verification code. Please try again.");
+		}
 
 		// Return a dummy userId for compatibility with existing code
 		return ID.unique();
@@ -1178,12 +1217,8 @@ export const signInUser = async ({ email }: { email: string }) => {
 		}
 
 		if (user) {
-			// User found - send OTP in background (non-blocking for faster response)
-			sendEmailOTP({ email }).catch((err) => {
-				if (process.env.NODE_ENV === "development") {
-					console.error("Failed to send OTP (non-blocking):", err);
-				}
-			});
+			// Wait so the code is stored and emailed before the UI asks for it
+			await sendEmailOTP({ email });
 			return { accountId: user.accountId };
 		}
 

@@ -47,18 +47,27 @@ describe("buildRoleComparison", () => {
 		{ id: "a", name: "A", permissionKeys: ["contracts.view", "users.view"] },
 		{ id: "b", name: "B", permissionKeys: ["contracts.view"] },
 	];
+	const catalog = [
+		{ key: "contracts.view", name: "View contracts", category: "contracts" },
+		{ key: "users.view", name: "View users", category: "users" },
+		{ key: "contracts.sign", name: "Sign contracts", category: "contracts" },
+	];
 
-	it("builds one row per permission with a granted flag per role", () => {
-		const rows = buildRoleComparison(roles);
-		expect(rows).toHaveLength(2);
+	it("builds one row per catalog permission with a granted flag per role", () => {
+		const rows = buildRoleComparison(roles, catalog);
+		expect(rows).toHaveLength(3);
 		const users = rows.find((r) => r.key === "users.view");
 		expect(users?.granted).toEqual({ a: true, b: false });
 		expect(users?.differs).toBe(true);
+		expect(users?.grantedByNone).toBe(false);
 	});
 
-	it("keeps only differing rows when asked", () => {
-		const rows = buildRoleComparison(roles, { differencesOnly: true });
-		expect(rows.map((r) => r.key)).toEqual(["users.view"]);
+	it("includes a catalog key that no selected role grants", () => {
+		const rows = buildRoleComparison(roles, catalog);
+		const sign = rows.find((r) => r.key === "contracts.sign");
+		expect(sign?.granted).toEqual({ a: false, b: false });
+		expect(sign?.grantedByNone).toBe(true);
+		expect(sign?.differs).toBe(false);
 	});
 });
 
@@ -87,7 +96,21 @@ describe("explainEffectivePermissions", () => {
 			{ roleId: "r1", roleName: "A", permissionKeys: ["contracts.view"] },
 			{ roleId: "r2", roleName: "B", permissionKeys: ["contracts.view"] },
 		]);
-		expect(entries[0].sources).toHaveLength(2);
+		const view = entries.find((e) => e.key === "contracts.view");
+		expect(view?.sources).toHaveLength(2);
+	});
+
+	it("returns a not-granted entry for catalog keys with no source", () => {
+		const entries = explainEffectivePermissions([
+			{
+				roleId: "r1",
+				roleName: "Viewer",
+				permissionKeys: [PERMISSIONS.CONTRACTS.VIEW],
+			},
+		]);
+		const approve = entries.find((e) => e.key === PERMISSIONS.CONTRACTS.APPROVE);
+		expect(approve?.sources).toEqual([]);
+		expect(entries.length).toBeGreaterThan(1);
 	});
 });
 

@@ -1,6 +1,14 @@
 "use client";
 
-import { ExternalLink, Plus, RotateCcw, Save, Search } from "lucide-react";
+import {
+	ClipboardCheck,
+	ExternalLink,
+	KeyRound,
+	Plus,
+	RotateCcw,
+	Save,
+	Users,
+} from "lucide-react";
 import Link from "next/link";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import PermissionSelector from "@/components/admin/PermissionSelector";
@@ -22,7 +30,7 @@ import {
 } from "@/components/ui/caalm-data-table";
 import { Card, CardContent } from "@/components/ui/card";
 import { DIALOG_CANCEL_BTN_CLASS } from "@/components/ui/dialog-cancel";
-import { Input } from "@/components/ui/input";
+import { SearchField } from "@/components/ui/search-field";
 import {
 	TableBody,
 	TableCell,
@@ -56,9 +64,10 @@ import {
 } from "@/lib/rbac/rbac-dashboard";
 import { cn } from "@/lib/utils";
 
-const BADGE = "inline-block px-2 py-0.5 text-xs rounded-full border";
-const DEFAULT_BADGE = `${BADGE} bg-blue/10 text-blue border-blue/20 whitespace-nowrap`;
-const CUSTOM_BADGE = `${BADGE} bg-slate-100 text-slate-600 border-slate-200 whitespace-nowrap`;
+const DEFAULT_BADGE =
+	"caalm-pill bg-blue/10 text-blueInk border-blue/30 whitespace-nowrap";
+const CUSTOM_BADGE =
+	"caalm-pill bg-slate-100 text-slate-600 border-slate-200 whitespace-nowrap";
 const MAX_STACKED_AVATARS = 4;
 
 function withOrg(url: string, orgId: string | null | undefined): string {
@@ -249,6 +258,7 @@ const RbacDashboard = () => {
 					href="/dashboard/admin/groups"
 					className="inline-flex items-center gap-1.5 rounded-lg border border-white/40 bg-white/20 px-3 py-1.5 text-sm text-slate-600 backdrop-blur transition-all duration-300 hover:bg-white/30 hover:text-slate-700"
 				>
+					<Users className="h-4 w-4" aria-hidden />
 					Groups
 				</Link>
 				{heldPermissions.includes(PERMISSIONS.ACCESS_REVIEWS.MANAGE) ? (
@@ -256,6 +266,7 @@ const RbacDashboard = () => {
 						href="/dashboard/admin/access-reviews"
 						className="inline-flex items-center gap-1.5 rounded-lg border border-white/40 bg-white/20 px-3 py-1.5 text-sm text-slate-600 backdrop-blur transition-all duration-300 hover:bg-white/30 hover:text-slate-700"
 					>
+						<ClipboardCheck className="h-4 w-4" aria-hidden />
 						Access reviews
 					</Link>
 				) : null}
@@ -264,6 +275,7 @@ const RbacDashboard = () => {
 						href="/dashboard/admin/sso"
 						className="inline-flex items-center gap-1.5 rounded-lg border border-white/40 bg-white/20 px-3 py-1.5 text-sm text-slate-600 backdrop-blur transition-all duration-300 hover:bg-white/30 hover:text-slate-700"
 					>
+						<KeyRound className="h-4 w-4" aria-hidden />
 						SSO &amp; SCIM
 					</Link>
 				) : null}
@@ -288,7 +300,7 @@ const RbacDashboard = () => {
 			{loadError ? (
 				<div
 					role="alert"
-					className="flex items-center justify-between gap-4 rounded-lg border border-red/20 bg-red/5 px-4 py-3 text-sm text-red"
+					className="flex items-center justify-between gap-4 rounded-lg border border-red/30 bg-red/10 px-4 py-3 text-sm text-redInk"
 				>
 					<span>{loadError}</span>
 					<Button
@@ -314,16 +326,13 @@ const RbacDashboard = () => {
 									Select a role to see its members and permissions
 								</p>
 							</div>
-							<div className="relative">
-								<Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
-								<Input
-									value={search}
-									onChange={(e) => setSearch(e.target.value)}
-									placeholder="Search roles or members"
-									aria-label="Search roles or members"
-									className="h-10 border-white/40 bg-white/40 pl-9"
-								/>
-							</div>
+							<SearchField
+								value={search}
+								onChange={(e) => setSearch(e.target.value)}
+								placeholder="Search roles or members"
+								aria-label="Search roles or members"
+								containerClassName="md:max-w-none"
+							/>
 						</div>
 						{loading ? (
 							<CaalmDataTableSkeleton columns={3} rows={6} />
@@ -444,7 +453,7 @@ const RbacDashboard = () => {
 									</div>
 									<Link
 										href={`/dashboard/admin/roles/${encodeURIComponent(selected.$id)}`}
-										className="inline-flex shrink-0 items-center gap-1 text-sm font-medium text-[#0f5384] hover:underline"
+										className="inline-flex shrink-0 items-center gap-1 text-sm font-medium text-blueInk hover:underline"
 									>
 										Edit name and description
 										<ExternalLink className="h-3.5 w-3.5" />
@@ -461,7 +470,7 @@ const RbacDashboard = () => {
 											roles from{" "}
 											<Link
 												href="/dashboard/user-management"
-												className="text-[#0f5384] hover:underline"
+												className="text-blueInk hover:underline"
 											>
 												User management
 											</Link>
@@ -514,6 +523,7 @@ const RbacDashboard = () => {
 											disabled={
 												saving || selected.isSystemRole || !canManageRoles
 											}
+											readOnly={selected.isSystemRole || !canManageRoles}
 											enforceSod={!selected.isSystemRole}
 										/>
 									</div>
@@ -522,7 +532,7 @@ const RbacDashboard = () => {
 								{saveError ? (
 									<p
 										role="alert"
-										className="rounded-lg border border-red/20 bg-red/5 px-3 py-2 text-sm text-red"
+										className="rounded-lg border border-red/30 bg-red/10 px-3 py-2 text-sm text-redInk"
 									>
 										{saveError}
 									</p>

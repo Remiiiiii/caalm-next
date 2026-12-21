@@ -280,9 +280,9 @@ export function ConfirmDialog({
 					) : null}
 
 					{underSummary ? (
-						<p className="text-center text-[11px] text-slate-500">
+						<div className="text-center text-[11px] text-slate-500">
 							{underSummary}
-						</p>
+						</div>
 					) : null}
 
 					<div
