@@ -31,11 +31,6 @@ import {
 import { listAuthPasswordUpdatesByAccountId } from "../users/auth-password-updates";
 import { parseStringify, resolveAvatarDisplayUrl } from "../utils";
 import { triggerUserInvitationNotification } from "../utils/notificationTriggers";
-import {
-	notifyInvitationAccepted,
-	notifyInvitationSent,
-	notifyOTPVerified,
-} from "../utils/smsNotifications";
 
 // Calendar role type for compatibility with calendar permissions
 export type CalendarRole =
@@ -732,8 +727,11 @@ export const verifyOTP = async ({
 		// Run in background without blocking the response
 		if (!accountId) {
 			getUserByEmail(email)
-				.then((userInfo) => {
+				.then(async (userInfo) => {
 					if (userInfo) {
+						const { notifyOTPVerified } = await import(
+							"../utils/smsNotifications"
+						);
 						return notifyOTPVerified(email, userInfo.fullName);
 					}
 				})
@@ -1464,6 +1462,9 @@ export const createInvitation = async ({
 
 		// Send SMS notification to admins, executives, and managers
 		try {
+			const { notifyInvitationSent } = await import(
+				"../utils/smsNotifications"
+			);
 			await notifyInvitationSent(
 				email,
 				name,
@@ -1727,6 +1728,9 @@ export const acceptInvitation = async ({ token }: AcceptInvitationParams) => {
 
 	// Send SMS notification to admins, executives, and department managers
 	try {
+		const { notifyInvitationAccepted } = await import(
+			"../utils/smsNotifications"
+		);
 		await notifyInvitationAccepted(
 			invite.email,
 			invite.name,
