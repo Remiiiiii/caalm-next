@@ -1,0 +1,166 @@
+/**
+ * Phase 2 role admin screens: read-only default roles, impact preview,
+ * Members tab, and the role comparison matrix.
+ */
+
+import { render, screen, within } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { beforeEach, describe, expect, it, vi } from "vitest";
+import RoleDetail from "@/app/(root)/dashboard/admin/roles/[roleId]/RoleDetail";
+import RoleCompare from "@/app/(root)/dashboard/admin/roles/compare/RoleCompare";
+
+const mockPush = vi.fn();
+const mockToast = vi.fn();
+let heldPermissions: string[] = ["roles.manage", "users.assign_roles"];
+
+vi.mock("next/navigation", () => ({
+	useRouter: () => ({ push: mockPush, prefetch: vi.fn() }),
+}));
+vi.mock("@/contexts/OrganizationContext", () => ({
+	useOrganization: () => ({ orgId: "org-1" }),
+}));
+vi.mock("@/contexts/StepUpContext", () => ({
+	useOptionalStepUp: () => ({ ensureStepUp: async () => true }),
+	useStepUp: () => ({ ensureStepUp: async () => true }),
+}));
+vi.mock("@/hooks/use-toast", () => ({
+	useToast: () => ({ toast: mockToast }),
+}));
+vi.mock("@/hooks/usePermissions", () => ({
+	usePermissions: () => ({ permissions: heldPermissions, loading: false }),
+}));
+
+const CATALOG = [
+	{
+		$id: "p1",
+		key: "contracts.view",
+		name: "View contracts",
+		category: "contracts",
+	},
+	{
+		$id: "p2",
+		key: "contracts.edit",
+		name: "Edit contracts",
+		category: "contracts",
+	},
+];
+
+function roleResponse(isSystemRole: boolean) {
+	return {
+		success: true,
+		data: {
+			role: { $id: "r1", name: "Grant Writer", isSystemRole, orgId: "org-1" },
+			permissions: ["contracts.view"],
+			members: [{ userId: "u1", name: "Elena Vance" }],
+			memberCount: 1,
+		},
+	};
+}
+
+const fetchMock = vi.fn();
+
+beforeEach(() => {
+	vi.clearAllMocks();
+	heldPermissions = ["roles.manage", "users.assign_roles"];
+	vi.stubGlobal("fetch", fetchMock);
+});
+
+function mockRole(isSystemRole: boolean) {
+	fetchMock.mockImplementation(async (url: string, init?: RequestInit) => {
+		if (init?.method === "PUT") {
+			return new Response(JSON.stringify({ success: true }));
+		}
+		if (url.startsWith("/api/admin/permissions")) {
+			return new Response(
+				JSON.stringify({ success: true, data: { all: CATALOG } }),
+			);
+		}
+		return new Response(JSON.stringify(roleResponse(isSystemRole)));
+	});
+}
+
+describe("RoleDetail", () => {
+	it("shows default roles read-only with a Clone action", async () => {
+		mockRole(true);
+		render(<RoleDetail roleId="r1" />);
+		expect(
+			await screen.findByText(/Default roles are read-only/),
+		).toBeInTheDocument();
+		expect(screen.queryByRole("button", { name: /save changes/i })).toBeNull();
+		await userEvent.click(screen.getByRole("button", { name: /clone role/i }));
+		expect(mockPush).toHaveBeenCalledWith(
+			"/dashboard/admin/roles/new?cloneFrom=r1",
+		);
+	});
+
+	it("hides Clone and Save for someone who can only view roles", async () => {
+		heldPermissions = ["roles.view"];
+		mockRole(false);
+		render(<RoleDetail roleId="r1" />);
+		await screen.findByText(/Editing roles needs the Manage Roles permission/);
+		expect(screen.queryByRole("button", { name: /clone role/i })).toBeNull();
+		expect(screen.queryByRole("button", { name: /save changes/i })).toBeNull();
+	});
+
+	it("previews the impact before saving a permission change", async () => {
+		mockRole(false);
+		render(<RoleDetail roleId="r1" />);
+		await screen.findByText("Edit role");
+		await userEvent.click(screen.getByRole("button", { name: /contracts/i }));
+		await userEvent.click(await screen.findByLabelText(/edit contracts/i));
+		await userEvent.click(
+			screen.getByRole("button", { name: /save changes/i }),
+		);
+		const dialog = await screen.findByRole("dialog");
+		expect(within(dialog).getByText("Review role changes")).toBeInTheDocument();
+		expect(within(dialog).getByText(/1 person/)).toBeInTheDocument();
+		expect(fetchMock).not.toHaveBeenCalledWith(
+			expect.anything(),
+			expect.objectContaining({ method: "PUT" }),
+		);
+	});
+
+	it("lists members on the Members tab", async () => {
+		mockRole(false);
+		render(<RoleDetail roleId="r1" />);
+		await screen.findByText("Edit role");
+		await userEvent.click(screen.getByRole("tab", { name: /members/i }));
+		expect(await screen.findByText("Elena Vance")).toBeInTheDocument();
+		expect(
+			screen.getByRole("button", { name: /remove elena vance/i }),
+		).toBeInTheDocument();
+	});
+});
+
+describe("RoleCompare", () => {
+	it("shows only differing permissions by default", async () => {
+		fetchMock.mockResolvedValue(
+			new Response(
+				JSON.stringify({
+					success: true,
+					data: [
+						{
+							$id: "a",
+							name: "Alpha",
+							isSystemRole: false,
+							permissionKeys: ["contracts.view", "contracts.edit"],
+						},
+						{
+							$id: "b",
+							name: "Beta",
+							isSystemRole: false,
+							permissionKeys: ["contracts.view"],
+						},
+					],
+				}),
+			),
+		);
+		render(<RoleCompare />);
+		await screen.findAllByText("Alpha");
+		const rows = screen.getAllByRole("row");
+		// header + the one permission the roles disagree on
+		expect(rows).toHaveLength(2);
+		expect(within(rows[1]!).getByLabelText("Granted")).toBeInTheDocument();
+		expect(within(rows[1]!).getByLabelText("Not granted")).toBeInTheDocument();
+	});
+});

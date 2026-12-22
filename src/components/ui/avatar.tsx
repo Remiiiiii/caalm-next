@@ -2,7 +2,19 @@
 
 import type React from "react";
 import { useEffect, useState } from "react";
+import { PROFILE_AVATAR_PLACEHOLDER } from "@/lib/user/displayAvatar";
 import { cn } from "@/lib/utils";
+
+/** Mark loaded for cached images that skip a late onLoad listener. */
+function markIfAlreadyDecoded(
+	node: HTMLImageElement | null,
+	onReady: () => void,
+) {
+	if (!node) return;
+	if (node.complete && node.naturalWidth > 0) {
+		onReady();
+	}
+}
 
 // Export color generation logic so it can be shared
 export const AVATAR_COLORS = [
@@ -22,9 +34,10 @@ export const AVATAR_COLORS = [
  * This is the single source of truth for avatar colors across the app
  * Uses the same logic as ProfilePicture/Avatar component
  */
-export const getAvatarColor = (userId: string): string => {
+export const getAvatarColor = (userId?: string | null): string => {
 	// Generate a more diverse color index using multiple characters from userId
-	const hash = userId.split("").reduce((acc, char) => {
+	const seed = userId?.trim() || "user";
+	const hash = seed.split("").reduce((acc, char) => {
 		return acc + char.charCodeAt(0);
 	}, 0);
 	const colorIndex = hash % AVATAR_COLORS.length;
@@ -39,7 +52,7 @@ export const AVATAR_PHOTO_INNER_BORDER = "border-2 border-[#FCFEFF]";
 
 interface AvatarProps {
 	name?: string;
-	userId: string;
+	userId?: string;
 	size?: "xs" | "sm" | "md" | "lg";
 	className?: string;
 	showName?: boolean;
@@ -56,9 +69,11 @@ const Avatar: React.FC<AvatarProps> = ({
 	imageUrl,
 }) => {
 	const [imageFailed, setImageFailed] = useState(false);
+	const [imageLoaded, setImageLoaded] = useState(false);
 
 	useEffect(() => {
 		setImageFailed(false);
+		setImageLoaded(false);
 	}, [imageUrl]);
 
 	// Generate initials from full name, handle undefined/null names
@@ -74,7 +89,8 @@ const Avatar: React.FC<AvatarProps> = ({
 
 	// Use the shared color generation function
 	const avatarColor = getAvatarColor(userId);
-	const showImage = Boolean(imageUrl) && !imageFailed;
+	const hasRemoteImage = Boolean(imageUrl) && !imageFailed;
+	const showRemoteImage = hasRemoteImage && imageLoaded;
 
 	// Size classes
 	const sizeClasses = {
@@ -86,26 +102,44 @@ const Avatar: React.FC<AvatarProps> = ({
 
 	return (
 		<div className={cn("flex items-center gap-2", className)}>
-			{showImage ? (
+			{hasRemoteImage ? (
 				<div
 					className={cn(
 						"rounded-full overflow-hidden relative shrink-0",
 						sizeClasses[size],
 					)}
 					style={{
-						background: AVATAR_PHOTO_RING_GRADIENT,
+						// Longhand only: avoid mixing `background` with `backgroundColor` across photo/initials re-renders
+						backgroundImage: showRemoteImage
+							? AVATAR_PHOTO_RING_GRADIENT
+							: "none",
+						backgroundColor: showRemoteImage ? "transparent" : "#d1d5db",
 						padding: AVATAR_PHOTO_RING_PAD,
 					}}
 				>
+					{!showRemoteImage && (
+						// eslint-disable-next-line @next/next/no-img-element -- static local placeholder
+						<img
+							src={PROFILE_AVATAR_PLACEHOLDER}
+							alt=""
+							aria-hidden
+							className="pointer-events-none absolute inset-0 m-auto h-[58%] w-[58%] object-contain"
+						/>
+					)}
 					{/* eslint-disable-next-line @next/next/no-img-element -- remote Appwrite / CDN URLs */}
 					<img
+						ref={(node) =>
+							markIfAlreadyDecoded(node, () => setImageLoaded(true))
+						}
 						src={imageUrl || ""}
 						alt=""
 						className={cn(
-							"h-full w-full rounded-full object-cover",
+							"relative h-full w-full rounded-full object-cover",
 							AVATAR_PHOTO_INNER_BORDER,
+							showRemoteImage ? "opacity-100" : "opacity-0",
 						)}
 						referrerPolicy="no-referrer"
+						onLoad={() => setImageLoaded(true)}
 						onError={() => setImageFailed(true)}
 					/>
 				</div>
@@ -115,7 +149,10 @@ const Avatar: React.FC<AvatarProps> = ({
 						"rounded-full flex items-center justify-center text-white font-medium shrink-0",
 						sizeClasses[size],
 					)}
-					style={{ backgroundColor: avatarColor }}
+					style={{
+						backgroundImage: "none",
+						backgroundColor: avatarColor,
+					}}
 				>
 					{initials}
 				</div>

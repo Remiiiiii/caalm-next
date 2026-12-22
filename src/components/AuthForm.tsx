@@ -38,6 +38,11 @@ import {
 	saveDemoSandboxEmail,
 	saveDemoSandboxFullName,
 } from "@/lib/demo/sandbox-email";
+import { toUserFacingErrorMessage } from "@/lib/errors/user-facing";
+import {
+	requestSsoRedirect,
+	SSO_START_FAILED,
+} from "@/lib/sso/start-sso-client";
 import { getDashboardUrlForUser } from "@/lib/utils/dashboard-redirect";
 
 type FormType = "sign-in" | "sign-up";
@@ -131,8 +136,14 @@ const AuthForm = ({ type }: { type: FormType }) => {
 	const [logoutMessage, setLogoutMessage] = useState("");
 	const [accountId, setAccountId] = useState<string | null>(null); // Only used for sign-in OTP
 	const [showOTPModal, setShowOTPModal] = useState(false); // Control OTP modal visibility
+	// Bumped every time a fresh OTP is actually dispatched, so OTPModal can
+	// tell "new code just sent" apart from "same modal still open" and reset
+	// its expired-code banner/timer even when the user retriggers sign-in
+	// without the page ever reloading.
+	const [otpRequestToken, setOtpRequestToken] = useState(0);
 	const [userId, setUserId] = useState<string | null>(null); // For 2FA verification
 	const [success, setSuccess] = useState(false);
+	const [ssoRedirecting, setSsoRedirecting] = useState(false);
 	const [pendingSignup, setPendingSignup] = useState<{
 		email: string;
 		fullName: string;
@@ -257,7 +268,22 @@ const AuthForm = ({ type }: { type: FormType }) => {
 		if (type === "sign-in") {
 			try {
 				const res = await signInUser({ email: values.email });
-				if (res?.accountId) {
+				if (res && "ssoRequired" in res && res.ssoRequired) {
+					// This email's org requires SSO: skip the email code entirely
+					setSsoRedirecting(true);
+					const sso = await requestSsoRedirect(
+						values.email,
+						searchParams?.get("returnTo"),
+					);
+					if ("redirectUrl" in sso) {
+						window.location.assign(sso.redirectUrl);
+						return;
+					}
+					setSsoRedirecting(false);
+					setErrorMessage(
+						toUserFacingErrorMessage(sso.error, SSO_START_FAILED),
+					);
+				} else if (res?.accountId) {
 					setSuccess(true);
 					setAccountId(res.accountId);
 					if (isClientDemoMode()) {
@@ -275,6 +301,7 @@ const AuthForm = ({ type }: { type: FormType }) => {
 					// Always require OTP so an Appwrite session can be established
 					// (including invitees who just accepted an invitation).
 					setShowOTPModal(true);
+					setOtpRequestToken((token) => token + 1);
 				} else {
 					setErrorMessage(res?.error || "Failed to sign in. Please try again.");
 				}
@@ -297,6 +324,7 @@ const AuthForm = ({ type }: { type: FormType }) => {
 					email: values.email,
 					fullName: values.fullName || "",
 				});
+				setOtpRequestToken((token) => token + 1);
 			} catch {
 				setErrorMessage("Failed to create an account. Please try again.");
 			} finally {
@@ -508,7 +536,7 @@ const AuthForm = ({ type }: { type: FormType }) => {
 				<Button
 					type="submit"
 					className="form-submit-button relative overflow-hidden group primary-btn py-5! px-3 sm:px-4"
-					disabled={isLoading}
+					disabled={isLoading || ssoRedirecting}
 				>
 					{/* Shimmer Effect */}
 					<div className="absolute inset-0 -translate-x-full group-hover:translate-x-full transition-transform duration-1000 bg-linear-to-r from-transparent via-white/20 to-transparent"></div>
@@ -566,6 +594,11 @@ const AuthForm = ({ type }: { type: FormType }) => {
 							<p className="text-sm sidebar-gradient-text">{errorMessage}</p>
 						</div>
 					</div>
+				)}
+				{ssoRedirecting && (
+					<p className="text-navy text-center" role="status">
+						Your company uses single sign-on. Taking you to its sign-in page.
+					</p>
 				)}
 				{success && (
 					<p className="text-navy text-center">
@@ -673,6 +706,7 @@ const AuthForm = ({ type }: { type: FormType }) => {
 					email={form.getValues("email")}
 					accountId={accountId || ""}
 					isOpen={showOTPModal && !!accountId}
+					requestToken={otpRequestToken}
 					onClose={() => {
 						setShowOTPModal(false);
 					}}
@@ -822,6 +856,7 @@ const AuthForm = ({ type }: { type: FormType }) => {
 				<OTPModal
 					email={pendingSignup.email}
 					isOpen={!!pendingSignup}
+					requestToken={otpRequestToken}
 					onClose={() => {
 						setPendingSignup(null);
 					}}

@@ -1,7 +1,9 @@
 {
 	"$schema": "https://openapi.vercel.sh/vercel.json",
 	"git": {
-		"deploymentEnabled": true
+		"deploymentEnabled": {
+			"main": false
+		}
 	},
 	"ignoreCommand": "bash scripts/vercel-ignored-build.sh",
 	"crons": [
@@ -52,6 +54,38 @@
 		{
 			"path": "/api/cron/poll-news-feeds",
 			"schedule": "0 8 * * *"
+		},
+		{
+			"path": "/api/cron/news-triage",
+			"schedule": "30 8 * * *"
+		},
+		{
+			"path": "/api/cron/trial-expiry-warning",
+			"schedule": "0 8 * * *"
+		},
+		{
+			"path": "/api/cron/inactivity-nudge",
+			"schedule": "0 6 * * *"
+		},
+		{
+			"path": "/api/cron/inactivity-email-campaign",
+			"schedule": "0 6 * * *"
+		},
+		{
+			"path": "/api/cron/ticket-priority-agent",
+			"schedule": "15 7 * * *"
+		},
+		{
+			"path": "/api/cron/renewal-prep-notes",
+			"schedule": "30 1 * * *"
+		},
+		{
+			"path": "/api/cron/cleanup-deleted-mail",
+			"schedule": "0 3 * * *"
+		},
+		{
+			"path": "/api/cron/rbac-maintenance",
+			"schedule": "0 2 * * *"
 		}
 	]
 }

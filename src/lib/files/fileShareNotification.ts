@@ -67,3 +67,18 @@ export function getFileShareViewActionText(input: {
 			return "View Document";
 	}
 }
+
+/** Pull the file id from `/shared/files/{id}` (relative or absolute). */
+export function sharedFileIdFromUrl(url: string): string | null {
+	const trimmed = url.trim();
+	if (!trimmed) return null;
+	try {
+		const path = trimmed.startsWith("http")
+			? new URL(trimmed).pathname
+			: trimmed.split("?")[0]?.split("#")[0] || trimmed;
+		const match = path.match(/^\/shared\/files\/([^/]+)$/);
+		return match?.[1] ? decodeURIComponent(match[1]) : null;
+	} catch {
+		return null;
+	}
+}

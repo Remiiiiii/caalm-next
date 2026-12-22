@@ -12,6 +12,13 @@ import type { PermissionKey } from "@/constants/permissions";
 import { createAdminClient } from "@/lib/appwrite";
 import { appwriteConfig } from "@/lib/appwrite/config";
 import { withAppwriteLookupTimeout } from "@/lib/appwrite/errors";
+import {
+	isAssignmentActive,
+	secondsUntilEarliestExpiry,
+} from "@/lib/rbac/access-expiry";
+import { mergeRoleGrants } from "@/lib/rbac/group-grants";
+import { loadUserGroupGrants } from "@/lib/rbac/groups";
+import { listAllRows } from "@/lib/rbac/paginate";
 import { permissionSatisfied } from "@/lib/rbac/permission-implications";
 import { ROLE_DASHBOARD_FALLBACK } from "@/lib/rbac/role-dashboard-metadata";
 import { CACHE_KEYS, CACHE_TTLS } from "@/lib/services/cache-keys";
@@ -199,9 +206,22 @@ async function getUserPermissionsImpl(
 		targetOrgId = defaultOrg.orgId;
 	}
 
+	// Active roles (direct and via groups, expired ones dropped). Read first so
+	// the permission cache never outlives the earliest temporary grant.
+	const userRoles = await getUserRoles(userId, targetOrgId);
+	if (!userRoles.length) {
+		return [];
+	}
+
 	// Use Redis cache for permissions (never cache empty — see getOrSetNonEmptyArray)
 	const cacheKey = CACHE_KEYS.rbac.permissions(userId, targetOrgId);
-	const ttl = CACHE_TTLS.veryLong; // 15 minutes
+	const untilExpiry = secondsUntilEarliestExpiry(
+		userRoles.map((r) => r.expiresAt),
+	);
+	const ttl =
+		untilExpiry === null
+			? CACHE_TTLS.veryLong // 15 minutes
+			: Math.min(CACHE_TTLS.veryLong, untilExpiry);
 
 	return getOrSetNonEmptyArray<PermissionKey>(
 		cacheKey,
@@ -209,13 +229,8 @@ async function getUserPermissionsImpl(
 			try {
 				const { tablesDB } = await createAdminClient();
 
-				// Parallel: Validate access and get user roles
-				const [hasAccess, userRoles] = await Promise.all([
-					validateUserOrgAccess(userId, targetOrgId),
-					getUserRoles(userId, targetOrgId),
-				]);
-
-				if (!hasAccess || !userRoles.length) {
+				const hasAccess = await validateUserOrgAccess(userId, targetOrgId);
+				if (!hasAccess) {
 					return [];
 				}
 
@@ -235,16 +250,22 @@ async function getUserPermissionsImpl(
 					return [];
 				}
 
-				rolePermissionQueries.push(Query.limit(200)); // Increased to handle users with multiple roles
-
-				const rolePermissions = await tablesDB.listRows({
+				// Paginate: a user's roles can hold more than one page of permissions
+				const rolePermissions = await listAllRows<{
+					$id: string;
+					permissionId?: string;
+				}>(tablesDB, {
 					databaseId: appwriteConfig.databaseId || "default-db",
 					tableId: "role_permissions",
 					queries: rolePermissionQueries,
 				});
 
 				const permissionIds = [
-					...new Set(rolePermissions.rows.map((rp: any) => rp.permissionId)),
+					...new Set(
+						rolePermissions
+							.map((rp) => rp.permissionId)
+							.filter((id): id is string => Boolean(id)),
+					),
 				];
 
 				if (!permissionIds.length) {
@@ -313,6 +334,12 @@ export type UserRoleAssignment = {
 	/** Lower = higher rank for home dashboard (from DB or fallback map) */
 	priority?: number;
 	homeDashboardPath?: string | null;
+	/** Latest end date across sources; null or missing means permanent */
+	expiresAt?: string | null;
+	/** True when assigned to the user directly (not only through a group) */
+	direct?: boolean;
+	/** Groups that grant this role to the user */
+	viaGroupIds?: string[];
 };
 
 async function getUserRolesImpl(
@@ -350,7 +377,7 @@ async function getUserRolesImpl(
 	);
 	const ttl = CACHE_TTLS.veryLong;
 
-	return getOrSetNonEmptyArray<UserRoleAssignment>(
+	const cachedRoles = await getOrSetNonEmptyArray<UserRoleAssignment>(
 		cacheKey,
 		async () => {
 			try {
@@ -368,20 +395,47 @@ async function getUserRolesImpl(
 					],
 				});
 
-				if (!userRoles.rows.length) {
+				// Roles granted through groups. A missing groups table must not
+				// remove direct roles, so failures here fall back to none.
+				let groupGrants: Awaited<ReturnType<typeof loadUserGroupGrants>> = {
+					memberships: [],
+					groupRoles: [],
+				};
+				try {
+					groupGrants = await loadUserGroupGrants(candidateIds, orgId);
+				} catch (error) {
+					console.warn("[getUserRoles] Group roles unavailable:", error);
+				}
+
+				const merged = mergeRoleGrants({
+					direct: userRoles.rows.map((ur) => {
+						const row = ur as {
+							userId?: string;
+							roleId?: string;
+							expiresAt?: string | null;
+						};
+						return {
+							userId: String(row.userId || ""),
+							roleId: String(row.roleId || ""),
+							expiresAt: row.expiresAt ?? null,
+						};
+					}),
+					memberships: groupGrants.memberships,
+					groupRoles: groupGrants.groupRoles,
+				});
+
+				if (!merged.length) {
 					return [];
 				}
 
-				const uniqueByRole = new Map<string, (typeof userRoles.rows)[0]>();
-				for (const ur of userRoles.rows) {
-					const roleId = String((ur as { roleId?: string }).roleId || "");
-					if (roleId && !uniqueByRole.has(roleId)) {
-						uniqueByRole.set(roleId, ur);
-					}
-				}
-
 				const rolesWithNames = await Promise.all(
-					[...uniqueByRole.values()].map(async (ur: any) => {
+					merged.map(async (grant) => {
+						const ur = { roleId: grant.roleId };
+						const source = {
+							expiresAt: grant.expiresAt,
+							direct: grant.direct,
+							viaGroupIds: grant.viaGroupIds,
+						};
 						try {
 							const role = await tablesDB.getRow({
 								databaseId: appwriteConfig.databaseId || "default-db",
@@ -393,6 +447,7 @@ async function getUserRolesImpl(
 							const dbPriority = r.priority;
 							const dbHome = r.homeDashboardPath;
 							return {
+								...source,
 								roleId: ur.roleId,
 								roleName: r?.name || null,
 								priority:
@@ -405,6 +460,7 @@ async function getUserRolesImpl(
 						} catch {
 							const fb = ROLE_DASHBOARD_FALLBACK[ur.roleId];
 							return {
+								...source,
 								roleId: ur.roleId,
 								roleName: null,
 								priority: fb?.priority,
@@ -422,6 +478,8 @@ async function getUserRolesImpl(
 		},
 		ttl,
 	);
+	// Cached entries keep their end dates, so expiry applies even mid-TTL.
+	return cachedRoles.filter((r) => isAssignmentActive(r.expiresAt));
 }
 
 const getUserRolesCached = cache(getUserRolesImpl);
@@ -485,7 +543,7 @@ export async function getUserDefaultOrganization(
 /**
  * Get all organizations a user belongs to
  */
-export async function getUserOrganizations(
+async function getUserOrganizationsImpl(
 	userId: string,
 ): Promise<Array<{ orgId: string; orgRole: string; isDefault: boolean }>> {
 	if (!userId) {
@@ -544,6 +602,21 @@ export async function getUserOrganizations(
 		);
 		return [];
 	}
+}
+
+const getUserOrganizationsCached = cache(getUserOrganizationsImpl);
+
+export async function getUserOrganizations(
+	userId: string,
+): Promise<Array<{ orgId: string; orgRole: string; isDefault: boolean }>> {
+	if (!userId) {
+		return [];
+	}
+	return getOrSetNonEmptyArray(
+		CACHE_KEYS.rbac.userOrgs(userId),
+		() => getUserOrganizationsCached(userId),
+		CACHE_TTLS.veryLong,
+	);
 }
 
 /**

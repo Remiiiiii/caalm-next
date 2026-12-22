@@ -2,6 +2,9 @@
 
 import {
 	AlertTriangle,
+	Columns3,
+	Copy,
+	Eye,
 	PencilIcon,
 	Plus,
 	Trash2,
@@ -35,6 +38,13 @@ import {
 import { Input } from "@/components/ui/input";
 import { LoadingSpinner } from "@/components/ui/loading";
 import {
+	Select,
+	SelectContent,
+	SelectItem,
+	SelectTrigger,
+	SelectValue,
+} from "@/components/ui/select";
+import {
 	TableBody,
 	TableCell,
 	TableHead,
@@ -55,6 +65,7 @@ interface RoleRow {
 	orgId?: string;
 	createdBy: string;
 	memberCount?: number;
+	permissionCount?: number;
 	$createdAt?: string;
 	createdAt?: string;
 }
@@ -112,57 +123,61 @@ function RoleActionsMenu({
 
 	return (
 		<div className={cn("inline-flex justify-end", DATA_TABLE_ACTIONS_TRIGGER)}>
-		<DropdownMenu>
-			<DropdownMenuTrigger asChild>
-				<Button
-					variant="ghost"
-					size="icon"
-					className="h-9 w-9 rounded-full shad-no-focus text-slate-500 transition-colors hover:bg-white/30 hover:text-slate-700"
-					aria-label={`Actions for ${role.name}`}
-				>
-					<Image src="/assets/icons/dots.svg" alt="" width={34} height={34} />
-				</Button>
-			</DropdownMenuTrigger>
-			<AppDropdownMenuContent align="end" className="min-w-[200px]">
-				{variant === "default" ? (
+			<DropdownMenu>
+				<DropdownMenuTrigger asChild>
+					<Button
+						variant="ghost"
+						size="icon"
+						className="h-9 w-9 rounded-full shad-no-focus text-slate-500 transition-colors hover:bg-white/30 hover:text-slate-700"
+						aria-label={`Actions for ${role.name}`}
+					>
+						<Image src="/assets/icons/dots.svg" alt="" width={34} height={34} />
+					</Button>
+				</DropdownMenuTrigger>
+				<AppDropdownMenuContent align="end" className="min-w-[200px]">
 					<AppDropdownMenuItem
-						icon={PencilIcon}
+						icon={variant === "default" || !canManage ? Eye : PencilIcon}
+						onSelect={(e) => {
+							e.preventDefault();
+							goToRole();
+						}}
+					>
+						{variant === "default" || !canManage
+							? "View role"
+							: "Edit role & permissions"}
+					</AppDropdownMenuItem>
+					<AppDropdownMenuItem
+						icon={Copy}
 						disabled={!canManage}
 						onSelect={(e) => {
 							e.preventDefault();
-							if (canManage) goToRole();
+							if (canManage) {
+								router.push(
+									`/dashboard/admin/roles/new?cloneFrom=${encodeURIComponent(role.$id)}`,
+								);
+							}
 						}}
 					>
-						Edit permissions &amp; description
+						Clone role
 					</AppDropdownMenuItem>
-				) : (
-					<>
-						<AppDropdownMenuItem
-							icon={PencilIcon}
-							disabled={!canManage}
-							onSelect={(e) => {
-								e.preventDefault();
-								if (canManage) goToRole();
-							}}
-						>
-							Edit role &amp; permissions
-						</AppDropdownMenuItem>
-						<DropdownMenuSeparator />
-						<AppDropdownMenuItem
-							icon={Trash2Icon}
-							tone="danger"
-							disabled={!canManage}
-							onSelect={(e) => {
-								e.preventDefault();
-								if (canManage) onDeleteRequest(role);
-							}}
-						>
-							Delete role
-						</AppDropdownMenuItem>
-					</>
-				)}
-			</AppDropdownMenuContent>
-		</DropdownMenu>
+					{variant === "custom" ? (
+						<>
+							<DropdownMenuSeparator />
+							<AppDropdownMenuItem
+								icon={Trash2Icon}
+								tone="danger"
+								disabled={!canManage}
+								onSelect={(e) => {
+									e.preventDefault();
+									if (canManage) onDeleteRequest(role);
+								}}
+							>
+								Delete role
+							</AppDropdownMenuItem>
+						</>
+					) : null}
+				</AppDropdownMenuContent>
+			</DropdownMenu>
 		</div>
 	);
 }
@@ -173,13 +188,14 @@ const RolesManagement = () => {
 	const [searchTerm, setSearchTerm] = useState("");
 	const [deleteDialogOpen, setDeleteDialogOpen] = useState(false);
 	const [roleToDelete, setRoleToDelete] = useState<RoleRow | null>(null);
+	const [replacementRoleId, setReplacementRoleId] = useState("");
 	const [pageNowMs] = useState(() => Date.now());
 	const { toast } = useToast();
 	const router = useRouter();
 	const { orgId } = useOrganization();
 	const { permissions } = usePermissions();
 
-	const canAssignRoles = permissions.includes(PERMISSIONS.USERS.ASSIGN_ROLES);
+	const canManageRoles = permissions.includes(PERMISSIONS.ROLES.MANAGE);
 
 	const fetchRoles = useCallback(async () => {
 		try {
@@ -230,6 +246,12 @@ const RolesManagement = () => {
 		[filteredRoles],
 	);
 
+	const deleteMemberCount = roleToDelete?.memberCount ?? 0;
+	const replacementOptions = useMemo(
+		() => roles.filter((r) => r.$id !== roleToDelete?.$id),
+		[roles, roleToDelete],
+	);
+
 	const typeBadge = (isDefault: boolean) => (
 		<Badge
 			variant={isDefault ? "default" : "secondary"}
@@ -274,6 +296,9 @@ const RolesManagement = () => {
 							Members
 						</TableHead>
 						<TableHead className={`${DATA_TABLE_HEADER_CELL} px-3`}>
+							Permissions
+						</TableHead>
+						<TableHead className={`${DATA_TABLE_HEADER_CELL} px-3`}>
 							Type
 						</TableHead>
 						{options.showCreated ? (
@@ -294,20 +319,22 @@ const RolesManagement = () => {
 									<p className={DATA_TABLE_PRIMARY_TITLE}>{role.name}</p>
 								</TableCell>
 								<TableCell className="max-w-md py-4">
-									<span
-										className={cn(DATA_TABLE_BODY_TEXT, "line-clamp-2")}
-									>
+									<span className={cn(DATA_TABLE_BODY_TEXT, "line-clamp-2")}>
 										{role.description?.trim() ? role.description : "—"}
 									</span>
 								</TableCell>
 								<TableCell
-									className={cn(
-										DATA_TABLE_BODY_TEXT,
-										"whitespace-nowrap py-4",
-									)}
+									className={cn(DATA_TABLE_BODY_TEXT, "whitespace-nowrap py-4")}
 								>
 									<span className="font-medium tabular-nums">
 										{role.memberCount ?? 0}
+									</span>
+								</TableCell>
+								<TableCell
+									className={cn(DATA_TABLE_BODY_TEXT, "whitespace-nowrap py-4")}
+								>
+									<span className="font-medium tabular-nums">
+										{role.permissionCount ?? 0}
 									</span>
 								</TableCell>
 								<TableCell className="py-4 whitespace-nowrap">
@@ -327,7 +354,7 @@ const RolesManagement = () => {
 									<RoleActionsMenu
 										role={role}
 										variant={options.actionVariant}
-										canManage={canAssignRoles}
+										canManage={canManageRoles}
 										onDeleteRequest={(r) => {
 											setRoleToDelete(r);
 											setDeleteDialogOpen(true);
@@ -354,15 +381,25 @@ const RolesManagement = () => {
 						permission sets for your organization.
 					</p>
 				</div>
-				<PermissionGate permission={PERMISSIONS.USERS.ASSIGN_ROLES}>
+				<div className="flex shrink-0 items-center gap-2">
 					<Button
-						onClick={() => router.push("/dashboard/admin/roles/new")}
-						className="primary-btn shrink-0"
+						variant="ghost"
+						onClick={() => router.push("/dashboard/admin/roles/compare")}
+						className="text-slate-600 hover:text-slate-700 bg-white/20 backdrop-blur border border-white/40 hover:bg-white/30"
 					>
-						<Plus className="h-4 w-4" />
-						Create role
+						<Columns3 className="h-4 w-4" />
+						Compare roles
 					</Button>
-				</PermissionGate>
+					<PermissionGate permission={PERMISSIONS.ROLES.MANAGE}>
+						<Button
+							onClick={() => router.push("/dashboard/admin/roles/new")}
+							className="primary-btn shrink-0"
+						>
+							<Plus className="h-4 w-4" />
+							Create role
+						</Button>
+					</PermissionGate>
+				</div>
 			</div>
 
 			<div className="flex flex-col gap-3 sm:flex-row sm:items-center ">
@@ -384,7 +421,7 @@ const RolesManagement = () => {
 				<div className="flex flex-col items-center justify-center text-center py-12 px-4">
 					<Image
 						src="/assets/icons/no-data.svg"
-						alt="No contracts found"
+						alt="No roles found"
 						width={250}
 						height={250}
 						className="mx-auto mb-4"
@@ -400,8 +437,8 @@ const RolesManagement = () => {
 								Default Roles
 							</h2>
 							<p className="mt-1 text-sm text-slate-600">
-								Built-in roles with curated access. Edit permissions or
-								description when your organization needs a different baseline.
+								Built-in roles with curated access. They are read-only; clone
+								one to start a custom role with the same permissions.
 							</p>
 						</div>
 						<Card className="w-full glass-card border border-white/40 bg-white/30 shadow-lg backdrop-blur">
@@ -444,29 +481,80 @@ const RolesManagement = () => {
 				open={deleteDialogOpen}
 				onOpenChange={(open) => {
 					setDeleteDialogOpen(open);
-					if (!open) setRoleToDelete(null);
+					if (!open) {
+						setRoleToDelete(null);
+						setReplacementRoleId("");
+					}
 				}}
 				variant="destructive"
 				icon={<AlertTriangle className="h-5 w-5" aria-hidden />}
 				confirmIcon={<Trash2 className="h-4 w-4" aria-hidden />}
 				title="Delete role"
 				description={
-					roleToDelete
-						? `Are you sure you want to delete "${roleToDelete.name}"? This action cannot be undone.`
-						: "Are you sure you want to delete this role? This action cannot be undone."
+					deleteMemberCount > 0
+						? `"${roleToDelete?.name}" still has ${deleteMemberCount} ${deleteMemberCount === 1 ? "member" : "members"}. Pick a role to move them to, then delete. This cannot be undone.`
+						: roleToDelete
+							? `Are you sure you want to delete "${roleToDelete.name}"? This action cannot be undone.`
+							: "Are you sure you want to delete this role? This action cannot be undone."
 				}
-				facts={
+				summaryRows={
 					roleToDelete
-						? [{ label: "Role", value: roleToDelete.name }]
+						? [
+								{ label: "Role", value: roleToDelete.name, lead: true },
+								{ label: "Members", value: String(deleteMemberCount) },
+							]
 						: undefined
 				}
-				helperText="This will permanently remove the role from the system."
-				confirmLabel="Delete role"
+				helperText={
+					deleteMemberCount > 0 ? (
+						<div className="space-y-2">
+							<label
+								htmlFor="replacement-role"
+								className="text-sm font-medium text-slate-700"
+							>
+								Move members to
+							</label>
+							<Select
+								value={replacementRoleId}
+								onValueChange={setReplacementRoleId}
+							>
+								<SelectTrigger
+									id="replacement-role"
+									className="border-white/40 bg-white/40"
+								>
+									<SelectValue placeholder="Choose a replacement role" />
+								</SelectTrigger>
+								<SelectContent>
+									{replacementOptions.map((r) => (
+										<SelectItem key={r.$id} value={r.$id}>
+											{r.name}
+										</SelectItem>
+									))}
+								</SelectContent>
+							</Select>
+						</div>
+					) : (
+						"This will permanently remove the role from the system."
+					)
+				}
+				confirmLabel={
+					deleteMemberCount > 0 ? "Move members and delete" : "Delete role"
+				}
 				pendingLabel="Deleting…"
 				onConfirm={async () => {
 					if (!roleToDelete) return;
+					if (deleteMemberCount > 0 && !replacementRoleId) {
+						throw new Error("Choose a role to move members to first.");
+					}
 					const response = await fetch(`/api/admin/roles/${roleToDelete.$id}`, {
 						method: "DELETE",
+						headers: {
+							"Content-Type": "application/json",
+							...(orgId?.trim() ? { "x-org-id": orgId.trim() } : {}),
+						},
+						body: JSON.stringify(
+							replacementRoleId ? { reassignToRoleId: replacementRoleId } : {},
+						),
 					});
 					const data = await response.json();
 					if (!data.success) {
@@ -478,6 +566,7 @@ const RolesManagement = () => {
 					});
 					fetchRoles();
 					setRoleToDelete(null);
+					setReplacementRoleId("");
 				}}
 			/>
 		</div>

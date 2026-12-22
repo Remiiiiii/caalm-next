@@ -1,5 +1,7 @@
 import { type NextRequest, NextResponse } from "next/server";
+import { PERMISSIONS } from "@/constants/permissions";
 import { appwriteConfig } from "@/lib/appwrite/config";
+import { requirePermission } from "@/lib/rbac/middleware";
 
 export interface SAMContractDetails {
 	noticeId: string;
@@ -33,6 +35,11 @@ export interface SAMApiResponse {
 }
 
 export async function GET(request: NextRequest) {
+	const denied = await requirePermission(request, {
+		permission: PERMISSIONS.CONTRACTS.VIEW,
+	});
+	if (denied) return denied;
+
 	try {
 		const { searchParams } = new URL(request.url);
 		const noticeId = searchParams.get("noticeId");

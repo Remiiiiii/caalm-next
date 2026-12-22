@@ -1,10 +1,21 @@
 import fs from "node:fs";
 import path from "node:path";
 import { type NextRequest, NextResponse } from "next/server";
+import { PERMISSIONS } from "@/constants/permissions";
 import { createAdminClient } from "@/lib/appwrite";
 import { appwriteConfig } from "@/lib/appwrite/config";
+import { requirePermission } from "@/lib/rbac/middleware";
 
 export async function POST(request: NextRequest) {
+	const denied = await requirePermission(request, {
+		permission: [
+			PERMISSIONS.CONTRACTS.VIEW,
+			PERMISSIONS.SETTINGS.VIEW,
+			PERMISSIONS.AUDIT.VIEW,
+		],
+	});
+	if (denied) return denied;
+
 	try {
 		const body = await request.json();
 		const { reportId, department, metrics, userRole, userName, aiContent } =

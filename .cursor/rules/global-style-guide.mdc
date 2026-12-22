@@ -151,7 +151,7 @@ Mockups that show a plain white panel still map to **glass-card** in CAALM — m
 
 - **`.glass-card`**: Main container with backdrop blur, white background with opacity, border, and shadow
   - Applied to: `<Card className="glass-card">`
-  - Provides: `background: rgba(255, 255, 255, 0.1)`, `backdrop-filter: blur(12px)`, border and shadow effects
+  - Provides: `background: rgba(255, 255, 255, 0.55)`, `backdrop-filter: blur(12px)`, border and shadow effects
 
 - **`.glass-card-cap`**: Decorative cap at the top of the card
   - Applied to: `<div className="glass-card-cap" />` (placed immediately after Card opening tag)
@@ -160,6 +160,8 @@ Mockups that show a plain white panel still map to **glass-card** in CAALM — m
 - **`.glass-card-inner`**: Inner content wrapper for nested glass effects
   - Applied to: Nested content areas that need additional blur effect
   - Provides: Enhanced backdrop blur for layered content
+
+- **Backdrop blur prefix rule:** Write only standard `backdrop-filter` in `src/app/globals.css`. Do not pair it with a manual `-webkit-backdrop-filter` line; declaring both causes the build CSS minifier to drop the unprefixed property, and the build adds `-webkit-` automatically.
 
 ### When to Use Glass Cards
 
@@ -301,6 +303,8 @@ import { DIALOG_CANCEL_BTN_CLASS } from "@/components/ui/dialog-cancel";
 ### Dialog Requirements
 
 **ALWAYS:**
+- Overlay: `MODAL_OVERLAY` (`bg-white/10 backdrop-blur-xs`) by default. `DialogOverlay`, `AlertDialogOverlay`, and `DrawerOverlay` use `useDarkSurfaceBehind` to switch automatically to `MODAL_OVERLAY_OVER_DARK` (`bg-white/70 backdrop-blur-xs`) when opened over a dark surface (e.g. a video preview or the Audit Lab live window). Never set `MODAL_OVERLAY_OVER_DARK` as a page-level default.
+- `DialogContent` and `AlertDialogContent` include `text-slate-700` by default and rely on Radix automatic `aria-describedby` wiring (no hardcoded `id="dialog-description"`). `AppDialog` accepts optional `titleClassName` and `descriptionClassName` overrides (`descriptionId` was removed).
 - Header: full-width wash `bg-[#eefcfe]/60` (default) or `bg-red/5` (destructive); 44px round tinted icon well (teal `bg-[#078FAB]/10` default, `bg-red/10` destructive), title 18px semibold (`text-[#0f5384]` default, `text-red` destructive), one-line description on the same left edge, 40×40 close X
 - Body `px-6`; optional facts box (`border-slate-200 bg-slate-50`, label left / value right `text-slate-700`); muted helper; optional orange warning note
 - Footer right-aligned `p-6`: ghost Cancel (`DIALOG_CANCEL_BTN_CLASS`), then one committing action
@@ -314,6 +318,7 @@ import { DIALOG_CANCEL_BTN_CLASS } from "@/components/ui/dialog-cancel";
 - Full-width tinted title banner (`from-blue-50 to-indigo-50`, `glass-dialog-wizard-header`)
 - Two gradient buttons in one dialog
 - `window.confirm` / `confirm()`
+- Black or near-black text (`text-black`, `text-slate-800/900/950`, `text-gray-800/900/950`, `text-zinc-800/900/950`, `text-neutral-800/900/950`, `#000`): darkest allowed text is `text-slate-700`
 - New colors, fonts, radii, shadows, or z-index values
 
 **Reference:** `src/components/ui/app-dialog.tsx`, `src/components/ui/confirm-dialog.tsx`, snapshot confirm on `src/app/(root)/audits/readiness/page.tsx`
@@ -374,7 +379,8 @@ Use custom colors defined in `tailwind.config.mjs` without intermediate suffixes
 - **Secondary text**: `text-slate-600`
 - **Muted text**: `text-slate-500`
 - **Headers and card titles**: `sidebar-gradient-text` (brand colors)
-- **Never leave body text at the inherited black.** `Card` sets `text-card-foreground` (near black); put `text-slate-700` on `CardContent` (or the page root) and on table cells that would otherwise inherit it. `#000000` text is not part of the palette.
+- **Hard rule (no black or near-black text)**: The darkest text color allowed in the app is `text-slate-700` (`#334155`). Never use `text-black`, `text-slate-800`, `text-slate-900`, `text-slate-950`, `text-gray-800`, `text-gray-900`, `text-gray-950`, `text-zinc-800`, `text-zinc-900`, `text-zinc-950`, `text-neutral-800`, `text-neutral-900`, `text-neutral-950`, `text-stone-800`, `text-stone-900`, `text-stone-950`, `text-dark-*`, `#000`, or `#000000` for text.
+- **Never leave body text at inherited near-black**: `body` uses `text-foreground` and `Card` sets `text-card-foreground` (both near black). Put `text-slate-700` on containers such as `CardContent`, `DialogContent`, `AlertDialogContent`, page roots, and table cells that would otherwise inherit it.
 - **Accents**: `text-[#0f5384]` (brand blue), `text-blue-600`, `text-green`, `text-purple-600`
 
 ---
@@ -589,7 +595,7 @@ Header layout (Select Contract Type / License Drafts / `AppDialog` `onBack` is t
 
 > **Exception:** inside the IT routes dropdowns are solid white, not glass. See `.cursor/rules/it-routes-dropdowns-and-header.mdc`.
 
-**Hard rule:** Every dropdown / overflow / filter menu uses the **translucent glass panel** (`bg-white/10` + `backdrop-blur` + `border-white/30`). **Never** add a card-cap bar (`glass-card-cap`, `before:h-4` grey strip, or `AppDropdownMenuContent` cap div) to a dropdown.
+**Hard rule:** Every dropdown / overflow / filter menu uses the **translucent glass panel** (`bg-white/50` + `backdrop-blur` + `border-white/30`). **Never** add a card-cap bar (`glass-card-cap`, `before:h-4` grey strip, or `AppDropdownMenuContent` cap div) to a dropdown.
 
 **Canonical filter / toolbar dropdowns:** Assign Tasks at `/team/tasks` (`TasksFilterBar`). Use the design components below — do not invent one-off Select triggers in filter rows.
 
@@ -749,8 +755,8 @@ When a cell component is shared (status badge, avatar, linked chip), the detail 
 
 **Hard rule:** Whenever UI shows a person (table assignee, filter, sheet, comment, picker):
 
-1. Prefer the user’s **uploaded profile photo** (`imageUrl` / `getProfilePictureUrl` / `resolveAvatarDisplayUrl`).
-2. If no photo (or load fails), render **initials** on the shared `Avatar` color (`getAvatarColor`).
+1. Prefer the user’s **uploaded profile photo** (`imageUrl` / `getProfilePictureUrl` / `resolveAvatarDisplayUrl`). While a remote photo loads, `Avatar` renders `PROFILE_AVATAR_PLACEHOLDER` on `#d1d5db` and fades in once decoded (cached images are marked ready via `markIfAlreadyDecoded`).
+2. If no photo (or load fails), render **initials** on the shared `Avatar` color (`getAvatarColor`). `userId` is optional (`getAvatarColor` accepts `string | null | undefined`, defaulting to `"user"`), and `Avatar` uses longhand `backgroundImage` and `backgroundColor` to avoid mixing shorthand `background` across re-renders.
 3. When a photo is shown, include the **ProfilePicture ring** (`AVATAR_PHOTO_RING_GRADIENT` + `AVATAR_PHOTO_RING_PAD` `3px` + `AVATAR_PHOTO_INNER_BORDER`) — same as `ProfilePicture` / `ManagerAvatars` / `@/components/ui/avatar`.
 4. Use `@/components/ui/avatar` — do not invent a one-off initials circle that ignores photos.
 5. **Never render a bare full-name string as the person.** Wherever a user’s full name would appear on its own (table "Submitted by" / assignee / owner cells, filters, pickers), first look up the uploaded photo, then render the `Avatar` (photo, else initials) **instead of** the name, with a tooltip showing the full name. Keep secondary lines (department, role) beneath the avatar. If the data source has no photo field, fetch it server-side by user id (see `getSubmitterAvatarUrls` in `src/lib/tickets/submitter-avatars.ts`) rather than skipping the lookup. Exception: `showName` on `Avatar` or a name that sits beside the avatar in a profile header, comment or sheet where the name is the primary content.
@@ -896,6 +902,7 @@ When creating a new page or component, verify:
 - [ ] Stat cards grid uses: `gap-6` (NOT `gap-4`)
 - [ ] Dialogs use professional structure with cap bar, gradient header, and `bg-slate-50` content
 - [ ] Custom colors use opacity syntax: `bg-blue/10` (NOT `bg-blue-100`)
+- [ ] No black or near-black text colors (`text-black`, `*-800/900/950`, `#000`); darkest text is `text-slate-700`
 - [ ] Icons use brand color: `text-[#0f5384]` for headers
 - [ ] Primary buttons use: `btn-primary px-3 sm:px-4` (or `primary-btn`) **with a Lucide icon**
 - [ ] Delete buttons use: `delete-btn px-3 sm:px-4` (or `btn-delete`) **with a Lucide icon**
@@ -980,4 +987,4 @@ When creating a new page or component, verify:
 
 ---
 
-**Last Updated**: Based on ContentCreatorDashboard, ExecutiveDashboard, and ContractsMetricsBar patterns (January 2026)
+**Last Updated**: Synced with `src/components/ui/`, `src/lib/ui/modal-styles.ts`, and `src/app/globals.css` (December 2026)

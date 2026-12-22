@@ -529,6 +529,53 @@ async function establishAppwriteSessionForAccount(
 	}
 }
 
+/**
+ * Before an email code can mint a sign-in session: the accountId must belong
+ * to the email the code was sent to, and the email must not be one whose
+ * org requires single sign-on (unless it is a break-glass account).
+ */
+async function assertEmailCodeSignInAllowed(
+	email: string,
+	accountId: string,
+): Promise<{ breakGlassOrgId: string | null }> {
+	const user = (await getUserByEmail(email)) as { accountId?: string } | null;
+	if (!user?.accountId || user.accountId !== accountId) {
+		throw new Error("Invalid verification code. Please check and try again.");
+	}
+	const { resolveSsoRequirement, SSO_REQUIRED_MESSAGE } = await import(
+		"@/lib/sso/enforcement"
+	);
+	const sso = await resolveSsoRequirement(email);
+	if (sso.required) throw new Error(SSO_REQUIRED_MESSAGE);
+	return { breakGlassOrgId: sso.breakGlass ? sso.orgId : null };
+}
+
+async function auditBreakGlassSignIn(
+	email: string,
+	accountId: string,
+	orgId: string,
+) {
+	try {
+		await logAuditEvent({
+			event_id: "sso_break_glass_login",
+			event_title: "Break-glass sign-in without SSO",
+			action: "login",
+			source: "caalm",
+			user_id: accountId,
+			user_name: email,
+			user_email: email,
+			orgId,
+			status: "success",
+			module: "auth",
+			target_type: "user",
+			target_label: email,
+			summary: `${email} signed in with an email code while SSO is required (break-glass account)`,
+		});
+	} catch (error) {
+		console.error("[SERVER] auditBreakGlassSignIn:", error);
+	}
+}
+
 export const verifyOTP = async ({
 	email,
 	otp,
@@ -554,6 +601,11 @@ export const verifyOTP = async ({
 			throw new Error(LOCKOUT_USER_MESSAGE);
 		}
 
+		// Sign-in (accountId given) is checked before the code is used up
+		const signInCheck = accountId
+			? await assertEmailCodeSignInAllowed(email, accountId)
+			: null;
+
 		const { isDemoMode, getDemoOtpCode } = await import(
 			"@/lib/config/demo-mode"
 		);
@@ -565,6 +617,13 @@ export const verifyOTP = async ({
 			if (accountId) {
 				sessionEstablished =
 					await establishAppwriteSessionForAccount(accountId);
+			}
+			if (accountId && signInCheck?.breakGlassOrgId) {
+				await auditBreakGlassSignIn(
+					email,
+					accountId,
+					signInCheck.breakGlassOrgId,
+				);
 			}
 			// #region agent log
 			{
@@ -691,31 +750,41 @@ export const verifyOTP = async ({
 		if (accountId) {
 			sessionEstablished = await establishAppwriteSessionForAccount(accountId);
 		}
+		if (accountId && signInCheck?.breakGlassOrgId) {
+			await auditBreakGlassSignIn(
+				email,
+				accountId,
+				signInCheck.breakGlassOrgId,
+			);
+		}
 
 		// #region agent log
 		{
 			const jar = await cookies();
-			fetch("http://127.0.0.1:7246/ingest/851d37c7-2223-45c1-89c0-a79ca1139a1d", {
-				method: "POST",
-				headers: {
-					"Content-Type": "application/json",
-					"X-Debug-Session-Id": "da7416",
-				},
-				body: JSON.stringify({
-					sessionId: "da7416",
-					runId: "post-fix",
-					hypothesisId: "H5",
-					location: "user.actions.ts:verifyOTP:success",
-					message: "OTP verified; session cookie state before return",
-					data: {
-						hasAccountId: Boolean(accountId),
-						sessionEstablished,
-						hasSessionCookie: Boolean(jar.get("appwrite-session")?.value),
-						createsAppwriteSession: true,
+			fetch(
+				"http://127.0.0.1:7246/ingest/851d37c7-2223-45c1-89c0-a79ca1139a1d",
+				{
+					method: "POST",
+					headers: {
+						"Content-Type": "application/json",
+						"X-Debug-Session-Id": "da7416",
 					},
-					timestamp: Date.now(),
-				}),
-			}).catch(() => {});
+					body: JSON.stringify({
+						sessionId: "da7416",
+						runId: "post-fix",
+						hypothesisId: "H5",
+						location: "user.actions.ts:verifyOTP:success",
+						message: "OTP verified; session cookie state before return",
+						data: {
+							hasAccountId: Boolean(accountId),
+							sessionEstablished,
+							hasSessionCookie: Boolean(jar.get("appwrite-session")?.value),
+							createsAppwriteSession: true,
+						},
+						timestamp: Date.now(),
+					}),
+				},
+			).catch(() => {});
 		}
 		// #endregion
 
@@ -736,7 +805,8 @@ export const verifyOTP = async ({
 			if (
 				error.message.includes("Invalid verification code") ||
 				error.message.includes("expired") ||
-				error.message.includes("Too many attempts")
+				error.message.includes("Too many attempts") ||
+				error.message.includes("requires single sign-on")
 			) {
 				throw error; // Re-throw user-friendly messages
 			} else {
@@ -939,6 +1009,10 @@ export async function getCurrentUser() {
 	return getCurrentUserCached();
 }
 
+const CURRENT_USER_2FA_L1_TTL_MS = 15_000;
+const CURRENT_USER_2FA_L1_MAX = 200;
+const currentUser2FAL1 = new Map<string, { value: unknown; expiry: number }>();
+
 const getCurrentUserFrom2FAImpl = async () => {
 	try {
 		const cookieStore = await cookies();
@@ -950,6 +1024,11 @@ const getCurrentUserFrom2FAImpl = async () => {
 				"getCurrentUserFrom2FA - No 2FA completion or user ID cookie found",
 			);
 			return null;
+		}
+
+		const cached = currentUser2FAL1.get(userIdFromCookie.value);
+		if (cached && Date.now() < cached.expiry) {
+			return cached.value;
 		}
 
 		try {
@@ -975,7 +1054,7 @@ const getCurrentUserFrom2FAImpl = async () => {
 				: [];
 			const roleName = userRoles[0]?.roleName || "";
 
-			return parseStringify({
+			const parsed = parseStringify({
 				$id: user.$id,
 				fullName: user.fullName,
 				email: user.email,
@@ -995,6 +1074,17 @@ const getCurrentUserFrom2FAImpl = async () => {
 				$createdAt: user.$createdAt,
 				$updatedAt: user.$updatedAt,
 			});
+
+			if (currentUser2FAL1.size >= CURRENT_USER_2FA_L1_MAX) {
+				const oldest = currentUser2FAL1.keys().next().value;
+				if (oldest) currentUser2FAL1.delete(oldest);
+			}
+			currentUser2FAL1.set(userIdFromCookie.value, {
+				value: parsed,
+				expiry: Date.now() + CURRENT_USER_2FA_L1_TTL_MS,
+			});
+
+			return parsed;
 		} catch (fetchError) {
 			console.error(
 				"getCurrentUserFrom2FA - Database fetch failed:",
@@ -1036,6 +1126,13 @@ export const signOutUser = async () => {
 
 export const signInUser = async ({ email }: { email: string }) => {
 	try {
+		// SSO-required emails never get an email code; the form sends them to SSO
+		const { resolveSsoRequirement } = await import("@/lib/sso/enforcement");
+		const sso = await resolveSsoRequirement(email);
+		if (sso.required) {
+			return { accountId: null, ssoRequired: true as const };
+		}
+
 		// Optimized: Check both sources in parallel for faster response
 		const [existingUser, authUserResult] = await Promise.allSettled([
 			getUserByEmail(email),
@@ -1215,6 +1312,8 @@ interface AcceptInvitationParams {
 
 interface RevokeInvitationParams {
 	token: string;
+	/** When set, only an invitation from this org can be revoked. */
+	orgId?: string;
 }
 
 interface ListPendingInvitationsParams {
@@ -1650,7 +1749,10 @@ export const acceptInvitation = async ({ token }: AcceptInvitationParams) => {
 	};
 };
 
-export const revokeInvitation = async ({ token }: RevokeInvitationParams) => {
+export const revokeInvitation = async ({
+	token,
+	orgId,
+}: RevokeInvitationParams) => {
 	const { tablesDB } = await createAdminClient();
 	const result = await tablesDB.listRows({
 		databaseId: appwriteConfig.databaseId || "default-db",
@@ -1659,6 +1761,9 @@ export const revokeInvitation = async ({ token }: RevokeInvitationParams) => {
 	});
 	if (result.total === 0) throw new Error("Invalid invitation token");
 	const invite = result.rows[0];
+	if (orgId && String(invite.orgId) !== orgId) {
+		throw new Error("Invalid invitation token");
+	}
 	await tablesDB.updateRow({
 		databaseId: appwriteConfig.databaseId || "default-db",
 		tableId: INVITATIONS_COLLECTION,
@@ -2670,6 +2775,8 @@ export async function fetchUserNamesByIds(
 			method: "POST",
 			headers: {
 				"Content-Type": "application/json",
+				// The route checks org membership, so pass the caller's session along
+				cookie: (await cookies()).toString(),
 			},
 			body: JSON.stringify({ userIds }),
 		});

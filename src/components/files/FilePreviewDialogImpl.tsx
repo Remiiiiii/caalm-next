@@ -68,14 +68,18 @@ export default function FilePreviewDialogImpl({
 	useEffect(() => {
 		if (!open) return;
 		const onKey = (e: KeyboardEvent) => {
-			if (e.key === "Escape") onOpenChange(false);
+			if (e.key !== "Escape") return;
+			// Stop Radix dialogs underneath (e.g. notifications) from closing too.
+			e.preventDefault();
+			e.stopPropagation();
+			onOpenChange(false);
 		};
 		const prevOverflow = document.body.style.overflow;
 		document.body.style.overflow = "hidden";
-		window.addEventListener("keydown", onKey);
+		window.addEventListener("keydown", onKey, true);
 		return () => {
 			document.body.style.overflow = prevOverflow;
-			window.removeEventListener("keydown", onKey);
+			window.removeEventListener("keydown", onKey, true);
 		};
 	}, [open, onOpenChange]);
 
@@ -123,7 +127,11 @@ export default function FilePreviewDialogImpl({
 				onClick={() => onOpenChange(false)}
 			/>
 			<div
-				className={`relative z-10 flex max-h-[92vh] w-full max-w-6xl flex-col overflow-hidden ${MODAL_PANEL}`}
+				className={
+					previewKind === "image"
+						? `relative z-10 flex max-h-[69vh] w-full max-w-[54rem] flex-col overflow-hidden ${MODAL_PANEL}`
+						: `relative z-10 flex max-h-[92vh] w-full max-w-6xl flex-col overflow-hidden ${MODAL_PANEL}`
+				}
 			>
 				<div className="h-4 w-full shrink-0 bg-[#d6d7d8] opacity-70" />
 				<div className="shrink-0 border-b border-slate-200 bg-linear-to-r from-blue-50 to-indigo-50 py-4">
@@ -213,16 +221,16 @@ export default function FilePreviewDialogImpl({
 
 				<div className="min-h-0 flex-1 overflow-auto bg-slate-50 p-4">
 					{previewKind === "image" && (
-						<div className="relative mx-auto flex min-h-[min(70vh,720px)] w-full max-w-5xl items-center justify-center">
+						<div className="relative mx-auto flex min-h-[min(52.5vh,540px)] w-full max-w-[48rem] items-center justify-center">
 							{imageError ? (
 								<p className="text-sm text-red">Could not load this image.</p>
 							) : (
-								<div className="relative h-[min(70vh,720px)] w-full">
+								<div className="relative h-[min(52.5vh,540px)] w-full">
 									<Image
 										src={file.url}
 										alt={file.name}
 										fill
-										sizes="(max-width: 1024px) 100vw, 80vw"
+										sizes="(max-width: 1024px) 100vw, 60vw"
 										className="object-contain"
 										onError={() => setImageError(true)}
 										unoptimized

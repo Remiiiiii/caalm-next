@@ -47,6 +47,11 @@ export interface Notification {
 	actionUrl?: string;
 	actionText?: string;
 	metadata?: string; // JSON string for additional data
+	doneAt?: string | null;
+	snoozedUntil?: string | null;
+	entityType?: "contract" | "license" | "audit" | "task" | "ticket" | "file" | "finding";
+	entityId?: string;
+	dueAt?: string | null;
 	$createdAt: string;
 	$updatedAt: string;
 }
@@ -91,6 +96,9 @@ export interface CreateNotificationRequest {
 	triggeredBy?: string;
 	triggerType?: string;
 	metadata?: Record<string, unknown>;
+	entityType?: "contract" | "license" | "audit" | "task" | "ticket" | "file" | "finding";
+	entityId?: string;
+	dueAt?: string;
 }
 
 export interface UpdateNotificationRequest {

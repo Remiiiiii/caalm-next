@@ -28,7 +28,7 @@ if (!PROD_DB) {
 const DEMO_DB = "caalm-demo";
 const ENDPOINT = (
 	process.env.NEXT_PUBLIC_APPWRITE_ENDPOINT ||
-	"https://fra.cloud.appwrite.io/v1"
+	"https://nyc.cloud.appwrite.io/v1"
 ).replace(/\/$/, "");
 const PROJECT = process.env.NEXT_PUBLIC_APPWRITE_PROJECT;
 const API_KEY =
@@ -81,7 +81,7 @@ async function appwrite(pathname, { method = "GET", body } = {}) {
 }
 
 async function listAllCollections(databaseId) {
-	const collections = [];
+	const tables = [];
 	let cursor = null;
 
 	for (;;) {
@@ -91,16 +91,20 @@ async function listAllCollections(databaseId) {
 		const qs = queries
 			.map((q) => `queries[]=${encodeURIComponent(q)}`)
 			.join("&");
-		const page = await appwrite(`/databases/${databaseId}/collections?${qs}`);
-		collections.push(...(page.collections || []));
+		const page = await appwrite(`/tablesdb/${databaseId}/tables?${qs}`);
+		tables.push(...(page.tables || []));
 
-		if ((page.collections || []).length < 100) break;
-		cursor = page.collections[page.collections.length - 1].$id;
+		if ((page.tables || []).length < 100) break;
+		cursor = page.tables[page.tables.length - 1].$id;
 	}
 
-	return collections;
+	return tables;
 }
 
+// Normalizes a column read from the /tablesdb list response — relatedTable
+// (TablesDB naming) is kept under the relatedCollection key internally so
+// the rest of this script (and RELATIONSHIP_TARGET_EXCEPTIONS) needs no
+// further renaming.
 function normalizeAttr(attr) {
 	return {
 		key: attr.key,
@@ -112,7 +116,7 @@ function normalizeAttr(attr) {
 		elements: attr.elements,
 		default: attr.default,
 		encrypt: attr.encrypt,
-		relatedCollection: attr.relatedCollection,
+		relatedCollection: attr.relatedTable,
 		relationType: attr.relationType,
 		twoWay: attr.twoWay,
 		twoWayKey: attr.twoWayKey,
@@ -129,8 +133,8 @@ function buildPlan(prodCollections, demoCollections) {
 	const plan = { createTables: [], addColumns: [], addIndexes: [] };
 
 	const compare = (prodTable, demoTable) => {
-		const demoKeys = new Set((demoTable.attributes || []).map((a) => a.key));
-		for (const attr of prodTable.attributes || []) {
+		const demoKeys = new Set((demoTable.columns || []).map((a) => a.key));
+		for (const attr of prodTable.columns || []) {
 			if (demoKeys.has(attr.key)) continue;
 			plan.addColumns.push({
 				tableId: demoTable.$id,
@@ -166,9 +170,9 @@ function buildPlan(prodCollections, demoCollections) {
 				tableId: prodTable.$id,
 				name: prodTable.name,
 				enabled: prodTable.enabled,
-				rowSecurity: prodTable.documentSecurity,
+				rowSecurity: prodTable.rowSecurity,
 				permissions: prodTable.$permissions || [],
-				attributes: (prodTable.attributes || []).map(normalizeAttr),
+				attributes: (prodTable.columns || []).map(normalizeAttr),
 				indexes: prodTable.indexes || [],
 			});
 			continue;
@@ -189,9 +193,9 @@ async function waitForAttribute(
 	const attempts = Math.ceil(timeoutMs / 1000);
 	for (let attempt = 0; attempt < attempts; attempt += 1) {
 		const list = await appwrite(
-			`/databases/${databaseId}/collections/${collectionId}/attributes`,
+			`/tablesdb/${databaseId}/tables/${collectionId}/columns`,
 		);
-		const attr = (list.attributes || []).find((a) => a.key === key);
+		const attr = (list.columns || []).find((a) => a.key === key);
 		if (attr && attr.status === "available") return;
 		if (attr && attr.status === "failed") {
 			throw new Error(`Attribute ${key} failed: ${attr.error || "unknown"}`);
@@ -202,20 +206,20 @@ async function waitForAttribute(
 }
 
 async function createCollection(databaseId, table) {
-	await appwrite(`/databases/${databaseId}/collections`, {
+	await appwrite(`/tablesdb/${databaseId}/tables`, {
 		method: "POST",
 		body: {
-			collectionId: table.tableId,
+			tableId: table.tableId,
 			name: table.name,
 			permissions: table.permissions,
-			documentSecurity: table.rowSecurity,
+			rowSecurity: table.rowSecurity,
 			enabled: table.enabled,
 		},
 	});
 }
 
 async function createAttribute(databaseId, tableId, attr) {
-	const base = `/databases/${databaseId}/collections/${tableId}/attributes`;
+	const base = `/tablesdb/${databaseId}/tables/${tableId}/columns`;
 
 	switch (attr.type) {
 		case "varchar":
@@ -314,7 +318,7 @@ async function createAttribute(databaseId, tableId, attr) {
 				method: "POST",
 				body: {
 					key: attr.key,
-					relatedCollectionId,
+					relatedTableId: relatedCollectionId,
 					type: attr.relationType,
 					twoWay: attr.twoWay || false,
 					twoWayKey: attr.twoWayKey,
@@ -331,12 +335,12 @@ async function createAttribute(databaseId, tableId, attr) {
 }
 
 async function createIndex(databaseId, tableId, index) {
-	await appwrite(`/databases/${databaseId}/collections/${tableId}/indexes`, {
+	await appwrite(`/tablesdb/${databaseId}/tables/${tableId}/indexes`, {
 		method: "POST",
 		body: {
 			key: index.key,
 			type: index.type,
-			attributes: index.attributes,
+			columns: index.columns,
 			orders: index.orders || [],
 			lengths: index.lengths || [],
 		},

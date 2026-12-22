@@ -57,7 +57,7 @@ Incident.io / Atlassian Statuspage screens were not returned by Mobbin; Appwrite
 
 ## 4. Appwrite MCP schema read-out
 
-Project `685ed77d00186ae8176b` (NextJs), database `caalm-dev` (`685ed87c0009d8189fc7`).
+Project `6b1975b5001f8cf20c6a` (caalm-nyc), database `caalm-dev` (`685ed87c0009d8189fc7`).
 
 - **44 tables.** No `tickets`, `ticket_events`, or `webhook_deliveries` before this feature.
 - Reuse: `users.division` / `users.fullName` for server-side intake; in-app bell notifications + Mailgun email; storage buckets `file_storage`, `media`, `profile_pictures`.

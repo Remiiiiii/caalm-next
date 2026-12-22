@@ -375,13 +375,6 @@ export const PERMISSION_BASED_NAV: NavigationSection[] = [
 				permissions: [PERMISSIONS.USERS.INVITE],
 			},
 			{
-				name: "Role Management",
-				icon: "/assets/icons/users.svg",
-				url: "/dashboard/admin/roles",
-				permissions: [PERMISSIONS.USERS.ASSIGN_ROLES],
-				requiresElevated: true,
-			},
-			{
 				name: "Assign Tasks",
 				icon: "/assets/icons/task.svg",
 				url: "/team/tasks",
@@ -460,6 +453,13 @@ export const PERMISSION_BASED_NAV: NavigationSection[] = [
 				url: "/settings/organization",
 				permissions: [PERMISSIONS.SETTINGS.VIEW, PERMISSIONS.SETTINGS.EDIT],
 				viewerReadOnly: true,
+			},
+			{
+				name: "Roles & Permissions",
+				icon: "/assets/icons/users.svg",
+				url: "/settings/roles",
+				permissions: [PERMISSIONS.ROLES.VIEW],
+				requiresElevated: true,
 			},
 			{
 				name: "Funds",

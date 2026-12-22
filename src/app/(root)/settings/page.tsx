@@ -2,6 +2,7 @@
 
 import { ArrowLeft, Bell, CheckCircle, Shield, User } from "lucide-react";
 import Link from "next/link";
+import { useEffect, useState } from "react";
 import NotificationSettings from "@/components/settings/NotificationSettings";
 import ProfileSettings from "@/components/settings/ProfileSettings";
 import TwoFactorSetup from "@/components/settings/TwoFactorSetup";
@@ -11,9 +12,23 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { LoadingSpinner } from "@/components/ui/loading";
 import { Separator } from "@/components/ui/separator";
 import { useUserRole } from "@/hooks/useUserRole";
+import { fetchStepUpStatus } from "@/lib/auth/step-up-client";
 
 const SettingsPage = () => {
 	const { role, loading } = useUserRole();
+	// SSO accounts get two-factor from their company's sign-in, not from CAALM
+	const [ssoManaged, setSsoManaged] = useState(false);
+	useEffect(() => {
+		let cancelled = false;
+		fetchStepUpStatus()
+			.then((status) => {
+				if (!cancelled) setSsoManaged(status.method === "sso");
+			})
+			.catch(() => {});
+		return () => {
+			cancelled = true;
+		};
+	}, []);
 
 	if (loading) {
 		return (
@@ -101,7 +116,15 @@ const SettingsPage = () => {
 							</CardTitle>
 						</CardHeader>
 						<CardContent>
-							<TwoFactorSetup />
+							{ssoManaged ? (
+								<p className="text-sm text-slate-600">
+									Your company signs you in to CAALM with single sign-on, so
+									two-factor authentication is handled by your company&apos;s
+									sign-in. There&apos;s nothing to set up here.
+								</p>
+							) : (
+								<TwoFactorSetup />
+							)}
 						</CardContent>
 					</Card>
 

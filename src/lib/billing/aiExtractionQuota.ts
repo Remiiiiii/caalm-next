@@ -29,7 +29,8 @@ export function resetAiExtractQuotaForTests(): void {
 	globalThis.__caalmAiExtractQuota = new Map();
 }
 
-function monthKey(d = new Date()): string {
+/** Exported so callers can key per-billing-period state (e.g. threshold-notice dedup) the same way the quota itself resets. */
+export function monthKey(d = new Date()): string {
 	return `${d.getUTCFullYear()}-${String(d.getUTCMonth() + 1).padStart(2, "0")}`;
 }
 
@@ -111,5 +112,23 @@ export async function assertAndConsumeAiExtraction(params: {
 
 	const next = used + 1;
 	await writeCount(params.orgId, next);
+
+	const { notifyAiUsageThresholdsCrossed, thresholdsNewlyCrossed } =
+		await import("@/lib/billing/ai-usage-threshold.service");
+	const crossed = thresholdsNewlyCrossed(used, next, limit);
+	if (crossed.length > 0) {
+		await notifyAiUsageThresholdsCrossed({
+			orgId: params.orgId,
+			used: next,
+			limit,
+			thresholds: crossed,
+		}).catch((error) => {
+			console.error(
+				`[ai-usage-threshold] failed to notify org ${params.orgId}`,
+				error,
+			);
+		});
+	}
+
 	return { used: next, limit };
 }

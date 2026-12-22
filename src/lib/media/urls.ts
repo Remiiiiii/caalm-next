@@ -2,9 +2,10 @@
  * Marketing / demo media URLs.
  *
  * **Now (Option A):** Files under `public/assets/…` ship with the Vercel deploy and
- * are served from the site origin (Fast Data Transfer, not Vercel Blob). Large files
- * stay gitignored — copy them into `public/assets/video/` and
- * `public/assets/demo/tour/` on the machine that builds production (see `.gitignore`).
+ * are served from the site origin (Fast Data Transfer, not Vercel Blob). Large videos
+ * stay gitignored — copy them into `public/assets/video/` on the machine that builds
+ * production (see `.gitignore`). Demo tour screenshots in `public/assets/demo/tour/`
+ * are committed so Git deploys include them.
  *
  * **Override:** `NEXT_PUBLIC_MEDIA_BASE_URL` (no trailing slash) prefixes every path,
  * e.g. `https://media.caalmsolutions.com` after a future CDN move.

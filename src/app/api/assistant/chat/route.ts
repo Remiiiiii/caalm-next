@@ -147,8 +147,7 @@ export async function POST(request: NextRequest) {
 						documentId: finding.documentId,
 						limit: 50,
 					});
-					const cap =
-						caps.find((row) => row.findingId === finding.$id) ?? null;
+					const cap = caps.find((row) => row.findingId === finding.$id) ?? null;
 					remediationContext = buildAuditRemediationContext({ finding, cap });
 				}
 			}
@@ -185,7 +184,7 @@ export async function POST(request: NextRequest) {
 			contextRoutes,
 		});
 
-		await appendMessage({
+		const assistantMessageDoc = await appendMessage({
 			conversationId: convId,
 			userId: auth.user.$id,
 			orgId: auth.orgId,
@@ -226,8 +225,7 @@ export async function POST(request: NextRequest) {
 				userId: auth.user.$id,
 				orgId: auth.orgId,
 				findingId: launch.findingId,
-				hasPlan:
-					turn.pendingAction?.toolName === "apply_audit_remediation",
+				hasPlan: turn.pendingAction?.toolName === "apply_audit_remediation",
 			});
 		}
 
@@ -235,6 +233,7 @@ export async function POST(request: NextRequest) {
 			success: true,
 			data: {
 				conversationId: convId,
+				messageId: assistantMessageDoc.$id,
 				answer: turn.answer,
 				sources: turn.sources,
 				suggestions: turn.suggestions ?? [],

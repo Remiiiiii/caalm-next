@@ -4,9 +4,16 @@
  */
 
 import type { NextRequest } from "next/server";
+import { PERMISSIONS } from "@/constants/permissions";
 import { requireITRole } from "@/lib/auth/it-guards";
+import { requirePermission } from "@/lib/rbac/middleware";
 
 export async function GET(request: NextRequest) {
+	const denied = await requirePermission(request, {
+		permission: PERMISSIONS.IT.VIEW_MONITORING,
+	});
+	if (denied) return denied;
+
 	const roleCheck = await requireITRole(request);
 	if (roleCheck) return roleCheck;
 

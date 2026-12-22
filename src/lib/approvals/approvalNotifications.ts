@@ -4,6 +4,7 @@ import { createAdminClient } from "@/lib/appwrite";
 import { appwriteConfig } from "@/lib/appwrite/config";
 import { flattenTableRow } from "@/lib/appwrite/flatten-row";
 import { isDemoMode } from "@/lib/config/demo-mode";
+import { notificationHrefFor } from "@/lib/notifications/entityLinks";
 import { triggerNotification } from "@/lib/utils/notificationTriggers";
 
 function uniqueIds(ids: Array<string | undefined | null>): string[] {
@@ -61,11 +62,20 @@ async function sendApprovalActionEmail(input: {
 		return;
 	}
 	const { mailgunService } = await import("@/lib/services/mailgun");
+	const { brandButton, renderBrandedEmail } = await import(
+		"@/lib/email/brand-layout"
+	);
+	const { escapeHtml } = await import("@/lib/email/signature");
 	await mailgunService.sendEmail({
 		to: input.to,
 		subject: input.title,
 		text: `${input.message}\n\nReview: ${input.actionUrl}`,
-		html: `<p>${input.message}</p><p><a href="${input.actionUrl}" style="display:inline-block;padding:10px 16px;background:#0f5384;color:#fff;border-radius:8px;text-decoration:none;">Review &amp; decide</a></p><p style="color:#64748b;font-size:12px;">Or open: ${input.actionUrl}</p>`,
+		html: renderBrandedEmail(
+			"",
+			`<p style="margin: 0 0 8px 0; color: rgba(255,255,255,.9); font-size: 15px; line-height: 1.55;">${escapeHtml(input.message)}</p>
+      ${brandButton(input.actionUrl, "Review &amp; decide")}
+      <p style="margin: 0; color: rgba(255,255,255,.55); font-size: 12px; word-break: break-all;">Or open: ${escapeHtml(input.actionUrl)}</p>`,
+		),
 	});
 }
 
@@ -82,21 +92,23 @@ export async function notifyApprovalAssignees(input: {
 	metadata?: Record<string, unknown>;
 }): Promise<void> {
 	const base = appBaseUrl();
+	// The in-app action always deep-links to the contract/license itself (the
+	// "exact page" signature/review/activation happens on), not the generic
+	// approvals queue — that's only the fallback when there's no entityId.
+	const inAppActionUrl =
+		notificationHrefFor(input.entityType, input.entityId) ||
+		(input.entityType === "license" ? "/licenses/approvals" : "/contracts/approvals");
+
 	for (const userId of uniqueIds(input.userIds)) {
 		try {
-			let actionUrl =
-				input.entityType === "license"
-					? "/licenses/approvals"
-					: "/contracts/approvals";
-			let actionText = "Open Approvals";
+			let emailActionUrl: string | null = null;
 			try {
 				const token = await issueApprovalActionToken({
 					entityType: input.entityType,
 					entityId: input.entityId,
 					userId,
 				});
-				actionUrl = `${base}/approve/${token}`;
-				actionText = "Review in email link";
+				emailActionUrl = `${base}/approve/${token}`;
 			} catch {
 				/* token collection may not exist yet */
 			}
@@ -110,12 +122,14 @@ export async function notifyApprovalAssignees(input: {
 					...(input.metadata || {}),
 					[input.entityType === "license" ? "licenseId" : "contractId"]:
 						input.entityId,
-					actionUrl,
-					actionText,
+					entityType: input.entityType,
+					entityId: input.entityId,
+					actionUrl: inAppActionUrl,
+					actionText: input.entityType === "license" ? "Open license" : "Open contract",
 				},
 			});
 
-			if (actionUrl.includes("/approve/")) {
+			if (emailActionUrl) {
 				const email = await lookupUserEmail(userId);
 				if (email) {
 					try {
@@ -123,7 +137,7 @@ export async function notifyApprovalAssignees(input: {
 							to: email,
 							title: input.title,
 							message: input.message,
-							actionUrl,
+							actionUrl: emailActionUrl,
 						});
 					} catch (emailError) {
 						console.warn(`Approval email failed for ${userId}:`, emailError);

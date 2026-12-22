@@ -6,6 +6,7 @@ export type DocsSectionId =
 	| "nonprofit"
 	| "admin"
 	| "runbooks"
+	| "ask-caalm"
 	| "troubleshooting";
 
 export type DocsNavItem = {

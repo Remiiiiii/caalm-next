@@ -18,6 +18,13 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { cn } from "@/lib/utils";
 import {
+	CONTRACT_DEPARTMENTS,
+	DIVISION_TO_DEPARTMENT,
+	formatDivisionName,
+	USER_DIVISIONS,
+	type UserDivision,
+} from "../../../constants";
+import {
 	TASK_DOCK_TRIGGER,
 	TASK_FILTER_PILL_TRIGGER,
 } from "./task-filter-pill";
@@ -40,39 +47,116 @@ type DeptNode = {
 	divisions: Array<{ name: string; people: TaskPerson[] }>;
 };
 
+function normalizeLabel(value: string | null | undefined): string {
+	return (value || "").trim().toLowerCase();
+}
+
+function isUnscopedDepartment(value: string | null | undefined): boolean {
+	const key = normalizeLabel(value);
+	return !key || key === "other";
+}
+
+/** Full org department list with nested divisions (never an "Other" bucket). */
+function buildOrgDepartmentCatalog(): Array<{
+	name: string;
+	divisions: string[];
+}> {
+	return CONTRACT_DEPARTMENTS.map((name) => ({
+		name,
+		divisions: USER_DIVISIONS.filter(
+			(code) => DIVISION_TO_DEPARTMENT[code] === name,
+		).map((code) => formatDivisionName(code)),
+	}));
+}
+
+function divisionMatchKeys(displayName: string): Set<string> {
+	const keys = new Set<string>([normalizeLabel(displayName)]);
+	for (const code of USER_DIVISIONS) {
+		const formatted = formatDivisionName(code as UserDivision);
+		if (normalizeLabel(formatted) !== normalizeLabel(displayName)) continue;
+		keys.add(code.toLowerCase());
+		keys.add(normalizeLabel(formatted));
+	}
+	return keys;
+}
+
 function buildDepartmentTree(people: TaskPerson[]): DeptNode[] {
-	const byDept = new Map<string, TaskPerson[]>();
+	const catalog = buildOrgDepartmentCatalog();
+	const placed = new Set<string>();
+
+	const nodes: DeptNode[] = catalog.map((dept) => {
+		const deptKey = normalizeLabel(dept.name);
+		const members = people.filter(
+			(person) =>
+				!isUnscopedDepartment(person.department) &&
+				normalizeLabel(person.department) === deptKey,
+		);
+
+		const divisions = dept.divisions.map((divName) => {
+			const aliases = divisionMatchKeys(divName);
+			const divPeople = members.filter((person) => {
+				const raw = person.division?.trim();
+				if (!raw) return false;
+				return (
+					aliases.has(normalizeLabel(raw)) || aliases.has(raw.toLowerCase())
+				);
+			});
+			for (const person of divPeople) placed.add(person.id);
+			return {
+				name: divName,
+				people: [...divPeople].sort((a, b) => a.name.localeCompare(b.name)),
+			};
+		});
+
+		const direct = members
+			.filter((person) => !placed.has(person.id))
+			.sort((a, b) => a.name.localeCompare(b.name));
+		for (const person of direct) placed.add(person.id);
+
+		return { name: dept.name, direct, divisions };
+	});
+
+	// Keep non-catalog departments visible (still never invent an "Other" group).
+	const knownDepts = new Set(catalog.map((dept) => normalizeLabel(dept.name)));
+	const extras = new Map<string, TaskPerson[]>();
 	for (const person of people) {
-		const dept = (person.department || "Other").trim() || "Other";
-		const list = byDept.get(dept) || [];
+		if (placed.has(person.id)) continue;
+		if (isUnscopedDepartment(person.department)) continue;
+		const name = person.department!.trim();
+		if (knownDepts.has(normalizeLabel(name))) continue;
+		const list = extras.get(name) || [];
 		list.push(person);
-		byDept.set(dept, list);
+		extras.set(name, list);
 	}
 
-	return Array.from(byDept.entries())
-		.sort(([a], [b]) => a.localeCompare(b))
-		.map(([name, members]) => {
-			const byDivision = new Map<string, TaskPerson[]>();
-			const direct: TaskPerson[] = [];
-			for (const person of members) {
-				const div = person.division?.trim();
-				if (!div) {
-					direct.push(person);
-					continue;
-				}
-				const list = byDivision.get(div) || [];
-				list.push(person);
-				byDivision.set(div, list);
+	for (const [name, members] of Array.from(extras.entries()).sort(([a], [b]) =>
+		a.localeCompare(b),
+	)) {
+		const byDivision = new Map<string, TaskPerson[]>();
+		const direct: TaskPerson[] = [];
+		for (const person of members) {
+			const div = person.division?.trim();
+			if (!div) {
+				direct.push(person);
+				continue;
 			}
-			const divisions = Array.from(byDivision.entries())
+			const list = byDivision.get(div) || [];
+			list.push(person);
+			byDivision.set(div, list);
+		}
+		nodes.push({
+			name,
+			direct: direct.sort((a, b) => a.name.localeCompare(b.name)),
+			divisions: Array.from(byDivision.entries())
 				.sort(([a], [b]) => a.localeCompare(b))
 				.map(([divName, divPeople]) => ({
 					name: divName,
 					people: divPeople.sort((a, b) => a.name.localeCompare(b.name)),
-				}));
-			direct.sort((a, b) => a.name.localeCompare(b.name));
-			return { name, direct, divisions };
+				})),
 		});
+	}
+
+	return nodes;
 }
 
 function PersonRow({
@@ -125,7 +209,8 @@ function DepartmentIcon() {
 
 /**
  * Nested assignee picker (department → division → people).
- * `mode="filter"` includes All / Unassigned; `mode="assign"` is for bulk assign.
+ * `mode="filter"` includes All / Unassigned; `mode="assign"` is for bulk assign;
+ * `mode="pick"` is add-only (mail recipients) with no All / Unassigned rows.
  */
 export function TaskAssigneeFilter({
 	value,
@@ -140,14 +225,14 @@ export function TaskAssigneeFilter({
 	disabled,
 	id,
 }: {
-	/** "" = all, "unassigned", or user id (filter). Assign mode uses user id or "" for unassigned. Multi uses csv ids. */
+	/** "" = all, "unassigned", or user id (filter). Assign mode uses user id or "" for unassigned. Multi / pick use csv ids. */
 	value: string;
 	people: TaskPerson[];
 	onChange: (assigneeId: string) => void;
-	mode?: "filter" | "assign" | "multi";
+	mode?: "filter" | "assign" | "multi" | "pick";
 	triggerLabel?: string;
 	ariaLabel?: string;
-	variant?: "filter" | "dock" | "field";
+	variant?: "filter" | "dock" | "field" | "icon";
 	/** Controlled open (e.g. bulk bar — only one menu at a time) */
 	open?: boolean;
 	onOpenChange?: (open: boolean) => void;
@@ -164,13 +249,13 @@ export function TaskAssigneeFilter({
 	const [query, setQuery] = useState("");
 
 	const selectedIds = useMemo(
-		() => (mode === "multi" ? parseCsvIds(value) : []),
+		() => (mode === "multi" || mode === "pick" ? parseCsvIds(value) : []),
 		[mode, value],
 	);
 
 	const selectedLabel = useMemo(() => {
 		if (triggerLabel) return triggerLabel;
-		if (mode === "multi") {
+		if (mode === "multi" || mode === "pick") {
 			if (selectedIds.length === 0) return "Select people";
 			if (selectedIds.length === 1) {
 				return people.find((p) => p.id === selectedIds[0])?.name || "1 person";
@@ -201,7 +286,9 @@ export function TaskAssigneeFilter({
 	}, [people, query]);
 
 	const isSelected = (personId: string) =>
-		mode === "multi" ? selectedIds.includes(personId) : value === personId;
+		mode === "multi" || mode === "pick"
+			? selectedIds.includes(personId)
+			: value === personId;
 
 	const select = (next: string) => {
 		if (mode === "multi") {
@@ -209,6 +296,11 @@ export function TaskAssigneeFilter({
 				? selectedIds.filter((id) => id !== next)
 				: [...selectedIds, next];
 			onChange(nextIds.join(","));
+			return;
+		}
+		if (mode === "pick") {
+			// Parent toggles the recipient list; keep menu open for more picks.
+			onChange(next);
 			return;
 		}
 		if (mode === "filter") {
@@ -223,7 +315,10 @@ export function TaskAssigneeFilter({
 	const isAll = mode === "filter" && (!value || value === "all");
 	const isDock = variant === "dock";
 	const isField = variant === "field";
-	const menuWidth = isField ? "w-[var(--radix-dropdown-menu-trigger-width)] min-w-[16rem]" : "w-72";
+	const isIcon = variant === "icon";
+	const menuWidth = isField
+		? "w-[var(--radix-dropdown-menu-trigger-width)] min-w-[16rem]"
+		: "w-72";
 	const subWidth = isField ? "w-56" : "w-56";
 
 	return (
@@ -235,37 +330,57 @@ export function TaskAssigneeFilter({
 			}}
 		>
 			<DropdownMenuTrigger asChild>
-				<button
-					id={id}
-					type="button"
-					disabled={disabled}
-					aria-label={ariaLabel}
-					className={
-						isField
-							? FIELD_TRIGGER
-							: isDock
-								? TASK_DOCK_TRIGGER
-								: TASK_FILTER_PILL_TRIGGER
-					}
-				>
-					<Users className="h-4 w-4 shrink-0 text-slate-600" aria-hidden />
-					<span
-						className={cn(
-							"truncate",
-							isField ? "min-w-0 flex-1 text-left" : "max-w-[9rem]",
-							isField && selectedIds.length === 0 && "font-normal text-slate-400",
-						)}
+				{isIcon ? (
+					<button
+						id={id}
+						type="button"
+						disabled={disabled}
+						aria-label={ariaLabel}
+						className="inline-flex h-7 w-7 shrink-0 cursor-pointer items-center justify-center rounded-md text-slate-500 hover:bg-slate-100 hover:text-slate-700 disabled:cursor-not-allowed disabled:opacity-50"
 					>
-						{selectedLabel}
-					</span>
-					<ChevronDown
-						className={cn(
-							"h-3.5 w-3.5 shrink-0 text-slate-500 transition-transform duration-200",
-							open && "rotate-180",
-						)}
-						aria-hidden
-					/>
-				</button>
+						<ChevronDown
+							className={cn(
+								"h-3.5 w-3.5 transition-transform duration-200",
+								open && "rotate-180",
+							)}
+							aria-hidden
+						/>
+					</button>
+				) : (
+					<button
+						id={id}
+						type="button"
+						disabled={disabled}
+						aria-label={ariaLabel}
+						className={
+							isField
+								? FIELD_TRIGGER
+								: isDock
+									? TASK_DOCK_TRIGGER
+									: TASK_FILTER_PILL_TRIGGER
+						}
+					>
+						<Users className="h-4 w-4 shrink-0 text-slate-600" aria-hidden />
+						<span
+							className={cn(
+								"truncate",
+								isField ? "min-w-0 flex-1 text-left" : "max-w-[9rem]",
+								isField &&
+									selectedIds.length === 0 &&
+									"font-normal text-slate-400",
+							)}
+						>
+							{selectedLabel}
+						</span>
+						<ChevronDown
+							className={cn(
+								"h-3.5 w-3.5 shrink-0 text-slate-500 transition-transform duration-200",
+								open && "rotate-180",
+							)}
+							aria-hidden
+						/>
+					</button>
+				)}
 			</DropdownMenuTrigger>
 			<DropdownMenuContent
 				align="start"
@@ -357,8 +472,14 @@ export function TaskAssigneeFilter({
 							) : null}
 							{tree.map((dept) => {
 								const hasDivisions = dept.divisions.length > 0;
-								const onlyDirect = !hasDivisions && dept.direct.length > 0;
-								if (onlyDirect) {
+								const peopleCount =
+									dept.direct.length +
+									dept.divisions.reduce(
+										(total, div) => total + div.people.length,
+										0,
+									);
+
+								if (!hasDivisions) {
 									return (
 										<DropdownMenuSub key={dept.name}>
 											<DropdownMenuSubTrigger className="cursor-pointer gap-2">
@@ -372,105 +493,107 @@ export function TaskAssigneeFilter({
 													{dept.name}
 												</span>
 												<span className="shrink-0 text-xs tabular-nums text-slate-500">
-													{dept.direct.length}
+													{peopleCount}
 												</span>
 											</DropdownMenuSubTrigger>
 											<DropdownMenuSubContent
 												className={cn("overflow-hidden p-1", subWidth)}
 											>
 												<DropdownScrollArea maxHeightClassName="max-h-64">
-													{dept.direct.map((p) => (
-														<PersonRow
-															key={p.id}
-															person={p}
-															selected={isSelected(p.id)}
-															onSelect={() => select(p.id)}
-														/>
-													))}
+													{dept.direct.length === 0 ? (
+														<p className="px-3 py-2 text-xs text-slate-500">
+															No people in this department.
+														</p>
+													) : (
+														dept.direct.map((p) => (
+															<PersonRow
+																key={p.id}
+																person={p}
+																selected={isSelected(p.id)}
+																onSelect={() => select(p.id)}
+															/>
+														))
+													)}
 												</DropdownScrollArea>
 											</DropdownMenuSubContent>
 										</DropdownMenuSub>
 									);
 								}
 
-								if (hasDivisions) {
-									return (
-										<DropdownMenuSub key={dept.name}>
-											<DropdownMenuSubTrigger className="cursor-pointer gap-2">
-												<DepartmentIcon />
-												<span
-													className={cn(
-														"min-w-0 flex-1 truncate",
-														DROPDOWN_ITEM_LABEL_CLASS,
-													)}
-												>
-													{dept.name}
-												</span>
-											</DropdownMenuSubTrigger>
-											<DropdownMenuSubContent
-												className={cn("overflow-hidden p-1", subWidth)}
+								return (
+									<DropdownMenuSub key={dept.name}>
+										<DropdownMenuSubTrigger className="cursor-pointer gap-2">
+											<DepartmentIcon />
+											<span
+												className={cn(
+													"min-w-0 flex-1 truncate",
+													DROPDOWN_ITEM_LABEL_CLASS,
+												)}
 											>
-												<DropdownScrollArea maxHeightClassName="max-h-72">
-													{dept.direct.map((p) => (
-														<PersonRow
-															key={p.id}
-															person={p}
-															selected={isSelected(p.id)}
-															onSelect={() => select(p.id)}
-														/>
-													))}
-													{dept.direct.length > 0 &&
-													dept.divisions.length > 0 ? (
-														<DropdownMenuSeparator />
-													) : null}
-													{dept.divisions.map((div) => (
-														<DropdownMenuSub key={`${dept.name}:${div.name}`}>
-															<DropdownMenuSubTrigger className="cursor-pointer gap-2">
-																<DepartmentIcon />
-																<span
-																	className={cn(
-																		"min-w-0 flex-1 truncate",
-																		DROPDOWN_ITEM_LABEL_CLASS,
-																	)}
-																>
-																	{div.name}
-																</span>
-																<span className="shrink-0 text-xs tabular-nums text-slate-500">
-																	{div.people.length}
-																</span>
-															</DropdownMenuSubTrigger>
-															<DropdownMenuSubContent
+												{dept.name}
+											</span>
+											<span className="shrink-0 text-xs tabular-nums text-slate-500">
+												{peopleCount}
+											</span>
+										</DropdownMenuSubTrigger>
+										<DropdownMenuSubContent
+											className={cn("overflow-hidden p-1", subWidth)}
+										>
+											<DropdownScrollArea maxHeightClassName="max-h-72">
+												{dept.direct.map((p) => (
+													<PersonRow
+														key={p.id}
+														person={p}
+														selected={isSelected(p.id)}
+														onSelect={() => select(p.id)}
+													/>
+												))}
+												{dept.direct.length > 0 ? (
+													<DropdownMenuSeparator />
+												) : null}
+												{dept.divisions.map((div) => (
+													<DropdownMenuSub key={`${dept.name}:${div.name}`}>
+														<DropdownMenuSubTrigger className="cursor-pointer gap-2">
+															<DepartmentIcon />
+															<span
 																className={cn(
-																	"overflow-hidden p-1",
-																	subWidth,
+																	"min-w-0 flex-1 truncate",
+																	DROPDOWN_ITEM_LABEL_CLASS,
 																)}
 															>
-																<DropdownScrollArea maxHeightClassName="max-h-64">
-																	{div.people.map((p) => (
+																{div.name}
+															</span>
+															<span className="shrink-0 text-xs tabular-nums text-slate-500">
+																{div.people.length}
+															</span>
+														</DropdownMenuSubTrigger>
+														<DropdownMenuSubContent
+															className={cn("overflow-hidden p-1", subWidth)}
+														>
+															<DropdownScrollArea maxHeightClassName="max-h-64">
+																{div.people.length === 0 ? (
+																	<p className="px-3 py-2 text-xs text-slate-500">
+																		No people in this division.
+																	</p>
+																) : (
+																	div.people.map((p) => (
 																		<PersonRow
 																			key={p.id}
 																			person={p}
 																			selected={isSelected(p.id)}
 																			onSelect={() => select(p.id)}
 																		/>
-																	))}
-																</DropdownScrollArea>
-															</DropdownMenuSubContent>
-														</DropdownMenuSub>
-													))}
-												</DropdownScrollArea>
-											</DropdownMenuSubContent>
-										</DropdownMenuSub>
-									);
-								}
-
-								return null;
+																	))
+																)}
+															</DropdownScrollArea>
+														</DropdownMenuSubContent>
+													</DropdownMenuSub>
+												))}
+											</DropdownScrollArea>
+										</DropdownMenuSubContent>
+									</DropdownMenuSub>
+								);
 							})}
-							{tree.length === 0 ? (
-								<p className="px-3 py-4 text-center text-xs text-slate-500">
-									No people available.
-								</p>
-							) : null}
 						</>
 					)}
 				</DropdownScrollArea>

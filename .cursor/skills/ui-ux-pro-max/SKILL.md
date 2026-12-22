@@ -15,6 +15,7 @@ Comprehensive design guide for web and mobile applications. Contains 67 styles, 
 When this skill runs inside **caalm-next** (or any CAALM product UI):
 
 - **Palette first:** CAALM tokens win over spec/mockup CSS. Specs own layout, copy, and behavior — whether they include CSS or leave it out. Map onto `glass-card`, `btn-primary`, `sidebar-gradient-text`, and CAALM pills. Do not paste mockup whites or one-off hex. Source: `.cursor/rules/global-style-guide.mdc` → "Specs vs CAALM palette".
+- **Text color (no black):** the darkest text color allowed in CAALM is `text-slate-700`. Never use `text-black`, `text-slate-800/900/950`, `text-gray-800/900/950`, `text-zinc-800/900/950`, `text-neutral-800/900/950`, `text-stone-800/900/950`, `#000`, or inherited near-black `--foreground`. This overrides the generic `slate-900` contrast row later in this file.
 - **Cards:** every card / page shell / table panel uses `glass-card` + `<div className="glass-card-cap" />`. Never solid white shells (`bg-white` + `border-slate-*` + `shadow-sm`). Clickable: also `interactive-glass-card`.
 - **Dropdowns:** translucent glass (`bg-white/10` + blur) **without** card-cap. Nested submenus match. Divider above Delete. Scrollable lists use `DropdownScrollArea` (no native Windows scrollbar arrows).
 - **Spinners:** branded page-load spinner (`LoadingSpinner` `md` / `lg` / `fullScreen`) only for route / auth / full page loads. Cards and glass panels use `size="sm"` or skeletons.

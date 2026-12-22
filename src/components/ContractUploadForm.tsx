@@ -108,7 +108,10 @@ import {
 import { usePathname, useRouter } from "next/navigation";
 import { useForm } from "react-hook-form";
 import * as z from "zod";
-import { AiExtractionStatusBadge } from "@/components/contract-upload/AiExtractionReview";
+import {
+	AiExtractionReviewPanel,
+	AiExtractionStatusBadge,
+} from "@/components/contract-upload/AiExtractionReview";
 import ContractReviewStep from "@/components/contract-upload/ContractReviewStep";
 import type { ReviewReadiness } from "@/components/upload-review/types";
 import { useInlineUploadPreview } from "@/components/upload-review/useInlineUploadPreview";
@@ -986,6 +989,7 @@ const ContractUploadForm: React.FC<ContractUploadFormProps> = ({
 	const [overallExtractionConfidence, setOverallExtractionConfidence] =
 		useState<number | null>(null);
 	const [aiFilledFields, setAiFilledFields] = useState<string[]>([]);
+	const [aiSummary, setAiSummary] = useState<string>("");
 	const [lowConfidenceFields, setLowConfidenceFields] = useState<string[]>([]);
 	const [fieldConfidence, setFieldConfidence] = useState<
 		Record<string, number>
@@ -1230,6 +1234,7 @@ const ContractUploadForm: React.FC<ContractUploadFormProps> = ({
 		setExtractedData(null);
 		setExtractionMethod(null);
 		setAiFilledFields([]);
+		setAiSummary("");
 		setLowConfidenceFields([]);
 		setFieldConfidence({});
 		setOverallExtractionConfidence(null);
@@ -1677,6 +1682,7 @@ const ContractUploadForm: React.FC<ContractUploadFormProps> = ({
 		setExtractionMethod(null);
 		setOverallExtractionConfidence(null);
 		setAiFilledFields([]);
+		setAiSummary("");
 		setLowConfidenceFields([]);
 		setFieldConfidence({});
 		setIsExtracting(false);
@@ -2276,6 +2282,11 @@ const ContractUploadForm: React.FC<ContractUploadFormProps> = ({
 							const usable =
 								isRealExtractionMethod(method) && filledFromApi.length > 0;
 							setAiFilledFields(usable ? filledFromApi : []);
+							setAiSummary(
+								usable && typeof parsed.fields.aiSummary === "string"
+									? parsed.fields.aiSummary
+									: "",
+							);
 							setLowConfidenceFields(usable ? lowFromApi : []);
 							setFieldConfidence(usable ? confMap : {});
 							setOverallExtractionConfidence(
@@ -2306,6 +2317,7 @@ const ContractUploadForm: React.FC<ContractUploadFormProps> = ({
 								setExtractedData(null);
 								setExtractionMethod(null);
 								setAiFilledFields([]);
+								setAiSummary("");
 								setLowConfidenceFields([]);
 								setFieldConfidence({});
 								setOverallExtractionConfidence(null);
@@ -2841,6 +2853,11 @@ const ContractUploadForm: React.FC<ContractUploadFormProps> = ({
 							if (parsed.filledFieldNames.length > 0) {
 								setExtractionMethod(method);
 								setAiFilledFields(parsed.filledFieldNames);
+								setAiSummary(
+									typeof parsed.fields.aiSummary === "string"
+										? parsed.fields.aiSummary
+										: "",
+								);
 								setLowConfidenceFields(parsed.lowConfidenceFields);
 								setFieldConfidence(parsed.fieldConfidence);
 								setOverallExtractionConfidence(
@@ -3102,6 +3119,7 @@ const ContractUploadForm: React.FC<ContractUploadFormProps> = ({
 				donorRestrictions: sanitizeString(values.donorRestrictions),
 				projectDescription: sanitizeString(values.projectDescription),
 				propertyDescription: sanitizeString(values.propertyDescription),
+				aiSummary: sanitizeString(aiSummary) || undefined,
 				// Store dates as date-only strings (YYYY-MM-DD) to avoid timezone issues
 				// Normalize the date to extract local date components, not UTC
 				contractExpiryDate: values.expiryDate
@@ -7255,6 +7273,14 @@ const ContractUploadForm: React.FC<ContractUploadFormProps> = ({
 											{/* Final step: Review before upload */}
 											{isReviewStep && (
 												<div className="flex min-h-0 flex-1 flex-col">
+													<AiExtractionReviewPanel
+														method={extractionMethod}
+														overallConfidence={overallExtractionConfidence}
+														filledCount={aiFilledFields.length}
+														lowConfidenceFields={lowConfidenceFields}
+														summary={aiSummary}
+														onSummaryChange={setAiSummary}
+													/>
 													<ContractReviewStep
 														values={form.watch() as Record<string, unknown>}
 														fileName={processedFileData?.name}

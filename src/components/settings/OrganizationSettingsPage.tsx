@@ -3,6 +3,7 @@
 import { Building2, Save } from "lucide-react";
 import { type ReactNode, useCallback, useEffect, useState } from "react";
 import useSWR from "swr";
+import RolesManagement from "@/app/(root)/dashboard/admin/roles/RolesManagement";
 import { PermissionGate } from "@/components/PermissionGate";
 import { ApprovalDelegationsManager } from "@/components/settings/ApprovalDelegationsManager";
 import { ApprovalSlaPoliciesManager } from "@/components/settings/ApprovalSlaPoliciesManager";
@@ -107,6 +108,10 @@ export default function OrganizationSettingsPage() {
 	const canViewDonationSettings = permissionSatisfied(
 		permissions,
 		PERMISSIONS.DONATIONS.CONFIG_VIEW,
+	);
+	const canManageRoles = permissionSatisfied(
+		permissions,
+		PERMISSIONS.ROLES.VIEW,
 	);
 
 	const url = orgId
@@ -356,6 +361,9 @@ export default function OrganizationSettingsPage() {
 					<TabsTrigger value="profile">Profile</TabsTrigger>
 					<TabsTrigger value="limits">Limits</TabsTrigger>
 					<TabsTrigger value="structure">Org structure</TabsTrigger>
+					{canManageRoles ? (
+						<TabsTrigger value="roles">Roles &amp; Permissions</TabsTrigger>
+					) : null}
 					<TabsTrigger value="approval-sla">Approval SLAs</TabsTrigger>
 					<TabsTrigger value="approval-routing">Approval routing</TabsTrigger>
 					<TabsTrigger value="approval-delegation">Delegation</TabsTrigger>
@@ -771,6 +779,12 @@ export default function OrganizationSettingsPage() {
 						maxDepartments={maxDepartments}
 					/>
 				</TabsContent>
+
+				{canManageRoles ? (
+					<TabsContent value="roles" className="mt-4">
+						<RolesManagement />
+					</TabsContent>
+				) : null}
 
 				<TabsContent value="data-portability" className="mt-4 space-y-6">
 					<TenantDataExportCard orgId={org.$id} canEdit={canEdit} />

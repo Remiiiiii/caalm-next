@@ -20,7 +20,7 @@ const useDemo = args.includes("--demo");
 
 const ENDPOINT = (
 	process.env.NEXT_PUBLIC_APPWRITE_ENDPOINT ||
-	"https://fra.cloud.appwrite.io/v1"
+	"https://nyc.cloud.appwrite.io/v1"
 ).replace(/\/$/, "");
 const PROJECT = process.env.NEXT_PUBLIC_APPWRITE_PROJECT;
 const API_KEY =

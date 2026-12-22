@@ -1,4 +1,6 @@
 import { type NextRequest, NextResponse } from "next/server";
+import { PERMISSIONS } from "@/constants/permissions";
+import { requirePermission } from "@/lib/rbac/middleware";
 import { CACHE_KEYS } from "@/lib/services/cache-keys";
 import CacheManager from "@/lib/services/cache-manager";
 import { getUSHolidaysForMonth } from "@/lib/utils/holidays";
@@ -8,6 +10,11 @@ import { getUSHolidaysForMonth } from "@/lib/utils/holidays";
  * Get US holidays for a specific month
  */
 export async function GET(request: NextRequest) {
+	const denied = await requirePermission(request, {
+		permission: PERMISSIONS.CALENDAR.VIEW_OWN,
+	});
+	if (denied) return denied;
+
 	try {
 		const { searchParams } = new URL(request.url);
 		const year = parseInt(

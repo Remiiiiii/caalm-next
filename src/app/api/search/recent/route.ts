@@ -2,8 +2,15 @@ import { type NextRequest, NextResponse } from "next/server";
 import { Query } from "node-appwrite";
 import { createAdminClient } from "@/lib/appwrite/admin";
 import { appwriteConfig } from "@/lib/appwrite/config";
+import {
+	isCallerUserId,
+	requirePermissionWithContext,
+} from "@/lib/rbac/middleware";
 
 export async function GET(request: NextRequest) {
+	const { denied, context } = await requirePermissionWithContext(request, {});
+	if (denied) return denied;
+
 	try {
 		const { searchParams } = new URL(request.url);
 		const userId = searchParams.get("userId");
@@ -13,6 +20,12 @@ export async function GET(request: NextRequest) {
 			return NextResponse.json(
 				{ error: "User ID is required" },
 				{ status: 400 },
+			);
+		}
+		if (!isCallerUserId(context, userId)) {
+			return NextResponse.json(
+				{ error: "You can only access your own searches" },
+				{ status: 403 },
 			);
 		}
 

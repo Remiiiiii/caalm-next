@@ -1,4 +1,6 @@
 import { type NextRequest, NextResponse } from "next/server";
+import { PERMISSIONS } from "@/constants/permissions";
+import { requirePermission } from "@/lib/rbac/middleware";
 import {
 	getAggregatedCacheMetrics,
 	getCacheMetrics,
@@ -11,6 +13,11 @@ import {
  *   - key: Optional specific cache key to get metrics for
  */
 export async function GET(request: NextRequest) {
+	const denied = await requirePermission(request, {
+		permission: PERMISSIONS.PLATFORM.DIAGNOSE,
+	});
+	if (denied) return denied;
+
 	try {
 		const { searchParams } = new URL(request.url);
 		const key = searchParams.get("key");

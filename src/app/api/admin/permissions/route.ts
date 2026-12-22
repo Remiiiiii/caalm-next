@@ -8,7 +8,7 @@ import { requirePermission } from "@/lib/rbac/middleware";
 export async function GET(request: NextRequest) {
 	try {
 		const permissionCheck = await requirePermission(request, {
-			permission: PERMISSIONS.USERS.ASSIGN_ROLES,
+			permission: PERMISSIONS.ROLES.VIEW,
 		});
 
 		if (permissionCheck) {

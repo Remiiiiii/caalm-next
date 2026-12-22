@@ -1,9 +1,11 @@
 import { type NextRequest, NextResponse } from "next/server";
 import { ID } from "node-appwrite";
 import { InputFile } from "node-appwrite/file";
-import { getUserByAccountId } from "@/lib/actions/user.actions";
+import { PERMISSIONS } from "@/constants/permissions";
+import { getCurrentUser, getUserByAccountId } from "@/lib/actions/user.actions";
 import { createAdminClient } from "@/lib/appwrite";
 import { appwriteConfig } from "@/lib/appwrite/config";
+import { requirePermissionWithContext } from "@/lib/rbac/middleware";
 import { logAuditEvent } from "@/lib/services/audit-logger";
 import CacheManager from "@/lib/services/cache-manager";
 import { notificationService } from "@/lib/services/notificationService";
@@ -18,6 +20,11 @@ interface DismissContractRequest {
 }
 
 export async function POST(request: NextRequest) {
+	const { denied, context } = await requirePermissionWithContext(request, {
+		permission: PERMISSIONS.CONTRACTS.VIEW,
+	});
+	if (denied) return denied;
+
 	try {
 		const body: DismissContractRequest = await request.json();
 
@@ -38,6 +45,18 @@ export async function POST(request: NextRequest) {
 			);
 		}
 
+		// Only the signed-in user may dismiss on their own behalf
+		const sessionUser = await getCurrentUser();
+		if (
+			!sessionUser ||
+			(body.userId !== sessionUser.$id && body.userId !== sessionUser.accountId)
+		) {
+			return NextResponse.json(
+				{ error: "You can only dismiss contracts for yourself" },
+				{ status: 403 },
+			);
+		}
+
 		// Get user information for audit logging
 		let userName = "Unknown User";
 		let userEmail = "unknown@example.com";
@@ -46,16 +65,11 @@ export async function POST(request: NextRequest) {
 
 		try {
 			const user = await getUserByAccountId(body.userId);
+			orgId = context.orgId;
 			if (user) {
 				userName = user.fullName || "Unknown User";
 				userEmail = user.email || "unknown@example.com";
 				auditUserId = user.$id || body.userId;
-				// Dynamically import to avoid build issues
-				const { getUserDefaultOrganization } = await import(
-					"@/lib/rbac/permissions"
-				);
-				const defaultOrg = await getUserDefaultOrganization(user.$id);
-				orgId = defaultOrg?.orgId;
 			}
 		} catch (userError) {
 			console.warn("Could not fetch user details for audit:", userError);
