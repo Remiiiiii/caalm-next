@@ -563,6 +563,7 @@ export const CONTRACT_TOOLS: ToolDefinition[] = [
 				const extraction = await extractContractFromDocument({
 					buffer,
 					fileName: `${contract.contractName}.${contract.fileExtension || "pdf"}`,
+					orgId: ctx.orgId,
 				});
 				return {
 					result: {
@@ -806,7 +807,7 @@ export const CONTRACT_TOOLS: ToolDefinition[] = [
 				}
 				const buffer = Buffer.from(await response.arrayBuffer());
 				const parsed = await parsePdfBuffer(buffer, contract.contractName);
-				const extracted = await extractClausesWithGemini(parsed.text);
+				const extracted = await extractClausesWithGemini(parsed.text, ctx.orgId);
 				const standards = await listClauses({
 					orgId: ctx.orgId,
 					status: "active",
@@ -824,9 +825,17 @@ export const CONTRACT_TOOLS: ToolDefinition[] = [
 				for (const clause of extracted.slice(0, 10)) {
 					const standard = pickStandardForClause(clause, standards);
 					if (!standard || !isClauseCategory(clause.category ?? "")) continue;
-					const compare = await compareClauseWithGemini(clause, standard);
+					const compare = await compareClauseWithGemini(
+						clause,
+						standard,
+						ctx.orgId,
+					);
 					if (compare.verdict !== "deviate") continue;
-					const redline = await suggestRedlineForClause(clause, standard);
+					const redline = await suggestRedlineForClause(
+						clause,
+						standard,
+						ctx.orgId,
+					);
 					proposals.push({
 						clauseTitle: clause.title ?? "",
 						category: clause.category ?? "",
@@ -971,6 +980,7 @@ export const CONTRACT_TOOLS: ToolDefinition[] = [
 					subject: `[CAALM] Review requested: ${contract.contractName}`,
 					text,
 					html,
+					orgId: ctx.orgId,
 				});
 
 				await logAuditEvent({

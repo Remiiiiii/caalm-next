@@ -61,6 +61,7 @@ export async function sendRegistrationConfirmationEmailIfEligible(input: {
       <div style="background: rgba(255,255,255,.08); border: 1px solid rgba(255,255,255,.14); border-radius: 14px; padding: 16px; margin: 0 0 14px 0; font-family: Consolas, Menlo, monospace; font-size: 14px; color: #ffffff; word-break: break-all;">${escapeHtml(qrPayload)}</div>
       <p style="margin: 0; color: rgba(255,255,255,.7); font-size: 13px;">Show this code at the door.</p>`,
 		),
+		orgId: input.orgId,
 	});
 
 	await patchRegistration(input.orgId, registration.$id, {

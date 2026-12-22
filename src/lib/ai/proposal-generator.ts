@@ -1,5 +1,6 @@
 import { GoogleGenerativeAI } from "@google/generative-ai";
 import { extractJsonObjectFromModelText } from "@/lib/ai/contractTypeSuggestionSchema";
+import { recordThirdPartyUsage } from "@/lib/metering/third-party-usage.server";
 import type {
 	ProposalLibraryEntry,
 	ProposalRequirement,
@@ -142,6 +143,7 @@ export function fallbackOutline(
 
 export async function shredSolicitation(options: {
 	corpus: string;
+	orgId?: string;
 }): Promise<ShreddedRequirement[]> {
 	const corpus = clip(options.corpus.trim(), MAX_CORPUS);
 	if (!corpus) return [];
@@ -159,6 +161,13 @@ ${corpus}`;
 
 	try {
 		const result = await jsonModel.generateContent(prompt);
+		if (result.response.usageMetadata?.totalTokenCount) {
+			void recordThirdPartyUsage(
+				options.orgId || "default_organization",
+				"google_gemini",
+				result.response.usageMetadata.totalTokenCount,
+			);
+		}
 		const parsed = JSON.parse(
 			extractJsonObjectFromModelText(result.response.text() || ""),
 		) as Record<string, unknown>;
@@ -173,6 +182,7 @@ ${corpus}`;
 export async function buildOutline(options: {
 	requirements: ProposalRequirement[];
 	library: ProposalLibraryEntry[];
+	orgId?: string;
 }): Promise<OutlineSection[]> {
 	if (!apiKey) return fallbackOutline(options.requirements);
 
@@ -197,6 +207,13 @@ ${options.library.map((entry) => `- ${entry.kind}: ${entry.title}`).join("\n") |
 
 	try {
 		const result = await jsonModel.generateContent(prompt);
+		if (result.response.usageMetadata?.totalTokenCount) {
+			void recordThirdPartyUsage(
+				options.orgId || "default_organization",
+				"google_gemini",
+				result.response.usageMetadata.totalTokenCount,
+			);
+		}
 		const parsed = JSON.parse(
 			extractJsonObjectFromModelText(result.response.text() || ""),
 		) as Record<string, unknown>;
@@ -213,6 +230,7 @@ export async function draftSection(options: {
 	requirements: ProposalRequirement[];
 	libraryMatches: ProposalLibraryEntry[];
 	orgProfile?: string;
+	orgId?: string;
 }): Promise<string> {
 	const libraryBlock = options.libraryMatches
 		.map((entry) => `### ${entry.title} (${entry.kind})\n${entry.bodyMarkdown}`)
@@ -242,6 +260,13 @@ ${libraryBlock || "(none)"}`;
 
 	try {
 		const result = await jsonModel.generateContent(prompt);
+		if (result.response.usageMetadata?.totalTokenCount) {
+			void recordThirdPartyUsage(
+				options.orgId || "default_organization",
+				"google_gemini",
+				result.response.usageMetadata.totalTokenCount,
+			);
+		}
 		const parsed = JSON.parse(
 			extractJsonObjectFromModelText(result.response.text() || ""),
 		) as Record<string, unknown>;

@@ -38,6 +38,7 @@ export async function sendSigningInvitation(
       ${brandButton(link, "Review and sign")}
       <p style="margin: 0; color: rgba(255,255,255,.65); font-size: 12px;">If you were not expecting this, you can ignore the email.</p>`,
 		),
+		orgId: envelope.orgId,
 	});
 }
 
@@ -55,5 +56,6 @@ export async function sendEnvelopeCompletedNotice(
 			"",
 			`<p style="margin: 0; color: rgba(255,255,255,.9); font-size: 15px; line-height: 1.55;"><strong style="color:#ffffff;">${title}</strong> has been fully signed and is now active.</p>`,
 		),
+		orgId: envelope.orgId,
 	});
 }

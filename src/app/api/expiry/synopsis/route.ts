@@ -3,7 +3,7 @@ import { PERMISSIONS } from "@/constants/permissions";
 import { analyzeDocument } from "@/lib/ai/gemini";
 import { createAdminClient } from "@/lib/appwrite";
 import { appwriteConfig } from "@/lib/appwrite/config";
-import { requirePermission } from "@/lib/rbac/middleware";
+import { getOrgIdFromRequest, requirePermission } from "@/lib/rbac/middleware";
 
 /** Minimal pdf.js text extraction — same library the full extract-pdf-text route uses. */
 async function extractPdfText(buffer: Buffer): Promise<string> {
@@ -63,6 +63,7 @@ export async function POST(request: NextRequest) {
 			"pdf",
 			extractedContent || undefined,
 			fileUrl,
+			getOrgIdFromRequest(request),
 		);
 
 		const aiSynopsisGeneratedAt = new Date().toISOString();

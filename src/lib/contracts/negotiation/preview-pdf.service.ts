@@ -20,7 +20,7 @@ export async function buildNegotiationPreview(input: {
 	const docx = polishNegotiationDocx(loaded.docx);
 
 	try {
-		const buffer = await convertDocxBufferToPdf(docx);
+		const buffer = await convertDocxBufferToPdf(docx, input.orgId);
 		return { kind: "pdf", buffer };
 	} catch {
 		/* Mammoth letterhead from the same DOCX */

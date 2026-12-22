@@ -1806,7 +1806,11 @@ export async function finalizeVoiceInterviewAttempt(attemptId: string) {
 	const transcript = await listTranscriptTurns(attempt.orgId, attemptId);
 
 	const [scorecard, summary] = await Promise.all([
-		gradeVoiceTranscript({ rubric, transcript }).catch(() => null),
+		gradeVoiceTranscript({
+			rubric,
+			transcript,
+			orgId: attempt.orgId,
+		}).catch(() => null),
 		summarizeVoiceTranscript({ rubric, transcript }).catch(() => null),
 	]);
 	let practiceReadinessPct: number | undefined;

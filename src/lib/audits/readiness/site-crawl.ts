@@ -196,7 +196,7 @@ export async function crawlAndCacheSite(
 	websiteUrl: string,
 ): Promise<SiteCrawlResult> {
 	const crawl = await crawlPublicSite(websiteUrl);
-	crawl.screenshot = await captureSiteScreenshot(crawl.websiteUrl);
+	crawl.screenshot = await captureSiteScreenshot(crawl.websiteUrl, orgId);
 	await cacheSiteCrawl(orgId, crawl);
 	return crawl;
 }

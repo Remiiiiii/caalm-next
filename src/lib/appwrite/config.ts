@@ -942,6 +942,12 @@ export const appwriteConfig = {
 		"test-signature-envelopes",
 	),
 
+	/** Third-party API usage/credit events (name: third_party_usage_events) */
+	thirdPartyUsageEventsCollectionId: getTestFallback(
+		"NEXT_PUBLIC_APPWRITE_THIRD_PARTY_USAGE_EVENTS_COLLECTION",
+		"test-third-party-usage-events",
+	),
+
 	// Imagine Art API (AI Image Generation)
 	imagineArtApiKey: process.env.IMAGINE_ART_API_KEY,
 

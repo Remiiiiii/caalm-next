@@ -9,7 +9,7 @@ import {
 } from "@/lib/api/contracts/utils/response.util";
 import { consumeAiExtractionForRequest } from "@/lib/billing/consumeAiExtractionForRequest";
 import { isPlanLimitError } from "@/lib/billing/planLimits";
-import { requirePermission } from "@/lib/rbac/middleware";
+import { getOrgIdFromRequest, requirePermission } from "@/lib/rbac/middleware";
 
 export async function GET(request: NextRequest) {
 	const permissionCheck = await requirePermission(request, {
@@ -82,6 +82,7 @@ export async function POST(request: NextRequest) {
 				buffer,
 				fileName,
 				fileType,
+				orgId: getOrgIdFromRequest(request),
 			});
 
 			return successResponse(result.extractedData, { requestId });
@@ -100,6 +101,7 @@ export async function POST(request: NextRequest) {
 			buffer,
 			fileName: file.name,
 			fileType: file.type,
+			orgId: getOrgIdFromRequest(request),
 		});
 
 		return successResponse(result.extractedData, { requestId });

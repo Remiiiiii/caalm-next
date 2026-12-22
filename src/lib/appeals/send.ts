@@ -43,6 +43,7 @@ export async function sendAppealEmail(
 		subject: input.subject,
 		text,
 		html,
+		orgId: input.constituent.orgId,
 	});
 	return { sent: true };
 }

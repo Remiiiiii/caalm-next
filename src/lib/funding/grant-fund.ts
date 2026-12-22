@@ -1,4 +1,10 @@
-import { GRANT_CAPABLE_CONTRACT_TYPES } from "@/lib/gifts/grant-contract";
+/** Contract types that may receive grant-related gift cash (2.10). */
+export const GRANT_CAPABLE_CONTRACT_TYPES = new Set([
+	"Grant_Agreement",
+	"Government_Grant",
+	"Donation_Agreement",
+	"Fiscal_Sponsorship",
+]);
 
 export class GrantFundValidationError extends Error {
 	status: number;

@@ -16,8 +16,8 @@ import { LoadError } from "@/components/LoadError";
 import { Card, CardContent } from "@/components/ui/card";
 import { StatCardIcon } from "@/components/ui/stat-card-icon";
 import { useBusyAction } from "@/hooks/useBusyAction";
-import type { DevelopmentMetrics } from "@/lib/development";
-import { formatRetentionPercent } from "@/lib/development";
+import type { DevelopmentMetrics } from "@/lib/development/metrics";
+import { formatRetentionPercent } from "@/lib/development/metrics";
 
 function formatDollars(value: number): string {
 	return new Intl.NumberFormat(undefined, {
