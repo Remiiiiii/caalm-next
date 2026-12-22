@@ -1,0 +1,12 @@
+{
+  "title": "Org billing usage dashboard",
+  "sourceRef": "Generated from a prompt on the Todo Roadmap page",
+  "description": "Who: Org admins holding PERMISSIONS.SETTINGS.BILLING. What: A new \"Usage\" section showing estimated third-party credits used this billing period, with a headline total and as-of time, a per-provider breakdown chart, a daily trend chart, and a sortable provider table. Where: The existing Settings → Billing page (src/app/(root)/settings/billing/page.tsx and src/components/settings/BillingIntegrationsPage.tsx), backed by one read-only GET aggregate endpoint or server action over third_party_usage_events, with no new route and no schema change. Why: Admins cannot currently see how many credits their org consumes or which vendors drive it, and the data from TODO 16.1 is recorded but not visible. When: Now, as a follow-on to TODO 16.1; spend alerts (16.3), per-user breakdowns, plan or entitlement changes, and backfill are out of scope. How: Run graft ask and cite the spans to edit; read third-party-usage.ts and entitlements.ts; aggregate by ctx.orgId for the current calendar month into totalCredits, byProvider (sorted desc) and dailySeries (gap days filled with 0); build the UI with glass-card and glass-card-cap shells, metric-stat-card, a ChartContainer/Recharts breakdown chart with fixed per-provider colors validated by the dataviz palette validator, a single-series sequential area or line trend chart, and CaalmDataTable; label figures \"estimated usage\"; reuse the existing permission key and follow the .cursor rules global-style-guide.mdc and security-rbac.mdc.",
+  "acceptanceCriteria": [
+    "Settings → Billing shows a new \"Usage\" section with real totals, per-provider breakdown, daily trend and sortable table for an org with at least one third_party_usage_events row, labelled \"estimated usage\" with an as-of time",
+    "An org with zero events in the period shows \"No usage yet this period\" instead of empty charts or $0.00 values",
+    "Every query is scoped to the session org and the route or action requires PERMISSIONS.SETTINGS.BILLING, verified by an api-authz matrix test covering allowed, denied and cross-org access",
+    "Vitest tests cover date-range filtering, per-provider grouping and zero-filling of gap days in the daily series, and the dataviz palette validator passes on the chart colors with no debug logs left in the code"
+  ],
+  "testSuiteRef": "tests/roadmap/todo/36-1.test.ts"
+}
