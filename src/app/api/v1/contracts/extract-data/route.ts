@@ -7,7 +7,7 @@ import {
 	successResponse,
 	validationErrorResponse,
 } from "@/lib/api/contracts/utils/response.util";
-import { requirePermission } from "@/lib/rbac/middleware";
+import { getOrgIdFromRequest, requirePermission } from "@/lib/rbac/middleware";
 
 export async function GET(request: NextRequest) {
 	const denied = await requirePermission(request, {
@@ -72,6 +72,7 @@ export async function POST(request: NextRequest) {
 				fileType,
 				contractTypeId,
 				contractTypeLabel,
+				orgId: getOrgIdFromRequest(request),
 			});
 
 			return successResponse(result.extractedData, { requestId });
@@ -95,6 +96,7 @@ export async function POST(request: NextRequest) {
 			fileType: file.type,
 			contractTypeId,
 			contractTypeLabel,
+			orgId: getOrgIdFromRequest(request),
 		});
 
 		return successResponse(result.extractedData, { requestId });

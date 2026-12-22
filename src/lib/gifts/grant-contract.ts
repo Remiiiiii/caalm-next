@@ -1,13 +1,8 @@
 import { loadContractForOrg } from "@/lib/contracts/negotiation/contract-scope";
+import { GRANT_CAPABLE_CONTRACT_TYPES } from "@/lib/funding/grant-fund";
 import { GiftDomainError } from "./repository";
 
-/** Contract types that may receive grant-related gift cash (2.10). */
-export const GRANT_CAPABLE_CONTRACT_TYPES = new Set([
-	"Grant_Agreement",
-	"Government_Grant",
-	"Donation_Agreement",
-	"Fiscal_Sponsorship",
-]);
+export { GRANT_CAPABLE_CONTRACT_TYPES };
 
 export async function assertGrantContractForOrg(
 	contractId: string,

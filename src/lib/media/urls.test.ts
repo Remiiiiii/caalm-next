@@ -1,3 +1,5 @@
+import { existsSync } from "node:fs";
+import { resolve } from "node:path";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 describe("MEDIA_URLS", () => {
@@ -24,5 +26,19 @@ describe("MEDIA_URLS", () => {
 		expect(MEDIA_URLS.demoTourWelcome).toBe(
 			"https://media.caalmsolutions.com/assets/demo/tour/welcome.webp",
 		);
+	});
+
+	it("ships demo tour screenshots with the repo so Git deploys can serve them", () => {
+		for (const name of [
+			"welcome.webp",
+			"contracts.webp",
+			"licenses.webp",
+			"audits.webp",
+			"analytics.webp",
+		]) {
+			expect(
+				existsSync(resolve(process.cwd(), "public/assets/demo/tour", name)),
+			).toBe(true);
+		}
 	});
 });

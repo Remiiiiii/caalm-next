@@ -267,6 +267,7 @@ export async function notifyTicketSubmitter(input: {
 <p style="margin: 14px 0 0 0; color: rgba(255,255,255,.7); font-size: 13px;">Save this number if you need to follow up.</p>
 ${brandButton(caalmUrl, "View ticket in CAALM")}`,
 			),
+			orgId: input.ticket.orgId,
 		});
 	} catch (error) {
 		console.warn("[tickets] submitter email notification failed", error);
@@ -398,6 +399,7 @@ ${
 		: ""
 }`,
 					),
+		orgId: input.ticket.orgId,
 				});
 			} catch (error) {
 				console.warn("[tickets] email notification failed", error);

@@ -1,5 +1,6 @@
 import Anthropic from "@anthropic-ai/sdk";
 import { claudeModel } from "@/lib/assistant/claudeChat";
+import { recordThirdPartyUsage } from "@/lib/metering/third-party-usage.server";
 import type { VoiceRubricItem } from "./rubric";
 
 export type VoiceGradedItem = {
@@ -43,6 +44,7 @@ function getClient(): Anthropic {
 export async function gradeVoiceTranscript(params: {
 	rubric: VoiceRubricItem[];
 	transcript: Array<{ questionId: string; question: string; answer: string }>;
+	orgId?: string;
 }): Promise<VoiceScorecard> {
 	const client = getClient();
 	const prompt = `You are grading a mock-audit practice interview. For each rubric item, decide whether the interviewee's answers covered it, and quote the exact transcript text that supports your verdict. Never invent a quote — if nothing in the transcript supports an item, use verdict "not_covered" and an empty quote.
@@ -68,6 +70,11 @@ Respond with ONLY JSON of this exact shape, no prose outside the JSON:
 		max_tokens: 4000,
 		messages: [{ role: "user", content: prompt }],
 	});
+	void recordThirdPartyUsage(
+		params.orgId || "default_organization",
+		"anthropic",
+		response.usage.input_tokens + response.usage.output_tokens,
+	);
 	const text = response.content
 		.filter((block): block is Anthropic.TextBlock => block.type === "text")
 		.map((block) => block.text)

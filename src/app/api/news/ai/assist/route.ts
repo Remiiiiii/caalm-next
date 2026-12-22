@@ -30,8 +30,8 @@ export async function POST(request: NextRequest) {
 	if (!parsed.success) {
 		return NextResponse.json({ error: "Invalid payload" }, { status: 400 });
 	}
-	const result = await runNewsAiAssist(parsed.data);
 	const org = await getUserDefaultOrganization(user.$id);
+	const result = await runNewsAiAssist({ ...parsed.data, orgId: org?.orgId });
 	await logNewsAudit({
 		action: "create",
 		eventId: `news_ai_assist_${user.$id}_${Date.now()}`,

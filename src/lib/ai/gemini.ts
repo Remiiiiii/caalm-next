@@ -1,5 +1,6 @@
 import { GoogleGenerativeAI } from "@google/generative-ai";
 import { parsePdfText } from "@/lib/files/parse-pdf";
+import { recordThirdPartyUsage } from "@/lib/metering/third-party-usage.server";
 import {
 	buildContractTypeFallbackResult,
 	type ContractTypeSuggestionResult,
@@ -61,6 +62,7 @@ export interface ContractTypeSuggestionInput {
 export async function suggestContractType(
 	answers: ContractTypeSuggestionInput[],
 	freeText?: string | null,
+	orgId?: string,
 ): Promise<ContractTypeSuggestionResult> {
 	const { CONTRACT_TYPE_CONFIGS } = await import(
 		"@/lib/contracts/contractTypeConfigs"
@@ -106,6 +108,13 @@ ${answersText}${note}`;
 
 	try {
 		const result = await contractTypeSuggestionModel.generateContent(prompt);
+		if (result.response.usageMetadata?.totalTokenCount) {
+			void recordThirdPartyUsage(
+				orgId || "default_organization",
+				"google_gemini",
+				result.response.usageMetadata.totalTokenCount,
+			);
+		}
 		const text = result.response.text() ?? "{}";
 		return parseContractTypeSuggestionJson(
 			text,
@@ -126,6 +135,7 @@ ${answersText}${note}`;
 export async function suggestLicenseType(
 	answers: ContractTypeSuggestionInput[],
 	freeText?: string | null,
+	orgId?: string,
 ): Promise<LicenseTypeSuggestionResult> {
 	const { isDemoLicenseTypeAllowed, LICENSE_TYPE_CONFIGS } = await import(
 		"@/lib/licenses/licenseTypeConfigs"
@@ -174,6 +184,13 @@ ${answersText}${note}`;
 
 	try {
 		const result = await contractTypeSuggestionModel.generateContent(prompt);
+		if (result.response.usageMetadata?.totalTokenCount) {
+			void recordThirdPartyUsage(
+				orgId || "default_organization",
+				"google_gemini",
+				result.response.usageMetadata.totalTokenCount,
+			);
+		}
 		const text = result.response.text() ?? "{}";
 		return parseLicenseTypeSuggestionJson(text, validIds, enabledConfigs);
 	} catch (error) {
@@ -190,6 +207,7 @@ export const analyzeDocument = async (
 	fileType: string,
 	fileContent?: string,
 	fileUrl?: string,
+	orgId?: string,
 ): Promise<DocumentAnalysis> => {
 	try {
 		console.log("Starting document analysis:", {
@@ -222,6 +240,13 @@ ${fileUrl ? `URL: ${fileUrl}` : ""}
 		console.log("Sending prompt to Gemini AI...");
 		const result = await model.generateContent(prompt);
 		const response = await result.response;
+		if (response.usageMetadata?.totalTokenCount) {
+			void recordThirdPartyUsage(
+				orgId || "default_organization",
+				"google_gemini",
+				response.usageMetadata.totalTokenCount,
+			);
+		}
 		const text = response.text().trim();
 		console.log("Received AI response, length:", text.length);
 
@@ -327,6 +352,7 @@ export const answerQuestion = async (
 	fileContent?: string,
 	fileUrl?: string,
 	previousContext?: string,
+	orgId?: string,
 ): Promise<AIResponse> => {
 	try {
 		const contextPrompt = previousContext
@@ -351,6 +377,13 @@ export const answerQuestion = async (
 
 		const result = await model.generateContent(prompt);
 		const response = await result.response;
+		if (response.usageMetadata?.totalTokenCount) {
+			void recordThirdPartyUsage(
+				orgId || "default_organization",
+				"google_gemini",
+				response.usageMetadata.totalTokenCount,
+			);
+		}
 		const text = response.text();
 
 		// The response is now plain text, so we can use it directly

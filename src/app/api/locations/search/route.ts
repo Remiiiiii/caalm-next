@@ -1,4 +1,5 @@
 import { type NextRequest, NextResponse } from "next/server";
+import { recordThirdPartyUsage } from "@/lib/metering/third-party-usage.server";
 import { requirePermission } from "@/lib/rbac/middleware";
 
 interface GooglePlacePrediction {
@@ -58,6 +59,7 @@ export async function GET(request: NextRequest) {
 
 		const response = await fetch(url.toString());
 		const data: GooglePlacesResponse = await response.json();
+		void recordThirdPartyUsage("default_organization", "google_places", 1);
 
 		if (data.status !== "OK" && data.status !== "ZERO_RESULTS") {
 			console.error("Google Places API error:", data.status);

@@ -8,10 +8,11 @@ import { Card, CardContent } from "@/components/ui/card";
 import { PERMISSIONS } from "@/constants/permissions";
 import { usePermissions } from "@/hooks/usePermissions";
 import {
-	type EnrichedGift,
-	type Gift as GiftRow,
 	giftStatusBadgeClass,
-} from "@/lib/gifts";
+	type Gift as GiftRow,
+} from "@/lib/gifts/types";
+
+type EnrichedGift = GiftRow & { designationLabel: string };
 
 export function GiftDetailClient({ giftId }: { giftId: string }) {
 	const { permissions } = usePermissions();

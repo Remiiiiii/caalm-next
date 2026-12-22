@@ -2,7 +2,10 @@ import { type NextRequest, NextResponse } from "next/server";
 import { PERMISSIONS } from "@/constants/permissions";
 import { getCurrentUser } from "@/lib/actions/user.actions";
 import { getImagineArtService } from "@/lib/ai-image-service";
-import { getUserPermissions } from "@/lib/rbac/permissions";
+import {
+	getUserDefaultOrganization,
+	getUserPermissions,
+} from "@/lib/rbac/permissions";
 import { checkImageGenerationRateLimit } from "@/lib/services/image-generation-rate-limit";
 
 const _RATE_LIMIT_MAX_REQUESTS = 10; // 10 images per hour per user
@@ -83,7 +86,12 @@ export async function POST(request: NextRequest) {
 		}
 
 		// Generate image
-		const result = await service.generateImage(prompt, options || {});
+		const defaultOrg = await getUserDefaultOrganization(user.$id);
+		const result = await service.generateImage(
+			prompt,
+			options || {},
+			defaultOrg?.orgId,
+		);
 
 		if (!result.success) {
 			return NextResponse.json(

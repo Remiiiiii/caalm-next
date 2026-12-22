@@ -1,5 +1,6 @@
 import { GoogleGenerativeAI } from "@google/generative-ai";
 import { parsePdfText } from "@/lib/files/parse-pdf";
+import { recordThirdPartyUsage } from "@/lib/metering/third-party-usage.server";
 import {
 	CONTRACT_EXTRACTION_METHOD,
 	type ContractExtractionMethod,
@@ -146,6 +147,7 @@ export async function extractContractFromDocument(options: {
 	fileType?: string;
 	contractTypeId?: string | null;
 	contractTypeLabel?: string | null;
+	orgId?: string;
 }): Promise<ContractDocumentExtractionResult> {
 	const {
 		buffer,
@@ -153,6 +155,7 @@ export async function extractContractFromDocument(options: {
 		fileType = "application/octet-stream",
 		contractTypeId,
 		contractTypeLabel,
+		orgId,
 	} = options;
 
 	const text = await extractTextFromBuffer(buffer, fileType, fileName);
@@ -173,6 +176,13 @@ export async function extractContractFromDocument(options: {
 
 	const prompt = buildExtractionPrompt(text, contractTypeId, contractTypeLabel);
 	const result = await extractionModel.generateContent(prompt);
+	if (result.response.usageMetadata?.totalTokenCount) {
+		void recordThirdPartyUsage(
+			orgId || "default_organization",
+			"google_gemini",
+			result.response.usageMetadata.totalTokenCount,
+		);
+	}
 	const raw = result.response.text() ?? "{}";
 	const parsed = parseContractExtractionJson(raw);
 

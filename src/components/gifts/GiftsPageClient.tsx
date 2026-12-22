@@ -31,7 +31,10 @@ import {
 } from "@/components/ui/table";
 import { PERMISSIONS } from "@/constants/permissions";
 import { usePermissions } from "@/hooks/usePermissions";
-import { type Gift as GiftRow, giftStatusBadgeClass } from "@/lib/gifts";
+import {
+	giftStatusBadgeClass,
+	type Gift as GiftRow,
+} from "@/lib/gifts/types";
 import { cn } from "@/lib/utils";
 
 const rowPad = "px-3 py-3 align-middle";

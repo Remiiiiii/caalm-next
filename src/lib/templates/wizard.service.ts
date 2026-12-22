@@ -838,7 +838,7 @@ export async function buildWizardPdf(
 	opts?: { forPreview?: boolean },
 ): Promise<Buffer> {
 	const docx = await buildWizardDocx(payload, injectedClauses, orgId, opts);
-	return convertDocxBufferToPdf(docx);
+	return convertDocxBufferToPdf(docx, orgId);
 }
 
 function negotiationSnapshotMetadata(
@@ -966,7 +966,7 @@ export async function submitWizard(input: {
 			docxBuffer,
 			docxFileName,
 		);
-		const pdfBuffer = await convertDocxBufferToPdf(docxBuffer);
+		const pdfBuffer = await convertDocxBufferToPdf(docxBuffer, input.orgId);
 		const fileName = `${safeName || "contract"}-${input.session.$id.slice(0, 8)}.pdf`;
 		const bucketFileId = await FileService.uploadFileToStorage(
 			pdfBuffer,
