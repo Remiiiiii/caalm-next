@@ -1,12 +1,21 @@
-import { Query } from "node-appwrite";
 import { type NextRequest, NextResponse } from "next/server";
-import { type PermissionKey, PERMISSIONS } from "@/constants/permissions";
+import { Query } from "node-appwrite";
+import {
+	ALL_PERMISSIONS,
+	PERMISSIONS,
+	type PermissionKey,
+} from "@/constants/permissions";
 import { createAdminClient } from "@/lib/appwrite";
 import { appwriteConfig } from "@/lib/appwrite/config";
-import { requireStepUpForSession } from "@/lib/auth/step-up";
 import { flattenTableRow } from "@/lib/appwrite/flatten-row";
+import { requireStepUpForSession } from "@/lib/auth/step-up";
 import {
+	countNarrowlyHeldPermissions,
+	holderIdsForRole,
+	holdersByPermission,
 	isSelfReviewEscalated,
+	rankReviewedPermissionKeys,
+	snapshotAfterRevocations,
 	summarizeReview,
 } from "@/lib/rbac/access-review-logic";
 import {
@@ -17,16 +26,28 @@ import {
 	getReviewForOrg,
 	listReviewItems,
 } from "@/lib/rbac/access-reviews";
-import { getPermissionKeysByRole } from "@/lib/rbac/roles";
 import {
 	GovernanceError,
 	governanceErrorResponse,
 	requireAuditActor,
 	requireOrgId,
 } from "@/lib/rbac/governance-http";
-import { listGroupsForOrg } from "@/lib/rbac/groups";
+import { effectiveAssignmentsFromSnapshot } from "@/lib/rbac/group-grants";
+import {
+	listGroupsForOrg,
+	listOrgDirectAssignmentRows,
+	listOrgGroupMemberships,
+	loadOrgAccessSnapshot,
+} from "@/lib/rbac/groups";
 import { requirePermissionWithContext } from "@/lib/rbac/middleware";
 import { permissionSatisfied } from "@/lib/rbac/permission-implications";
+import { isSensitivePermission } from "@/lib/rbac/role-admin-helpers";
+import {
+	ADMIN_PERMISSION_KEYS,
+	wouldRemoveLastAdmin,
+} from "@/lib/rbac/role-guards";
+import { getPermissionKeysByRole } from "@/lib/rbac/roles";
+import { findSodConflicts } from "@/lib/rbac/sod-rules";
 import { getUserProfiles } from "@/lib/tickets/submitter-avatars";
 
 type Params = { params: Promise<{ reviewId: string }> };
@@ -41,16 +62,41 @@ export async function GET(request: NextRequest, { params }: Params) {
 		const { reviewId } = await params;
 		const review = await getReviewForOrg(reviewId, orgId);
 		const items = await listReviewItems(review.$id, orgId);
-		const [groups, reviewers] = await Promise.all([
+		const [groups, snapshot, assignments, memberships] = await Promise.all([
 			listGroupsForOrg(orgId),
-			getUserProfiles(
-				items.map((i) => i.reviewerId).filter((id): id is string => !!id),
-			),
+			loadOrgAccessSnapshot(orgId),
+			listOrgDirectAssignmentRows(orgId),
+			listOrgGroupMemberships(orgId),
 		]);
 		const groupNames = Object.fromEntries(groups.map((g) => [g.$id, g.name]));
-		const reviewKeys = review.permissionKeys ?? [];
 		const roleIds = [...new Set(items.map((i) => i.roleId))];
-		const keysByRole = await getPermissionKeysByRole(roleIds);
+		const assignmentsNow = effectiveAssignmentsFromSnapshot(snapshot);
+		const keysByRole = await getPermissionKeysByRole([
+			...roleIds,
+			...assignmentsNow.map((a) => a.roleId),
+		]);
+		const holderIds = holdersByPermission(
+			snapshot,
+			keysByRole,
+			ALL_PERMISSIONS,
+		);
+		const holderCounts: Record<string, number> = {};
+		for (const [key, ids] of Object.entries(holderIds)) {
+			holderCounts[key] = ids.length;
+		}
+		const holderPack = { counts: holderCounts, holderIds };
+		const profileIds = [
+			...items.map((i) => i.userId),
+			...items.map((i) => i.reviewerId).filter((id): id is string => !!id),
+			...(review.createdBy ? [review.createdBy] : []),
+		];
+		const profiles = await getUserProfiles(profileIds);
+		const reviewers = profiles;
+		const holderProfiles = profiles;
+		const createdByProfile = review.createdBy
+			? profiles[review.createdBy]
+			: undefined;
+		const orgPeopleCount = new Set(assignmentsNow.map((a) => a.userId)).size;
 		const rolesByUser = new Map<string, Set<string>>();
 		for (const item of items) {
 			const label = item.roleName || item.roleId;
@@ -81,19 +127,75 @@ export async function GET(request: NextRequest, { params }: Params) {
 				}
 			}
 		}
+
+		const grantsAdminKey = (roleId: string, key: PermissionKey) =>
+			permissionSatisfied(keysByRole[roleId] ?? [], key);
+		const lockoutByItem = new Map<string, boolean>();
+		for (const item of items) {
+			if (item.appliedAt) {
+				lockoutByItem.set(item.$id, false);
+				continue;
+			}
+			const after = effectiveAssignmentsFromSnapshot(
+				snapshotAfterRevocations(snapshot, [item]),
+			);
+			const locked = ADMIN_PERMISSION_KEYS.some((key) => {
+				const adminRoleIdsBefore = new Set(
+					assignmentsNow
+						.map((a) => a.roleId)
+						.filter((roleId) => grantsAdminKey(roleId, key)),
+				);
+				const adminRoleIdsAfter = new Set(
+					after
+						.map((a) => a.roleId)
+						.filter((roleId) => grantsAdminKey(roleId, key)),
+				);
+				return wouldRemoveLastAdmin({
+					before: assignmentsNow,
+					after,
+					adminRoleIdsBefore,
+					adminRoleIdsAfter,
+				});
+			});
+			lockoutByItem.set(item.$id, locked);
+		}
+
 		return NextResponse.json({
 			success: true,
 			data: {
-				review,
+				review: {
+					...review,
+					createdByName: createdByProfile?.name || null,
+					permissionHolderCounts: holderPack.counts,
+				},
 				summary: summarizeReview(items),
+				orgPeopleCount,
 				items: items.map((i) => {
-					const roleKeys = keysByRole[i.roleId] ?? [];
-					const reviewedPermissionKeys = reviewKeys.filter((key) =>
-						permissionSatisfied(roleKeys, key as PermissionKey),
+					const roleKeys = [...new Set(keysByRole[i.roleId] ?? [])];
+					// Show the full grant so a reviewer can judge sensitive keys
+					// against the routine tail. The snapshot still decides who is
+					// in the queue.
+					const rankedKeys = rankReviewedPermissionKeys(
+						roleKeys,
+						holderPack.counts,
+						isSensitivePermission,
 					);
+					const roleHolderIds = holderIdsForRole(assignmentsNow, i.roleId);
 					const otherRoleNames = [...(rolesByUser.get(i.userId) ?? [])].filter(
 						(name) => name !== (i.roleName || i.roleId),
 					);
+					const grantedAt = i.viaGroupId
+						? (memberships.find(
+								(m) => m.userId === i.userId && m.groupId === i.viaGroupId,
+							)?.$createdAt ?? null)
+						: (assignments.find(
+								(a) => a.userId === i.userId && a.roleId === i.roleId,
+							)?.$createdAt ?? null);
+					const sodPairs = findSodConflicts(roleKeys as PermissionKey[]).map(
+						([a, b]) => [a, b] as [string, string],
+					);
+					const profile = holderProfiles[i.userId];
+					const holderMissing = !profile && !i.userName;
 					return {
 						...i,
 						groupName: i.viaGroupId ? (groupNames[i.viaGroupId] ?? null) : null,
@@ -103,9 +205,25 @@ export async function GET(request: NextRequest, { params }: Params) {
 						isSelf:
 							i.userId === context.userId || i.userId === context.accountId,
 						selfEscalated: isSelfReviewEscalated(i),
-						reviewedPermissionKeys,
+						reviewedPermissionKeys: rankedKeys,
+						reviewedPermissions: rankedKeys.map((key) => ({
+							key,
+							holderCount: holderPack.counts[key] ?? 0,
+							sensitive: isSensitivePermission(key),
+						})),
 						lastActiveAt: lastActiveByUser[i.userId] ?? null,
 						otherRoleNames,
+						avatarUrl: profile?.avatarUrl ?? null,
+						holderMissing,
+						grantedAt,
+						roleHolderCount: roleHolderIds.size,
+						narrowlyHeldCount: countNarrowlyHeldPermissions(
+							rankedKeys,
+							holderPack.holderIds,
+							roleHolderIds,
+						),
+						sodPairs,
+						revokeWouldLockOutOrg: lockoutByItem.get(i.$id) ?? false,
 					};
 				}),
 			},
@@ -120,6 +238,7 @@ export async function GET(request: NextRequest, { params }: Params) {
  * - { action: "decide", decisions: [{ itemId, decision: "keep"|"revoke"|"pending", note? }] }
  * - { action: "apply" }  remove access for revoke decisions
  * - { action: "close" }
+ * - { action: "reassign", itemId }
  */
 export async function POST(request: NextRequest, { params }: Params) {
 	try {
@@ -135,7 +254,7 @@ export async function POST(request: NextRequest, { params }: Params) {
 			unknown
 		>;
 
-		if (body.action === "reassign") {
+		if (body.action === "reassign" || body.action === "escalate") {
 			await escalateSelfReviewItem({
 				orgId,
 				reviewId,

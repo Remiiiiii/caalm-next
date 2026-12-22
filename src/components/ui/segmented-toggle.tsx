@@ -1,6 +1,7 @@
 "use client";
 
 import type { LucideIcon } from "lucide-react";
+import Image from "next/image";
 import type { ReactNode } from "react";
 import { cn } from "@/lib/utils";
 
@@ -8,6 +9,8 @@ export type SegmentedToggleTab<T extends string = string> = {
 	value: T;
 	label: string;
 	icon?: LucideIcon;
+	/** Public SVG path when the mark is a file icon, not a Lucide glyph. */
+	iconSrc?: string;
 	iconClassName?: string;
 	hideLabel?: boolean;
 	ariaLabel?: string;
@@ -45,7 +48,7 @@ export function SegmentedToggle<T extends string>({
 			className={cn("segmented-toggle", className)}
 			style={{
 				display: "grid",
-				gridTemplateColumns: `repeat(${tabCount}, minmax(0, 1fr))`,
+				gridTemplateColumns: `repeat(${tabCount}, minmax(max-content, 1fr))`,
 			}}
 		>
 			<span
@@ -76,7 +79,16 @@ export function SegmentedToggle<T extends string>({
 							tab.hideLabel ? "px-2.5" : "px-3",
 						)}
 					>
-						{Icon ? (
+						{tab.iconSrc ? (
+							<Image
+								src={tab.iconSrc}
+								alt=""
+								width={16}
+								height={16}
+								className={cn("h-4 w-4 shrink-0", tab.iconClassName)}
+								aria-hidden
+							/>
+						) : Icon ? (
 							<Icon
 								className={cn("h-4 w-4 shrink-0", tab.iconClassName)}
 								aria-hidden

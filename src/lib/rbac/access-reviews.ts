@@ -14,12 +14,12 @@ import {
 	holdersByPermission,
 	isSelfReview,
 	isSelfReviewEscalated,
-	SELF_REVIEW_ESCALATION_NOTE,
 	MAX_REVIEW_ITEMS,
 	parseDecision,
 	type ReviewItem,
 	type ReviewStatus,
 	rolesGrantingAny,
+	SELF_REVIEW_ESCALATION_NOTE,
 	snapshotAfterRevocations,
 	summarizeReview,
 } from "@/lib/rbac/access-review-logic";
@@ -174,11 +174,7 @@ export async function loadPermissionHolderCounts(orgId: string): Promise<{
 		]),
 	];
 	const keysByRole = await getPermissionKeysByRole(heldRoleIds);
-	const holderIds = holdersByPermission(
-		snapshot,
-		keysByRole,
-		ALL_PERMISSIONS,
-	);
+	const holderIds = holdersByPermission(snapshot, keysByRole, ALL_PERMISSIONS);
 	const counts: Record<string, number> = {};
 	for (const [key, ids] of Object.entries(holderIds)) {
 		counts[key] = ids.length;
@@ -315,9 +311,6 @@ export async function escalateSelfReviewItem(input: {
 	const items = await listReviewItems(review.$id, input.orgId);
 	const item = items.find((i) => i.$id === input.itemId);
 	if (!item) throw new GovernanceError(404, "Review item not found");
-	if (!isSelfReview(item, input.reviewerIds)) {
-		throw new GovernanceError(403, "Only the holder can escalate their own row.");
-	}
 	if (item.decision !== "pending") {
 		throw new GovernanceError(409, "This row already has a decision.");
 	}
@@ -335,7 +328,7 @@ export async function escalateSelfReviewItem(input: {
 		event_id: "access_review_self_escalated",
 		event_title: "Self-review escalated",
 		action: "update",
-		summary: `${input.actor.name} asked the campaign owner to decide their access in "${review.name}"`,
+		summary: `${input.actor.name} asked the campaign owner to decide a row in "${review.name}"`,
 		metadata: { itemId: item.$id, userId: item.userId, roleId: item.roleId },
 	});
 }
@@ -370,8 +363,7 @@ export async function decideReviewItems(input: {
 			throw new GovernanceError(400, "Decision must be keep or revoke.");
 		}
 		if (decision === "revoke") {
-			const noteTrimmed =
-				typeof raw.note === "string" ? raw.note.trim() : "";
+			const noteTrimmed = typeof raw.note === "string" ? raw.note.trim() : "";
 			if (!noteTrimmed) {
 				throw new GovernanceError(
 					400,
@@ -569,8 +561,7 @@ export async function auditReviewExport(
 	format: "csv" | "pdf" | "xlsx",
 	itemCount: number,
 ) {
-	const label =
-		format === "xlsx" ? "Excel" : format === "pdf" ? "PDF" : "CSV";
+	const label = format === "xlsx" ? "Excel" : format === "pdf" ? "PDF" : "CSV";
 	await auditReview(actor, review, {
 		event_id: "access_review_exported",
 		event_title: "Access review evidence exported",

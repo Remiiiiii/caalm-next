@@ -3,18 +3,30 @@
 import {
 	ArrowLeft,
 	Check,
-	Download,
-	FileSpreadsheet,
+	PackageCheck,
+	RefreshCw,
 	ShieldX,
+	SkipForward,
+	StairsArrowUpRight,
 	UserRound,
 	X,
 } from "lucide-react";
+import Image from "next/image";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useMemo, useState } from "react";
+import { AnimatedBar } from "@/components/ui/animated-bar";
 import Avatar from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
+import { CaalmFilterSelect } from "@/components/ui/CaalmFilterSelect";
 import { Card, CardContent } from "@/components/ui/card";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
+import {
+	AppDropdownMenuContent,
+	AppDropdownMenuItem,
+	DropdownMenu,
+	DropdownMenuSeparator,
+	DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
 import { GlassCardSkeleton } from "@/components/ui/glass-skeletons";
 import { Label } from "@/components/ui/label";
 import { PageIndex } from "@/components/ui/page-index";
@@ -22,25 +34,26 @@ import { SearchField } from "@/components/ui/search-field";
 import { SegmentedToggle } from "@/components/ui/segmented-toggle";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Textarea } from "@/components/ui/textarea";
-import {
-	PERMISSION_DEFINITIONS,
-	isSensitivePermission,
-} from "@/constants/permissions";
+import { PERMISSION_DEFINITIONS } from "@/constants/permissions";
 import { useOrganization } from "@/contexts/OrganizationContext";
 import { useToast } from "@/hooks/use-toast";
 import { toUserFacingErrorMessage } from "@/lib/errors/user-facing";
-import { closeBlocker } from "@/lib/rbac/access-review-logic";
-import { formatUserLastActiveLabel } from "@/lib/users/user-management-display";
+import {
+	closeBlocker,
+	SELF_REVIEW_ESCALATION_NOTE,
+} from "@/lib/rbac/access-review-logic";
+import { isSensitivePermission } from "@/lib/rbac/role-admin-helpers";
 import { cn } from "@/lib/utils";
 
 type Decision = "pending" | "keep" | "revoke";
 
-type QueueFilter =
-	| "all"
-	| "pending"
-	| "keep"
-	| "revoke"
-	| "attention";
+type QueueFilter = "all" | "pending" | "keep" | "revoke" | "attention";
+
+interface ReviewedPermission {
+	key: string;
+	holderCount: number;
+	sensitive: boolean;
+}
 
 interface ReviewItem {
 	$id: string;
@@ -59,8 +72,16 @@ interface ReviewItem {
 	isSelf: boolean;
 	selfEscalated: boolean;
 	reviewedPermissionKeys: string[];
+	reviewedPermissions: ReviewedPermission[];
 	lastActiveAt: string | null;
 	otherRoleNames: string[];
+	avatarUrl: string | null;
+	holderMissing: boolean;
+	grantedAt: string | null;
+	roleHolderCount: number;
+	narrowlyHeldCount: number;
+	sodPairs: Array<[string, string]>;
+	revokeWouldLockOutOrg: boolean;
 }
 
 interface ReviewSummary {
@@ -78,9 +99,12 @@ interface ReviewInfo {
 	status: "open" | "closed";
 	dueAt?: string | null;
 	permissionKeys?: string[];
+	$createdAt?: string;
+	createdByName?: string | null;
 }
 
-const PERM_PAGE_SIZE = 12;
+const QUEUE_PREVIEW = 8;
+const PERMISSION_PAGE_SIZE = 12;
 
 const permByKey = new Map(
 	PERMISSION_DEFINITIONS.map((p) => [p.key, p] as const),
@@ -92,21 +116,69 @@ function decisionLabel(decision: Decision): string {
 	return "Pending";
 }
 
+function lastActiveHeadline(iso?: string | null): string {
+	if (!iso) return "Unknown";
+	const date = new Date(iso);
+	if (Number.isNaN(date.getTime())) return "Unknown";
+	const days = Math.floor((Date.now() - date.getTime()) / 86_400_000);
+	if (days <= 0) return "Today";
+	if (days === 1) return "Yesterday";
+	if (days < 30) return `${days} days ago`;
+	const months = Math.max(1, Math.floor(days / 30));
+	if (months < 12) return `${months} month${months === 1 ? "" : "s"} ago`;
+	const years = Math.floor(months / 12);
+	return `${years} year${years === 1 ? "" : "s"} ago`;
+}
+
+function formatDay(iso?: string | null): string {
+	if (!iso) return "Unknown";
+	const date = new Date(iso);
+	if (Number.isNaN(date.getTime())) return "Unknown";
+	return date.toLocaleDateString("en-GB", {
+		day: "numeric",
+		month: "short",
+		year: "numeric",
+	});
+}
+
+function permissionCopy(key: string): { name: string; description: string } {
+	const def = permByKey.get(key);
+	const name = def?.name?.trim() || key;
+	const description =
+		def?.description?.trim() || `Allows the holder to ${name.toLowerCase()}`;
+	return { name, description };
+}
+
+function permissionName(key: string): string {
+	return permByKey.get(key)?.name?.trim() || key;
+}
+
+function needsAttention(item: ReviewItem): boolean {
+	if (item.decision !== "pending") return false;
+	return item.isSelf || item.holderMissing || item.selfEscalated;
+}
+
 const AccessReviewDetail = ({ reviewId }: { reviewId: string }) => {
 	const [loading, setLoading] = useState(true);
+	const [loadError, setLoadError] = useState<string | null>(null);
 	const [review, setReview] = useState<ReviewInfo | null>(null);
 	const [summary, setSummary] = useState<ReviewSummary | null>(null);
+	const [orgPeopleCount, setOrgPeopleCount] = useState(0);
 	const [items, setItems] = useState<ReviewItem[]>([]);
 	const [activeItemId, setActiveItemId] = useState<string | null>(null);
-	const [queueFilter, setQueueFilter] = useState<QueueFilter>("all");
+	const [queueFilter, setQueueFilter] = useState<QueueFilter>("pending");
 	const [searchQuery, setSearchQuery] = useState("");
 	const [roleFilter, setRoleFilter] = useState<string>("all");
-	const [permPage, setPermPage] = useState(1);
 	const [revokeReason, setRevokeReason] = useState("");
+	const [showKeys, setShowKeys] = useState(false);
+	const [sensitivePage, setSensitivePage] = useState(1);
+	const [routinePage, setRoutinePage] = useState(1);
+	const [queueExpanded, setQueueExpanded] = useState(false);
 	const [deciding, setDeciding] = useState(false);
 	const [escalating, setEscalating] = useState(false);
 	const [applyOpen, setApplyOpen] = useState(false);
 	const [closeOpen, setCloseOpen] = useState(false);
+	const [exportFormat, setExportFormat] = useState<"xlsx" | "pdf">("xlsx");
 	const router = useRouter();
 	const { toast } = useToast();
 	const { orgId } = useOrganization();
@@ -117,28 +189,41 @@ const AccessReviewDetail = ({ reviewId }: { reviewId: string }) => {
 		[orgId],
 	);
 
-	const load = useCallback(async () => {
-		setLoading(true);
-		try {
-			const response = await fetch(`/api/admin/access-reviews/${reviewId}`, {
-				headers: orgHeaders,
-			});
-			const data = await response.json();
-			if (data.success) {
-				setReview(data.data.review);
-				setSummary(data.data.summary);
-				setItems(data.data.items);
-			} else {
-				toast({
-					title: "Error",
-					description: data.error || "Failed to load access review",
-					variant: "destructive",
+	const load = useCallback(
+		async (opts?: { silent?: boolean }) => {
+			if (!opts?.silent) setLoading(true);
+			setLoadError(null);
+			try {
+				const response = await fetch(`/api/admin/access-reviews/${reviewId}`, {
+					headers: orgHeaders,
 				});
+				const data = await response.json();
+				if (data.success) {
+					setReview(data.data.review);
+					setSummary(data.data.summary);
+					setOrgPeopleCount(data.data.orgPeopleCount ?? 0);
+					setItems(data.data.items);
+				} else {
+					const message = data.error || "Failed to load access review";
+					setLoadError(message);
+					if (!opts?.silent) {
+						setReview(null);
+						setSummary(null);
+					}
+				}
+			} catch (error) {
+				setLoadError(
+					toUserFacingErrorMessage(
+						error,
+						"Could not load this access review. Try again.",
+					),
+				);
+			} finally {
+				setLoading(false);
 			}
-		} finally {
-			setLoading(false);
-		}
-	}, [reviewId, orgHeaders, toast]);
+		},
+		[reviewId, orgHeaders],
+	);
 
 	useEffect(() => {
 		void load();
@@ -149,8 +234,18 @@ const AccessReviewDetail = ({ reviewId }: { reviewId: string }) => {
 		for (const item of items) {
 			if (item.roleName) names.add(item.roleName);
 		}
-		return [...names].sort((a, b) => a.localeCompare(b));
+		return [
+			{ value: "all", label: "All roles" },
+			...[...names]
+				.sort((a, b) => a.localeCompare(b))
+				.map((name) => ({ value: name, label: name })),
+		];
 	}, [items]);
+
+	const attentionCount = useMemo(
+		() => items.filter(needsAttention).length,
+		[items],
+	);
 
 	const filteredItems = useMemo(() => {
 		const q = searchQuery.trim().toLowerCase();
@@ -161,9 +256,7 @@ const AccessReviewDetail = ({ reviewId }: { reviewId: string }) => {
 			if (queueFilter === "pending") return item.decision === "pending";
 			if (queueFilter === "keep") return item.decision === "keep";
 			if (queueFilter === "revoke") return item.decision === "revoke";
-			if (queueFilter === "attention") {
-				return item.isSelf && item.decision === "pending";
-			}
+			if (queueFilter === "attention") return needsAttention(item);
 			return true;
 		});
 	}, [items, searchQuery, roleFilter, queueFilter]);
@@ -178,41 +271,65 @@ const AccessReviewDetail = ({ reviewId }: { reviewId: string }) => {
 		}
 	}, [filteredItems, activeItemId]);
 
-	const activeItem =
-		filteredItems.find((i) => i.$id === activeItemId) ??
-		items.find((i) => i.$id === activeItemId) ??
-		null;
+	const activeItem = filteredItems.find((i) => i.$id === activeItemId) ?? null;
 
 	useEffect(() => {
-		setPermPage(1);
 		setRevokeReason("");
+		setShowKeys(false);
+		setSensitivePage(1);
+		setRoutinePage(1);
 	}, [activeItemId]);
 
 	const permissionRows = useMemo(() => {
 		if (!activeItem) return [];
-		return activeItem.reviewedPermissionKeys.map((key) => {
-			const def = permByKey.get(key);
-			return {
+		const rows =
+			activeItem.reviewedPermissions ??
+			activeItem.reviewedPermissionKeys.map((key) => ({
 				key,
-				name: def?.name ?? key,
-				description: def?.description?.trim() || "",
+				holderCount: 0,
 				sensitive: isSensitivePermission(key),
-			};
+			}));
+		return rows.map((row) => {
+			const copy = permissionCopy(row.key);
+			return { ...row, ...copy };
 		});
 	}, [activeItem]);
 
-	const permTotalPages = Math.max(
+	const sensitiveRows = permissionRows.filter((row) => row.sensitive);
+	const routineRows = permissionRows.filter((row) => !row.sensitive);
+	const sensitivePageCount = Math.max(
 		1,
-		Math.ceil(permissionRows.length / PERM_PAGE_SIZE),
+		Math.ceil(sensitiveRows.length / PERMISSION_PAGE_SIZE),
 	);
-	const permSlice = permissionRows.slice(
-		(permPage - 1) * PERM_PAGE_SIZE,
-		permPage * PERM_PAGE_SIZE,
+	const sensitivePageSafe = Math.min(sensitivePage, sensitivePageCount);
+	const sensitivePageRows = sensitiveRows.slice(
+		(sensitivePageSafe - 1) * PERMISSION_PAGE_SIZE,
+		sensitivePageSafe * PERMISSION_PAGE_SIZE,
+	);
+	const routinePageCount = Math.max(
+		1,
+		Math.ceil(routineRows.length / PERMISSION_PAGE_SIZE),
+	);
+	const routinePageSafe = Math.min(routinePage, routinePageCount);
+	const routinePageRows = routineRows.slice(
+		(routinePageSafe - 1) * PERMISSION_PAGE_SIZE,
+		routinePageSafe * PERMISSION_PAGE_SIZE,
 	);
 
-	const decidedCount = summary
-		? summary.total - summary.pending
+	const decidedCount = summary ? summary.total - summary.pending : 0;
+	const queueVisible = queueExpanded
+		? filteredItems
+		: filteredItems.slice(0, QUEUE_PREVIEW);
+	const queueHidden = Math.max(0, filteredItems.length - QUEUE_PREVIEW);
+	const activeIndex = activeItem
+		? items.findIndex((i) => i.$id === activeItem.$id) + 1
 		: 0;
+
+	const advanceFrom = (itemId: string) => {
+		const idx = filteredItems.findIndex((i) => i.$id === itemId);
+		const next = filteredItems[idx + 1] ?? filteredItems[idx - 1];
+		if (next) setActiveItemId(next.$id);
+	};
 
 	const postDecision = async (
 		itemId: string,
@@ -237,14 +354,15 @@ const AccessReviewDetail = ({ reviewId }: { reviewId: string }) => {
 				title: "Saved",
 				description: "Decision recorded.",
 			});
-			await load();
-			const idx = filteredItems.findIndex((i) => i.$id === itemId);
-			const next = filteredItems[idx + 1] ?? filteredItems[idx - 1];
-			if (next) setActiveItemId(next.$id);
+			await load({ silent: true });
+			advanceFrom(itemId);
 		} catch (error) {
 			toast({
-				title: "Error",
-				description: toUserFacingErrorMessage(error),
+				title: "Could not save",
+				description: toUserFacingErrorMessage(
+					error,
+					"The decision did not save. Try again.",
+				),
 				variant: "destructive",
 			});
 		} finally {
@@ -252,13 +370,13 @@ const AccessReviewDetail = ({ reviewId }: { reviewId: string }) => {
 		}
 	};
 
-	const escalateSelf = async (itemId: string) => {
+	const escalateItem = async (itemId: string) => {
 		setEscalating(true);
 		try {
 			const response = await fetch(`/api/admin/access-reviews/${reviewId}`, {
 				method: "POST",
 				headers: { "Content-Type": "application/json", ...orgHeaders },
-				body: JSON.stringify({ action: "reassign", itemId }),
+				body: JSON.stringify({ action: "escalate", itemId }),
 			});
 			const data = await response.json();
 			if (!data.success) {
@@ -268,11 +386,14 @@ const AccessReviewDetail = ({ reviewId }: { reviewId: string }) => {
 				title: "Escalated",
 				description: "The campaign owner can decide this row.",
 			});
-			await load();
+			await load({ silent: true });
 		} catch (error) {
 			toast({
-				title: "Error",
-				description: toUserFacingErrorMessage(error),
+				title: "Could not escalate",
+				description: toUserFacingErrorMessage(
+					error,
+					"This row could not be sent to the campaign owner.",
+				),
 				variant: "destructive",
 			});
 		} finally {
@@ -292,9 +413,9 @@ const AccessReviewDetail = ({ reviewId }: { reviewId: string }) => {
 		}
 		toast({
 			title: "Applied",
-			description: `${data.data.applied} role${data.data.applied === 1 ? "" : "s"} revoked`,
+			description: `${data.data.applied} ${data.data.applied === 1 ? "role" : "roles"} revoked`,
 		});
-		await load();
+		await load({ silent: true });
 	};
 
 	const closeReview = async () => {
@@ -308,7 +429,7 @@ const AccessReviewDetail = ({ reviewId }: { reviewId: string }) => {
 			throw new Error(data.error || "Failed to close review");
 		}
 		toast({ title: "Closed", description: "Access review closed" });
-		await load();
+		await load({ silent: true });
 	};
 
 	const exportUrl = (format: "csv" | "pdf" | "xlsx") =>
@@ -319,15 +440,38 @@ const AccessReviewDetail = ({ reviewId }: { reviewId: string }) => {
 
 	if (loading) {
 		return (
-			<div className="page-container space-y-6 py-6">
+			<div
+				className="page-container space-y-6 py-6"
+				role="status"
+				aria-busy="true"
+			>
 				<Skeleton className="h-8 w-24" />
 				<Skeleton className="h-10 w-72" />
-				<GlassCardSkeleton>
-					<div className="grid gap-4 lg:grid-cols-[300px_1fr]">
+				<Skeleton className="h-16 w-full" />
+				<div className="grid gap-4 lg:grid-cols-[300px_1fr]">
+					<GlassCardSkeleton title={false} subtitle={false}>
 						<Skeleton className="h-64 w-full" />
+					</GlassCardSkeleton>
+					<GlassCardSkeleton title={false} subtitle={false}>
 						<Skeleton className="h-96 w-full" />
-					</div>
-				</GlassCardSkeleton>
+					</GlassCardSkeleton>
+				</div>
+			</div>
+		);
+	}
+
+	if (loadError && (!review || !summary)) {
+		return (
+			<div className="page-container space-y-4 py-6">
+				<p className="text-sm text-slate-700">{loadError}</p>
+				<Button
+					type="button"
+					className="btn-primary"
+					onClick={() => void load()}
+				>
+					<RefreshCw className="h-4 w-4" />
+					Try again
+				</Button>
 			</div>
 		);
 	}
@@ -335,7 +479,7 @@ const AccessReviewDetail = ({ reviewId }: { reviewId: string }) => {
 	if (!review || !summary) {
 		return (
 			<div className="page-container py-6">
-				<p className="text-center text-slate-600">Access review not found</p>
+				<p className="text-sm text-slate-600">Access review not found</p>
 			</div>
 		);
 	}
@@ -343,17 +487,32 @@ const AccessReviewDetail = ({ reviewId }: { reviewId: string }) => {
 	const selfPending = items.filter(
 		(i) => i.isSelf && i.decision === "pending" && !i.selfEscalated,
 	).length;
+	const scopeCount = review.permissionKeys?.length ?? 0;
+
+	const tryRevoke = (item: ReviewItem) => {
+		if (item.revokeWouldLockOutOrg) return;
+		if (revokeReason.trim().length === 0) {
+			toast({
+				title: "Reason needed",
+				description: "Add a short reason before you revoke access.",
+				variant: "destructive",
+			});
+			document.getElementById("revoke-reason")?.focus();
+			return;
+		}
+		void postDecision(item.$id, "revoke", revokeReason);
+	};
 
 	return (
-		<div className="page-container space-y-6 py-6">
+		<div className="page-container space-y-6 py-6 pb-24">
 			<Button
 				variant="ghost"
 				size="sm"
-				className="shrink-0 border border-white/40 bg-white/20 text-slate-600 backdrop-blur transition-all duration-300 hover:bg-white/30 hover:text-slate-700"
+				className="shrink-0 text-slate-600 hover:text-slate-700"
 				onClick={() => router.push("/dashboard/admin/access-reviews")}
 			>
 				<ArrowLeft className="h-4 w-4" />
-				Back
+				Back to access reviews
 			</Button>
 
 			<div className="flex flex-col gap-4 lg:flex-row lg:items-start lg:justify-between">
@@ -364,78 +523,90 @@ const AccessReviewDetail = ({ reviewId }: { reviewId: string }) => {
 							className={cn(
 								"caalm-pill",
 								review.status === "open"
-									? "border-green/30 bg-green/10 text-greenInk"
+									? "border-blue/30 bg-blue/10 text-blueInk"
 									: "border-slate-300 bg-white/50 text-slate-600",
 							)}
 						>
 							{review.status === "open" ? "Open" : "Closed"}
 						</span>
 					</div>
+					<p className="mt-1 text-sm text-slate-600">
+						Started {formatDay(review.$createdAt)}
+						{review.createdByName ? ` by ${review.createdByName}` : ""}
+						{review.dueAt ? ` · Due ${formatDay(review.dueAt)}` : ""}
+						{` · ${scopeCount} permission${scopeCount === 1 ? "" : "s"} in scope`}
+					</p>
 				</div>
 				<div className="flex flex-wrap gap-2">
-					<Button
-						type="button"
-						variant="ghost"
-						className="border border-white/40 bg-white/20 text-slate-600 hover:bg-white/30"
-						onClick={() => window.open(exportUrl("xlsx"), "_blank")}
-					>
-						<FileSpreadsheet className="h-4 w-4" />
-						Export Excel
-					</Button>
-					<Button
-						type="button"
-						variant="ghost"
-						className="border border-white/40 bg-white/20 text-slate-600 hover:bg-white/30"
-						onClick={() => window.open(exportUrl("pdf"), "_blank")}
-					>
-						<Download className="h-4 w-4" />
-						Export PDF
-					</Button>
+					<SegmentedToggle<"xlsx" | "pdf">
+						value={exportFormat}
+						onChange={(format) => {
+							setExportFormat(format);
+							window.open(exportUrl(format), "_blank");
+						}}
+						ariaLabel="Export format"
+						tabs={[
+							{
+								value: "xlsx",
+								label: "Excel",
+								iconSrc: "/assets/icons/file-excel.svg",
+								ariaLabel: "Export Excel",
+							},
+							{
+								value: "pdf",
+								label: "PDF",
+								iconSrc: "/assets/icons/file-pdf.svg",
+								ariaLabel: "Export PDF",
+							},
+						]}
+					/>
+					<a className="sr-only" href={exportUrl("csv")}>
+						Export CSV
+					</a>
 				</div>
 			</div>
 
-			<div className="rounded-lg border border-slate-200 bg-white/40 px-4 py-3">
-				<div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
-					<p className="text-sm text-slate-700">
-						<span className="font-semibold tabular-nums">{decidedCount}</span> of{" "}
-						<span className="tabular-nums">{summary.total}</span> decided
-						<span className="text-slate-500">
-							{" "}
-							· {summary.pending} still need a decision
-						</span>
-					</p>
-					<p className="text-sm text-slate-600">
-						{summary.keep} keep · {summary.revoke} revoke ·{" "}
-						{summary.revokeApplied} applied
-					</p>
-				</div>
-				<div
-					className="mt-2 h-2 overflow-hidden rounded-full bg-slate-200"
-					role="progressbar"
-					aria-valuenow={decidedCount}
-					aria-valuemin={0}
-					aria-valuemax={summary.total}
-				>
-					<div
-						className="h-full bg-[#078FAB] transition-all duration-300"
-						style={{
-							width:
-								summary.total > 0
-									? `${Math.round((decidedCount / summary.total) * 100)}%`
-									: "0%",
-						}}
+			<Card className="glass-card overflow-hidden">
+				<div className="glass-card-cap" />
+				<CardContent className="space-y-2 p-4">
+					<div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
+						<p className="text-sm text-slate-700">
+							<span className="font-semibold tabular-nums">{decidedCount}</span>{" "}
+							of <span className="tabular-nums">{summary.total}</span> decided
+							<span className="text-slate-500">
+								{" "}
+								· {summary.pending} still need a decision
+							</span>
+						</p>
+						<p className="text-sm text-slate-600">
+							{summary.keep} keep · {summary.revoke} revoke ·{" "}
+							{summary.revokeApplied} applied
+						</p>
+					</div>
+					<AnimatedBar
+						label={`${decidedCount} of ${summary.total} items decided`}
+						segments={[
+							{
+								pct:
+									summary.total > 0
+										? Math.round((decidedCount / summary.total) * 100)
+										: 0,
+								className: "bg-green",
+							},
+						]}
 					/>
-				</div>
-			</div>
+					{selfPending > 0 ? (
+						<p className="text-sm text-orangeInk">
+							{selfPending} self-review{" "}
+							{selfPending === 1 ? "row is" : "rows are"} blocking close.
+							Escalate {selfPending === 1 ? "it" : "them"} to the campaign
+							owner.
+						</p>
+					) : null}
+				</CardContent>
+			</Card>
 
 			<div className="flex flex-col gap-3 lg:flex-row lg:flex-wrap lg:items-center">
-				<SearchField
-					value={searchQuery}
-					onChange={(e) => setSearchQuery(e.target.value)}
-					placeholder="Search holders"
-					aria-label="Search review queue"
-					containerClassName="md:max-w-xs"
-				/>
 				<SegmentedToggle<QueueFilter>
 					value={queueFilter}
 					onChange={setQueueFilter}
@@ -448,101 +619,125 @@ const AccessReviewDetail = ({ reviewId }: { reviewId: string }) => {
 						{
 							value: "attention",
 							label: "Needs attention",
-							count: selfPending,
+							count: attentionCount,
+							countClassName: "text-orangeInk",
 						},
 					]}
 				/>
-				<select
+				<CaalmFilterSelect
 					value={roleFilter}
-					onChange={(e) => setRoleFilter(e.target.value)}
-					className="glass-form-control h-10 max-w-xs text-sm text-slate-700"
-					aria-label="Filter by role"
-				>
-					<option value="all">All roles</option>
-					{roleOptions.map((name) => (
-						<option key={name} value={name}>
-							{name}
-						</option>
-					))}
-				</select>
+					onChange={setRoleFilter}
+					ariaLabel="Filter by role"
+					options={roleOptions}
+				/>
 			</div>
 
-			{filteredItems.length === 0 ? (
-				<Card className="glass-card overflow-hidden">
+			<div className="grid items-start gap-4 lg:grid-cols-[300px_1fr]">
+				<Card className="glass-card flex h-fit max-h-[70vh] flex-col overflow-hidden">
 					<div className="glass-card-cap" />
-					<CardContent className="py-12 text-center text-sm text-slate-600">
-						Nothing matches this filter.{" "}
-						<button
-							type="button"
-							className="text-blueInk underline"
-							onClick={() => {
-								setSearchQuery("");
-								setRoleFilter("all");
-								setQueueFilter("all");
-							}}
-						>
-							Clear filters
-						</button>
+					<div className="flex shrink-0 items-center justify-between px-4 pt-3 pb-2">
+						<p className="caption text-slate-500">Queue</p>
+						<p className="caption text-slate-500">{summary.pending} pending</p>
+					</div>
+					<div className="shrink-0 px-3 pb-2">
+						<SearchField
+							value={searchQuery}
+							onChange={(e) => setSearchQuery(e.target.value)}
+							placeholder="Search holders"
+							aria-label="Search review queue"
+							containerClassName="w-full"
+						/>
+					</div>
+					<CardContent className="min-h-0 flex-1 overflow-y-auto p-3 pt-0">
+						{filteredItems.length === 0 ? (
+							<p className="px-1 py-6 text-center text-sm text-slate-600">
+								Nothing matches this filter.{" "}
+								<button
+									type="button"
+									className="text-blueInk underline"
+									onClick={() => {
+										setSearchQuery("");
+										setRoleFilter("all");
+										setQueueFilter("all");
+									}}
+								>
+									Clear filters
+								</button>
+							</p>
+						) : (
+							<>
+								<ul className="space-y-1">
+									{queueVisible.map((item) => {
+										const active = item.$id === activeItemId;
+										const decided = item.decision !== "pending";
+										return (
+											<li key={item.$id}>
+												<button
+													type="button"
+													onClick={() => setActiveItemId(item.$id)}
+													className={cn(
+														"flex w-full items-start gap-2 rounded-lg px-2 py-2 text-left transition-colors",
+														active ? "bg-blue/10" : "hover:bg-slate-100/80",
+														decided && "opacity-70",
+													)}
+												>
+													<span className="min-w-0 flex-1">
+														<span className="flex items-center justify-between gap-2">
+															<span className="truncate text-sm font-medium text-slate-700">
+																{item.userName || "Unknown user"}
+															</span>
+															<span className="flex shrink-0 items-center gap-1">
+																{item.isSelf ? (
+																	<span className="caalm-pill border-orange/30 bg-orange/10 text-orangeInk">
+																		Self
+																	</span>
+																) : null}
+																{item.holderMissing ? (
+																	<span className="caalm-pill border-red/30 bg-red/10 text-redInk">
+																		Finding
+																	</span>
+																) : null}
+															</span>
+														</span>
+														<span className="block truncate text-xs text-slate-500">
+															{item.roleName || item.roleId}
+														</span>
+													</span>
+													{decided ? (
+														<span className="text-xs font-semibold text-slate-500">
+															{decisionLabel(item.decision)}
+														</span>
+													) : null}
+												</button>
+											</li>
+										);
+									})}
+								</ul>
+								{!queueExpanded && queueHidden > 0 ? (
+									<button
+										type="button"
+										className="mt-2 px-2 text-sm text-blueInk underline"
+										onClick={() => setQueueExpanded(true)}
+									>
+										+ {queueHidden} more
+									</button>
+								) : null}
+							</>
+						)}
 					</CardContent>
 				</Card>
-			) : (
-				<div className="grid gap-4 lg:grid-cols-[300px_1fr]">
-					<Card className="glass-card h-fit max-h-[70vh] overflow-hidden lg:sticky lg:top-4">
-						<div className="glass-card-cap" />
-						<CardContent className="max-h-[calc(70vh-8px)] overflow-y-auto p-2">
-							<ul className="space-y-1">
-								{filteredItems.map((item) => {
-									const active = item.$id === activeItemId;
-									return (
-										<li key={item.$id}>
-											<button
-												type="button"
-												onClick={() => setActiveItemId(item.$id)}
-												className={cn(
-													"flex w-full items-start gap-2 rounded-lg px-2 py-2 text-left transition-colors",
-													active
-														? "bg-blue/10"
-														: "hover:bg-slate-100/80",
-													item.decision !== "pending" && "opacity-80",
-												)}
-											>
-												<span
-													className={cn(
-														"mt-1.5 h-2 w-2 shrink-0 rounded-full",
-														item.decision === "keep" && "bg-greenInk",
-														item.decision === "revoke" && "bg-redInk",
-														item.decision === "pending" && "bg-orangeInk",
-													)}
-													aria-hidden
-												/>
-												<span className="min-w-0 flex-1">
-													<span className="block truncate text-sm font-medium text-slate-700">
-														{item.userName || "Unknown"}
-													</span>
-													<span className="block truncate text-xs text-slate-500">
-														{item.roleName || item.roleId}
-													</span>
-												</span>
-												<span className="text-[10px] font-semibold uppercase text-slate-500">
-													{decisionLabel(item.decision)}
-												</span>
-											</button>
-										</li>
-									);
-								})}
-							</ul>
-						</CardContent>
-					</Card>
 
-					{activeItem ? (
-						<Card className="glass-card overflow-hidden">
-							<div className="glass-card-cap" />
-							<CardContent className="space-y-5 p-4 sm:p-6">
+				{activeItem ? (
+					<Card className="glass-card overflow-hidden">
+						<div className="glass-card-cap" />
+						<CardContent className="space-y-5 p-4 sm:p-6">
+							<div className="flex flex-col gap-3 lg:flex-row lg:items-start lg:justify-between">
 								<div className="flex items-center gap-3">
 									<Avatar
-										name={activeItem.userName || "Unknown"}
+										name={activeItem.userName || "Unknown user"}
 										userId={activeItem.userId}
 										size="md"
+										imageUrl={activeItem.avatarUrl ?? undefined}
 									/>
 									<div>
 										<p className="text-base font-semibold text-slate-700">
@@ -553,204 +748,437 @@ const AccessReviewDetail = ({ reviewId }: { reviewId: string }) => {
 											{activeItem.groupName
 												? ` · via ${activeItem.groupName}`
 												: " · direct assignment"}
+											{activeIndex > 0
+												? ` · item ${activeIndex} of ${items.length}`
+												: ""}
 										</p>
 									</div>
 								</div>
-
-								<div className="grid gap-3 sm:grid-cols-2">
-									<div className="rounded-lg border border-slate-200 bg-white/50 p-3">
-										<p className="text-xs font-semibold uppercase tracking-wide text-slate-500">
-											Last active
-										</p>
-										<p className="mt-1 text-sm text-slate-700">
-											{formatUserLastActiveLabel(
-												activeItem.lastActiveAt ?? undefined,
-											)}
-										</p>
-									</div>
-									<div className="rounded-lg border border-slate-200 bg-white/50 p-3">
-										<p className="text-xs font-semibold uppercase tracking-wide text-slate-500">
-											Other roles held
-										</p>
-										<p className="mt-1 text-sm text-slate-700">
-											{activeItem.otherRoleNames.length > 0
-												? activeItem.otherRoleNames.join(", ")
-												: "None in this review"}
-										</p>
-									</div>
-								</div>
-
-								<div>
-									<h2 className="text-sm font-semibold text-slate-700">
-										Permissions this role grants in review
-									</h2>
-									<ul className="mt-2 space-y-2">
-										{permSlice.map((perm) => (
-											<li
-												key={perm.key}
-												className="flex gap-2 text-sm text-slate-700"
-											>
-												<Check
-													className="mt-0.5 h-4 w-4 shrink-0 text-greenInk"
-													aria-hidden
-												/>
-												<div>
-													<div className="flex flex-wrap items-center gap-2">
-														<span className="font-medium">{perm.name}</span>
-														{perm.sensitive ? (
-															<span className="caalm-pill border-red/30 bg-red/10 text-redInk">
-																Sensitive
-															</span>
-														) : null}
-													</div>
-													<p className="font-mono text-[10px] text-slate-500">
-														{perm.key}
-													</p>
-													{perm.description ? (
-														<p className="text-xs text-slate-600">
-															{perm.description}
-														</p>
-													) : null}
-												</div>
-											</li>
-										))}
-									</ul>
-									{permissionRows.length > PERM_PAGE_SIZE ? (
-										<div className="mt-3">
-											<PageIndex
-												page={permPage}
-												totalItems={permissionRows.length}
-												pageSize={PERM_PAGE_SIZE}
-												onPageChange={setPermPage}
-												itemLabel="permissions"
-												showRange
-											/>
-										</div>
-									) : null}
-								</div>
-
 								{!readOnly && !activeItem.appliedAt ? (
-									<div className="space-y-3 border-t border-slate-200 pt-4">
-										{activeItem.isSelf ? (
-											<div className="rounded-lg border border-orange/30 bg-orange/10 p-3 text-sm text-slate-700">
-												<p className="flex items-center gap-2 font-medium">
-													<UserRound className="h-4 w-4 text-orangeInk" />
-													You cannot certify your own access
-												</p>
-												<p className="mt-1 text-slate-600">
-													{activeItem.selfEscalated
-														? "The campaign owner can decide this row."
-														: "Escalate to the campaign owner so they can keep or revoke it."}
-												</p>
-												{!activeItem.selfEscalated ? (
-													<Button
-														type="button"
-														className="btn-primary mt-3"
-														disabled={escalating}
-														onClick={() => void escalateSelf(activeItem.$id)}
-													>
-														{escalating ? "Sending…" : "Reassign to owner"}
-													</Button>
-												) : null}
-											</div>
-										) : (
-											<>
-												<div className="space-y-2">
-													<Label htmlFor="revoke-reason" className="text-slate-700">
-														Reason for revoke (optional for keep)
-													</Label>
-													<Textarea
-														id="revoke-reason"
-														value={revokeReason}
-														onChange={(e) => setRevokeReason(e.target.value)}
-														placeholder="Required if you revoke access"
-														className="glass-form-control min-h-[80px]"
-													/>
-												</div>
-												<p className="text-xs text-slate-500">
-													Decisions save as you go.
-												</p>
-												<div className="flex flex-wrap gap-2">
-													<Button
-														type="button"
-														className="btn-primary"
+									<DropdownMenu>
+										<DropdownMenuTrigger
+											className="shad-no-focus inline-flex h-[34px] w-[34px] shrink-0 items-center justify-center rounded-full bg-transparent"
+											aria-label={`Actions for ${activeItem.userName || "Unknown user"}`}
+										>
+											<Image
+												src="/assets/icons/dots.svg"
+												alt=""
+												width={34}
+												height={34}
+											/>
+										</DropdownMenuTrigger>
+										<AppDropdownMenuContent align="end">
+											<AppDropdownMenuItem
+												icon={StairsArrowUpRight}
+												disabled={escalating || activeItem.selfEscalated}
+												onSelect={() => void escalateItem(activeItem.$id)}
+											>
+												{activeItem.selfEscalated ? "Escalated" : "Escalate"}
+											</AppDropdownMenuItem>
+											<AppDropdownMenuItem
+												icon={SkipForward}
+												onSelect={() => advanceFrom(activeItem.$id)}
+											>
+												Skip
+											</AppDropdownMenuItem>
+											{!activeItem.isSelf ? (
+												<>
+													<DropdownMenuSeparator />
+													<AppDropdownMenuItem
+														icon={PackageCheck}
 														disabled={deciding}
-														onClick={() =>
+														onSelect={() =>
 															void postDecision(activeItem.$id, "keep")
 														}
 													>
-														<Check className="h-4 w-4" />
 														Keep access
-													</Button>
+													</AppDropdownMenuItem>
+													<DropdownMenuSeparator />
+													<AppDropdownMenuItem
+														icon={ShieldX}
+														tone="danger"
+														disabled={
+															deciding || activeItem.revokeWouldLockOutOrg
+														}
+														onSelect={() => tryRevoke(activeItem)}
+													>
+														Revoke access
+													</AppDropdownMenuItem>
+												</>
+											) : null}
+											<DropdownMenuSeparator />
+											<AppDropdownMenuItem
+												icon={X}
+												disabled={Boolean(closeBlockedMessage)}
+												onSelect={() => setCloseOpen(true)}
+											>
+												Close review
+											</AppDropdownMenuItem>
+										</AppDropdownMenuContent>
+									</DropdownMenu>
+								) : null}
+							</div>
+
+							<div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+								<div className="rounded-lg border border-slate-200 bg-white/50 p-3">
+									<p className="text-xs font-semibold uppercase tracking-wide text-slate-500">
+										Last active
+									</p>
+									<p className="mt-1 text-sm font-semibold text-slate-700">
+										{lastActiveHeadline(activeItem.lastActiveAt)}
+									</p>
+									<p className="text-xs text-slate-500">
+										{formatDay(activeItem.lastActiveAt)}
+									</p>
+								</div>
+								<div className="rounded-lg border border-slate-200 bg-white/50 p-3">
+									<p className="text-xs font-semibold uppercase tracking-wide text-slate-500">
+										Holds this role
+									</p>
+									<p className="mt-1 text-sm font-semibold text-slate-700">
+										{activeItem.roleHolderCount} of {orgPeopleCount}
+									</p>
+									<p className="text-xs text-slate-500">
+										people with a role in the org
+									</p>
+								</div>
+								<div className="rounded-lg border border-slate-200 bg-white/50 p-3">
+									<p className="text-xs font-semibold uppercase tracking-wide text-slate-500">
+										Granted
+									</p>
+									<p className="mt-1 text-sm font-semibold text-slate-700">
+										{formatDay(activeItem.grantedAt)}
+									</p>
+									<p className="text-xs text-slate-500">
+										{activeItem.groupName
+											? `via ${activeItem.groupName}`
+											: "direct assignment"}
+									</p>
+								</div>
+								<div
+									className={cn(
+										"rounded-lg border p-3",
+										activeItem.narrowlyHeldCount > 0
+											? "border-orange/30 bg-orange/10"
+											: "border-slate-200 bg-white/50",
+									)}
+								>
+									<p className="text-xs font-semibold uppercase tracking-wide text-slate-500">
+										Narrowly held
+									</p>
+									<p
+										className={cn(
+											"mt-1 text-sm font-semibold",
+											activeItem.narrowlyHeldCount > 0
+												? "text-orangeInk"
+												: "text-slate-700",
+										)}
+									>
+										{`${activeItem.narrowlyHeldCount} permission${
+											activeItem.narrowlyHeldCount === 1 ? "" : "s"
+										}`}
+									</p>
+									<p className="text-xs text-slate-500">
+										no one outside this role
+									</p>
+								</div>
+							</div>
+
+							{activeItem.holderMissing ? (
+								<div className="rounded-lg border border-red/30 bg-red/10 p-3 text-sm text-slate-700">
+									<p className="font-medium text-redInk">Finding</p>
+									<p className="mt-1 text-slate-600">
+										This holder is missing from the directory. Revoke is the
+										safer choice unless you can confirm the account.
+									</p>
+								</div>
+							) : null}
+
+							{activeItem.sodPairs.length > 0 ||
+							(activeItem.isSelf && !readOnly) ? (
+								<div
+									className={cn(
+										"grid gap-3",
+										activeItem.sodPairs.length > 0 &&
+											activeItem.isSelf &&
+											!readOnly
+											? "lg:grid-cols-2"
+											: "grid-cols-1",
+									)}
+								>
+									{activeItem.sodPairs.length > 0 ? (
+										<div className="flex h-full flex-col rounded-lg border border-orange/30 bg-orange/10 p-3 text-sm text-slate-700">
+											<p className="font-medium text-orangeInk">
+												Worth a second look
+											</p>
+											<p className="mt-1 text-slate-600">
+												This role pairs{" "}
+												{permissionName(activeItem.sodPairs[0][0])} with{" "}
+												{permissionName(activeItem.sodPairs[0][1])}, so one
+												person can both clear and execute that work.
+											</p>
+										</div>
+									) : null}
+
+									{activeItem.isSelf && !readOnly ? (
+										<div className="flex h-full flex-col rounded-lg border border-orange/30 bg-orange/10 p-3 text-sm text-slate-700">
+											<p className="font-medium">
+												You cannot certify your own access
+											</p>
+											<p className="mt-1 text-slate-600">
+												{activeItem.selfEscalated
+													? "The campaign owner can decide this row."
+													: "Escalate to the campaign owner so they can keep or revoke it."}
+											</p>
+											{!activeItem.selfEscalated ? (
+												<div className="mt-auto flex justify-end pt-3">
 													<Button
 														type="button"
-														className="delete-btn"
-														disabled={
-															deciding || revokeReason.trim().length === 0
-														}
-														onClick={() =>
-															void postDecision(
-																activeItem.$id,
-																"revoke",
-																revokeReason,
-															)
-														}
+														className="btn-primary"
+														disabled={escalating}
+														onClick={() => void escalateItem(activeItem.$id)}
 													>
-														<ShieldX className="h-4 w-4" />
-														Revoke access
+														<UserRound className="h-4 w-4" />
+														Reassign to owner
 													</Button>
 												</div>
-											</>
-										)}
-									</div>
-								) : (
-									<p className="text-sm text-slate-600">
-										{activeItem.appliedAt
-											? "Revocation already applied."
-											: `Recorded: ${decisionLabel(activeItem.decision)}`}
-										{activeItem.reviewerName
-											? ` by ${activeItem.reviewerName}`
-											: ""}
-									</p>
-								)}
-							</CardContent>
-						</Card>
-					) : null}
-				</div>
-			)}
+											) : null}
+										</div>
+									) : null}
+								</div>
+							) : null}
 
-			{review.status === "open" ? (
-				<footer className="flex flex-col gap-3 border-t border-slate-200 pt-6 lg:flex-row lg:items-center lg:justify-between">
-					<p className="text-sm text-slate-600">
-						{closeBlockedMessage ??
-							"Every item has a decision. Ready to close."}
-						{selfPending > 0
-							? ` ${selfPending} self-review row${selfPending === 1 ? "" : "s"} still need escalation or an owner decision.`
-							: ""}
-					</p>
-					<div className="flex flex-wrap gap-2">
-						{summary.revokePending > 0 ? (
-							<Button
-								type="button"
-								onClick={() => setApplyOpen(true)}
-								className="delete-btn shrink-0"
-							>
-								<ShieldX className="h-4 w-4" />
-								Apply revocations
-							</Button>
-						) : null}
-						<Button
-							type="button"
-							variant="ghost"
-							disabled={Boolean(closeBlockedMessage)}
-							onClick={() => setCloseOpen(true)}
-							className="border border-white/40 bg-white/20 text-slate-600 hover:bg-white/30"
-						>
-							Close review
-						</Button>
-					</div>
+							{activeItem.revokeWouldLockOutOrg ? (
+								<div className="rounded-lg border border-orange/30 bg-orange/10 p-3 text-sm text-slate-700">
+									Revoke is blocked because this is the last person who can
+									manage roles in the organization.
+								</div>
+							) : null}
+
+							<div>
+								<div className="mb-2 flex flex-nowrap items-center justify-between gap-3">
+									<div className="flex min-w-0 flex-nowrap items-baseline gap-2">
+										<h2 className="h5 shrink-0 sidebar-gradient-text">
+											{`The ${sensitiveRows.length} sensitive permission${
+												sensitiveRows.length === 1 ? "" : "s"
+											}`}
+										</h2>
+										<p className="caption min-w-0 truncate whitespace-nowrap text-slate-500">
+											these are the ones to judge
+										</p>
+									</div>
+									<button
+										type="button"
+										className="shrink-0 text-sm text-blueInk underline"
+										onClick={() => setShowKeys((v) => !v)}
+									>
+										{showKeys ? "Hide permission keys" : "Show permission keys"}
+									</button>
+								</div>
+								{sensitiveRows.length === 0 ? (
+									<p className="text-sm text-slate-600">
+										This role grants none of the sensitive permissions in this
+										review.
+									</p>
+								) : (
+									<>
+										<div className="overflow-hidden rounded-lg border border-slate-200">
+											<table className="w-full table-fixed border-collapse text-left">
+												<colgroup>
+													<col className="w-[28%]" />
+													<col />
+													<col className="w-40" />
+													{showKeys ? <col className="w-48" /> : null}
+												</colgroup>
+												<thead>
+													<tr className="bg-slate-100/80 text-xs font-semibold uppercase tracking-wide text-slate-500">
+														<th className="px-3 py-2 text-left font-semibold">
+															Permission
+														</th>
+														<th className="px-3 py-2 text-left font-semibold">
+															What it allows
+														</th>
+														<th className="px-3 py-2 text-left font-semibold whitespace-nowrap">
+															Held by, org-wide
+														</th>
+														{showKeys ? (
+															<th className="px-3 py-2 text-left font-semibold">
+																Key
+															</th>
+														) : null}
+													</tr>
+												</thead>
+												<tbody>
+													{sensitivePageRows.map((perm) => (
+														<tr
+															key={perm.key}
+															className="border-t border-slate-200 text-sm text-slate-700"
+														>
+															<td className="px-3 py-2 align-top">
+																<div className="flex min-w-0 items-start gap-2">
+																	<Check
+																		className="mt-0.5 h-4 w-4 shrink-0 text-greenInk"
+																		role="img"
+																		aria-label="Granted"
+																	/>
+																	<p className="min-w-0 truncate font-medium">
+																		{perm.name}
+																	</p>
+																</div>
+															</td>
+															<td className="px-3 py-2 align-top">
+																<p className="truncate text-sm text-slate-600">
+																	{perm.description}
+																</p>
+															</td>
+															<td
+																className={cn(
+																	"px-3 py-2 align-top whitespace-nowrap text-left text-sm tabular-nums",
+																	perm.holderCount <= 4
+																		? "font-semibold text-orangeInk"
+																		: "text-slate-600",
+																)}
+															>
+																{perm.holderCount}{" "}
+																{perm.holderCount === 1 ? "person" : "people"}
+															</td>
+															{showKeys ? (
+																<td className="px-3 py-2 align-top">
+																	<p className="truncate text-left text-xs text-slate-500">
+																		{perm.key}
+																	</p>
+																</td>
+															) : null}
+														</tr>
+													))}
+												</tbody>
+											</table>
+										</div>
+										<PageIndex
+											page={sensitivePageSafe}
+											totalItems={sensitiveRows.length}
+											pageSize={PERMISSION_PAGE_SIZE}
+											onPageChange={setSensitivePage}
+											hideWhenSinglePage
+											showRange
+											itemLabel="permissions"
+											className="mt-3"
+										/>
+									</>
+								)}
+							</div>
+
+							{routineRows.length > 0 ? (
+								<div>
+									<p className="mb-2 text-sm text-slate-700">
+										The other {routineRows.length}{" "}
+										{routineRows.length === 1 ? "is" : "are"} routine
+									</p>
+									<ul className="space-y-2">
+										{routinePageRows.map((perm) => (
+											<li
+												key={perm.key}
+												className="flex flex-nowrap items-center justify-between gap-3 text-sm text-slate-700"
+											>
+												<div className="flex shrink-0 items-center gap-2">
+													<Check
+														className="h-4 w-4 shrink-0 text-greenInk"
+														role="img"
+														aria-label="Granted"
+													/>
+													<p className="whitespace-nowrap font-medium">
+														{perm.name}
+													</p>
+												</div>
+												<p className="min-w-0 flex-1 truncate text-sm text-slate-600">
+													{perm.description}
+												</p>
+												<p className="shrink-0 whitespace-nowrap text-left text-sm tabular-nums text-slate-500">
+													{perm.holderCount}{" "}
+													{perm.holderCount === 1 ? "person" : "people"}
+												</p>
+												{showKeys ? (
+													<p className="w-40 shrink-0 truncate text-xs text-slate-500">
+														{perm.key}
+													</p>
+												) : null}
+											</li>
+										))}
+									</ul>
+									<PageIndex
+										page={routinePageSafe}
+										totalItems={routineRows.length}
+										pageSize={PERMISSION_PAGE_SIZE}
+										onPageChange={setRoutinePage}
+										hideWhenSinglePage
+										showRange
+										itemLabel="permissions"
+										className="mt-3"
+									/>
+								</div>
+							) : null}
+
+							{!readOnly && !activeItem.appliedAt && !activeItem.isSelf ? (
+								<div className="space-y-2">
+									<Label htmlFor="revoke-reason" className="text-slate-700">
+										Reason · required to revoke
+									</Label>
+									<Textarea
+										id="revoke-reason"
+										value={revokeReason}
+										onChange={(e) => setRevokeReason(e.target.value)}
+										placeholder="Kept in the audit trail"
+										className="glass-form-control min-h-[80px]"
+									/>
+									<p className="text-xs text-slate-500">
+										Decisions save as you go.
+									</p>
+								</div>
+							) : (
+								<p className="text-sm text-slate-600">
+									{activeItem.appliedAt
+										? "Revocation already applied."
+										: readOnly
+											? `Recorded: ${decisionLabel(activeItem.decision)}`
+											: null}
+									{activeItem.reviewerName
+										? ` by ${activeItem.reviewerName}`
+										: ""}
+									{activeItem.note &&
+									activeItem.note !== SELF_REVIEW_ESCALATION_NOTE
+										? ` · ${activeItem.note}`
+										: ""}
+								</p>
+							)}
+						</CardContent>
+					</Card>
+				) : (
+					<Card className="glass-card overflow-hidden">
+						<div className="glass-card-cap" />
+						<CardContent className="py-12 text-center text-sm text-slate-600">
+							Pick a holder from the queue, or clear the filters.
+						</CardContent>
+					</Card>
+				)}
+			</div>
+
+			{review.status === "open" && summary.revokePending > 0 ? (
+				<footer className="flex flex-col gap-3 border-t border-slate-200 pt-6 lg:flex-row lg:items-center lg:justify-end">
+					<Button
+						type="button"
+						onClick={() => setApplyOpen(true)}
+						className="delete-btn shrink-0"
+					>
+						<ShieldX className="h-4 w-4" />
+						Apply revocations
+					</Button>
 				</footer>
-			) : null}
+			) : review.status === "open" ? null : (
+				<p className="text-sm text-slate-600">
+					This review is closed. {summary.keep} kept, {summary.revoke} revoked,{" "}
+					{summary.revokeApplied} applied.
+				</p>
+			)}
 
 			<ConfirmDialog
 				open={applyOpen}

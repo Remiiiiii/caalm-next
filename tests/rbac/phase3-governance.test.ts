@@ -15,12 +15,15 @@ import {
 	buildAccessReviewCsv,
 	buildReviewItems,
 	closeBlocker,
+	countNarrowlyHeldPermissions,
 	csvCell,
+	holderIdsForRole,
 	holdersByPermission,
 	isSelfReview,
 	isSelfReviewEscalated,
-	SELF_REVIEW_ESCALATION_NOTE,
+	rankReviewedPermissionKeys,
 	rolesGrantingAny,
+	SELF_REVIEW_ESCALATION_NOTE,
 	snapshotAfterRevocations,
 	summarizeReview,
 	uniqueHolderCount,
@@ -413,12 +416,52 @@ describe("access reviews", () => {
 		});
 	});
 
+	it("ranks sensitive permissions rarest first", () => {
+		const ranked = rankReviewedPermissionKeys(
+			["calendar.view_own", "contracts.sign", "roles.manage"],
+			{
+				"calendar.view_own": 40,
+				"contracts.sign": 5,
+				"roles.manage": 2,
+			},
+			(key) => key !== "calendar.view_own",
+		);
+		expect(ranked).toEqual([
+			"roles.manage",
+			"contracts.sign",
+			"calendar.view_own",
+		]);
+	});
+
+	it("counts permissions held only inside the role under review", () => {
+		expect(
+			countNarrowlyHeldPermissions(
+				["roles.manage", "contracts.sign"],
+				{
+					"roles.manage": ["u1", "u2"],
+					"contracts.sign": ["u1", "u3"],
+				},
+				new Set(["u1", "u2"]),
+			),
+		).toBe(1);
+		expect(
+			holderIdsForRole(
+				[
+					{ userId: "u1", roleId: "role_admin" },
+					{ userId: "u2", roleId: "role_admin" },
+					{ userId: "u3", roleId: "role_viewer" },
+				],
+				"role_admin",
+			),
+		).toEqual(new Set(["u1", "u2"]));
+	});
+
 	it("stops people from reviewing their own access", () => {
 		expect(isSelfReview({ userId: "u1" }, ["u1", undefined])).toBe(true);
 		expect(isSelfReview({ userId: "u2" }, ["u1", null])).toBe(false);
-		expect(
-			isSelfReviewEscalated({ note: SELF_REVIEW_ESCALATION_NOTE }),
-		).toBe(true);
+		expect(isSelfReviewEscalated({ note: SELF_REVIEW_ESCALATION_NOTE })).toBe(
+			true,
+		);
 		expect(isSelfReviewEscalated({ note: null })).toBe(false);
 	});
 

@@ -188,15 +188,18 @@ export function PacketPage({
 	org,
 	title,
 	children,
+	orientation = "portrait",
 }: {
 	org: string;
 	title: string;
 	children?: ReactNode;
+	orientation?: "portrait" | "landscape";
 }) {
+	const pageHeight = orientation === "landscape" ? 612 : 792;
 	return (
-		<Page size="LETTER" style={packet.page}>
+		<Page size="LETTER" orientation={orientation} style={packet.page}>
 			{children}
-			<PacketFooter org={org} title={title} />
+			<PacketFooter org={org} title={title} pageHeight={pageHeight} />
 		</Page>
 	);
 }

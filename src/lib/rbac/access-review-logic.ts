@@ -175,9 +175,7 @@ export function closeBlocker(summary: ReviewSummary): string | null {
 /** Set on a review item when the holder escalated self-review to the campaign owner. */
 export const SELF_REVIEW_ESCALATION_NOTE = "self_escalated_to_campaign_owner";
 
-export function isSelfReviewEscalated(
-	item: Pick<ReviewItem, "note">,
-): boolean {
+export function isSelfReviewEscalated(item: Pick<ReviewItem, "note">): boolean {
 	return item.note === SELF_REVIEW_ESCALATION_NOTE;
 }
 
@@ -252,6 +250,54 @@ export function buildAccessReviewCsv(input: {
 		);
 	}
 	return `${lines.join("\r\n")}\r\n`;
+}
+
+/**
+ * Sensitive keys first, then rarest org-wide holder count. Ties keep key order
+ * so the list stays stable as a reviewer moves between holders.
+ */
+export function rankReviewedPermissionKeys(
+	keys: readonly string[],
+	holderCounts: Record<string, number>,
+	isSensitive: (key: string) => boolean,
+): string[] {
+	return [...keys].sort((a, b) => {
+		const sensitiveDelta = Number(isSensitive(b)) - Number(isSensitive(a));
+		if (sensitiveDelta !== 0) return sensitiveDelta;
+		const countDelta = (holderCounts[a] ?? 0) - (holderCounts[b] ?? 0);
+		if (countDelta !== 0) return countDelta;
+		return a.localeCompare(b);
+	});
+}
+
+/**
+ * A permission is narrowly held when every current holder also holds the role
+ * under review. Empty holder sets are not counted.
+ */
+export function countNarrowlyHeldPermissions(
+	keys: readonly string[],
+	holderIds: Record<string, readonly string[]>,
+	roleHolderIds: ReadonlySet<string>,
+): number {
+	let count = 0;
+	for (const key of keys) {
+		const holders = holderIds[key] ?? [];
+		if (holders.length === 0) continue;
+		if (holders.every((id) => roleHolderIds.has(id))) count += 1;
+	}
+	return count;
+}
+
+/** Unique people who currently hold `roleId`, direct or through a group. */
+export function holderIdsForRole(
+	assignments: ReadonlyArray<{ userId: string; roleId: string }>,
+	roleId: string,
+): Set<string> {
+	const ids = new Set<string>();
+	for (const row of assignments) {
+		if (row.roleId === roleId) ids.add(row.userId);
+	}
+	return ids;
 }
 
 /**

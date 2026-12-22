@@ -23,6 +23,7 @@ When this skill runs inside **caalm-next** (or any CAALM product UI):
 - **Buttons:** primary actions `btn-primary`; delete actions `delete-btn` — both with Lucide icon + label.
 - **Avatars:** uploaded profile photo when available (with outer ring), else initials (`@/components/ui/avatar`).
 - **Badges:** CAALM pill (`rounded-full` + border + tint) — no dots inside; no truncated status labels. Table cell and sheet must share the same component.
+- **Date and time fields:** `CaalmDatePicker`, `NoteTimePicker`, and native date/time inputs match `Input` / `.glass-form-control` (glass fill, `h-10`, `border-[0.25px] border-slate-300`). No solid `bg-white` outline triggers.
 - Source of truth: `.cursor/rules/global-style-guide.mdc` and `design-system/caalm/MASTER.md`.
 
 These override generic skill recommendations that suggest opaque white cards, default shadcn badges, or outline-only primary buttons.
