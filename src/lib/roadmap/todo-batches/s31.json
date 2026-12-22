@@ -1,0 +1,12 @@
+{
+  "title": "Fix calendar integration and Google Places location errors",
+  "sourceRef": "Generated from a prompt on the Todo Roadmap page",
+  "description": "Who: A developer on the internal IT dashboard team. What: Fix the calendar integration save that fails with AppwriteException \"Invalid document structure: Missing required attribute orgId\", fix the Google Places REQUEST_DENIED error that makes GET /api/locations/search return 500, and reuse the calendar component's Google location search in the email sheet. Where: Calendar integrations page in settings, the calendar component, the email sheet, and the /api/locations/search server route. Why: Users complete authentication but the integration document is never created, and location search fails with 500 errors, which blocks calendar setup and location entry in emails. When: Before the next release of the calendar and email features, starting with the orgId error since it blocks integration setup. How: Pass the current orgId into the integration document create call after OAuth completes, check the Google Cloud project for Places API enablement, billing, API key restrictions, and the server env variable behind REQUEST_DENIED, return a clear 4xx/5xx with a message instead of a bare 500, then connect the email sheet to the same location search endpoint or shared component used by the calendar.",
+  "acceptanceCriteria": [
+    "Completing calendar authentication creates an integration document in Appwrite that includes orgId, with no \"Missing required attribute\" error in the server log.",
+    "GET /api/locations/search?q=cf returns 200 with a list of place suggestions and no REQUEST_DENIED message in the server log.",
+    "Typing a location in the email sheet shows Google place suggestions from the same search endpoint used by the calendar component, and the selected place is inserted into the email.",
+    "If the Places API call fails, the endpoint returns a descriptive error response and the UI shows an error message instead of failing silently."
+  ],
+  "testSuiteRef": "tests/roadmap/todo/31-1.test.ts"
+}
