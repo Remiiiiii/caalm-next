@@ -1,5 +1,5 @@
 import { GoogleGenerativeAI } from "@google/generative-ai";
-import { recordThirdPartyUsage } from "@/lib/metering/third-party-usage";
+import { recordThirdPartyUsage } from "@/lib/metering/third-party-usage.server";
 
 export function isNewsAiAssistEnabled(): boolean {
 	return process.env.NEWS_AI_ASSIST_ENABLED === "true";

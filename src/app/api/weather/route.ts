@@ -1,5 +1,5 @@
 import { type NextRequest, NextResponse } from "next/server";
-import { recordThirdPartyUsage } from "@/lib/metering/third-party-usage";
+import { recordThirdPartyUsage } from "@/lib/metering/third-party-usage.server";
 import { CACHE_KEYS } from "@/lib/services/cache-keys";
 import CacheManager from "@/lib/services/cache-manager";
 import { buildWeatherPayload } from "@/lib/weather/build-weather-payload";

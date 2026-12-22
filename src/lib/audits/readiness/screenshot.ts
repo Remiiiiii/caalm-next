@@ -2,7 +2,7 @@ import { ID } from "node-appwrite";
 import { InputFile } from "node-appwrite/file";
 import { createAdminClient } from "@/lib/appwrite";
 import { appwriteConfig } from "@/lib/appwrite/config";
-import { recordThirdPartyUsage } from "@/lib/metering/third-party-usage";
+import { recordThirdPartyUsage } from "@/lib/metering/third-party-usage.server";
 
 /** Mirrors constructFileUrl in @/lib/utils, but for the dedicated screenshots bucket. */
 function constructScreenshotUrl(fileId: string): string {

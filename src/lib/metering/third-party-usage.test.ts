@@ -8,9 +8,9 @@ vi.mock("@/lib/appwrite", () => ({
 
 import {
 	creditsFor,
-	recordThirdPartyUsage,
 	THIRD_PARTY_RATES,
 } from "@/lib/metering/third-party-usage";
+import { recordThirdPartyUsage } from "@/lib/metering/third-party-usage.server";
 
 describe("creditsFor", () => {
 	it("multiplies raw units by the provider's credit rate", () => {

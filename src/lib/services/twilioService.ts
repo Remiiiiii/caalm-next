@@ -1,6 +1,6 @@
 import twilio from "twilio";
 import { appwriteConfig } from "@/lib/appwrite/config";
-import { recordThirdPartyUsage } from "@/lib/metering/third-party-usage";
+import { recordThirdPartyUsage } from "@/lib/metering/third-party-usage.server";
 
 interface SMSNotificationData {
 	to: string;

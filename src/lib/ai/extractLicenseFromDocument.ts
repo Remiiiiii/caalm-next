@@ -1,6 +1,6 @@
 import { GoogleGenerativeAI } from "@google/generative-ai";
 import { parsePdfText } from "@/lib/files/parse-pdf";
-import { recordThirdPartyUsage } from "@/lib/metering/third-party-usage";
+import { recordThirdPartyUsage } from "@/lib/metering/third-party-usage.server";
 import {
 	EXTRACTABLE_LICENSE_FIELDS,
 	LICENSE_EXTRACTION_METHOD,

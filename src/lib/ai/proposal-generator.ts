@@ -1,6 +1,6 @@
 import { GoogleGenerativeAI } from "@google/generative-ai";
 import { extractJsonObjectFromModelText } from "@/lib/ai/contractTypeSuggestionSchema";
-import { recordThirdPartyUsage } from "@/lib/metering/third-party-usage";
+import { recordThirdPartyUsage } from "@/lib/metering/third-party-usage.server";
 import type {
 	ProposalLibraryEntry,
 	ProposalRequirement,

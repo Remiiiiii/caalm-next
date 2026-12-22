@@ -94,7 +94,7 @@ import type { ToolDefinition } from "@/lib/assistant/tools/types";
 import { storePendingAction } from "@/lib/assistant/tools/types";
 import type { AuditCapStatus } from "@/lib/audit-upload/types";
 import { normalizePricingTier } from "@/lib/billing/entitlements";
-import { recordThirdPartyUsage } from "@/lib/metering/third-party-usage";
+import { recordThirdPartyUsage } from "@/lib/metering/third-party-usage.server";
 import { getOrganization } from "@/lib/rbac/organizations";
 
 export type ChatTurnMessage = {

@@ -1,6 +1,6 @@
 import Anthropic from "@anthropic-ai/sdk";
 import type { ToolDefinition } from "@/lib/assistant/tools/types";
-import { recordThirdPartyUsage } from "@/lib/metering/third-party-usage";
+import { recordThirdPartyUsage } from "@/lib/metering/third-party-usage.server";
 
 function meterClaudeUsage(orgId: string | undefined, usage: Anthropic.Usage) {
 	void recordThirdPartyUsage(

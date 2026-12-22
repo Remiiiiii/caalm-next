@@ -1,7 +1,7 @@
 import type { Models } from "appwrite";
 import FormData from "form-data";
 import Mailgun from "mailgun.js";
-import { recordThirdPartyUsage } from "@/lib/metering/third-party-usage";
+import { recordThirdPartyUsage } from "@/lib/metering/third-party-usage.server";
 import {
 	brandButton,
 	renderBrandedEmail,

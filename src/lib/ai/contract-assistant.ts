@@ -11,7 +11,7 @@ import {
 	CONTRACT_ASSISTANT_FALLBACK_STARTERS,
 } from "@/lib/ai/contract-assistant.types";
 import { extractJsonObjectFromModelText } from "@/lib/ai/contractTypeSuggestionSchema";
-import { recordThirdPartyUsage } from "@/lib/metering/third-party-usage";
+import { recordThirdPartyUsage } from "@/lib/metering/third-party-usage.server";
 
 const apiKey = process.env.GOOGLE_API_KEY || "";
 const genAI = new GoogleGenerativeAI(apiKey);

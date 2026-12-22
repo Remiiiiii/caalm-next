@@ -1,5 +1,5 @@
 import { Readable } from "node:stream";
-import { recordThirdPartyUsage } from "@/lib/metering/third-party-usage";
+import { recordThirdPartyUsage } from "@/lib/metering/third-party-usage.server";
 
 function requireAdobeEnv(): {
 	clientId: string;

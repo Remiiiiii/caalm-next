@@ -13,7 +13,7 @@ import {
 	SelectTrigger,
 	SelectValue,
 } from "@/components/ui/select";
-import { GIFT_METHODS } from "@/lib/gifts";
+import { GIFT_METHODS } from "@/lib/gifts/types";
 
 type DesignationOption = { $id: string; label: string; fundCode: string };
 

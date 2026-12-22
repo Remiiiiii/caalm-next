@@ -6,7 +6,7 @@
  * professional corporate graphics with a consistent modern aesthetic.
  */
 
-import { recordThirdPartyUsage } from "@/lib/metering/third-party-usage";
+import { recordThirdPartyUsage } from "@/lib/metering/third-party-usage.server";
 
 interface ImageGenerationOptions {
 	style?: string; // 'realistic' or other style options

@@ -1,6 +1,6 @@
 import Anthropic from "@anthropic-ai/sdk";
 import { claudeModel } from "@/lib/assistant/claudeChat";
-import { recordThirdPartyUsage } from "@/lib/metering/third-party-usage";
+import { recordThirdPartyUsage } from "@/lib/metering/third-party-usage.server";
 import type { VoiceRubricItem } from "./rubric";
 
 export type VoiceGradedItem = {
