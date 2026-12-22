@@ -1,0 +1,13 @@
+{
+  "title": "SSO login walkthrough setup for caalmsolutions.com",
+  "sourceRef": "Generated from a prompt on the Todo Roadmap page",
+  "description": "Who: A developer reviewing the SSO feature. What: Recreate a SAML test connection in SSOReady for a test org (DummyIDP), add own email to SSO_BREAK_GLASS_EMAILS, enable SSO, and sign in with a non-break-glass caalmsolutions.com account. Where: SSOReady dashboard, Vercel environment variables, .env.local (SSOREADY_API_KEY), and /dashboard/admin/sso. Why: The only SSO config for caalmsolutions.com is switched off after the DummyIDP test, so everyone still gets the email code and the new SSO UI and behavior cannot be seen. When: Before reviewing or demoing the SSO feature. How: 1) Create the SAML connection in SSOReady using DummyIDP. 2) Add own email to SSO_BREAK_GLASS_EMAILS in Vercel first to avoid lockout. 3) Set SSOREADY_API_KEY in .env.local for local runs. 4) Turn on SSO at /dashboard/admin/sso. 5) Sign in with a different caalmsolutions.com account not on the break-glass list.",
+  "acceptanceCriteria": [
+    "A SAML test connection using DummyIDP exists in SSOReady for a test org",
+    "The developer's email is listed in SSO_BREAK_GLASS_EMAILS in Vercel before SSO is enabled",
+    "SSO shows as enabled at /dashboard/admin/sso for caalmsolutions.com",
+    "Signing in with a non-break-glass caalmsolutions.com account goes through SSO instead of the email code",
+    "Locally, SSO works when SSOREADY_API_KEY is set in .env.local"
+  ],
+  "testSuiteRef": "tests/roadmap/todo/34-1.test.ts"
+}
