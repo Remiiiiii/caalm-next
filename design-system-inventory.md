@@ -15,7 +15,9 @@ Inventory of what exists in this repo as of the inspection date. Paths are repo-
 | Data-table chrome tokens | `src/lib/ui/data-table-styles.ts`, `src/components/ui/caalm-data-table.tsx` |
 | Short CAALM summary for agents / ui-ux-pro-max | `design-system/caalm/MASTER.md` (page overrides under `design-system/caalm/pages/`) |
 
-> Note: `design-system/caalm/MASTER.md` is kept in sync with product UI (updated 2026-12-18). If it disagrees with `.cursor/rules/global-style-guide.mdc`, the style guide wins.
+> Note: `design-system/caalm/MASTER.md` is kept in sync with product UI (updated 2026-12-21). If it disagrees with `.cursor/rules/global-style-guide.mdc`, the style guide wins.
+
+Date and time selectors (`src/components/ui/caalm-date-picker.tsx`, `NoteTimePicker` in `src/components/notes/NoteCalendarPinFields.tsx`) use the same `.glass-form-control` chrome as `Input`.
 
 ---
 

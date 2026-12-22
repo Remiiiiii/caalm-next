@@ -13,7 +13,7 @@
 ---
 
 **Project:** CAALM  
-**Updated:** 2026-12-18  
+**Updated:** 2026-12-21  
 **Category:** Enterprise CLM / analytics dashboard (desktop-first)
 
 ---
@@ -186,6 +186,8 @@ Name-only person cells: avatar first; tooltip with full name is allowed **only**
 ### Inputs
 
 Every standalone text input, select, textarea, and search field must have a **visible** `0.25px solid #CBD5E1` (`border-[0.25px] border-slate-300`) border. Do not use 1px (`border`), white, translucent, or `slate-200` borders on light fills. Search fields in a filter row use `h-10` to match adjacent selects.
+
+Date and time selectors (`CaalmDatePicker`, `NoteTimePicker`, native date/time/datetime-local) match `Input`: `.glass-form-control` fill, same hairline border, `h-10` by default. Do not restyle those triggers as solid white outline buttons.
 
 ### Modals / dialogs
 

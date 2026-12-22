@@ -499,6 +499,7 @@ For a **view switch**, **segmented control**, or multi-option pill toggle (not s
 - `border-0` is allowed **only** on an inner control whose parent already has the visible border (e.g. `SearchField` inner `Input`)
 - `.glass-form-control` already includes the 0.25px slate-300 border; do not override it to 1px, white, or transparent
 - Search fields in a filter row match adjacent dropdowns at `h-10`
+- Date and time selectors (`CaalmDatePicker`, `NoteTimePicker`, and native `type="date" | "time" | "datetime-local"`) use the same field chrome as `Input`: glass fill, `h-10` (`h-8` when compact), `border-[0.25px] border-slate-300`. Do not use a solid `bg-white` outline button for these triggers.
 
 ### Search fields
 

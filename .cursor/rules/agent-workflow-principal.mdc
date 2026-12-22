@@ -51,4 +51,4 @@ Rule map: `docs/internal/cursor-rules-read-order.md`. Full playbook: `docs/inter
 
 ## Prompt templates
 
-On Plan mode or “make a plan”: follow `.cursor/rules/plan-prompt-templates.mdc` (auto-pick A–J when clear; else ask A–K with K = Other). Fill brackets **in memory only** — never rewrite `.cursor/prompt-templates/*.md`.
+On Plan mode: follow `.cursor/rules/preplan.mdc` before creating a plan, along with `.cursor/rules/plan-prompt-templates.mdc`. On “make a plan”: follow `.cursor/rules/plan-prompt-templates.mdc` (auto-pick A–J when clear; else ask A–K with K = Other). Fill brackets **in memory only** — never rewrite `.cursor/prompt-templates/*.md`.

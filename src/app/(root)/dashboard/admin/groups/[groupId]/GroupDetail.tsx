@@ -242,7 +242,7 @@ const GroupDetail = ({ groupId }: { groupId: string }) => {
 				Back
 			</Button>
 
-			<h1 className="h1 capitalize sidebar-gradient-text">{groupName}</h1>
+			<h1 className="h1 sidebar-gradient-text">{groupName}</h1>
 			<p className="mt-2 text-sm text-slate-600 sm:text-base">
 				Members get every role this group grants, union with their own direct
 				roles.

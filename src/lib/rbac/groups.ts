@@ -38,6 +38,7 @@ export type GroupMemberRow = {
 	expiresAt?: string | null;
 	addedBy?: string | null;
 	source?: string | null;
+	$createdAt?: string;
 };
 
 export type GroupRoleRow = {
@@ -186,6 +187,7 @@ export type DirectAssignmentRow = {
 	roleId: string;
 	orgId: string;
 	expiresAt?: string | null;
+	$createdAt?: string;
 };
 
 export async function listOrgDirectAssignmentRows(

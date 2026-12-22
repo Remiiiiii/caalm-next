@@ -5,6 +5,7 @@ import { requirePermissionWithContext } from "@/lib/rbac/middleware";
 import { getUserRoles, validateUserOrgAccess } from "@/lib/rbac/permissions";
 import { explainEffectivePermissions } from "@/lib/rbac/role-admin-helpers";
 import { getPermissionKeysByRole, getRole } from "@/lib/rbac/roles";
+import { getUserProfiles } from "@/lib/tickets/submitter-avatars";
 
 /**
  * Effective permissions for a member of the caller's org, with the role or
@@ -38,9 +39,10 @@ export async function GET(
 
 		const assignments = await getUserRoles(userId, orgId);
 		const roleIds = [...new Set(assignments.map((a) => a.roleId))];
-		const [keysByRole, roles] = await Promise.all([
+		const [keysByRole, roles, profiles] = await Promise.all([
 			getPermissionKeysByRole(roleIds),
 			Promise.all(roleIds.map((id) => getRole(id))),
+			getUserProfiles([userId]),
 		]);
 
 		const roleSummaries = roleIds.map((roleId, i) => ({
@@ -52,6 +54,13 @@ export async function GET(
 		return NextResponse.json({
 			success: true,
 			data: {
+				user: {
+					userId,
+					name: profiles[userId]?.name || "Unknown user",
+					...(profiles[userId]?.avatarUrl
+						? { avatarUrl: profiles[userId].avatarUrl }
+						: {}),
+				},
 				roles: roleSummaries.map(({ roleId, roleName }) => ({
 					roleId,
 					roleName,

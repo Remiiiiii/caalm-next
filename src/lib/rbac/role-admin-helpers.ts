@@ -69,39 +69,61 @@ export type RoleForCompare = {
 	permissionKeys: readonly string[];
 };
 
+export type RoleCompareCatalogItem = {
+	key: string;
+	name?: string;
+	category?: string;
+};
+
 export type RoleCompareRow = {
 	key: string;
 	label: string;
+	category: string;
 	/** Role id to whether that role grants the key. */
 	granted: Record<string, boolean>;
 	/** True when the selected roles disagree on this key. */
 	differs: boolean;
+	/** True when none of the selected roles grant this key. */
+	grantedByNone: boolean;
 };
 
-/** One row per permission any selected role grants, sorted by label. */
+const CATEGORIES = new Map<string, string>(
+	PERMISSION_DEFINITIONS.map((d) => [d.key, d.category]),
+);
+
+/** Category for a permission key, falling back to "other". */
+export function permissionCategory(key: string): string {
+	return CATEGORIES.get(key) ?? "other";
+}
+
+/**
+ * One row per catalog permission, so a key none of the selected roles grant
+ * still shows up. Sorted by label. `differs` is unchanged: true when the
+ * selected roles disagree.
+ */
 export function buildRoleComparison(
 	roles: readonly RoleForCompare[],
-	options: { differencesOnly?: boolean } = {},
+	catalog: readonly RoleCompareCatalogItem[] = PERMISSION_DEFINITIONS,
 ): RoleCompareRow[] {
 	const sets = roles.map((r) => ({
 		id: r.id,
 		keys: new Set(r.permissionKeys),
 	}));
-	const allKeys = new Set<string>();
-	for (const s of sets) for (const k of s.keys) allKeys.add(k);
-	const rows: RoleCompareRow[] = [...allKeys].map((key) => {
+	const rows: RoleCompareRow[] = catalog.map((item) => {
 		const granted: Record<string, boolean> = {};
-		for (const s of sets) granted[s.id] = s.keys.has(key);
+		for (const s of sets) granted[s.id] = s.keys.has(item.key);
 		const values = Object.values(granted);
 		return {
-			key,
-			label: permissionLabel(key),
+			key: item.key,
+			label: item.name?.trim() || permissionLabel(item.key),
+			category: item.category?.trim() || permissionCategory(item.key),
 			granted,
 			differs: values.some((v) => v !== values[0]),
+			grantedByNone: values.length > 0 && values.every((v) => !v),
 		};
 	});
 	rows.sort((a, b) => a.label.localeCompare(b.label));
-	return options.differencesOnly ? rows.filter((r) => r.differs) : rows;
+	return rows;
 }
 
 export type PermissionSource =
@@ -111,13 +133,15 @@ export type PermissionSource =
 export type EffectivePermissionEntry = {
 	key: string;
 	label: string;
+	category: string;
 	sensitive: boolean;
 	sources: PermissionSource[];
 };
 
 /**
- * Every permission a user effectively holds, with what grants it: a role that
- * lists it directly, or a broader permission that implies it.
+ * Every catalog permission for a user, with what grants it: a role that lists
+ * it directly, or a broader permission that implies it. An empty `sources`
+ * array means the permission is not granted, so absence is visible.
  */
 export function explainEffectivePermissions(
 	roles: ReadonlyArray<{
@@ -125,6 +149,7 @@ export function explainEffectivePermissions(
 		roleName: string;
 		permissionKeys: readonly string[];
 	}>,
+	catalog: readonly RoleCompareCatalogItem[] = PERMISSION_DEFINITIONS,
 ): EffectivePermissionEntry[] {
 	const sources = new Map<string, PermissionSource[]>();
 	const add = (key: string, source: PermissionSource) => {
@@ -143,12 +168,13 @@ export function explainEffectivePermissions(
 			if (direct.has(broad)) add(narrow, { type: "implied", viaKey: broad });
 		}
 	}
-	return [...sources.entries()]
-		.map(([key, list]) => ({
-			key,
-			label: permissionLabel(key),
-			sensitive: isSensitivePermission(key),
-			sources: list,
+	return catalog
+		.map((item) => ({
+			key: item.key,
+			label: item.name?.trim() || permissionLabel(item.key),
+			category: item.category?.trim() || permissionCategory(item.key),
+			sensitive: isSensitivePermission(item.key),
+			sources: sources.get(item.key) ?? [],
 		}))
 		.sort((a, b) => a.label.localeCompare(b.label));
 }

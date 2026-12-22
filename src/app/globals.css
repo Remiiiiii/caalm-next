@@ -737,9 +737,6 @@
 	}
 
 	/* Type page */
-	.page-container {
-		@apply mx-auto flex w-full max-w-7xl flex-col items-center gap-8;
-	}
 	.total-size-section {
 		@apply flex mt-2 flex-col justify-between sm:flex-row sm:items-center bg-slate-50 rounded-lg p-4 shadow-sm border border-slate-200;
 	}
@@ -827,6 +824,12 @@
 		backdrop-filter: blur(12px);
 		border: 1px solid rgba(255, 255, 255, 0.5);
 		box-shadow: 0 8px 32px 0 rgba(31, 38, 135, 0.15);
+	}
+
+	/* Small status/label pill. Pair with a semantic color set for the fill and
+	   ink text, e.g. className="caalm-pill bg-red/10 text-redInk border-red/30". */
+	.caalm-pill {
+		@apply inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-xs font-semibold;
 	}
 
 	/* Toast notifications — higher fill so status messages stay readable */

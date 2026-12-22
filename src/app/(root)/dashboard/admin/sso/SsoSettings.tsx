@@ -2,24 +2,29 @@
 
 import {
 	AlertTriangle,
+	ArrowLeft,
+	Lock,
 	Plus,
 	RefreshCw,
 	Save,
 	ShieldCheck,
 	Trash2,
 } from "lucide-react";
+import Link from "next/link";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
-import { Checkbox } from "@/components/ui/checkbox";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { LoadingSpinner } from "@/components/ui/loading";
+import { GlassCardSkeleton } from "@/components/ui/glass-skeletons";
+import { Skeleton } from "@/components/ui/skeleton";
 import { Switch } from "@/components/ui/switch";
+import { PERMISSIONS } from "@/constants/permissions";
 import { useOrganization } from "@/contexts/OrganizationContext";
 import { useStepUp } from "@/contexts/StepUpContext";
 import { useToast } from "@/hooks/use-toast";
 import { toUserFacingErrorMessage } from "@/lib/errors/user-facing";
+import { cn } from "@/lib/utils";
 
 interface GroupRoleMapRow {
 	scimGroup: string;
@@ -29,6 +34,27 @@ interface GroupRoleMapRow {
 interface RoleOption {
 	$id: string;
 	name: string;
+	permissionKeys: string[];
+}
+
+// Mirror of isRoleBlockedForScim in src/lib/sso/scim-mapping.ts. We duplicate the
+// rule here because that module pulls in server-only Appwrite code, so it cannot
+// be imported into a client component. Keep both in sync.
+const SCIM_BLOCKED_PERMISSION_KEYS = [
+	PERMISSIONS.USERS.ASSIGN_ROLES,
+	PERMISSIONS.ROLES.MANAGE,
+	PERMISSIONS.SSO.MANAGE,
+] as string[];
+
+function isRoleBlockedForScimClient(
+	roleId: string,
+	permissionKeys: readonly string[],
+): boolean {
+	if (roleId === "role_super_admin") return true;
+	return permissionKeys.some(
+		(key) =>
+			SCIM_BLOCKED_PERMISSION_KEYS.includes(key) || key.startsWith("platform."),
+	);
 }
 
 interface SyncResult {
@@ -66,6 +92,7 @@ const SsoSettings = () => {
 	const [groupRoleMap, setGroupRoleMap] = useState<GroupRoleMapRow[]>([]);
 	const [roleOptions, setRoleOptions] = useState<RoleOption[]>([]);
 	const [syncResult, setSyncResult] = useState<SyncResult | null>(null);
+	const [loadError, setLoadError] = useState<string | null>(null);
 	const { toast } = useToast();
 	const { orgId } = useOrganization();
 	const { ensureStepUp } = useStepUp();
@@ -76,12 +103,26 @@ const SsoSettings = () => {
 		[orgId],
 	);
 
+	// Roles too powerful to ever hand out through directory sync.
+	const blockedRoleIds = useMemo(
+		() =>
+			new Set(
+				roleOptions
+					.filter((r) =>
+						isRoleBlockedForScimClient(r.$id, r.permissionKeys ?? []),
+					)
+					.map((r) => r.$id),
+			),
+		[roleOptions],
+	);
+
 	const load = useCallback(async () => {
 		setLoading(true);
+		setLoadError(null);
 		try {
 			const [ssoRes, rolesRes] = await Promise.all([
 				fetch("/api/admin/sso", { headers: orgHeaders }),
-				fetch(`/api/admin/roles?orgId=${orgId || ""}`),
+				fetch(`/api/admin/roles?include=details&orgId=${orgId || ""}`),
 			]);
 			const ssoData = await ssoRes.json();
 			const rolesData = await rolesRes.json();
@@ -106,6 +147,11 @@ const SsoSettings = () => {
 			if (rolesData.success) {
 				setRoleOptions(rolesData.data || []);
 			}
+			if (!ssoData.success) {
+				setLoadError(ssoData.error || "Failed to load SSO settings");
+			}
+		} catch {
+			setLoadError("Failed to load SSO settings");
 		} finally {
 			setLoading(false);
 		}
@@ -176,12 +222,34 @@ const SsoSettings = () => {
 
 	if (loading) {
 		return (
+			<div className="page-container space-y-6 py-6">
+				<Skeleton className="h-9 w-64" />
+				<GlassCardSkeleton>
+					<Skeleton className="h-10 w-full" />
+					<Skeleton className="h-10 w-full" />
+					<Skeleton className="h-24 w-full" />
+				</GlassCardSkeleton>
+			</div>
+		);
+	}
+
+	if (loadError) {
+		return (
 			<div className="page-container py-6">
-				<LoadingSpinner
-					size="lg"
-					label="Loading SSO settings…"
-					className="min-h-[240px] !p-0 py-16"
-				/>
+				<Card className="glass-card overflow-hidden">
+					<div className="glass-card-cap" />
+					<CardContent className="flex flex-col items-center gap-3 py-16 text-center">
+						<p className="h5 sidebar-gradient-text">Could not load SSO settings</p>
+						<p className="body-2 max-w-md text-slate-600">{loadError}</p>
+						<Button
+							type="button"
+							className="primary-btn"
+							onClick={() => void load()}
+						>
+							Try again
+						</Button>
+					</CardContent>
+				</Card>
 			</div>
 		);
 	}
@@ -190,10 +258,16 @@ const SsoSettings = () => {
 
 	return (
 		<div className="page-container space-y-8 py-6">
+			<Link
+				href="/settings/roles"
+				className="inline-flex w-fit items-center gap-1.5 text-sm text-slate-600 transition-colors hover:text-slate-700"
+			>
+				<ArrowLeft className="h-4 w-4" aria-hidden />
+				Roles and permissions
+			</Link>
+
 			<div>
-				<h1 className="text-3xl font-bold sidebar-gradient-text">
-					Single sign-on &amp; SCIM
-				</h1>
+				<h1 className="h1 sidebar-gradient-text">Single sign-on &amp; SCIM</h1>
 				<p className="mt-2 text-slate-600">
 					Let your identity provider sign people in and keep your groups in
 					sync. Enterprise plans only.
@@ -201,8 +275,11 @@ const SsoSettings = () => {
 			</div>
 
 			{!entitled ? (
-				<div className="flex items-start gap-2 rounded-lg border border-amber-200 bg-amber-50 p-4 text-sm text-amber-800">
-					<AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden />
+				<div className="flex items-start gap-2 rounded-lg border border-orange/30 bg-orange/10 p-4 text-sm text-slate-700">
+					<AlertTriangle
+						className="mt-0.5 h-4 w-4 shrink-0 text-orangeInk"
+						aria-hidden
+					/>
 					<p>
 						SSO and SCIM provisioning need the Enterprise subscription tier.
 						Upgrade to turn this on for your organization.
@@ -211,8 +288,11 @@ const SsoSettings = () => {
 			) : null}
 
 			{!serverConfigured ? (
-				<div className="flex items-start gap-2 rounded-lg border border-amber-200 bg-amber-50 p-4 text-sm text-amber-800">
-					<AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden />
+				<div className="flex items-start gap-2 rounded-lg border border-orange/30 bg-orange/10 p-4 text-sm text-slate-700">
+					<AlertTriangle
+						className="mt-0.5 h-4 w-4 shrink-0 text-orangeInk"
+						aria-hidden
+					/>
 					<p>
 						The SSOReady server isn't configured in this environment
 						(SSOREADY_API_KEY). Settings can be saved but sign-in and sync won't
@@ -235,7 +315,7 @@ const SsoSettings = () => {
 								onChange={(e) => setSsoreadyOrganizationId(e.target.value)}
 								disabled={disabled}
 								placeholder="org_..."
-								className="border-white/40 bg-white/40 disabled:opacity-80"
+								className="glass-form-control disabled:opacity-80"
 							/>
 						</div>
 						<div className="space-y-2">
@@ -247,7 +327,7 @@ const SsoSettings = () => {
 								value={ssoreadyExternalId}
 								onChange={(e) => setSsoreadyExternalId(e.target.value)}
 								disabled={disabled}
-								className="border-white/40 bg-white/40 disabled:opacity-80"
+								className="glass-form-control disabled:opacity-80"
 							/>
 						</div>
 					</div>
@@ -262,7 +342,7 @@ const SsoSettings = () => {
 							onChange={(e) => setDomains(e.target.value)}
 							disabled={disabled}
 							placeholder="acme.com, acme.io"
-							className="border-white/40 bg-white/40 disabled:opacity-80"
+							className="glass-form-control disabled:opacity-80"
 						/>
 						<p className="text-xs text-slate-500">
 							People who sign in with one of these email domains are sent to
@@ -343,7 +423,7 @@ const SsoSettings = () => {
 													);
 												}}
 												placeholder="e.g. legal-team"
-												className="border-white/40 bg-white/40 disabled:opacity-80"
+												className="glass-form-control disabled:opacity-80"
 											/>
 										</div>
 										<Button
@@ -362,36 +442,59 @@ const SsoSettings = () => {
 											<Trash2 className="h-4 w-4" />
 										</Button>
 									</div>
-									<div className="flex flex-wrap gap-3">
-										{roleOptions.map((role) => (
-											<label
-												key={role.$id}
-												className="flex items-center gap-2 text-sm text-slate-700"
-											>
-												<Checkbox
-													checked={row.roleIds.includes(role.$id)}
-													disabled={disabled}
-													onCheckedChange={(checked) => {
+									<div className="flex flex-wrap gap-2">
+										{roleOptions.map((role) => {
+											const isBlocked = blockedRoleIds.has(role.$id);
+											const selected = row.roleIds.includes(role.$id);
+											return (
+												<button
+													key={role.$id}
+													type="button"
+													disabled={disabled || isBlocked}
+													title={
+														isBlocked
+															? "Admin-capable roles can't be assigned by directory sync."
+															: undefined
+													}
+													aria-pressed={selected}
+													onClick={() => {
+														if (isBlocked) return;
 														setGroupRoleMap((prev) =>
 															prev.map((r, i) =>
 																i === index
 																	? {
 																			...r,
-																			roleIds: checked
-																				? [...r.roleIds, role.$id]
-																				: r.roleIds.filter(
+																			roleIds: selected
+																				? r.roleIds.filter(
 																						(id) => id !== role.$id,
-																					),
+																					)
+																				: [...r.roleIds, role.$id],
 																		}
 																	: r,
 															),
 														);
 													}}
-												/>
-												{role.name}
-											</label>
-										))}
+													className={cn(
+														"caalm-pill transition-colors disabled:cursor-not-allowed",
+														isBlocked
+															? "border-slate-200 bg-slate-100 text-slate-400"
+															: selected
+																? "border-blue/40 bg-blue/15 text-blueInk"
+																: "border-white/50 bg-white/40 text-slate-600 hover:bg-white/60",
+													)}
+												>
+													{isBlocked ? (
+														<Lock className="h-3 w-3" aria-hidden />
+													) : null}
+													{role.name}
+												</button>
+											);
+										})}
 									</div>
+									<p className="text-xs text-slate-500">
+										Admin-capable roles are locked and can&apos;t be granted by
+										directory sync.
+									</p>
 								</div>
 							))
 						)}
@@ -455,8 +558,18 @@ const SsoSettings = () => {
 							<p>Skipped for SoD: {syncResult.skippedForSod}</p>
 						</div>
 						{syncResult.unmatchedMappings.length > 0 ? (
-							<p className="text-sm text-amber-700">
+							<p className="text-sm text-orangeInk">
 								Unmatched groups: {syncResult.unmatchedMappings.join(", ")}
+							</p>
+						) : null}
+						{syncResult.blockedRoleIds.length > 0 ? (
+							<p className="flex items-start gap-1.5 text-sm text-orangeInk">
+								<Lock className="mt-0.5 h-3.5 w-3.5 shrink-0" aria-hidden />
+								<span>
+									Skipped {syncResult.blockedRoleIds.length} admin-capable{" "}
+									{syncResult.blockedRoleIds.length === 1 ? "role" : "roles"}{" "}
+									that directory sync can never grant.
+								</span>
 							</p>
 						) : null}
 					</CardContent>

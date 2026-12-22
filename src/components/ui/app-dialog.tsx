@@ -17,7 +17,7 @@ import {
 import { DIALOG_BACK_BTN_CLASS } from "@/components/ui/dialog-back";
 import { cn } from "@/lib/utils";
 
-export type AppDialogSize = "confirm" | "form";
+export type AppDialogSize = "confirm" | "form" | "wide";
 
 export function AppDialog({
 	open,
@@ -61,7 +61,12 @@ export function AppDialog({
 	descriptionClassName?: string;
 }) {
 	const isDestructive = variant === "destructive";
-	const maxWidth = size === "form" ? "max-w-[520px]" : "max-w-[460px]";
+	const maxWidth =
+		size === "wide"
+			? "max-w-[1000px]"
+			: size === "form"
+				? "max-w-[520px]"
+				: "max-w-[460px]";
 
 	const handleOpenChange = (next: boolean) => {
 		if (pending && !next) return;

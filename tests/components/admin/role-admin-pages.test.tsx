@@ -7,6 +7,7 @@ import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import RoleDetail from "@/app/(root)/dashboard/admin/roles/[roleId]/RoleDetail";
+import CreateRole from "@/app/(root)/dashboard/admin/roles/new/CreateRole";
 import RoleCompare from "@/app/(root)/dashboard/admin/roles/compare/RoleCompare";
 
 const mockPush = vi.fn();
@@ -27,7 +28,15 @@ vi.mock("@/hooks/use-toast", () => ({
 	useToast: () => ({ toast: mockToast }),
 }));
 vi.mock("@/hooks/usePermissions", () => ({
-	usePermissions: () => ({ permissions: heldPermissions, loading: false }),
+	usePermissions: () => ({
+		permissions: heldPermissions,
+		loading: false,
+		hasPermission: async (key: string) => heldPermissions.includes(key),
+		hasAnyPermission: async (keys: string[]) =>
+			keys.some((key) => heldPermissions.includes(key)),
+		hasAllPermissions: async (keys: string[]) =>
+			keys.every((key) => heldPermissions.includes(key)),
+	}),
 }));
 
 const CATALOG = [
@@ -61,7 +70,7 @@ const fetchMock = vi.fn();
 
 beforeEach(() => {
 	vi.clearAllMocks();
-	heldPermissions = ["roles.manage", "users.assign_roles"];
+	heldPermissions = ["roles.manage", "roles.view", "users.assign_roles"];
 	vi.stubGlobal("fetch", fetchMock);
 });
 
@@ -126,16 +135,45 @@ describe("RoleDetail", () => {
 		await screen.findByText("Edit role");
 		await userEvent.click(screen.getByRole("tab", { name: /members/i }));
 		expect(await screen.findByText("Elena Vance")).toBeInTheDocument();
+		await userEvent.click(
+			screen.getByRole("button", { name: /actions for elena vance/i }),
+		);
 		expect(
-			screen.getByRole("button", { name: /remove elena vance/i }),
+			await screen.findByRole("menuitem", { name: /remove member/i }),
 		).toBeInTheDocument();
 	});
 });
 
 describe("RoleCompare", () => {
 	it("shows only differing permissions by default", async () => {
-		fetchMock.mockResolvedValue(
-			new Response(
+		fetchMock.mockImplementation(async (url: string) => {
+			if (String(url).startsWith("/api/admin/permissions")) {
+				return new Response(
+					JSON.stringify({
+						success: true,
+						data: {
+							all: [
+								{
+									key: "contracts.view",
+									name: "View contracts",
+									category: "contracts",
+								},
+								{
+									key: "contracts.edit",
+									name: "Edit contracts",
+									category: "contracts",
+								},
+								{
+									key: "contracts.sign",
+									name: "Sign contracts",
+									category: "contracts",
+								},
+							],
+						},
+					}),
+				);
+			}
+			return new Response(
 				JSON.stringify({
 					success: true,
 					data: [
@@ -144,6 +182,59 @@ describe("RoleCompare", () => {
 							name: "Alpha",
 							isSystemRole: false,
 							permissionKeys: ["contracts.view", "contracts.edit"],
+							memberCount: 2,
+						},
+						{
+							$id: "b",
+							name: "Beta",
+							isSystemRole: false,
+							permissionKeys: ["contracts.view"],
+							memberCount: 1,
+						},
+					],
+				}),
+			);
+		});
+		render(<RoleCompare />);
+		await screen.findAllByText("Alpha");
+		expect(screen.getByText("Edit contracts")).toBeInTheDocument();
+		expect(screen.queryByText("Sign contracts")).toBeNull();
+		expect(screen.getAllByText("Granted").length).toBeGreaterThan(0);
+		expect(screen.getAllByText("Not granted").length).toBeGreaterThan(0);
+	});
+
+	it("shows a permission none of the selected roles grant when All is on", async () => {
+		fetchMock.mockImplementation(async (url: string) => {
+			if (String(url).startsWith("/api/admin/permissions")) {
+				return new Response(
+					JSON.stringify({
+						success: true,
+						data: {
+							all: [
+								{
+									key: "contracts.view",
+									name: "View contracts",
+									category: "contracts",
+								},
+								{
+									key: "contracts.sign",
+									name: "Sign contracts",
+									category: "contracts",
+								},
+							],
+						},
+					}),
+				);
+			}
+			return new Response(
+				JSON.stringify({
+					success: true,
+					data: [
+						{
+							$id: "a",
+							name: "Alpha",
+							isSystemRole: false,
+							permissionKeys: ["contracts.view"],
 						},
 						{
 							$id: "b",
@@ -153,14 +244,36 @@ describe("RoleCompare", () => {
 						},
 					],
 				}),
-			),
-		);
+			);
+		});
 		render(<RoleCompare />);
 		await screen.findAllByText("Alpha");
-		const rows = screen.getAllByRole("row");
-		// header + the one permission the roles disagree on
-		expect(rows).toHaveLength(2);
-		expect(within(rows[1]!).getByLabelText("Granted")).toBeInTheDocument();
-		expect(within(rows[1]!).getByLabelText("Not granted")).toBeInTheDocument();
+		await userEvent.click(screen.getByRole("tab", { name: /all permissions/i }));
+		expect(await screen.findByText("Sign contracts")).toBeInTheDocument();
+		expect(screen.getByText("None grant this")).toBeInTheDocument();
+	});
+});
+
+describe("CreateRole", () => {
+	it("shows a retry when the permission catalog fails to load", async () => {
+		let fail = true;
+		fetchMock.mockImplementation(async () => {
+			if (fail) {
+				return new Response(
+					JSON.stringify({ success: false, error: "catalog down" }),
+					{ status: 500 },
+				);
+			}
+			return new Response(
+				JSON.stringify({ success: true, data: { all: CATALOG } }),
+			);
+		});
+		render(<CreateRole />);
+		expect(
+			await screen.findByText("We couldn't load the permission catalog"),
+		).toBeInTheDocument();
+		fail = false;
+		await userEvent.click(screen.getByRole("button", { name: /try again/i }));
+		expect(await screen.findByLabelText("Name *")).toBeInTheDocument();
 	});
 });

@@ -9,6 +9,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { LoadingSpinner } from "@/components/ui/loading";
 import { useOrganization } from "@/contexts/OrganizationContext";
+import { useStepUp } from "@/contexts/StepUpContext";
 import { useToast } from "@/hooks/use-toast";
 import { toUserFacingErrorMessage } from "@/lib/errors/user-facing";
 import { cn } from "@/lib/utils";
@@ -48,6 +49,7 @@ export function ScopeRuleEditor({
 	const [excluded, setExcluded] = useState<Set<string>>(new Set());
 	const { toast } = useToast();
 	const { orgId } = useOrganization();
+	const { ensureStepUp } = useStepUp();
 
 	const load = useCallback(async () => {
 		setLoading(true);
@@ -82,6 +84,9 @@ export function ScopeRuleEditor({
 	}, [load]);
 
 	const save = async () => {
+		// This write is step-up gated on the server; prompt for the emailed code
+		// before the request so it does not fail on a stale session.
+		if (!(await ensureStepUp())) return;
 		setSaving(true);
 		try {
 			const res = await fetch("/api/admin/scope-rules", {
@@ -129,8 +134,11 @@ export function ScopeRuleEditor({
 
 	return (
 		<div className="space-y-4">
-			<div className="flex items-start gap-2 rounded-lg border border-amber-200 bg-amber-50 p-3 text-sm text-amber-800">
-				<ShieldAlert className="mt-0.5 h-4 w-4 shrink-0" aria-hidden />
+			<div className="flex items-start gap-2 rounded-lg border border-orange/30 bg-orange/10 p-3 text-sm text-slate-700">
+				<ShieldAlert
+					className="mt-0.5 h-4 w-4 shrink-0 text-orangeInk"
+					aria-hidden
+				/>
 				<p>
 					Leave everything blank to grant unrestricted contract access. Narrow
 					it only to limit which contracts this{" "}
@@ -152,7 +160,7 @@ export function ScopeRuleEditor({
 							onChange={(e) => setDepartments(e.target.value)}
 							disabled={readOnly || saving}
 							placeholder="Legal, Finance"
-							className="border-white/40 bg-white/40 disabled:opacity-80"
+							className="glass-form-control disabled:opacity-80"
 						/>
 						<p className="text-xs text-slate-500">
 							Comma-separated. Only contracts assigned to these departments are
@@ -170,7 +178,7 @@ export function ScopeRuleEditor({
 							onChange={(e) => setJurisdictions(e.target.value)}
 							disabled={readOnly || saving}
 							placeholder="US, EU"
-							className="border-white/40 bg-white/40 disabled:opacity-80"
+							className="glass-form-control disabled:opacity-80"
 						/>
 						<p className="text-xs text-slate-500">
 							Comma-separated. Only contracts in these jurisdictions are

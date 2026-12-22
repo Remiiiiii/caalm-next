@@ -13,6 +13,7 @@ import {
 	UserPlus,
 	Users,
 } from "lucide-react";
+import Image from "next/image";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import PermissionSelector from "@/components/admin/PermissionSelector";
@@ -22,11 +23,11 @@ import UserSearchPicker, {
 } from "@/components/admin/UserSearchPicker";
 import { AppDialog } from "@/components/ui/app-dialog";
 import Avatar from "@/components/ui/avatar";
-import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import {
 	CaalmDataTable,
 	DATA_TABLE_ACTIONS_HEAD,
+	DATA_TABLE_ACTIONS_TRIGGER,
 	DATA_TABLE_BODY_ROW_BASE,
 	DATA_TABLE_HEADER_CELL,
 	DATA_TABLE_HEADER_ROW,
@@ -35,10 +36,18 @@ import {
 import { CaalmDatePicker } from "@/components/ui/caalm-date-picker";
 import { Card, CardContent } from "@/components/ui/card";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
+import { DIALOG_CANCEL_BTN_CLASS } from "@/components/ui/dialog-cancel";
+import {
+	AppDropdownMenuContent,
+	AppDropdownMenuItem,
+	DropdownMenu,
+	DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { LoadingSpinner } from "@/components/ui/loading";
+import { GlassCardSkeleton } from "@/components/ui/glass-skeletons";
 import { SegmentedToggle } from "@/components/ui/segmented-toggle";
+import { Skeleton } from "@/components/ui/skeleton";
 import {
 	TableBody,
 	TableCell,
@@ -57,6 +66,7 @@ import {
 	permissionLabel,
 	summarizePermissionEdit,
 } from "@/lib/rbac/role-admin-helpers";
+import { cn } from "@/lib/utils";
 
 interface Role {
 	$id: string;
@@ -118,7 +128,7 @@ function PermissionChangeList({
 					<li key={key} className="flex items-center gap-1.5">
 						<span>{permissionLabel(key)}</span>
 						{sensitiveSet.has(key) ? (
-							<span className="rounded bg-amber-100 px-1.5 py-0.5 text-[11px] font-medium text-amber-800">
+							<span className="caalm-pill bg-red/10 text-redInk border-red/30">
 								Sensitive
 							</span>
 						) : null}
@@ -153,6 +163,7 @@ const RoleDetail = ({ roleId }: { roleId: string }) => {
 		name: "",
 		description: "",
 	});
+	const [loadError, setLoadError] = useState<string | null>(null);
 	const { toast } = useToast();
 	const router = useRouter();
 	const { orgId } = useOrganization();
@@ -203,21 +214,14 @@ const RoleDetail = ({ roleId }: { roleId: string }) => {
 				setSavedPermissions(keys);
 				setSelectedPermissions(new Set(keys));
 				setMembers((data.data.members as RoleMember[] | undefined) ?? []);
+				setLoadError(null);
 			} else {
-				toast({
-					title: "Error",
-					description: data.error || "Failed to fetch role",
-					variant: "destructive",
-				});
+				setLoadError(data.error || "Failed to fetch role");
 			}
 		} catch {
-			toast({
-				title: "Error",
-				description: "Failed to fetch role",
-				variant: "destructive",
-			});
+			setLoadError("Failed to fetch role");
 		}
-	}, [roleId, orgHeaders, toast]);
+	}, [roleId, orgHeaders]);
 
 	const fetchPermissionsCatalog = useCallback(async () => {
 		try {
@@ -229,26 +233,19 @@ const RoleDetail = ({ roleId }: { roleId: string }) => {
 			if (data.success) {
 				setPermissions(data.data.all || []);
 			} else {
-				toast({
-					title: "Error",
-					description: data.error || "Failed to fetch permissions",
-					variant: "destructive",
-				});
+				setLoadError(data.error || "Failed to fetch permissions");
 			}
 		} catch {
-			toast({
-				title: "Error",
-				description: "Failed to fetch permissions",
-				variant: "destructive",
-			});
+			setLoadError("Failed to fetch permissions");
 		}
-	}, [orgId, toast]);
+	}, [orgId]);
 
 	useEffect(() => {
 		let cancelled = false;
 
 		const run = async () => {
 			setLoading(true);
+			setLoadError(null);
 			await Promise.all([loadRole(), fetchPermissionsCatalog()]);
 			if (!cancelled) setLoading(false);
 		};
@@ -421,12 +418,43 @@ const RoleDetail = ({ roleId }: { roleId: string }) => {
 
 	if (loading) {
 		return (
-			<div className="w-full px-4 sm:px-6 lg:px-8 xl:px-12 py-6">
-				<LoadingSpinner
-					size="lg"
-					label="Loading role…"
-					className="min-h-[240px] !p-0 py-16"
-				/>
+			<div className="w-full space-y-6 px-4 py-6 sm:px-6 lg:px-8 xl:px-12">
+				<Skeleton className="h-8 w-20" />
+				<Skeleton className="h-9 w-56" />
+				<GlassCardSkeleton>
+					<Skeleton className="h-10 w-full" />
+					<Skeleton className="h-10 w-full" />
+				</GlassCardSkeleton>
+				<GlassCardSkeleton>
+					<Skeleton className="h-40 w-full" />
+				</GlassCardSkeleton>
+			</div>
+		);
+	}
+
+	if (loadError && !role) {
+		return (
+			<div className="w-full px-4 py-6 sm:px-6 lg:px-8 xl:px-12">
+				<Card className="glass-card overflow-hidden">
+					<div className="glass-card-cap" />
+					<CardContent className="flex flex-col items-center gap-3 py-16 text-center">
+						<p className="h5 sidebar-gradient-text">Could not load this role</p>
+						<p className="body-2 max-w-md text-slate-600">{loadError}</p>
+						<Button
+							type="button"
+							className="primary-btn"
+							onClick={() => {
+								setLoading(true);
+								setLoadError(null);
+								void Promise.all([loadRole(), fetchPermissionsCatalog()]).finally(
+									() => setLoading(false),
+								);
+							}}
+						>
+							Try again
+						</Button>
+					</CardContent>
+				</Card>
 			</div>
 		);
 	}
@@ -464,16 +492,13 @@ const RoleDetail = ({ roleId }: { roleId: string }) => {
 			<div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
 				<div>
 					<div className="flex items-center gap-2">
-						<h1 className="h1 capitalize sidebar-gradient-text">
+						<h1 className="h1 sidebar-gradient-text">
 							{readOnly ? role.name : "Edit role"}
 						</h1>
 						{role.isSystemRole ? (
-							<Badge
-								variant="secondary"
-								className="h-5 shrink-0 w-fit  text-slate-600 hover:text-slate-700 bg-white/20 backdrop-blur border border-white/40 hover:bg-white/30 transition-all duration-300 px-1.5 py-3 text-xs font-medium leading-none"
-							>
-								Default Role
-							</Badge>
+							<span className="caalm-pill bg-blue/10 text-blueInk border-blue/30">
+								Default role
+							</span>
 						) : null}
 					</div>
 					<p className="mt-2 text-sm text-slate-600 sm:text-base">
@@ -530,41 +555,46 @@ const RoleDetail = ({ roleId }: { roleId: string }) => {
 								pickers.
 							</p>
 						</div>
-						<div className="grid grid-cols-1 gap-4 md:grid-cols-2 md:items-end">
-							<div className="space-y-2">
-								<Label htmlFor="name" className="text-slate-700">
-									Name {readOnly ? "" : "*"}
-								</Label>
-								<Input
-									id="name"
-									value={formData.name}
-									onChange={(e) =>
-										setFormData({ ...formData, name: e.target.value })
-									}
-									disabled={readOnly || saving}
-									placeholder="Role name"
-									className="border-white/40 bg-white/40 disabled:opacity-80"
-								/>
-							</div>
-							<div className="space-y-2">
-								<Label htmlFor="description" className="text-slate-700">
-									Description
-								</Label>
-								<Input
-									id="description"
-									value={formData.description}
-									onChange={(e) =>
-										setFormData({
-											...formData,
-											description: e.target.value,
-										})
-									}
-									disabled={readOnly || saving}
-									placeholder="Short summary of what this role is for"
-									className="border-white/40 bg-white/40 disabled:opacity-80"
-								/>
-							</div>
-						</div>
+						<Card className="glass-card w-full">
+							<div className="glass-card-cap" />
+							<CardContent className="p-4 sm:p-6">
+								<div className="grid grid-cols-1 gap-4 md:grid-cols-2 md:items-end">
+									<div className="space-y-2">
+										<Label htmlFor="name" className="text-slate-700">
+											Name {readOnly ? "" : "*"}
+										</Label>
+										<Input
+											id="name"
+											value={formData.name}
+											onChange={(e) =>
+												setFormData({ ...formData, name: e.target.value })
+											}
+											disabled={readOnly || saving}
+											placeholder="Role name"
+											className="glass-form-control disabled:opacity-80"
+										/>
+									</div>
+									<div className="space-y-2">
+										<Label htmlFor="description" className="text-slate-700">
+											Description
+										</Label>
+										<Input
+											id="description"
+											value={formData.description}
+											onChange={(e) =>
+												setFormData({
+													...formData,
+													description: e.target.value,
+												})
+											}
+											disabled={readOnly || saving}
+											placeholder="Short summary of what this role is for"
+											className="glass-form-control disabled:opacity-80"
+										/>
+									</div>
+								</div>
+							</CardContent>
+						</Card>
 					</section>
 
 					<section className="space-y-3">
@@ -592,6 +622,8 @@ const RoleDetail = ({ roleId }: { roleId: string }) => {
 										selectedPermissions={selectedPermissions}
 										onSelectionChange={setSelectedPermissions}
 										disabled={readOnly || saving}
+										readOnly={readOnly}
+										enforceSod={!role.isSystemRole}
 									/>
 								</div>
 							</CardContent>
@@ -664,7 +696,7 @@ const RoleDetail = ({ roleId }: { roleId: string }) => {
 										{members.map((member) => (
 											<TableRow
 												key={member.userId}
-												className={DATA_TABLE_BODY_ROW_BASE}
+												className={cn("group", DATA_TABLE_BODY_ROW_BASE)}
 											>
 												<TableCell className="py-3">
 													<div className="flex items-center gap-3">
@@ -686,36 +718,53 @@ const RoleDetail = ({ roleId }: { roleId: string }) => {
 												</TableCell>
 												<TableCell className="py-3 text-right">
 													{canAssignRoles ? (
-														<div className="inline-flex items-center gap-1">
-															<Button
-																type="button"
-																variant="ghost"
-																size="sm"
-																onClick={() => {
-																	setExpiryEditFor(member);
-																	setExpiryEditValue(
-																		member.expiresAt
-																			? member.expiresAt.slice(0, 10)
-																			: "",
-																	);
-																}}
-																className="text-slate-600 hover:text-slate-700"
-																aria-label={`Change end date for ${member.name}`}
-															>
-																<CalendarClock className="h-4 w-4" />
-																End date
-															</Button>
-															<Button
-																type="button"
-																variant="ghost"
-																size="sm"
-																onClick={() => setMemberToRemove(member)}
-																className="text-slate-600 hover:text-slate-700"
-																aria-label={`Remove ${member.name} from this role`}
-															>
-																<UserMinus className="h-4 w-4" />
-																Remove
-															</Button>
+														<div className={DATA_TABLE_ACTIONS_TRIGGER}>
+															<DropdownMenu>
+																<DropdownMenuTrigger asChild>
+																	<Button
+																		variant="ghost"
+																		size="icon"
+																		className="h-9 w-9 rounded-full shad-no-focus text-slate-500 transition-colors hover:bg-white/30 hover:text-slate-700"
+																		aria-label={`Actions for ${member.name}`}
+																	>
+																		<Image
+																			src="/assets/icons/dots.svg"
+																			alt=""
+																			width={34}
+																			height={34}
+																		/>
+																	</Button>
+																</DropdownMenuTrigger>
+																<AppDropdownMenuContent
+																	align="end"
+																	className="min-w-[200px]"
+																>
+																	<AppDropdownMenuItem
+																		icon={CalendarClock}
+																		onSelect={(e) => {
+																			e.preventDefault();
+																			setExpiryEditFor(member);
+																			setExpiryEditValue(
+																				member.expiresAt
+																					? member.expiresAt.slice(0, 10)
+																					: "",
+																			);
+																		}}
+																	>
+																		Change end date
+																	</AppDropdownMenuItem>
+																	<AppDropdownMenuItem
+																		icon={UserMinus}
+																		tone="danger"
+																		onSelect={(e) => {
+																			e.preventDefault();
+																			setMemberToRemove(member);
+																		}}
+																	>
+																		Remove member
+																	</AppDropdownMenuItem>
+																</AppDropdownMenuContent>
+															</DropdownMenu>
 														</div>
 													) : null}
 												</TableCell>
@@ -788,7 +837,7 @@ const RoleDetail = ({ roleId }: { roleId: string }) => {
 						/>
 						{impact.newSodConflicts.length > 0 ? (
 							<div className="space-y-1">
-								<p className="text-xs font-semibold uppercase tracking-wide text-amber-700">
+								<p className="text-xs font-semibold uppercase tracking-wide text-orangeInk">
 									Separation of duties
 								</p>
 								{impact.newSodConflicts.map(([a, b]) => (
@@ -829,6 +878,7 @@ const RoleDetail = ({ roleId }: { roleId: string }) => {
 				]}
 				confirmLabel="Remove member"
 				pendingLabel="Removing…"
+				requireStepUp
 				onConfirm={async () => {
 					if (memberToRemove) await removeMember(memberToRemove);
 					setMemberToRemove(null);
@@ -854,6 +904,7 @@ const RoleDetail = ({ roleId }: { roleId: string }) => {
 						<Button
 							type="button"
 							variant="ghost"
+							className={DIALOG_CANCEL_BTN_CLASS}
 							disabled={addingMember}
 							onClick={() => setAddMemberOpen(false)}
 						>
@@ -918,6 +969,7 @@ const RoleDetail = ({ roleId }: { roleId: string }) => {
 						<Button
 							type="button"
 							variant="ghost"
+							className={DIALOG_CANCEL_BTN_CLASS}
 							disabled={savingExpiry}
 							onClick={() => setExpiryEditFor(null)}
 						>
