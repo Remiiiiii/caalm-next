@@ -36,7 +36,7 @@ Skip this rule for tiny one-line fixes with no feature, page, schema, roadmap, s
 
 ### Plan mode — always show A–K (hard rule)
 
-When **Plan mode** is selected, the **first** reply in that planning thread **must** include the full A–K menu below. No silent auto-pick, no skipping because the task “obviously” fits one letter, no exceptions.
+When **Plan mode** is selected, follow `.cursor/rules/preplan.mdc` first, then the **first** reply in that planning thread **must** include the full A–K menu below. No silent auto-pick, no skipping because the task “obviously” fits one letter, no exceptions.
 
 - If the user **already** named one or more templates in the **same** message (e.g. “A and D”, “use ui-page”), acknowledge those letters, still show the menu once for the record, then continue planning with the chosen template(s).
 - Do **not** call `CreatePlan` or write a substantive implementation plan until the user has picked A–K (or confirmed a combination they named in that message).

@@ -38,6 +38,7 @@ Deleted as overlaps: `dialog-best-practices`, `button-placement`, `segmented-swi
 | `ai-document-extraction.mdc` | AI-on-documents |
 | `audit-narrative.mdc` | Who/what/when/tenant on material writes |
 | `plan-prompt-templates.mdc` | Plan templates |
+| `preplan.mdc` | Think through the problem before a Plan-mode plan |
 | `roadmap-pr-journey.mdc` | Roadmap journey footer |
 
 ## File-scoped keepers
