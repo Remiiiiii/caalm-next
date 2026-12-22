@@ -1,6 +1,7 @@
 import type { Models } from "appwrite";
 import FormData from "form-data";
 import Mailgun from "mailgun.js";
+import { recordThirdPartyUsage } from "@/lib/metering/third-party-usage";
 import { capitalizeRole } from "@/lib/utils";
 
 interface EmailOptions {
@@ -9,6 +10,8 @@ interface EmailOptions {
 	text?: string;
 	html?: string;
 	from?: string;
+	/** Org to attribute this send's cost to; defaults when the caller has none. */
+	orgId?: string;
 }
 
 interface MailgunServiceProps {
@@ -53,7 +56,7 @@ class MailgunService {
 
 	async sendEmail(options: EmailOptions) {
 		try {
-			const { to, subject, text, html, from } = options;
+			const { to, subject, text, html, from, orgId } = options;
 
 			const { isDemoMode } = await import("@/lib/config/demo-mode");
 			if (isDemoMode()) {
@@ -82,6 +85,7 @@ class MailgunService {
 			});
 
 			console.log("Email sent successfully:", data);
+			void recordThirdPartyUsage(orgId || "default_organization", "mailgun", 1);
 			return { success: true, data };
 		} catch (error) {
 			console.error("Mailgun error:", error);

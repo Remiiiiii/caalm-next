@@ -32,6 +32,7 @@ export async function sendSigningInvitation(
 		subject,
 		text: `${body}\n\nReview and sign:\n${link}\n\nIf you were not expecting this, you can ignore the email.`,
 		html: `<p>${body.replaceAll("\n", "<br/>")}</p><p><a href="${link}">Review and sign</a></p><p>If you were not expecting this, you can ignore the email.</p>`,
+		orgId: envelope.orgId,
 	});
 }
 
@@ -46,5 +47,6 @@ export async function sendEnvelopeCompletedNotice(
 		subject: `Signed: ${title}`,
 		text: `"${title}" has been fully signed and is now active.`,
 		html: `<p><strong>${title}</strong> has been fully signed and is now active.</p>`,
+		orgId: envelope.orgId,
 	});
 }

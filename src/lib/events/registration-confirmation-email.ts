@@ -53,6 +53,7 @@ export async function sendRegistrationConfirmationEmailIfEligible(input: {
 		subject: `Registration confirmed: ${input.eventTitle}`,
 		text: `You're registered for ${input.eventTitle}.\n\nYour check-in code:\n${qrPayload}\n\nShow this code at the door.`,
 		html: `<p>You're registered for <strong>${input.eventTitle}</strong>.</p><p>Your check-in code:</p><pre>${qrPayload}</pre><p>Show this code at the door.</p>`,
+		orgId: input.orgId,
 	});
 
 	await patchRegistration(input.orgId, registration.$id, {

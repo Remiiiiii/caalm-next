@@ -1,10 +1,13 @@
 import twilio from "twilio";
 import { appwriteConfig } from "@/lib/appwrite/config";
+import { recordThirdPartyUsage } from "@/lib/metering/third-party-usage";
 
 interface SMSNotificationData {
 	to: string;
 	message: string;
 	priority?: "low" | "medium" | "high" | "urgent";
+	/** Org to attribute this send's cost to; defaults when the caller has none. */
+	orgId?: string;
 }
 
 class TwilioService {
@@ -57,6 +60,9 @@ class TwilioService {
 			});
 
 			console.log(`SMS sent successfully to ${data.to}. SID: ${message.sid}`);
+			void recordThirdPartyUsage(data.orgId || "default_organization", "twilio", 1, {
+				sid: message.sid,
+			});
 			return true;
 		} catch (error) {
 			console.error("Failed to send SMS:", error);

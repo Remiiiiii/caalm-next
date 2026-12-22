@@ -1,4 +1,5 @@
 import { GoogleGenerativeAI } from "@google/generative-ai";
+import { recordThirdPartyUsage } from "@/lib/metering/third-party-usage";
 import {
 	parseDeviationCompareResult,
 	parseExtractedClauses,
@@ -51,6 +52,7 @@ export function geminiCompareUnavailableResult(): DeviationCompareResult {
 export async function compareClauseWithGemini(
 	extracted: ExtractedClauseInput,
 	standard: { title: string; category: string; body: string },
+	orgId?: string,
 ): Promise<DeviationCompareResult> {
 	if (!apiKey) return geminiCompareUnavailableResult();
 
@@ -72,6 +74,13 @@ ${clip(extracted.body, MAX_CLAUSE_CHARS)}`;
 
 	try {
 		const result = await compareModel.generateContent(prompt);
+		if (result.response.usageMetadata?.totalTokenCount) {
+			void recordThirdPartyUsage(
+				orgId || "default_organization",
+				"google_gemini",
+				result.response.usageMetadata.totalTokenCount,
+			);
+		}
 		return parseDeviationCompareResult(result.response.text() ?? "{}");
 	} catch (error) {
 		console.error("[playbook compare] Gemini failed", error);
@@ -81,6 +90,7 @@ ${clip(extracted.body, MAX_CLAUSE_CHARS)}`;
 
 export async function extractClausesWithGemini(
 	content: string,
+	orgId?: string,
 ): Promise<ExtractedClauseInput[]> {
 	const text = content.trim();
 	if (!text || !apiKey) return [];
@@ -101,6 +111,13 @@ ${clip(text, MAX_CONTENT_CHARS)}`;
 
 	try {
 		const result = await extractModel.generateContent(prompt);
+		if (result.response.usageMetadata?.totalTokenCount) {
+			void recordThirdPartyUsage(
+				orgId || "default_organization",
+				"google_gemini",
+				result.response.usageMetadata.totalTokenCount,
+			);
+		}
 		return parseExtractedClauses(result.response.text() ?? "{}");
 	} catch (error) {
 		console.error("[playbook extract] Gemini failed", error);

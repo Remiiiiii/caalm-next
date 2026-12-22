@@ -1,7 +1,7 @@
 import { type NextRequest, NextResponse } from "next/server";
 import { PERMISSIONS } from "@/constants/permissions";
 import { suggestContractType } from "@/lib/ai/gemini";
-import { requirePermission } from "@/lib/rbac/middleware";
+import { getOrgIdFromRequest, requirePermission } from "@/lib/rbac/middleware";
 
 export async function POST(request: NextRequest) {
 	try {
@@ -29,6 +29,7 @@ export async function POST(request: NextRequest) {
 		const suggestion = await suggestContractType(
 			answers,
 			typeof freeText === "string" ? freeText : undefined,
+			getOrgIdFromRequest(request),
 		);
 		return NextResponse.json(suggestion);
 	} catch (error) {

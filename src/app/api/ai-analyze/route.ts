@@ -10,7 +10,7 @@ import {
 	answerQuestion,
 	extractDocumentContent,
 } from "@/lib/ai/gemini";
-import { requirePermission } from "@/lib/rbac/middleware";
+import { getOrgIdFromRequest, requirePermission } from "@/lib/rbac/middleware";
 
 function normalizePageTexts(raw: unknown): PdfPageText[] | undefined {
 	if (!Array.isArray(raw)) return undefined;
@@ -64,11 +64,13 @@ export async function POST(request: NextRequest) {
 		});
 
 		if (context === "contract") {
+			const contractOrgId = getOrgIdFromRequest(request);
 			if (action === "analyze") {
 				const result = await analyzeContractDocument({
 					fileName: fileName || "Contract",
 					pageTexts,
 					fileContent,
+					orgId: contractOrgId,
 				});
 				return NextResponse.json({
 					...result,
@@ -83,6 +85,7 @@ export async function POST(request: NextRequest) {
 					pageTexts,
 					fileContent,
 					previousContext,
+					orgId: contractOrgId,
 				});
 				return NextResponse.json({
 					...result,
@@ -137,12 +140,14 @@ export async function POST(request: NextRequest) {
 			extractedContent = fileContent;
 		}
 
+		const orgId = getOrgIdFromRequest(request);
 		if (action === "analyze") {
 			const result = await analyzeDocument(
 				fileName,
 				fileType,
 				extractedContent,
 				fileUrl,
+				orgId,
 			);
 			return NextResponse.json(result);
 		} else if (action === "question") {
@@ -153,6 +158,7 @@ export async function POST(request: NextRequest) {
 				extractedContent,
 				fileUrl,
 				previousContext,
+				orgId,
 			);
 			return NextResponse.json(result);
 		} else {

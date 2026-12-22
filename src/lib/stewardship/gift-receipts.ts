@@ -90,6 +90,7 @@ export async function sendPostedGiftReceiptIfEligible(
 		subject,
 		text: body,
 		html: body.replaceAll("\n", "<br/>"),
+		orgId: gift.orgId,
 	});
 
 	const sentAt = new Date().toISOString();

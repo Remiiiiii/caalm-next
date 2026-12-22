@@ -2004,6 +2004,7 @@ export const updateFileUsers = async ({
 								subject: emailSubject,
 								text: emailText,
 								html: emailHtml,
+								orgId: recipientUser?.orgId,
 							});
 							console.log(
 								`[SERVER] Sent email notification for file sharing: ${email}`,

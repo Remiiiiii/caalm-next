@@ -1,4 +1,5 @@
 import { GoogleGenerativeAI } from "@google/generative-ai";
+import { recordThirdPartyUsage } from "@/lib/metering/third-party-usage";
 
 export function isNewsAiAssistEnabled(): boolean {
 	return process.env.NEWS_AI_ASSIST_ENABLED === "true";
@@ -7,6 +8,7 @@ export function isNewsAiAssistEnabled(): boolean {
 export type NewsAiAssistInput = {
 	mode: "draft_from_text" | "summarize" | "suggest";
 	text: string;
+	orgId?: string;
 };
 
 export type NewsAiAssistResult = {
@@ -53,6 +55,13 @@ export async function runNewsAiAssist(
 				`${input.mode}: ${input.text.slice(0, 8000)}`,
 			].join("\n\n"),
 		);
+		if (result.response.usageMetadata?.totalTokenCount) {
+			void recordThirdPartyUsage(
+				input.orgId || "default_organization",
+				"google_gemini",
+				result.response.usageMetadata.totalTokenCount,
+			);
+		}
 		const text = result.response.text().trim();
 		const start = text.indexOf("{");
 		const end = text.lastIndexOf("}");

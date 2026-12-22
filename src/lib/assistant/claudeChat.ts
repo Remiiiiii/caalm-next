@@ -1,5 +1,14 @@
 import Anthropic from "@anthropic-ai/sdk";
 import type { ToolDefinition } from "@/lib/assistant/tools/types";
+import { recordThirdPartyUsage } from "@/lib/metering/third-party-usage";
+
+function meterClaudeUsage(orgId: string | undefined, usage: Anthropic.Usage) {
+	void recordThirdPartyUsage(
+		orgId || "default_organization",
+		"anthropic",
+		usage.input_tokens + usage.output_tokens,
+	);
+}
 
 export type ClaudeChatMessage = {
 	role: "user" | "assistant";
@@ -187,6 +196,7 @@ export async function callClaudeAssistantTurn(params: {
 	userMessage: string;
 	tools: Anthropic.Tool[];
 	forceTool: boolean;
+	orgId?: string;
 }): Promise<ClaudeTurnResult> {
 	const client = getClient();
 	const history = buildClaudeChatHistory(params.messages, params.userMessage);
@@ -202,6 +212,7 @@ export async function callClaudeAssistantTurn(params: {
 		tools: params.tools.length ? params.tools : undefined,
 		tool_choice: params.tools.length ? { type: "auto" } : undefined,
 	});
+	meterClaudeUsage(params.orgId, response.usage);
 	return parseTurn(response);
 }
 
@@ -213,6 +224,7 @@ export async function callClaudeToolFollowUp(params: {
 	toolCallId: string;
 	toolResult: unknown;
 	tools: Anthropic.Tool[];
+	orgId?: string;
 }): Promise<string> {
 	const client = getClient();
 	const history = buildClaudeChatHistory(params.messages, params.userMessage);
@@ -243,5 +255,6 @@ export async function callClaudeToolFollowUp(params: {
 		tools: params.tools.length ? params.tools : undefined,
 	});
 
+	meterClaudeUsage(params.orgId, response.usage);
 	return parseTurn(response).text;
 }

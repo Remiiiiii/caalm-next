@@ -1171,9 +1171,11 @@ export async function finalizeVoiceInterview(roomName: string) {
 		answer: string;
 	}>;
 
-	const scorecard = await gradeVoiceTranscript({ rubric, transcript }).catch(
-		() => null,
-	);
+	const scorecard = await gradeVoiceTranscript({
+		rubric,
+		transcript,
+		orgId: attempt.orgId,
+	}).catch(() => null);
 	let practiceReadinessPct: number | undefined;
 	if (scorecard) {
 		await createReportRow({

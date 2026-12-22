@@ -11,6 +11,7 @@ import {
 	CONTRACT_ASSISTANT_FALLBACK_STARTERS,
 } from "@/lib/ai/contract-assistant.types";
 import { extractJsonObjectFromModelText } from "@/lib/ai/contractTypeSuggestionSchema";
+import { recordThirdPartyUsage } from "@/lib/metering/third-party-usage";
 
 const apiKey = process.env.GOOGLE_API_KEY || "";
 const genAI = new GoogleGenerativeAI(apiKey);
@@ -173,6 +174,7 @@ export async function analyzeContractDocument(options: {
 	fileName: string;
 	pageTexts?: PdfPageText[];
 	fileContent?: string;
+	orgId?: string;
 }): Promise<ContractAssistantAnalyzeResult> {
 	const corpus = buildContractCorpus(options);
 	if (!apiKey || !corpus) {
@@ -197,6 +199,13 @@ ${corpus}`;
 
 	try {
 		const result = await jsonModel.generateContent(prompt);
+		if (result.response.usageMetadata?.totalTokenCount) {
+			void recordThirdPartyUsage(
+				options.orgId || "default_organization",
+				"google_gemini",
+				result.response.usageMetadata.totalTokenCount,
+			);
+		}
 		const parsed = parseContractAssistantJson(result.response.text() || "");
 		return {
 			summaryMarkdown:
@@ -219,6 +228,7 @@ export async function answerContractQuestion(options: {
 	pageTexts?: PdfPageText[];
 	fileContent?: string;
 	previousContext?: string;
+	orgId?: string;
 }): Promise<ContractAssistantAnswerResult> {
 	const corpus = buildContractCorpus(options);
 	if (!apiKey || !corpus) {
@@ -250,6 +260,13 @@ ${corpus}`;
 
 	try {
 		const result = await jsonModel.generateContent(prompt);
+		if (result.response.usageMetadata?.totalTokenCount) {
+			void recordThirdPartyUsage(
+				options.orgId || "default_organization",
+				"google_gemini",
+				result.response.usageMetadata.totalTokenCount,
+			);
+		}
 		const parsed = parseContractAssistantJson(result.response.text() || "");
 		return {
 			answerMarkdown: parsed.answerMarkdown || fallbackAnswer().answerMarkdown,

@@ -2,6 +2,7 @@ import { ID } from "node-appwrite";
 import { InputFile } from "node-appwrite/file";
 import { createAdminClient } from "@/lib/appwrite";
 import { appwriteConfig } from "@/lib/appwrite/config";
+import { recordThirdPartyUsage } from "@/lib/metering/third-party-usage";
 
 /** Mirrors constructFileUrl in @/lib/utils, but for the dedicated screenshots bucket. */
 function constructScreenshotUrl(fileId: string): string {
@@ -30,6 +31,7 @@ interface ContextDevScrapeResponse {
  */
 export async function captureSiteScreenshot(
 	websiteUrl: string,
+	orgId?: string,
 ): Promise<{ src: string; capturedAt: string } | null> {
 	const apiKey = process.env.CONTEXT_DEV_API_KEY;
 	if (!apiKey) return null;
@@ -79,6 +81,12 @@ export async function captureSiteScreenshot(
 			fileId,
 			file: InputFile.fromBuffer(buffer, `site-screenshot-${fileId}.jpg`),
 		});
+
+		void recordThirdPartyUsage(
+			orgId || "default_organization",
+			"context_dev",
+			1,
+		);
 
 		return {
 			src: constructScreenshotUrl(fileId),

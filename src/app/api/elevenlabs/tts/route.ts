@@ -1,4 +1,5 @@
 import { type NextRequest, NextResponse } from "next/server";
+import { recordThirdPartyUsage } from "@/lib/metering/third-party-usage";
 
 export async function POST(request: NextRequest) {
 	try {
@@ -187,6 +188,11 @@ export async function POST(request: NextRequest) {
 		}
 
 		const audioBuffer = await response.arrayBuffer();
+		void recordThirdPartyUsage(
+			"default_organization",
+			"elevenlabs",
+			text.length,
+		);
 		return new NextResponse(audioBuffer, {
 			headers: {
 				"Content-Type": "audio/mpeg",

@@ -94,6 +94,7 @@ import type { ToolDefinition } from "@/lib/assistant/tools/types";
 import { storePendingAction } from "@/lib/assistant/tools/types";
 import type { AuditCapStatus } from "@/lib/audit-upload/types";
 import { normalizePricingTier } from "@/lib/billing/entitlements";
+import { recordThirdPartyUsage } from "@/lib/metering/third-party-usage";
 import { getOrganization } from "@/lib/rbac/organizations";
 
 export type ChatTurnMessage = {
@@ -1333,6 +1334,7 @@ ${remediationContext ? `\n${buildAuditRemediationPrompt(remediationContext)}` : 
 			userMessage,
 			tools: claudeTools,
 			forceTool,
+			orgId: ctx.orgId,
 		});
 		if (claudeTurn.toolCall) {
 			toolCall = {
@@ -1373,6 +1375,13 @@ ${remediationContext ? `\n${buildAuditRemediationPrompt(remediationContext)}` : 
 		const chat = model.startChat({ history });
 		const result = await chat.sendMessage(userMessage);
 		const response = result.response;
+		if (response.usageMetadata?.totalTokenCount) {
+			void recordThirdPartyUsage(
+				ctx.orgId || "default_organization",
+				"google_gemini",
+				response.usageMetadata.totalTokenCount,
+			);
+		}
 		const functionCalls = response.functionCalls();
 
 		if (functionCalls?.length) {
@@ -1564,6 +1573,7 @@ ${remediationContext ? `\n${buildAuditRemediationPrompt(remediationContext)}` : 
 					toolCallId: call.id,
 					toolResult: toolResult.result ?? toolResult,
 					tools: claudeFollowUp.tools,
+					orgId: ctx.orgId,
 				})
 			).trim();
 		} else if (provider === "gemini" && geminiFollowUp) {
@@ -1584,6 +1594,13 @@ ${remediationContext ? `\n${buildAuditRemediationPrompt(remediationContext)}` : 
 				// GeminiContent is intentionally looser than SDK Content (id / thoughts).
 				contents: followUpContents as unknown as Content[],
 			});
+			if (followUp.response.usageMetadata?.totalTokenCount) {
+				void recordThirdPartyUsage(
+					ctx.orgId || "default_organization",
+					"google_gemini",
+					followUp.response.usageMetadata.totalTokenCount,
+				);
+			}
 			text = followUp.response.text()?.trim() ?? "";
 		}
 

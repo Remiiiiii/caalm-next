@@ -718,6 +718,7 @@ export const CLAUSE_TOOLS: ToolDefinition[] = [
 				const parsed = await parsePdfBuffer(buffer);
 				const candidates = await extractClausesWithGemini(
 					parsed.pageTexts.map((p) => p.text).join("\n\n"),
+					ctx.orgId,
 				);
 				return {
 					result: {

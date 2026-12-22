@@ -6,6 +6,8 @@
  * professional corporate graphics with a consistent modern aesthetic.
  */
 
+import { recordThirdPartyUsage } from "@/lib/metering/third-party-usage";
+
 interface ImageGenerationOptions {
 	style?: string; // 'realistic' or other style options
 	aspect_ratio?: string; // '1:1', '16:9', '9:16'
@@ -83,6 +85,7 @@ export class ImagineArtService {
 	async generateImage(
 		prompt: string,
 		options: ImageGenerationOptions = {},
+		orgId?: string,
 	): Promise<ImageGenerationResponse> {
 		if (!prompt || prompt.trim().length === 0) {
 			return {
@@ -216,6 +219,12 @@ export class ImagineArtService {
 
 			// Convert buffer to base64 data URL
 			const imageBase64 = `data:image/png;base64,${buffer.toString("base64")}`;
+
+			void recordThirdPartyUsage(
+				orgId || "default_organization",
+				"imagine_art",
+				1,
+			);
 
 			return {
 				success: true,

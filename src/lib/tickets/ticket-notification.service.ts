@@ -249,6 +249,7 @@ export async function notifyTicketSubmitter(input: {
 <p><strong>Title:</strong> ${input.ticket.title}</p>
 <p>Save this number if you need to follow up.</p>
 <p><a href="${caalmUrl}">View ticket in CAALM</a></p>`,
+			orgId: input.ticket.orgId,
 		});
 	} catch (error) {
 		console.warn("[tickets] submitter email notification failed", error);
@@ -311,6 +312,7 @@ export async function notifyTicketStaff(input: {
 					html: `<p>${message}</p><p><strong>${ticketNumber}</strong></p><p><a href="${caalmUrl}">Open in CAALM</a>${
 						githubUrl ? ` · <a href="${githubUrl}">Open on GitHub</a>` : ""
 					}</p>`,
+					orgId: input.ticket.orgId,
 				});
 			} catch (error) {
 				console.warn("[tickets] email notification failed", error);

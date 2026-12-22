@@ -1,4 +1,5 @@
 import { Readable } from "node:stream";
+import { recordThirdPartyUsage } from "@/lib/metering/third-party-usage";
 
 function requireAdobeEnv(): {
 	clientId: string;
@@ -71,6 +72,7 @@ export async function convertDocxBufferToPdfWithGotenberg(
 
 async function convertDocxBufferToPdfWithAdobe(
 	docxBuffer: Buffer,
+	orgId?: string,
 ): Promise<Buffer> {
 	const { clientId, clientSecret } = requireAdobeEnv();
 	const adobe = await import("@adobe/pdfservices-node-sdk");
@@ -96,6 +98,7 @@ async function convertDocxBufferToPdfWithAdobe(
 	const streamAsset = await pdfServices.getContent({
 		asset,
 	});
+	void recordThirdPartyUsage(orgId || "default_organization", "adobe_pdf", 1);
 	return streamToBuffer(streamAsset.readStream);
 }
 
@@ -105,6 +108,7 @@ async function convertDocxBufferToPdfWithAdobe(
  */
 export async function convertDocxBufferToPdf(
 	docxBuffer: Buffer,
+	orgId?: string,
 ): Promise<Buffer> {
 	if (!docxBuffer?.length) {
 		throw new Error("DOCX buffer is empty; cannot build PDF.");
@@ -124,7 +128,7 @@ export async function convertDocxBufferToPdf(
 	}
 
 	try {
-		return await convertDocxBufferToPdfWithAdobe(docxBuffer);
+		return await convertDocxBufferToPdfWithAdobe(docxBuffer, orgId);
 	} catch (error) {
 		const message =
 			error instanceof Error ? error.message : "Adobe PDF conversion failed";

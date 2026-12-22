@@ -1,7 +1,8 @@
 import { type NextRequest, NextResponse } from "next/server";
-import { buildWeatherPayload } from "@/lib/weather/build-weather-payload";
+import { recordThirdPartyUsage } from "@/lib/metering/third-party-usage";
 import { CACHE_KEYS } from "@/lib/services/cache-keys";
 import CacheManager from "@/lib/services/cache-manager";
+import { buildWeatherPayload } from "@/lib/weather/build-weather-payload";
 
 /**
  * Server-side weather: current conditions + 5-day forecast (aggregated to daily).
@@ -72,6 +73,7 @@ export async function GET(request: NextRequest) {
 				}
 
 				const current = await currentRes.json();
+				void recordThirdPartyUsage("default_organization", "openweather", 1);
 
 				let forecastList: unknown[] = [];
 				let forecastFetchUrl = forecastUrl;
