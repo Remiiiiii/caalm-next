@@ -1,0 +1,12 @@
+{
+  "title": "Org Settings: Custom Job Titles",
+  "sourceRef": "Generated from a prompt on the Todo Roadmap page",
+  "description": "Who: Admin users (for the feature) and the developer assigned to the task (for the build and research). What: Add a Job Title field that lets an admin create a custom job title and save it to the database, and complete web research on how leading companies design the UI and functionality of their organization settings dashboards. Where: The /settings/organization page in the internal IT dashboard, plus the job titles table or collection in the database; research findings go in a short written summary in the team's docs. Why: Admins currently cannot define job titles that match how the company is structured, and the research gives a evidence-based reference for layout, validation, and permissions so this page and future org settings follow proven patterns. When: Research first so findings can inform the field design, then build and release the field in the next development sprint. How: Review the org settings of 3-5 well-regarded products and note layout, field grouping, inline validation, edit and delete behavior, and permission handling; then add a text input and Save button to /settings/organization, add an admin-only API endpoint that validates (required, trimmed, max length, no case-insensitive duplicates) and stores the title, and show a success or error message after saving.",
+  "acceptanceCriteria": [
+    "An admin can open /settings/organization, enter a custom job title in the Job Title field, click Save, and the title is stored in the database and still shown after a page reload.",
+    "Empty values, values over the maximum length, and case-insensitive duplicates are rejected with a clear inline error message and nothing is saved.",
+    "Non-admin users cannot see the Job Title field on /settings/organization, and the save endpoint returns a 403 for their requests.",
+    "A written research summary covering at least 3 companies' organization settings dashboards, with links and key takeaways on UI and functionality, is added to the team docs and linked in the task."
+  ],
+  "testSuiteRef": "tests/roadmap/todo/37-1.test.ts"
+}
