@@ -27,6 +27,10 @@ vi.mock("@/hooks/usePermissions", () => ({
 	usePermissions: () => ({ permissions: ["roles.manage"], loading: false }),
 }));
 
+vi.mock("next/navigation", () => ({
+	useRouter: () => ({ push: vi.fn(), prefetch: vi.fn() }),
+}));
+
 vi.mock("next/link", () => ({
 	default: ({
 		children,
