@@ -126,6 +126,24 @@ export function buildRoleComparison(
 	return rows;
 }
 
+/** Shared CSV/PDF table: one header plus Granted / Not granted per role. */
+export function buildRoleCompareExportTable(
+	roles: readonly RoleForCompare[],
+	rows: readonly RoleCompareRow[],
+): { header: string[]; body: string[][] } {
+	return {
+		header: ["Permission", "Key", "Category", ...roles.map((r) => r.name)],
+		body: rows.map((row) => [
+			row.label,
+			row.key,
+			row.category,
+			...roles.map((role) =>
+				row.granted[role.id] ? "Granted" : "Not granted",
+			),
+		]),
+	};
+}
+
 export type PermissionSource =
 	| { type: "role"; roleId: string; roleName: string }
 	| { type: "implied"; viaKey: string };

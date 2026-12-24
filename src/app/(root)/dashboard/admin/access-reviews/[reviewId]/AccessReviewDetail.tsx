@@ -106,8 +106,8 @@ interface ReviewInfo {
 const QUEUE_PREVIEW = 8;
 const PERMISSION_PAGE_SIZE = 12;
 
-const permByKey = new Map(
-	PERMISSION_DEFINITIONS.map((p) => [p.key, p] as const),
+const permByKey = new Map<string, (typeof PERMISSION_DEFINITIONS)[number]>(
+	PERMISSION_DEFINITIONS.map((p) => [p.key, p]),
 );
 
 function decisionLabel(decision: Decision): string {
@@ -448,14 +448,12 @@ const AccessReviewDetail = ({ reviewId }: { reviewId: string }) => {
 				<Skeleton className="h-8 w-24" />
 				<Skeleton className="h-10 w-72" />
 				<Skeleton className="h-16 w-full" />
-				<div className="grid gap-4 lg:grid-cols-[300px_1fr]">
-					<GlassCardSkeleton title={false} subtitle={false}>
+				<GlassCardSkeleton title={false} subtitle={false}>
+					<div className="grid grid-cols-[minmax(0,4.5fr)_minmax(0,14.7fr)] items-start gap-6">
 						<Skeleton className="h-64 w-full" />
-					</GlassCardSkeleton>
-					<GlassCardSkeleton title={false} subtitle={false}>
 						<Skeleton className="h-96 w-full" />
-					</GlassCardSkeleton>
-				</div>
+					</div>
+				</GlassCardSkeleton>
 			</div>
 		);
 	}
@@ -548,20 +546,21 @@ const AccessReviewDetail = ({ reviewId }: { reviewId: string }) => {
 						tabs={[
 							{
 								value: "xlsx",
-								label: "Excel",
+								label: "Export Excel",
 								iconSrc: "/assets/icons/file-excel.svg",
-								ariaLabel: "Export Excel",
 							},
 							{
 								value: "pdf",
-								label: "PDF",
+								label: "Export PDF",
 								iconSrc: "/assets/icons/file-pdf.svg",
-								ariaLabel: "Export PDF",
 							},
 						]}
 					/>
 					<a className="sr-only" href={exportUrl("csv")}>
-						Export CSV
+						Export Excel
+					</a>
+					<a className="sr-only" href={exportUrl("pdf")}>
+						Export PDF
 					</a>
 				</div>
 			</div>
@@ -606,7 +605,7 @@ const AccessReviewDetail = ({ reviewId }: { reviewId: string }) => {
 				</CardContent>
 			</Card>
 
-			<div className="flex flex-col gap-3 lg:flex-row lg:flex-wrap lg:items-center">
+			<div className="flex items-center justify-between gap-4">
 				<SegmentedToggle<QueueFilter>
 					value={queueFilter}
 					onChange={setQueueFilter}
@@ -632,356 +631,452 @@ const AccessReviewDetail = ({ reviewId }: { reviewId: string }) => {
 				/>
 			</div>
 
-			<div className="grid items-start gap-4 lg:grid-cols-[300px_1fr]">
-				<Card className="glass-card flex h-fit max-h-[70vh] flex-col overflow-hidden">
-					<div className="glass-card-cap" />
-					<div className="flex shrink-0 items-center justify-between px-4 pt-3 pb-2">
-						<p className="caption text-slate-500">Queue</p>
-						<p className="caption text-slate-500">{summary.pending} pending</p>
-					</div>
-					<div className="shrink-0 px-3 pb-2">
-						<SearchField
-							value={searchQuery}
-							onChange={(e) => setSearchQuery(e.target.value)}
-							placeholder="Search holders"
-							aria-label="Search review queue"
-							containerClassName="w-full"
-						/>
-					</div>
-					<CardContent className="min-h-0 flex-1 overflow-y-auto p-3 pt-0">
-						{filteredItems.length === 0 ? (
-							<p className="px-1 py-6 text-center text-sm text-slate-600">
-								Nothing matches this filter.{" "}
-								<button
-									type="button"
-									className="text-blueInk underline"
-									onClick={() => {
-										setSearchQuery("");
-										setRoleFilter("all");
-										setQueueFilter("all");
-									}}
-								>
-									Clear filters
-								</button>
-							</p>
-						) : (
-							<>
-								<ul className="space-y-1">
-									{queueVisible.map((item) => {
-										const active = item.$id === activeItemId;
-										const decided = item.decision !== "pending";
-										return (
-											<li key={item.$id}>
-												<button
-													type="button"
-													onClick={() => setActiveItemId(item.$id)}
-													className={cn(
-														"flex w-full items-start gap-2 rounded-lg px-2 py-2 text-left transition-colors",
-														active ? "bg-blue/10" : "hover:bg-slate-100/80",
-														decided && "opacity-70",
-													)}
-												>
-													<span className="min-w-0 flex-1">
-														<span className="flex items-center justify-between gap-2">
-															<span className="truncate text-sm font-medium text-slate-700">
-																{item.userName || "Unknown user"}
-															</span>
-															<span className="flex shrink-0 items-center gap-1">
-																{item.isSelf ? (
-																	<span className="caalm-pill border-orange/30 bg-orange/10 text-orangeInk">
-																		Self
-																	</span>
-																) : null}
-																{item.holderMissing ? (
-																	<span className="caalm-pill border-red/30 bg-red/10 text-redInk">
-																		Finding
-																	</span>
-																) : null}
-															</span>
-														</span>
-														<span className="block truncate text-xs text-slate-500">
-															{item.roleName || item.roleId}
-														</span>
-													</span>
-													{decided ? (
-														<span className="text-xs font-semibold text-slate-500">
-															{decisionLabel(item.decision)}
-														</span>
-													) : null}
-												</button>
-											</li>
-										);
-									})}
-								</ul>
-								{!queueExpanded && queueHidden > 0 ? (
-									<button
-										type="button"
-										className="mt-2 px-2 text-sm text-blueInk underline"
-										onClick={() => setQueueExpanded(true)}
-									>
-										+ {queueHidden} more
-									</button>
-								) : null}
-							</>
-						)}
-					</CardContent>
-				</Card>
-
-				{activeItem ? (
-					<Card className="glass-card overflow-hidden">
-						<div className="glass-card-cap" />
-						<CardContent className="space-y-5 p-4 sm:p-6">
-							<div className="flex flex-col gap-3 lg:flex-row lg:items-start lg:justify-between">
-								<div className="flex items-center gap-3">
-									<Avatar
-										name={activeItem.userName || "Unknown user"}
-										userId={activeItem.userId}
-										size="md"
-										imageUrl={activeItem.avatarUrl ?? undefined}
-									/>
-									<div>
-										<p className="text-base font-semibold text-slate-700">
-											{activeItem.userName || "Unknown user"}
-										</p>
-										<p className="text-sm text-slate-600">
-											{activeItem.roleName || activeItem.roleId}
-											{activeItem.groupName
-												? ` · via ${activeItem.groupName}`
-												: " · direct assignment"}
-											{activeIndex > 0
-												? ` · item ${activeIndex} of ${items.length}`
-												: ""}
-										</p>
-									</div>
-								</div>
-								{!readOnly && !activeItem.appliedAt ? (
-									<DropdownMenu>
-										<DropdownMenuTrigger
-											className="shad-no-focus inline-flex h-[34px] w-[34px] shrink-0 items-center justify-center rounded-full bg-transparent"
-											aria-label={`Actions for ${activeItem.userName || "Unknown user"}`}
+			<Card className="glass-card overflow-hidden">
+				<div className="glass-card-cap" />
+				<CardContent className="p-4 sm:p-6">
+					<div className="grid grid-cols-[minmax(0,4.5fr)_minmax(0,14.7fr)] items-start gap-6">
+						<div className="flex min-w-0 max-h-[70vh] flex-col">
+							<div className="flex shrink-0 items-center justify-between pb-2">
+								<h2 className="h5 sidebar-gradient-text">Queue</h2>
+								<p className="caption text-slate-500">
+									{summary.pending} pending
+								</p>
+							</div>
+							<div className="shrink-0 pb-2">
+								<SearchField
+									value={searchQuery}
+									onChange={(e) => setSearchQuery(e.target.value)}
+									placeholder="Search holders"
+									aria-label="Search review queue"
+									containerClassName="w-full"
+								/>
+							</div>
+							<div className="min-h-0 flex-1 overflow-y-auto rounded-xl bg-white/75 p-2">
+								{filteredItems.length === 0 ? (
+									<p className="px-1 py-6 text-center text-sm text-slate-600">
+										Nothing matches this filter.{" "}
+										<button
+											type="button"
+											className="text-blueInk underline"
+											onClick={() => {
+												setSearchQuery("");
+												setRoleFilter("all");
+												setQueueFilter("all");
+											}}
 										>
-											<Image
-												src="/assets/icons/dots.svg"
-												alt=""
-												width={34}
-												height={34}
-											/>
-										</DropdownMenuTrigger>
-										<AppDropdownMenuContent align="end">
-											<AppDropdownMenuItem
-												icon={StairsArrowUpRight}
-												disabled={escalating || activeItem.selfEscalated}
-												onSelect={() => void escalateItem(activeItem.$id)}
-											>
-												{activeItem.selfEscalated ? "Escalated" : "Escalate"}
-											</AppDropdownMenuItem>
-											<AppDropdownMenuItem
-												icon={SkipForward}
-												onSelect={() => advanceFrom(activeItem.$id)}
-											>
-												Skip
-											</AppDropdownMenuItem>
-											{!activeItem.isSelf ? (
-												<>
-													<DropdownMenuSeparator />
-													<AppDropdownMenuItem
-														icon={PackageCheck}
-														disabled={deciding}
-														onSelect={() =>
-															void postDecision(activeItem.$id, "keep")
-														}
-													>
-														Keep access
-													</AppDropdownMenuItem>
-													<DropdownMenuSeparator />
-													<AppDropdownMenuItem
-														icon={ShieldX}
-														tone="danger"
-														disabled={
-															deciding || activeItem.revokeWouldLockOutOrg
-														}
-														onSelect={() => tryRevoke(activeItem)}
-													>
-														Revoke access
-													</AppDropdownMenuItem>
-												</>
-											) : null}
-											<DropdownMenuSeparator />
-											<AppDropdownMenuItem
-												icon={X}
-												disabled={Boolean(closeBlockedMessage)}
-												onSelect={() => setCloseOpen(true)}
-											>
-												Close review
-											</AppDropdownMenuItem>
-										</AppDropdownMenuContent>
-									</DropdownMenu>
-								) : null}
-							</div>
-
-							<div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
-								<div className="rounded-lg border border-slate-200 bg-white/50 p-3">
-									<p className="text-xs font-semibold uppercase tracking-wide text-slate-500">
-										Last active
-									</p>
-									<p className="mt-1 text-sm font-semibold text-slate-700">
-										{lastActiveHeadline(activeItem.lastActiveAt)}
-									</p>
-									<p className="text-xs text-slate-500">
-										{formatDay(activeItem.lastActiveAt)}
-									</p>
-								</div>
-								<div className="rounded-lg border border-slate-200 bg-white/50 p-3">
-									<p className="text-xs font-semibold uppercase tracking-wide text-slate-500">
-										Holds this role
-									</p>
-									<p className="mt-1 text-sm font-semibold text-slate-700">
-										{activeItem.roleHolderCount} of {orgPeopleCount}
-									</p>
-									<p className="text-xs text-slate-500">
-										people with a role in the org
-									</p>
-								</div>
-								<div className="rounded-lg border border-slate-200 bg-white/50 p-3">
-									<p className="text-xs font-semibold uppercase tracking-wide text-slate-500">
-										Granted
-									</p>
-									<p className="mt-1 text-sm font-semibold text-slate-700">
-										{formatDay(activeItem.grantedAt)}
-									</p>
-									<p className="text-xs text-slate-500">
-										{activeItem.groupName
-											? `via ${activeItem.groupName}`
-											: "direct assignment"}
-									</p>
-								</div>
-								<div
-									className={cn(
-										"rounded-lg border p-3",
-										activeItem.narrowlyHeldCount > 0
-											? "border-orange/30 bg-orange/10"
-											: "border-slate-200 bg-white/50",
-									)}
-								>
-									<p className="text-xs font-semibold uppercase tracking-wide text-slate-500">
-										Narrowly held
-									</p>
-									<p
-										className={cn(
-											"mt-1 text-sm font-semibold",
-											activeItem.narrowlyHeldCount > 0
-												? "text-orangeInk"
-												: "text-slate-700",
-										)}
-									>
-										{`${activeItem.narrowlyHeldCount} permission${
-											activeItem.narrowlyHeldCount === 1 ? "" : "s"
-										}`}
-									</p>
-									<p className="text-xs text-slate-500">
-										no one outside this role
-									</p>
-								</div>
-							</div>
-
-							{activeItem.holderMissing ? (
-								<div className="rounded-lg border border-red/30 bg-red/10 p-3 text-sm text-slate-700">
-									<p className="font-medium text-redInk">Finding</p>
-									<p className="mt-1 text-slate-600">
-										This holder is missing from the directory. Revoke is the
-										safer choice unless you can confirm the account.
-									</p>
-								</div>
-							) : null}
-
-							{activeItem.sodPairs.length > 0 ||
-							(activeItem.isSelf && !readOnly) ? (
-								<div
-									className={cn(
-										"grid gap-3",
-										activeItem.sodPairs.length > 0 &&
-											activeItem.isSelf &&
-											!readOnly
-											? "lg:grid-cols-2"
-											: "grid-cols-1",
-									)}
-								>
-									{activeItem.sodPairs.length > 0 ? (
-										<div className="flex h-full flex-col rounded-lg border border-orange/30 bg-orange/10 p-3 text-sm text-slate-700">
-											<p className="font-medium text-orangeInk">
-												Worth a second look
-											</p>
-											<p className="mt-1 text-slate-600">
-												This role pairs{" "}
-												{permissionName(activeItem.sodPairs[0][0])} with{" "}
-												{permissionName(activeItem.sodPairs[0][1])}, so one
-												person can both clear and execute that work.
-											</p>
-										</div>
-									) : null}
-
-									{activeItem.isSelf && !readOnly ? (
-										<div className="flex h-full flex-col rounded-lg border border-orange/30 bg-orange/10 p-3 text-sm text-slate-700">
-											<p className="font-medium">
-												You cannot certify your own access
-											</p>
-											<p className="mt-1 text-slate-600">
-												{activeItem.selfEscalated
-													? "The campaign owner can decide this row."
-													: "Escalate to the campaign owner so they can keep or revoke it."}
-											</p>
-											{!activeItem.selfEscalated ? (
-												<div className="mt-auto flex justify-end pt-3">
-													<Button
-														type="button"
-														className="btn-primary"
-														disabled={escalating}
-														onClick={() => void escalateItem(activeItem.$id)}
-													>
-														<UserRound className="h-4 w-4" />
-														Reassign to owner
-													</Button>
-												</div>
-											) : null}
-										</div>
-									) : null}
-								</div>
-							) : null}
-
-							{activeItem.revokeWouldLockOutOrg ? (
-								<div className="rounded-lg border border-orange/30 bg-orange/10 p-3 text-sm text-slate-700">
-									Revoke is blocked because this is the last person who can
-									manage roles in the organization.
-								</div>
-							) : null}
-
-							<div>
-								<div className="mb-2 flex flex-nowrap items-center justify-between gap-3">
-									<div className="flex min-w-0 flex-nowrap items-baseline gap-2">
-										<h2 className="h5 shrink-0 sidebar-gradient-text">
-											{`The ${sensitiveRows.length} sensitive permission${
-												sensitiveRows.length === 1 ? "" : "s"
-											}`}
-										</h2>
-										<p className="caption min-w-0 truncate whitespace-nowrap text-slate-500">
-											these are the ones to judge
-										</p>
-									</div>
-									<button
-										type="button"
-										className="shrink-0 text-sm text-blueInk underline"
-										onClick={() => setShowKeys((v) => !v)}
-									>
-										{showKeys ? "Hide permission keys" : "Show permission keys"}
-									</button>
-								</div>
-								{sensitiveRows.length === 0 ? (
-									<p className="text-sm text-slate-600">
-										This role grants none of the sensitive permissions in this
-										review.
+											Clear filters
+										</button>
 									</p>
 								) : (
 									<>
+										<ul className="space-y-1">
+											{queueVisible.map((item) => {
+												const active = item.$id === activeItemId;
+												const decided = item.decision !== "pending";
+												return (
+													<li key={item.$id}>
+														<button
+															type="button"
+															onClick={() => setActiveItemId(item.$id)}
+															className={cn(
+																"flex w-full items-start gap-2 rounded-lg px-2 py-2 text-left transition-colors",
+																active ? "bg-blue/10" : "hover:bg-slate-100/80",
+																decided && "opacity-70",
+															)}
+														>
+															<span className="min-w-0 flex-1">
+																<span className="flex items-center justify-between gap-2">
+																	<span className="truncate text-sm font-medium text-slate-700">
+																		{item.userName || "Unknown user"}
+																	</span>
+																	<span className="flex shrink-0 items-center gap-1">
+																		{item.isSelf ? (
+																			<span className="caalm-pill border-orange/30 bg-orange/10 text-orangeInk">
+																				Self
+																			</span>
+																		) : null}
+																		{item.holderMissing ? (
+																			<span className="caalm-pill border-red/30 bg-red/10 text-redInk">
+																				Finding
+																			</span>
+																		) : null}
+																	</span>
+																</span>
+																<span className="block truncate text-xs text-slate-500">
+																	{item.roleName || item.roleId}
+																</span>
+															</span>
+															{decided ? (
+																<span className="text-xs font-semibold text-slate-500">
+																	{decisionLabel(item.decision)}
+																</span>
+															) : null}
+														</button>
+													</li>
+												);
+											})}
+										</ul>
+										{!queueExpanded && queueHidden > 0 ? (
+											<button
+												type="button"
+												className="mt-2 px-2 text-sm text-blueInk underline"
+												onClick={() => setQueueExpanded(true)}
+											>
+												+ {queueHidden} more
+											</button>
+										) : null}
+									</>
+								)}
+							</div>
+						</div>
+
+						{activeItem ? (
+							<div className="min-w-0 space-y-5">
+								<div className="flex flex-col gap-3 lg:flex-row lg:items-start lg:justify-between">
+									<div className="flex items-center gap-3">
+										<Avatar
+											name={activeItem.userName || "Unknown user"}
+											userId={activeItem.userId}
+											size="md"
+											imageUrl={activeItem.avatarUrl ?? undefined}
+										/>
+										<div>
+											<p className="text-base font-semibold text-slate-700">
+												{activeItem.userName || "Unknown user"}
+											</p>
+											<p className="text-sm text-slate-600">
+												{activeItem.roleName || activeItem.roleId}
+												{activeItem.groupName
+													? ` · via ${activeItem.groupName}`
+													: " · direct assignment"}
+												{activeIndex > 0
+													? ` · item ${activeIndex} of ${items.length}`
+													: ""}
+											</p>
+										</div>
+									</div>
+									{!readOnly && !activeItem.appliedAt ? (
+										<DropdownMenu>
+											<DropdownMenuTrigger
+												className="shad-no-focus inline-flex h-[34px] w-[34px] shrink-0 items-center justify-center rounded-full bg-transparent"
+												aria-label={`Actions for ${activeItem.userName || "Unknown user"}`}
+											>
+												<Image
+													src="/assets/icons/dots.svg"
+													alt=""
+													width={34}
+													height={34}
+												/>
+											</DropdownMenuTrigger>
+											<AppDropdownMenuContent align="end">
+												<AppDropdownMenuItem
+													icon={StairsArrowUpRight}
+													disabled={escalating || activeItem.selfEscalated}
+													onSelect={() => void escalateItem(activeItem.$id)}
+												>
+													{activeItem.selfEscalated ? "Escalated" : "Escalate"}
+												</AppDropdownMenuItem>
+												<AppDropdownMenuItem
+													icon={SkipForward}
+													onSelect={() => advanceFrom(activeItem.$id)}
+												>
+													Skip
+												</AppDropdownMenuItem>
+												{!activeItem.isSelf ? (
+													<>
+														<DropdownMenuSeparator />
+														<AppDropdownMenuItem
+															icon={PackageCheck}
+															disabled={deciding}
+															onSelect={() =>
+																void postDecision(activeItem.$id, "keep")
+															}
+														>
+															Keep access
+														</AppDropdownMenuItem>
+														<DropdownMenuSeparator />
+														<AppDropdownMenuItem
+															icon={ShieldX}
+															tone="danger"
+															disabled={
+																deciding || activeItem.revokeWouldLockOutOrg
+															}
+															onSelect={() => tryRevoke(activeItem)}
+														>
+															Revoke access
+														</AppDropdownMenuItem>
+													</>
+												) : null}
+												<DropdownMenuSeparator />
+												<AppDropdownMenuItem
+													icon={X}
+													disabled={Boolean(closeBlockedMessage)}
+													onSelect={() => setCloseOpen(true)}
+												>
+													Close review
+												</AppDropdownMenuItem>
+											</AppDropdownMenuContent>
+										</DropdownMenu>
+									) : null}
+								</div>
+
+								<div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+									<div className="rounded-lg border border-slate-200 bg-white/50 p-3">
+										<p className="text-xs font-semibold uppercase tracking-wide text-slate-500">
+											Last active
+										</p>
+										<p className="mt-1 text-sm font-semibold text-slate-700">
+											{lastActiveHeadline(activeItem.lastActiveAt)}
+										</p>
+										<p className="text-xs text-slate-500">
+											{formatDay(activeItem.lastActiveAt)}
+										</p>
+									</div>
+									<div className="rounded-lg border border-slate-200 bg-white/50 p-3">
+										<p className="text-xs font-semibold uppercase tracking-wide text-slate-500">
+											Holds this role
+										</p>
+										<p className="mt-1 text-sm font-semibold text-slate-700">
+											{activeItem.roleHolderCount} of {orgPeopleCount}
+										</p>
+										<p className="text-xs text-slate-500">
+											people with a role in the org
+										</p>
+									</div>
+									<div className="rounded-lg border border-slate-200 bg-white/50 p-3">
+										<p className="text-xs font-semibold uppercase tracking-wide text-slate-500">
+											Granted
+										</p>
+										<p className="mt-1 text-sm font-semibold text-slate-700">
+											{formatDay(activeItem.grantedAt)}
+										</p>
+										<p className="text-xs text-slate-500">
+											{activeItem.groupName
+												? `via ${activeItem.groupName}`
+												: "direct assignment"}
+										</p>
+									</div>
+									<div
+										className={cn(
+											"rounded-lg border p-3",
+											activeItem.narrowlyHeldCount > 0
+												? "border-orange/30 bg-orange/10"
+												: "border-slate-200 bg-white/50",
+										)}
+									>
+										<p className="text-xs font-semibold uppercase tracking-wide text-slate-500">
+											Narrowly held
+										</p>
+										<p
+											className={cn(
+												"mt-1 text-sm font-semibold",
+												activeItem.narrowlyHeldCount > 0
+													? "text-orangeInk"
+													: "text-slate-700",
+											)}
+										>
+											{`${activeItem.narrowlyHeldCount} permission${
+												activeItem.narrowlyHeldCount === 1 ? "" : "s"
+											}`}
+										</p>
+										<p className="text-xs text-slate-500">
+											no one outside this role
+										</p>
+									</div>
+								</div>
+
+								{activeItem.holderMissing ? (
+									<div className="rounded-lg border border-red/30 bg-red/10 p-3 text-sm text-slate-700">
+										<p className="font-medium text-redInk">Finding</p>
+										<p className="mt-1 text-slate-600">
+											This holder is missing from the directory. Revoke is the
+											safer choice unless you can confirm the account.
+										</p>
+									</div>
+								) : null}
+
+								{activeItem.sodPairs.length > 0 ||
+								(activeItem.isSelf && !readOnly) ? (
+									<div
+										className={cn(
+											"grid gap-3",
+											activeItem.sodPairs.length > 0 &&
+												activeItem.isSelf &&
+												!readOnly
+												? "lg:grid-cols-2"
+												: "grid-cols-1",
+										)}
+									>
+										{activeItem.sodPairs.length > 0 ? (
+											<div className="flex h-full flex-col rounded-lg border border-orange/30 bg-orange/10 p-3 text-sm text-slate-700">
+												<p className="font-medium text-orangeInk">
+													Worth a second look
+												</p>
+												<p className="mt-1 text-slate-600">
+													This role pairs{" "}
+													{permissionName(activeItem.sodPairs[0][0])} with{" "}
+													{permissionName(activeItem.sodPairs[0][1])}, so one
+													person can both clear and execute that work.
+												</p>
+											</div>
+										) : null}
+
+										{activeItem.isSelf && !readOnly ? (
+											<div className="flex h-full flex-col rounded-lg border border-orange/30 bg-orange/10 p-3 text-sm text-slate-700">
+												<p className="font-medium">
+													You cannot certify your own access
+												</p>
+												<p className="mt-1 text-slate-600">
+													{activeItem.selfEscalated
+														? "The campaign owner can decide this row."
+														: "Escalate to the campaign owner so they can keep or revoke it."}
+												</p>
+												{!activeItem.selfEscalated ? (
+													<div className="mt-auto flex justify-end pt-3">
+														<Button
+															type="button"
+															className="btn-primary"
+															disabled={escalating}
+															onClick={() => void escalateItem(activeItem.$id)}
+														>
+															<UserRound className="h-4 w-4" />
+															Reassign to owner
+														</Button>
+													</div>
+												) : null}
+											</div>
+										) : null}
+									</div>
+								) : null}
+
+								{activeItem.revokeWouldLockOutOrg ? (
+									<div className="rounded-lg border border-orange/30 bg-orange/10 p-3 text-sm text-slate-700">
+										Revoke is blocked because this is the last person who can
+										manage roles in the organization.
+									</div>
+								) : null}
+
+								<div className="rounded-xl bg-white/75 p-4">
+									<div className="mb-2 flex flex-nowrap items-center justify-between gap-3">
+										<div className="flex min-w-0 flex-nowrap items-baseline gap-2">
+											<h2 className="h5 shrink-0 sidebar-gradient-text">
+												{`The ${sensitiveRows.length} sensitive permission${
+													sensitiveRows.length === 1 ? "" : "s"
+												}`}
+											</h2>
+											<p className="caption min-w-0 truncate whitespace-nowrap text-slate-500">
+												these are the ones to judge
+											</p>
+										</div>
+										<button
+											type="button"
+											className="shrink-0 text-sm text-blueInk underline"
+											onClick={() => setShowKeys((v) => !v)}
+										>
+											{showKeys
+												? "Hide permission keys"
+												: "Show permission keys"}
+										</button>
+									</div>
+									{sensitiveRows.length === 0 ? (
+										<p className="text-sm text-slate-600">
+											This role grants none of the sensitive permissions in this
+											review.
+										</p>
+									) : (
+										<>
+											<div className="overflow-hidden rounded-lg border border-slate-200">
+												<table className="w-full table-fixed border-collapse text-left">
+													<colgroup>
+														<col className="w-[28%]" />
+														<col />
+														<col className="w-40" />
+														{showKeys ? <col className="w-48" /> : null}
+													</colgroup>
+													<thead>
+														<tr className="bg-slate-100/80 text-xs font-semibold uppercase tracking-wide text-slate-500">
+															<th className="px-3 py-2 text-left font-semibold">
+																Permission
+															</th>
+															<th className="px-3 py-2 text-left font-semibold">
+																What it allows
+															</th>
+															<th className="px-3 py-2 text-left font-semibold whitespace-nowrap">
+																Held by, org-wide
+															</th>
+															{showKeys ? (
+																<th className="px-3 py-2 text-left font-semibold">
+																	Key
+																</th>
+															) : null}
+														</tr>
+													</thead>
+													<tbody>
+														{sensitivePageRows.map((perm) => (
+															<tr
+																key={perm.key}
+																className="border-t border-slate-200 text-sm text-slate-700"
+															>
+																<td className="px-3 py-2 align-top">
+																	<div className="flex min-w-0 items-start gap-2">
+																		<Check
+																			className="mt-0.5 h-4 w-4 shrink-0 text-greenInk"
+																			role="img"
+																			aria-label="Granted"
+																		/>
+																		<p className="min-w-0 truncate font-medium">
+																			{perm.name}
+																		</p>
+																	</div>
+																</td>
+																<td className="px-3 py-2 align-top">
+																	<p className="truncate text-sm text-slate-600">
+																		{perm.description}
+																	</p>
+																</td>
+																<td
+																	className={cn(
+																		"px-3 py-2 align-top whitespace-nowrap text-left text-sm tabular-nums",
+																		perm.holderCount <= 4
+																			? "font-semibold text-orangeInk"
+																			: "text-slate-600",
+																	)}
+																>
+																	{perm.holderCount}{" "}
+																	{perm.holderCount === 1 ? "person" : "people"}
+																</td>
+																{showKeys ? (
+																	<td className="px-3 py-2 align-top">
+																		<p className="truncate text-left text-xs text-slate-500">
+																			{perm.key}
+																		</p>
+																	</td>
+																) : null}
+															</tr>
+														))}
+													</tbody>
+												</table>
+											</div>
+											<PageIndex
+												page={sensitivePageSafe}
+												totalItems={sensitiveRows.length}
+												pageSize={PERMISSION_PAGE_SIZE}
+												onPageChange={setSensitivePage}
+												hideWhenSinglePage
+												showRange
+												itemLabel="permissions"
+												className="mt-3"
+											/>
+										</>
+									)}
+								</div>
+
+								{routineRows.length > 0 ? (
+									<div className="rounded-xl bg-white/75 p-4">
+										<p className="mb-2 text-sm text-slate-700">
+											The other {routineRows.length}{" "}
+											{routineRows.length === 1 ? "is" : "are"} routine
+										</p>
 										<div className="overflow-hidden rounded-lg border border-slate-200">
 											<table className="w-full table-fixed border-collapse text-left">
 												<colgroup>
@@ -1009,7 +1104,7 @@ const AccessReviewDetail = ({ reviewId }: { reviewId: string }) => {
 													</tr>
 												</thead>
 												<tbody>
-													{sensitivePageRows.map((perm) => (
+													{routinePageRows.map((perm) => (
 														<tr
 															key={perm.key}
 															className="border-t border-slate-200 text-sm text-slate-700"
@@ -1055,112 +1150,59 @@ const AccessReviewDetail = ({ reviewId }: { reviewId: string }) => {
 											</table>
 										</div>
 										<PageIndex
-											page={sensitivePageSafe}
-											totalItems={sensitiveRows.length}
+											page={routinePageSafe}
+											totalItems={routineRows.length}
 											pageSize={PERMISSION_PAGE_SIZE}
-											onPageChange={setSensitivePage}
+											onPageChange={setRoutinePage}
 											hideWhenSinglePage
 											showRange
 											itemLabel="permissions"
 											className="mt-3"
 										/>
-									</>
+									</div>
+								) : null}
+
+								{!readOnly && !activeItem.appliedAt && !activeItem.isSelf ? (
+									<div className="space-y-2">
+										<Label htmlFor="revoke-reason" className="text-slate-700">
+											Reason · required to revoke
+										</Label>
+										<Textarea
+											id="revoke-reason"
+											value={revokeReason}
+											onChange={(e) => setRevokeReason(e.target.value)}
+											placeholder="Kept in the audit trail"
+											className="glass-form-control min-h-[80px]"
+										/>
+										<p className="text-xs text-slate-500">
+											Decisions save as you go.
+										</p>
+									</div>
+								) : (
+									<p className="text-sm text-slate-600">
+										{activeItem.appliedAt
+											? "Revocation already applied."
+											: readOnly
+												? `Recorded: ${decisionLabel(activeItem.decision)}`
+												: null}
+										{activeItem.reviewerName
+											? ` by ${activeItem.reviewerName}`
+											: ""}
+										{activeItem.note &&
+										activeItem.note !== SELF_REVIEW_ESCALATION_NOTE
+											? ` · ${activeItem.note}`
+											: ""}
+									</p>
 								)}
 							</div>
-
-							{routineRows.length > 0 ? (
-								<div>
-									<p className="mb-2 text-sm text-slate-700">
-										The other {routineRows.length}{" "}
-										{routineRows.length === 1 ? "is" : "are"} routine
-									</p>
-									<ul className="space-y-2">
-										{routinePageRows.map((perm) => (
-											<li
-												key={perm.key}
-												className="flex flex-nowrap items-center justify-between gap-3 text-sm text-slate-700"
-											>
-												<div className="flex shrink-0 items-center gap-2">
-													<Check
-														className="h-4 w-4 shrink-0 text-greenInk"
-														role="img"
-														aria-label="Granted"
-													/>
-													<p className="whitespace-nowrap font-medium">
-														{perm.name}
-													</p>
-												</div>
-												<p className="min-w-0 flex-1 truncate text-sm text-slate-600">
-													{perm.description}
-												</p>
-												<p className="shrink-0 whitespace-nowrap text-left text-sm tabular-nums text-slate-500">
-													{perm.holderCount}{" "}
-													{perm.holderCount === 1 ? "person" : "people"}
-												</p>
-												{showKeys ? (
-													<p className="w-40 shrink-0 truncate text-xs text-slate-500">
-														{perm.key}
-													</p>
-												) : null}
-											</li>
-										))}
-									</ul>
-									<PageIndex
-										page={routinePageSafe}
-										totalItems={routineRows.length}
-										pageSize={PERMISSION_PAGE_SIZE}
-										onPageChange={setRoutinePage}
-										hideWhenSinglePage
-										showRange
-										itemLabel="permissions"
-										className="mt-3"
-									/>
-								</div>
-							) : null}
-
-							{!readOnly && !activeItem.appliedAt && !activeItem.isSelf ? (
-								<div className="space-y-2">
-									<Label htmlFor="revoke-reason" className="text-slate-700">
-										Reason · required to revoke
-									</Label>
-									<Textarea
-										id="revoke-reason"
-										value={revokeReason}
-										onChange={(e) => setRevokeReason(e.target.value)}
-										placeholder="Kept in the audit trail"
-										className="glass-form-control min-h-[80px]"
-									/>
-									<p className="text-xs text-slate-500">
-										Decisions save as you go.
-									</p>
-								</div>
-							) : (
-								<p className="text-sm text-slate-600">
-									{activeItem.appliedAt
-										? "Revocation already applied."
-										: readOnly
-											? `Recorded: ${decisionLabel(activeItem.decision)}`
-											: null}
-									{activeItem.reviewerName
-										? ` by ${activeItem.reviewerName}`
-										: ""}
-									{activeItem.note &&
-									activeItem.note !== SELF_REVIEW_ESCALATION_NOTE
-										? ` · ${activeItem.note}`
-										: ""}
-								</p>
-							)}
-						</CardContent>
-					</Card>
-				) : (
-					<Card className="glass-card overflow-hidden">
-						<div className="glass-card-cap" />
-						<CardContent className="py-12 text-center text-sm text-slate-600">
-							Pick a holder from the queue, or clear the filters.
-						</CardContent>
-					</Card>
-				)}
-			</div>
+						) : (
+							<p className="min-w-0 py-12 text-center text-sm text-slate-600">
+								Pick a holder from the queue, or clear the filters.
+							</p>
+						)}
+					</div>
+				</CardContent>
+			</Card>
 
 			{review.status === "open" && summary.revokePending > 0 ? (
 				<footer className="flex flex-col gap-3 border-t border-slate-200 pt-6 lg:flex-row lg:items-center lg:justify-end">

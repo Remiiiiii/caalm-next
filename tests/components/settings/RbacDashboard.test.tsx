@@ -106,6 +106,9 @@ describe("RbacDashboard", () => {
 		render(<RbacDashboard />);
 
 		await screen.findByText("Grant Writer");
+		expect(
+			screen.getByRole("link", { name: "compare roles" }),
+		).toHaveAttribute("href", "/dashboard/admin/roles/compare");
 		const rows = screen.getAllByRole("row");
 		// header + 2 roles, default (system) role first
 		expect(within(rows[1]!).getByText("Org Admin")).toBeInTheDocument();
