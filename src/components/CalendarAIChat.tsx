@@ -1003,7 +1003,7 @@ Contract: ${contractTitle}`;
 						variant="ghost"
 						size="icon"
 						onClick={onClose}
-						className="h-8 w-8 cursor-pointer text-slate-600 hover:bg-white/50 hover:text-slate-700 focus-visible:ring-2 focus-visible:ring-[#0f5384]/40"
+						className="h-8 w-8 cursor-pointer text-slate-600 hover:bg-white/50 hover:text-slate-700 focus-visible:ring-2 focus-visible:ring-navy-blue/40"
 						aria-label="Hide"
 					>
 						<PanelRightClose className="h-4 w-4" />

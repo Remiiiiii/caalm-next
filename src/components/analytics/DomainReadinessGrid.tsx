@@ -67,7 +67,7 @@ export function DomainReadinessGrid({
 							<div className="flex items-start justify-between gap-3 mb-4">
 								<div className="flex items-center gap-3 min-w-0">
 									<div className="p-2 rounded-lg bg-blue/10 shrink-0">
-										<Icon className="h-5 w-5 text-[#0f5384]" />
+										<Icon className="h-5 w-5 text-navy-blue" />
 									</div>
 									<div className="min-w-0">
 										<p className="text-sm font-medium sidebar-gradient-text truncate">
@@ -89,7 +89,7 @@ export function DomainReadinessGrid({
 							/>
 							<Link
 								href={domain.modulePath}
-								className="inline-flex items-center text-xs text-[#0f5384] hover:underline cursor-pointer"
+								className="inline-flex items-center text-xs text-navy-blue hover:underline cursor-pointer"
 							>
 								View controls
 								<ArrowRight className="h-3 w-3 ml-1" />

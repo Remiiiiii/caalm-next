@@ -29,7 +29,7 @@ export default async function CampaignDetailPage({ params }: PageProps) {
 		return (
 			<p className="p-4 text-slate-600">
 				Campaign not found.{" "}
-				<Link href="/campaigns" className="text-[#0f5384]">
+				<Link href="/campaigns" className="text-navy-blue">
 					Back
 				</Link>
 			</p>

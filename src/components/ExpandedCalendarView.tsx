@@ -1631,7 +1631,7 @@ const ExpandedCalendarView: React.FC<ExpandedCalendarViewProps> = ({
 									})
 								}
 							>
-								<SelectTrigger className="bg-white/30 backdrop-blur border border-white/40 shadow-md">
+								<SelectTrigger className="bg-white/30 backdrop-blur border border-white/40">
 									<SelectValue />
 								</SelectTrigger>
 								<SelectContent>
@@ -1713,7 +1713,7 @@ const ExpandedCalendarView: React.FC<ExpandedCalendarViewProps> = ({
 									})
 								}
 							>
-								<SelectTrigger className="bg-white/30 backdrop-blur border border-white/40 shadow-md">
+								<SelectTrigger className="bg-white/30 backdrop-blur border border-white/40">
 									<SelectValue />
 								</SelectTrigger>
 								<SelectContent>
@@ -2075,7 +2075,7 @@ const ExpandedCalendarView: React.FC<ExpandedCalendarViewProps> = ({
 									setShareSettings({ ...shareSettings, permissions: value })
 								}
 							>
-								<SelectTrigger className="bg-white/30 backdrop-blur border border-white/40 shadow-md">
+								<SelectTrigger className="bg-white/30 backdrop-blur border border-white/40">
 									<SelectValue />
 								</SelectTrigger>
 								<SelectContent>

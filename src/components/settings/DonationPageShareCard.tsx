@@ -492,12 +492,12 @@ export function DonationPageShareCard({
 				onClick={() => void handleCopy(value, key, toastLabel)}
 				className={cn(
 					"inline-flex h-10 shrink-0 items-center justify-center gap-1.5 rounded-md px-2 transition-colors duration-200",
-					"focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0f5384]/40",
+					"focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-navy-blue/40",
 					!isPublished
 						? "cursor-not-allowed text-slate-300"
 						: copied
 							? "cursor-default text-green"
-							: "cursor-pointer text-[#0f5384] hover:text-[#0c4269]",
+							: "cursor-pointer text-navy-blue hover:text-[#0c4269]",
 				)}
 			>
 				{copied ? (
@@ -518,7 +518,7 @@ export function DonationPageShareCard({
 				<div className="glass-card-cap" />
 				<CardContent className="space-y-5 p-4 sm:p-6">
 					<div className="flex items-start gap-3">
-						<Share2 className="mt-0.5 h-5 w-5 shrink-0 text-[#0f5384]" />
+						<Share2 className="mt-0.5 h-5 w-5 shrink-0 text-navy-blue" />
 						<div className="min-w-0 flex-1">
 							<p className="text-sm font-medium sidebar-gradient-text">
 								Share give page
@@ -765,7 +765,7 @@ export function DonationPageShareCard({
 						<div className="space-y-3 rounded-xl border border-slate-200 bg-slate-50 p-4">
 							<div>
 								<p className="flex items-center gap-2 text-sm font-medium text-slate-700">
-									<QrCode className="h-4 w-4 text-[#0f5384]" />
+									<QrCode className="h-4 w-4 text-navy-blue" />
 									QR code
 								</p>
 								<p className="mt-1 text-xs text-slate-500">
@@ -827,7 +827,7 @@ export function DonationPageShareCard({
 							<div className="flex items-start justify-between gap-2">
 								<div className="min-w-0">
 									<p className="flex items-center gap-2 text-sm font-medium text-slate-700">
-										<Code2 className="h-4 w-4 text-[#0f5384]" />
+										<Code2 className="h-4 w-4 text-navy-blue" />
 										Website embed
 									</p>
 									<p className="mt-1 text-xs text-slate-500">
@@ -958,7 +958,7 @@ export function DonationPageShareCard({
 						{canViewConstituents ? (
 							<div className="space-y-2 rounded-lg border border-slate-200 bg-white p-4">
 								<p className="flex items-center gap-2 text-sm font-medium text-slate-700">
-									<Users className="h-4 w-4 text-[#0f5384]" />
+									<Users className="h-4 w-4 text-navy-blue" />
 									Add constituents (email consent only)
 								</p>
 								<SearchField

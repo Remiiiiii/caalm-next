@@ -65,7 +65,7 @@ export function UserManagementRowActions({
 				<Button
 					variant="ghost"
 					size="icon"
-					className="shad-no-focus ml-auto h-[34px] w-[34px] border-0 bg-transparent p-0 text-slate-500 shadow-none hover:bg-white/30 hover:text-[#0f5384] focus-visible:ring-2 focus-visible:ring-[#0f5384]/40"
+					className="shad-no-focus ml-auto h-[34px] w-[34px] border-0 bg-transparent p-0 text-slate-500 shadow-none hover:bg-white/30 hover:text-navy-blue focus-visible:ring-2 focus-visible:ring-navy-blue/40"
 					aria-label={`Actions for ${user.fullName}`}
 				>
 					<Image

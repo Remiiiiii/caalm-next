@@ -119,10 +119,10 @@ export default function LicenseDetailsPage({
 
 			<div className="shrink-0 border-b border-slate-200 px-5 pb-4 pt-3">
 				<div className="flex items-center gap-2.5">
-					<div className="flex h-[34px] w-[34px] shrink-0 items-center justify-center rounded-[9px] border border-[#0f5384]/15 bg-white text-[#0f5384]">
+					<div className="flex h-[34px] w-[34px] shrink-0 items-center justify-center rounded-[9px] border border-navy-blue/15 bg-white text-navy-blue">
 						<Key className="h-5 w-5" />
 					</div>
-					<h1 className="text-[17px] font-bold leading-tight tracking-tight text-[#0f5384]">
+					<h1 className="text-[17px] font-bold leading-tight tracking-tight text-navy-blue">
 						{license.licenseName || "License details"}
 					</h1>
 				</div>

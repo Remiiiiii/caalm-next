@@ -91,7 +91,7 @@ export function NotificationsRail({
 								className={cn(
 									"flex w-full items-center justify-between gap-2 rounded-lg px-2.5 py-2 text-sm transition-colors",
 									selected
-										? "bg-[#0f5384]/10 font-semibold text-[#0f5384]"
+										? "bg-navy-blue/10 font-semibold text-navy-blue"
 										: "text-slate-600 hover:bg-slate-100",
 								)}
 							>
@@ -104,7 +104,7 @@ export function NotificationsRail({
 										className={cn(
 											"rounded-full px-1.5 py-0.5 text-[11px] font-semibold",
 											selected
-												? "bg-[#0f5384] text-white"
+												? "bg-navy-blue text-white"
 												: "bg-slate-200 text-slate-600",
 										)}
 									>
@@ -134,7 +134,7 @@ export function NotificationsRail({
 									className={cn(
 										"flex w-full items-center justify-between gap-2 rounded-lg px-2.5 py-1.5 text-sm transition-colors",
 										selected
-											? "bg-[#0f5384]/10 font-semibold text-[#0f5384]"
+											? "bg-navy-blue/10 font-semibold text-navy-blue"
 											: "text-slate-600 hover:bg-slate-100",
 									)}
 								>

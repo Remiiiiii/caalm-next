@@ -92,7 +92,7 @@ export function ContractLifecycleStatusBadge({
 		// Single-status: fill the whole pill. Split: halves paint themselves.
 		!showStuck && tone.fill,
 		clickable &&
-			"cursor-pointer transition-shadow duration-200 hover:shadow-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0f5384]/40",
+			"cursor-pointer transition-shadow duration-200 hover:shadow-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-navy-blue/40",
 	);
 
 	const body = showStuck ? (

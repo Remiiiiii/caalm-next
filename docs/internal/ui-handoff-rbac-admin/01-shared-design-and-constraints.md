@@ -103,7 +103,7 @@ Use `@/components/ui/caalm-data-table`:
 - Header row: `DATA_TABLE_HEADER_ROW` (light grey band)
 - Header cell: `DATA_TABLE_HEADER_CELL`
 - Clickable row: `DATA_TABLE_BODY_ROW_CLICKABLE`
-- Primary title: `DATA_TABLE_PRIMARY_TITLE` (`font-semibold text-[#0f5384]`)
+- Primary title: `DATA_TABLE_PRIMARY_TITLE` (`font-semibold text-navy-blue`)
 - Body text: `DATA_TABLE_BODY_TEXT`
 - Actions header: no visible "Actions" label, `sr-only` only
 - Empty: `CaalmDataTableEmpty`

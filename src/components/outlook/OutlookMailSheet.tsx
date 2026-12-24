@@ -920,7 +920,7 @@ export default function OutlookMailSheet({
 					<div className="flex shrink-0 items-center justify-between gap-2 px-4 pb-3 pt-4">
 						<div className="flex min-w-0 items-center gap-3">
 							<SheetHeaderIcon>
-								<Mail className="h-5 w-5 text-[#0f5384]" />
+								<Mail className="h-5 w-5 text-navy-blue" />
 							</SheetHeaderIcon>
 							<div className="min-w-0">
 								<h2 className="text-lg font-semibold sidebar-gradient-text">
@@ -1028,8 +1028,8 @@ export default function OutlookMailSheet({
 									</div>
 								) : !connected ? (
 									<div className="flex flex-col items-center gap-4 rounded-xl border border-slate-200 bg-slate-50 px-5 py-10 text-center">
-										<div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-[#0f5384]/10">
-											<Mail className="h-5 w-5 text-[#0f5384]" />
+										<div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-navy-blue/10">
+											<Mail className="h-5 w-5 text-navy-blue" />
 										</div>
 										<div className="space-y-1">
 											<p className="text-sm font-medium text-slate-700">

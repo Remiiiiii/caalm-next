@@ -37,7 +37,7 @@ export function MobileDashboardRoleSwitcher({
 							className={cn(
 								"flex min-h-10 cursor-pointer items-center rounded-lg px-3 py-2 text-sm font-medium transition-all duration-200",
 								active
-									? "bg-blue/10 text-[#0f5384] border border-blue/20"
+									? "bg-blue/10 text-navy-blue border border-blue/20"
 									: "text-slate-700 hover:bg-blue-50 hover:border-blue-300 border border-transparent",
 							)}
 						>

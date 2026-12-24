@@ -85,7 +85,7 @@ export function AuditControlsTabs() {
 								className="min-w-0 [&[data-state=active]>span]:sidebar-gradient-text"
 							>
 								<Icon
-									className={`w-4 h-4 shrink-0 ${isActive ? "text-[#0f5384]" : "text-slate-500"}`}
+									className={`w-4 h-4 shrink-0 ${isActive ? "text-navy-blue" : "text-slate-500"}`}
 								/>
 								<span className="truncate">{tab.label}</span>
 							</TabsTrigger>

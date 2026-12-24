@@ -444,7 +444,7 @@ function ObligationRow({
 							aria-label={`Status for ${obligation.title}`}
 							className={cn(
 								"h-auto w-auto shrink-0 gap-1 rounded-md border px-2 py-0.5 text-xs shadow-none",
-								"hover:opacity-90 focus:ring-0 focus:ring-offset-0 focus-visible:ring-2 focus-visible:ring-[#0f5384]/40",
+								"hover:opacity-90 focus:ring-0 focus:ring-offset-0 focus-visible:ring-2 focus-visible:ring-navy-blue/40",
 								"[&_svg]:h-3 [&_svg]:w-3 [&_svg]:text-slate-500 [&_svg]:opacity-100",
 								obligationStatusBadgeClass(obligation.status),
 							)}
@@ -499,7 +499,7 @@ function ObligationRow({
 						href={safeLinkHref}
 						target="_blank"
 						rel="noopener noreferrer"
-						className="inline-flex items-center gap-1.5 text-sm text-[#0f5384] hover:underline"
+						className="inline-flex items-center gap-1.5 text-sm text-navy-blue hover:underline"
 					>
 						<ExternalLink className="h-3.5 w-3.5" aria-hidden />
 						Open link

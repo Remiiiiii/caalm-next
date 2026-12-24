@@ -20,8 +20,8 @@ const EVENT_STYLE: Partial<
 > = {
 	CREATED: { icon: TicketPlus, className: "bg-blue/10 text-blue" },
 	ISSUE_CREATED: { icon: CircleDot, className: "bg-slate-100 text-slate-600" },
-	CLAIMED: { icon: Hand, className: "bg-blue/10 text-[#0f5384]" },
-	ASSIGNED: { icon: Hand, className: "bg-blue/10 text-[#0f5384]" },
+	CLAIMED: { icon: Hand, className: "bg-blue/10 text-navy-blue" },
+	ASSIGNED: { icon: Hand, className: "bg-blue/10 text-navy-blue" },
 	ESCALATED: { icon: TriangleAlert, className: "bg-orange/10 text-orange" },
 	AGENT_STARTED: { icon: Zap, className: "bg-green/10 text-green" },
 	RESOLVE_CLICKED: { icon: Zap, className: "bg-green/10 text-green" },

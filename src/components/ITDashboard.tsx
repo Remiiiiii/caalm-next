@@ -219,7 +219,7 @@ const ITDashboard: React.FC<ITDashboardProps> = ({ user }) => {
 						<div className="glass-card-cap" />
 						<CardHeader className="glass-dialog-wizard-header mt-4">
 							<div className="flex items-center gap-3">
-								<Server className="w-5 h-5 text-[#0f5384]" />
+								<Server className="w-5 h-5 text-navy-blue" />
 								<CardTitle className="text-xl font-semibold sidebar-gradient-text">
 									Service checks
 								</CardTitle>

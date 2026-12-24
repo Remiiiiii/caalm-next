@@ -651,7 +651,7 @@ ${contractDetails.attachments
 							>
 								<div className="flex items-center justify-between">
 									<CardTitle className="flex items-center gap-2 text-lg font-semibold sidebar-gradient-text">
-										<Lightbulb className="h-5 w-5 text-[#0f5384]" />
+										<Lightbulb className="h-5 w-5 text-navy-blue" />
 										Smart Summary
 									</CardTitle>
 									{showSmartSummary ? (
@@ -693,7 +693,7 @@ ${contractDetails.attachments
 							>
 								<div className="flex items-center justify-between">
 									<CardTitle className="flex items-center gap-2 text-lg font-semibold sidebar-gradient-text">
-										<FileText className="h-5 w-5 text-[#0f5384]" />
+										<FileText className="h-5 w-5 text-navy-blue" />
 										Full Description
 									</CardTitle>
 									{showMainDescription ? (
@@ -973,7 +973,7 @@ ${contractDetails.attachments
 										type="button"
 										variant="ghost"
 										size="icon"
-										className="h-8 w-8 shrink-0 cursor-pointer text-slate-600 hover:bg-white/50 hover:text-slate-700 focus-visible:ring-2 focus-visible:ring-[#0f5384]/40"
+										className="h-8 w-8 shrink-0 cursor-pointer text-slate-600 hover:bg-white/50 hover:text-slate-700 focus-visible:ring-2 focus-visible:ring-navy-blue/40"
 										aria-label="Close assistant"
 										onClick={() => setShowAiPanel(false)}
 									>
@@ -1022,7 +1022,7 @@ ${contractDetails.attachments
 													className={cn(
 														"rounded-full px-4 py-1 text-xs font-semibold transition-colors",
 														activeTab === "analysis"
-															? "bg-white shadow-sm text-[#0f5384]"
+															? "bg-white shadow-sm text-navy-blue"
 															: "text-slate-500 hover:text-slate-700",
 													)}
 												>
@@ -1034,7 +1034,7 @@ ${contractDetails.attachments
 													className={cn(
 														"rounded-full px-4 py-1 text-xs font-semibold transition-colors",
 														activeTab === "ask"
-															? "bg-white shadow-sm text-[#0f5384]"
+															? "bg-white shadow-sm text-navy-blue"
 															: "text-slate-500 hover:text-slate-700",
 													)}
 												>
@@ -1085,7 +1085,7 @@ ${contractDetails.attachments
 								<div className="flex min-h-0 flex-1 flex-col items-center justify-center gap-3 p-6 text-center">
 									{isAnalyzing ? (
 										<>
-											<Loader2 className="h-5 w-5 animate-spin text-[#0f5384]" />
+											<Loader2 className="h-5 w-5 animate-spin text-navy-blue" />
 											<p className="text-sm text-slate-500">
 												Analyzing this contract…
 											</p>

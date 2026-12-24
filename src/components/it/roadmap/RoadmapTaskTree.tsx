@@ -28,7 +28,7 @@ function StatusIcon({ status }: { status: string }) {
 	if (status === "locked") {
 		return <Lock className="h-4 w-4 text-slate-400 shrink-0" aria-hidden />;
 	}
-	return <Circle className="h-4 w-4 text-[#0f5384] shrink-0" aria-hidden />;
+	return <Circle className="h-4 w-4 text-navy-blue shrink-0" aria-hidden />;
 }
 
 function TaskRow({

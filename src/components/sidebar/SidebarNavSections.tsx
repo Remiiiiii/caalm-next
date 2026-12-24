@@ -47,13 +47,11 @@ type SidebarNavSectionsProps = {
 
 function NavItemLabels({
 	item,
-	isViewer,
 	shouldShowLock,
 	active,
 	mobile,
 }: {
 	item: NavigationItem;
-	isViewer: boolean;
 	shouldShowLock: (item: NavigationItem) => boolean;
 	active: boolean;
 	mobile: boolean;
@@ -91,16 +89,6 @@ function NavItemLabels({
 					aria-hidden
 				/>
 			)}
-			{isViewer && item.viewerReadOnly ? (
-				<span
-					className={cn(
-						"shrink-0 text-xs",
-						mobile && active ? "text-white/80" : "text-gray-500",
-					)}
-				>
-					(read-only)
-				</span>
-			) : null}
 		</span>
 	);
 }
@@ -125,7 +113,7 @@ function NavItemIcons({
 						<Crown
 							className={cn(
 								"h-5 w-5",
-								mobile && active ? "text-white" : "text-[#0f5384]",
+								mobile && active ? "text-white" : "text-navy-blue",
 							)}
 						/>
 					)}
@@ -141,7 +129,7 @@ function NavItemIcons({
 						<Building
 							className={cn(
 								"h-5 w-5",
-								mobile && active ? "text-white" : "text-[#0f5384]",
+								mobile && active ? "text-white" : "text-navy-blue",
 							)}
 						/>
 					)}
@@ -157,7 +145,7 @@ function NavItemIcons({
 						<Server
 							className={cn(
 								"h-5 w-5",
-								mobile && active ? "text-white" : "text-[#0f5384]",
+								mobile && active ? "text-white" : "text-navy-blue",
 							)}
 						/>
 					)}
@@ -268,7 +256,6 @@ export function SidebarNavSections({
 										/>
 										<NavItemLabels
 											item={item}
-											isViewer={isViewer}
 											shouldShowLock={shouldShowLock}
 											active={active}
 											mobile
@@ -344,7 +331,7 @@ export function SidebarNavSections({
 												className={cn(
 													"ml-4 flex w-full cursor-pointer items-center gap-1 rounded-md border border-transparent px-1.5 py-1 transition-all duration-200",
 													"hover:border-blue-300 hover:bg-blue-50",
-													"focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0f5384]/40",
+													"focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-navy-blue/40",
 													active && "border-blue/20 bg-blue/10",
 													isViewer && item.viewerReadOnly && "opacity-75",
 												)}
@@ -395,23 +382,6 @@ export function SidebarNavSections({
 																			.join(" or ")}{" "}
 																		permission. Contact your administrator to
 																		request access.
-																	</p>
-																</TooltipContent>
-															</Tooltip>
-														</TooltipProvider>
-													)}
-													{isViewer && item.viewerReadOnly && (
-														<TooltipProvider>
-															<Tooltip>
-																<TooltipTrigger asChild>
-																	<span className="flex items-center text-[10px] text-gray-500">
-																		(read-only)
-																	</span>
-																</TooltipTrigger>
-																<TooltipContent>
-																	<p>
-																		You have read-only access as an External
-																		Auditor. You cannot modify this data.
 																	</p>
 																</TooltipContent>
 															</Tooltip>

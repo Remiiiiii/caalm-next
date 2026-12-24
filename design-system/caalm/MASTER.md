@@ -42,7 +42,7 @@
 - **Do not use** Fira, Inter, or `font-mono` for product UI (except true code blocks)
 - **Page / section / card titles:** `sidebar-gradient-text`
 - **Body:** `text-slate-700`; muted helpers `text-slate-500`
-- **Table primary title:** `DATA_TABLE_PRIMARY_TITLE` → `font-semibold text-[#0f5384]`
+- **Table primary title:** `DATA_TABLE_PRIMARY_TITLE` → `font-semibold text-navy-blue`
 - **Table subtext:** `DATA_TABLE_PRIMARY_SUBTEXT` → `caption text-slate-500`
 - **Table body text:** `DATA_TABLE_BODY_TEXT` → `text-sm text-slate-600`
 - **Numbers in columns/meters:** `tabular-nums`
@@ -92,6 +92,7 @@ Authenticated product UI is **desktop-primary** from **1024px** (`DESKTOP_MIN_WI
 - Primary page actions: `btn-primary` / `primary-btn` + `px-3 sm:px-4` + Lucide icon (`h-4 w-4`) + label
 - Delete actions: `delete-btn px-3 sm:px-4` + Lucide icon + label
 - Do not ship text-only primary actions or plain `variant="destructive"` as the final look
+- **Dialog / sheet / form Cancel (hard rule):** `variant="ghost"` + `className={DIALOG_CANCEL_BTN_CLASS}` from `@/components/ui/dialog-cancel`. Never `variant="outline"`, `outline-btn`, `btn-primary`, or a bare ghost `Button` for Cancel.
 - **IT routes / Ask CAALM response bubbles:** no `btn-primary` gradient pills (plain text Cancel / Confirm). See `it-routes-buttons.mdc` and `assistant-response-bubble-buttons.mdc`.
 
 ### Segmented toggles
@@ -194,6 +195,7 @@ Date and time selectors (`CaalmDatePicker`, `NoteTimePicker`, native date/time/d
 - Overlay: `MODAL_OVERLAY` (`bg-white/10 backdrop-blur-xs`) by default; switches automatically to `MODAL_OVERLAY_OVER_DARK` (`bg-white/70 backdrop-blur-xs`) via `useDarkSurfaceBehind` when opened over dark sections (e.g. video previews or the Audit Lab live window)
 - `DialogContent` and `AlertDialogContent` set `text-slate-700` by default and rely on Radix automatic `aria-describedby` wiring (no hardcoded `id="dialog-description"`)
 - Header: brand title color `#0f5384`, white icon well, description muted
+- Footer Cancel: `variant="ghost"` + `DIALOG_CANCEL_BTN_CLASS` (`src/components/ui/dialog-cancel.ts`)
 - Confirm: `btn-primary`; destructive: `delete-btn`
 - Content area: `bg-slate-50` patterns from the style guide
 - Use `AppDialog` / shared confirm patterns (`AppDialog` supports optional `titleClassName` and `descriptionClassName` overrides; `descriptionId` was removed) — see style guide Dialog section

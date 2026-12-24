@@ -58,7 +58,7 @@ export default function AssistantSuggestions({
 						type="button"
 						disabled={disabled}
 						onClick={() => onSelect(suggestion)}
-						className="caalm-chip-hover cursor-pointer rounded-full border border-slate-200 bg-white px-3 py-1 text-xs font-medium text-slate-700 transition-all duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0f5384]/40 disabled:cursor-not-allowed disabled:opacity-50"
+						className="caalm-chip-hover cursor-pointer rounded-full border border-slate-200 bg-white px-3 py-1 text-xs font-medium text-slate-700 transition-all duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-navy-blue/40 disabled:cursor-not-allowed disabled:opacity-50"
 					>
 						{suggestion.label}
 					</button>

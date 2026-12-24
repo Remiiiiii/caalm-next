@@ -220,7 +220,7 @@ const ITSidebar: React.FC<ITSidebarProps> = ({ name, email }) => {
 							<div className="pt-2 border-t border-slate-200 space-y-1">
 								<div className="flex items-center justify-between">
 									<span className="text-xs text-slate-600">Role:</span>
-									<span className="text-xs font-semibold text-[#0f5384]">
+									<span className="text-xs font-semibold text-navy-blue">
 										{user.roleName}
 									</span>
 								</div>
@@ -328,7 +328,7 @@ const ITSidebar: React.FC<ITSidebarProps> = ({ name, email }) => {
 																	className={cn(
 																		"ml-4 w-full flex items-center gap-1.5 rounded-md px-1.5 py-1 cursor-pointer transition-all duration-200",
 																		"hover:bg-blue-50 hover:border-blue-300 border border-transparent",
-																		"focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0f5384]/40",
+																		"focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-navy-blue/40",
 																		isActive && "bg-blue/10 border-blue/20",
 																	)}
 																>
@@ -337,14 +337,14 @@ const ITSidebar: React.FC<ITSidebarProps> = ({ name, email }) => {
 																		size={16}
 																		className={cn(
 																			"text-slate-500",
-																			isActive && "text-[#0f5384]",
+																			isActive && "text-navy-blue",
 																		)}
 																	/>
 																	<p
 																		className={cn(
 																			"text-xs text-slate-700 font-medium truncate",
 																			isActive &&
-																				"text-[#0f5384] font-semibold",
+																				"text-navy-blue font-semibold",
 																		)}
 																	>
 																		{item.name}

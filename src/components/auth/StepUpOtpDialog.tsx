@@ -527,7 +527,7 @@ export function StepUpOtpDialog({
 					<Button
 						type="button"
 						variant="ghost"
-						className="h-auto rounded-none px-0 py-0 text-xs font-medium text-[#0f5384] hover:bg-transparent hover:text-[#078fab]"
+						className="h-auto rounded-none px-0 py-0 text-xs font-medium text-navy-blue hover:bg-transparent hover:text-[#078fab]"
 						disabled={isResending || resendIn > 0 || isLoading}
 						aria-disabled={isResending || resendIn > 0 || isLoading}
 						onClick={() => void handleResend()}

@@ -66,91 +66,91 @@ interface NotificationPreference {
 const NOTIFICATION_TYPES = {
 	"contract-expiry": {
 		label: "Contract Expiry",
-		icon: <CalendarClock className="w-4 h-4 text-[#0f5384]" />,
+		icon: <CalendarClock className="w-4 h-4 text-navy-blue" />,
 		description: "Notifications when contracts are about to expire",
 		defaultPriority: "high" as const,
 	},
 	"contract-renewal": {
 		label: "Contract Renewal",
-		icon: <CalendarSync className="w-4 h-4 text-[#0f5384]" />,
+		icon: <CalendarSync className="w-4 h-4 text-navy-blue" />,
 		description: "Notifications for contract renewal opportunities",
 		defaultPriority: "medium" as const,
 	},
 	"audit-due": {
 		label: "Audit Due",
-		icon: <CalendarClock className="w-4 h-4 text-[#0f5384]" />,
+		icon: <CalendarClock className="w-4 h-4 text-navy-blue" />,
 		description: "Notifications when audits are due",
 		defaultPriority: "high" as const,
 	},
 	"compliance-alert": {
 		label: "Compliance Alert",
-		icon: <AlertTriangle className="w-4 h-4 text-[#0f5384]" />,
+		icon: <AlertTriangle className="w-4 h-4 text-navy-blue" />,
 		description: "Critical compliance and regulatory alerts",
 		defaultPriority: "urgent" as const,
 	},
 	"file-uploaded": {
 		label: "File Uploaded",
-		icon: <FileUp className="w-4 h-4 text-[#0f5384]" />,
+		icon: <FileUp className="w-4 h-4 text-navy-blue" />,
 		description: "Notifications when new files are uploaded",
 		defaultPriority: "low" as const,
 	},
 	"user-invited": {
 		label: "User Invited",
-		icon: <Users className="w-4 h-4 text-[#0f5384]" />,
+		icon: <Users className="w-4 h-4 text-navy-blue" />,
 		description: "Notifications when users are invited to the system",
 		defaultPriority: "medium" as const,
 	},
 	"system-update": {
 		label: "System Update",
-		icon: <Zap className="w-4 h-4 text-[#0f5384]" />,
+		icon: <Zap className="w-4 h-4 text-navy-blue" />,
 		description: "System maintenance and update notifications",
 		defaultPriority: "low" as const,
 	},
 	"performance-metric": {
 		label: "Performance Metric",
-		icon: <TrendingUp className="w-4 h-4 text-[#0f5384]" />,
+		icon: <TrendingUp className="w-4 h-4 text-navy-blue" />,
 		description: "Performance and analytics notifications",
 		defaultPriority: "medium" as const,
 	},
 	"deadline-approaching": {
 		label: "Deadline Approaching",
-		icon: <Clock className="w-4 h-4 text-[#0f5384]" />,
+		icon: <Clock className="w-4 h-4 text-navy-blue" />,
 		description: "Notifications for approaching deadlines",
 		defaultPriority: "high" as const,
 	},
 	"obligation-reminder": {
 		label: "Obligation reminder",
-		icon: <Clock className="w-4 h-4 text-[#0f5384]" />,
+		icon: <Clock className="w-4 h-4 text-navy-blue" />,
 		description: "Notifications when a contract obligation is due soon",
 		defaultPriority: "high" as const,
 	},
 	"task-completed": {
 		label: "Task Completed",
-		icon: <CheckCircle className="w-4 h-4 text-[#0f5384]" />,
+		icon: <CheckCircle className="w-4 h-4 text-navy-blue" />,
 		description: "Notifications when tasks are completed",
 		defaultPriority: "low" as const,
 	},
 	"contract-deleted": {
 		label: "Contract Deleted",
-		icon: <Trash2 className="w-4 h-4 text-[#0f5384]" />,
+		icon: <Trash2 className="w-4 h-4 text-navy-blue" />,
 		description: "Alerts when a contract is deleted",
 		defaultPriority: "high" as const,
 	},
 	"license-deleted": {
 		label: "License Deleted",
-		icon: <Trash2 className="w-4 h-4 text-[#0f5384]" />,
+		icon: <Trash2 className="w-4 h-4 text-navy-blue" />,
 		description: "Alerts when a license is deleted",
 		defaultPriority: "high" as const,
 	},
 	info: {
 		label: "Information",
-		icon: <Info className="w-4 h-4 text-[#0f5384]" />,
+		icon: <Info className="w-4 h-4 text-navy-blue" />,
 		description: "General information notifications",
 		defaultPriority: "low" as const,
 	},
 	stewardship_digest: {
 		label: "Stewardship queue digest",
-		icon: <HeartHandshake className="w-4 h-4 text-[#0f5384]" />,
+		icon: <HeartHandshake className="w-4 h-4 text-navy-blue" />,
 		description:
 			"Opt-in email digest of at-risk donors (uses your daily or weekly digest schedule)",
 		defaultPriority: "medium" as const,
@@ -711,7 +711,7 @@ const NotificationSettings: React.FC<NotificationSettingsProps> = ({
 					{/* Global Settings */}
 					<div className="space-y-4">
 						<h3 className="text-lg font-semibold text-slate-700 flex items-center gap-2">
-							<Globe className="w-5 h-5 text-[#0f5384]" />
+							<Globe className="w-5 h-5 text-navy-blue" />
 							Global Settings
 						</h3>
 						<div className="bg-white rounded-lg p-4 border border-slate-200 space-y-4">
@@ -720,7 +720,7 @@ const NotificationSettings: React.FC<NotificationSettingsProps> = ({
 								<div className="divide-y divide-slate-200">
 									<div className="flex items-center justify-between gap-3 py-3 first:pt-0">
 										<Label className="flex items-center gap-2 whitespace-nowrap">
-											<Mail className="w-4 h-4 shrink-0 text-[#0f5384]" />
+											<Mail className="w-4 h-4 shrink-0 text-navy-blue" />
 											Email notifications
 										</Label>
 										<Switch
@@ -733,7 +733,7 @@ const NotificationSettings: React.FC<NotificationSettingsProps> = ({
 
 									<div className="flex items-center justify-between gap-3 py-3">
 										<Label className="flex items-center gap-2 whitespace-nowrap">
-											<Bell className="w-4 h-4 shrink-0 text-[#0f5384]" />
+											<Bell className="w-4 h-4 shrink-0 text-navy-blue" />
 											In-app notifications
 										</Label>
 										<Switch
@@ -747,7 +747,7 @@ const NotificationSettings: React.FC<NotificationSettingsProps> = ({
 									<div className="py-3 last:pb-0">
 										<div className="flex items-center justify-between gap-3">
 											<Label className="flex items-center gap-2 whitespace-nowrap">
-												<BellOff className="w-4 h-4 shrink-0 text-[#0f5384]" />
+												<BellOff className="w-4 h-4 shrink-0 text-navy-blue" />
 												Quiet hours
 											</Label>
 											<Switch
@@ -782,7 +782,7 @@ const NotificationSettings: React.FC<NotificationSettingsProps> = ({
 														>
 															<SelectValue placeholder="Select start time" />
 														</SelectTrigger>
-														<SelectContent className="shadow-lg border-slate-200">
+														<SelectContent className="border-slate-200">
 															{generateTimeOptions().map((time) => (
 																<SelectItem key={time.value} value={time.value}>
 																	{time.label}
@@ -810,7 +810,7 @@ const NotificationSettings: React.FC<NotificationSettingsProps> = ({
 														>
 															<SelectValue placeholder="Select end time" />
 														</SelectTrigger>
-														<SelectContent className="shadow-lg border-slate-200">
+														<SelectContent className="border-slate-200">
 															{generateTimeOptions().map((time) => (
 																<SelectItem key={time.value} value={time.value}>
 																	{time.label}
@@ -829,7 +829,7 @@ const NotificationSettings: React.FC<NotificationSettingsProps> = ({
 									<div className="space-y-1.5 py-3 first:pt-0 md:pt-0">
 										<div className="flex items-center justify-between gap-3">
 											<Label className="flex items-center gap-2 whitespace-nowrap">
-												<Smartphone className="w-4 h-4 shrink-0 text-[#0f5384]" />
+												<Smartphone className="w-4 h-4 shrink-0 text-navy-blue" />
 												SMS notifications
 											</Label>
 											<Switch
@@ -904,7 +904,7 @@ const NotificationSettings: React.FC<NotificationSettingsProps> = ({
 									<div className="flex items-start justify-between gap-3 py-3">
 										<div className="space-y-0.5">
 											<Label className="flex items-center gap-2 whitespace-nowrap">
-												<Monitor className="w-4 h-4 shrink-0 text-[#0f5384]" />
+												<Monitor className="w-4 h-4 shrink-0 text-navy-blue" />
 												Desktop alerts
 											</Label>
 											<p className="ml-6 text-xs text-slate-500">
@@ -921,7 +921,7 @@ const NotificationSettings: React.FC<NotificationSettingsProps> = ({
 
 									<div className="py-3 last:pb-0">
 										<div className="flex items-center gap-2 pb-2">
-											<ClockArrowDown className="w-4 h-4 shrink-0 text-[#0f5384]" />
+											<ClockArrowDown className="w-4 h-4 shrink-0 text-navy-blue" />
 											<Label className="whitespace-nowrap">
 												Digest frequency
 											</Label>
@@ -950,7 +950,7 @@ const NotificationSettings: React.FC<NotificationSettingsProps> = ({
 					{/* Notification Types — single table */}
 					<div className="space-y-4">
 						<h3 className="text-lg font-semibold text-slate-700 flex items-center gap-2">
-							<Bell className="w-5 h-5 text-[#0f5384]" />
+							<Bell className="w-5 h-5 text-navy-blue" />
 							Notification Types
 						</h3>
 						{!globalSettings.smsNotifications ? (

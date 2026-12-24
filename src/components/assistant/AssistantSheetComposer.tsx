@@ -65,7 +65,7 @@ export default function AssistantSheetComposer({
 				className={cn(
 					"absolute bottom-2 right-2 z-10 flex h-8 w-8 shrink-0 cursor-pointer items-center justify-center rounded-full text-white shadow-sm",
 					"disabled:pointer-events-none disabled:opacity-40",
-					"focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0f5384]/40",
+					"focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-navy-blue/40",
 				)}
 				style={{
 					backgroundImage:

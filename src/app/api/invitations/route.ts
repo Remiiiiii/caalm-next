@@ -87,7 +87,7 @@ export async function POST(request: NextRequest) {
 		}
 
 		const body = await request.json();
-		const { email, name, role, department, division, orgId } = body;
+		const { email, name, role, department, division, orgId, jobTitle } = body;
 
 		if (!email || !name || !role || !department || !orgId) {
 			return NextResponse.json(
@@ -150,6 +150,8 @@ export async function POST(request: NextRequest) {
 			division,
 			orgId,
 			invitedBy: currentUser.$id,
+			jobTitle:
+				typeof jobTitle === "string" ? jobTitle.trim().slice(0, 128) : undefined,
 		});
 
 		return NextResponse.json({ data: invitation });

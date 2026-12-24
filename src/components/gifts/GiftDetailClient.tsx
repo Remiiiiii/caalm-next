@@ -64,7 +64,7 @@ export function GiftDetailClient({ giftId }: { giftId: string }) {
 		return (
 			<p className="text-sm text-slate-600 px-4">
 				Gift not found.{" "}
-				<Link href="/gifts" className="text-[#0f5384] hover:underline">
+				<Link href="/gifts" className="text-navy-blue hover:underline">
 					Back to gifts
 				</Link>
 			</p>
@@ -102,7 +102,7 @@ export function GiftDetailClient({ giftId }: { giftId: string }) {
 				<div className="glass-card-cap" />
 				<CardContent className="p-4 sm:p-6 space-y-4">
 					<div className="flex items-center gap-2">
-						<Gift className="h-5 w-5 text-[#0f5384]" />
+						<Gift className="h-5 w-5 text-navy-blue" />
 						<span
 							className={`inline-block px-2 py-0.5 text-xs rounded-full border capitalize ${giftStatusBadgeClass(gift.status)}`}
 						>
@@ -141,7 +141,7 @@ export function GiftDetailClient({ giftId }: { giftId: string }) {
 								) : (
 									<Link
 										href={`/constituents/${gift.constituentId}`}
-										className="text-[#0f5384] hover:underline"
+										className="text-navy-blue hover:underline"
 									>
 										View constituent
 									</Link>
@@ -193,7 +193,7 @@ export function GiftDetailClient({ giftId }: { giftId: string }) {
 								<dd className="text-slate-700">
 									<Link
 										href={`/campaigns/${gift.campaignId}`}
-										className="text-[#0f5384] hover:underline"
+										className="text-navy-blue hover:underline"
 									>
 										View campaign
 									</Link>

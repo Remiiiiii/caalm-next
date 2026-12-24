@@ -69,9 +69,9 @@ function GraphSidebarCollapseButton({
 						aria-label={label}
 						className={cn(
 							"flex h-8 w-8 items-center justify-center rounded-lg cursor-pointer",
-							"text-slate-600 hover:text-[#0f5384] hover:bg-blue/10",
+							"text-slate-600 hover:text-navy-blue hover:bg-blue/10",
 							"transition-all duration-200 border border-transparent hover:border-blue/20",
-							"focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0f5384]/40",
+							"focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-navy-blue/40",
 						)}
 					>
 						<Icon className="h-4 w-4" />
@@ -169,7 +169,7 @@ function SidebarSection({
 				onClick={onToggle}
 				className={cn(
 					"flex w-full cursor-pointer items-center gap-2 py-2.5 text-left transition-colors duration-200",
-					"hover:text-[#0f5384] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0f5384]/40",
+					"hover:text-navy-blue focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-navy-blue/40",
 				)}
 			>
 				<span className="min-w-0 flex-1 text-[10.5px] font-medium uppercase tracking-wide text-slate-500">
@@ -217,8 +217,8 @@ function MetricRow({
 			onClick={onClick}
 			className={cn(
 				"flex w-full cursor-pointer items-center gap-2 rounded-md px-1.5 py-1 text-left text-xs text-slate-700 transition-colors duration-200",
-				"hover:bg-blue-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0f5384]/40",
-				selected && "bg-blue-50 ring-1 ring-[#0f5384]/25",
+				"hover:bg-blue-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-navy-blue/40",
+				selected && "bg-blue-50 ring-1 ring-navy-blue/25",
 			)}
 		>
 			{dotClass ? (
@@ -262,8 +262,8 @@ function StatusBar({
 			onClick={onClick}
 			className={cn(
 				"flex w-full cursor-pointer items-center gap-2 rounded-md px-0.5 py-0.5 text-xs text-slate-600 transition-colors duration-200",
-				"hover:bg-blue-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0f5384]/40",
-				selected && "bg-blue-50 ring-1 ring-[#0f5384]/25",
+				"hover:bg-blue-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-navy-blue/40",
+				selected && "bg-blue-50 ring-1 ring-navy-blue/25",
 			)}
 		>
 			<span
@@ -320,8 +320,8 @@ function GroupRows({
 							onClick={() => onToggle(next)}
 							className={cn(
 								"flex w-full cursor-pointer items-center gap-2 rounded-md px-1.5 py-1 text-left text-xs text-slate-700 transition-colors duration-200",
-								"hover:bg-blue-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0f5384]/40",
-								selected && "bg-blue-50 ring-1 ring-[#0f5384]/25",
+								"hover:bg-blue-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-navy-blue/40",
+								selected && "bg-blue-50 ring-1 ring-navy-blue/25",
 							)}
 						>
 							<span
@@ -376,9 +376,9 @@ function IssueList({
 									onFocusUser(focusUserId === user.$id ? null : user.$id)
 								}
 								className={cn(
-									"w-full cursor-pointer truncate rounded-md px-1.5 py-1 text-left text-xs text-slate-700 transition-colors duration-200 hover:bg-blue-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0f5384]/40",
+									"w-full cursor-pointer truncate rounded-md px-1.5 py-1 text-left text-xs text-slate-700 transition-colors duration-200 hover:bg-blue-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-navy-blue/40",
 									focusUserId === user.$id &&
-										"bg-blue-50 ring-1 ring-[#0f5384]/25",
+										"bg-blue-50 ring-1 ring-navy-blue/25",
 								)}
 							>
 								{user.fullName}
@@ -501,7 +501,7 @@ export function UserGraphSidebar({
 				<GraphSidebarCollapseButton collapsed onToggle={toggleCollapsed} />
 				{highlightActive ? (
 					<span
-						className="mt-2 h-1.5 w-1.5 rounded-full bg-[#0f5384]"
+						className="mt-2 h-1.5 w-1.5 rounded-full bg-navy-blue"
 						aria-hidden
 					/>
 				) : null}
@@ -531,7 +531,7 @@ export function UserGraphSidebar({
 					className={cn(
 						"w-full rounded-md px-1 py-1.5 text-left transition-colors duration-200",
 						"cursor-pointer hover:bg-blue-50",
-						"focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0f5384]/40",
+						"focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-navy-blue/40",
 					)}
 				>
 					<p className="text-[10.5px] font-medium uppercase tracking-wide text-slate-500">
@@ -541,7 +541,7 @@ export function UserGraphSidebar({
 						{total}
 					</p>
 					{highlightActive ? (
-						<p className="mt-0.5 text-xs font-medium text-[#0f5384]">
+						<p className="mt-0.5 text-xs font-medium text-navy-blue">
 							Show all
 						</p>
 					) : (
@@ -708,9 +708,9 @@ export function UserGraphSidebar({
 												onFocusUser(focusUserId === user.$id ? null : user.$id)
 											}
 											className={cn(
-												"min-w-0 flex-1 cursor-pointer truncate rounded-md px-1.5 py-1 text-left text-xs text-slate-700 transition-colors duration-200 hover:bg-white/70 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0f5384]/40",
+												"min-w-0 flex-1 cursor-pointer truncate rounded-md px-1.5 py-1 text-left text-xs text-slate-700 transition-colors duration-200 hover:bg-white/70 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-navy-blue/40",
 												focusUserId === user.$id &&
-													"bg-white/80 ring-1 ring-[#0f5384]/25",
+													"bg-white/80 ring-1 ring-navy-blue/25",
 											)}
 										>
 											{user.fullName}
@@ -723,7 +723,7 @@ export function UserGraphSidebar({
 														? onAssignUser(user)
 														: onFocusUser(user.$id)
 												}
-												className="shrink-0 cursor-pointer rounded-md px-1.5 py-1 text-xs text-[#0f5384] transition-colors duration-200 hover:bg-white/70 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0f5384]/40"
+												className="shrink-0 cursor-pointer rounded-md px-1.5 py-1 text-xs text-navy-blue transition-colors duration-200 hover:bg-white/70 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-navy-blue/40"
 											>
 												+ Assign
 											</button>
@@ -1004,7 +1004,7 @@ export function UserGraphSidebar({
 				</div>
 
 				{selected ? (
-					<div className="mt-3 rounded-lg border border-[#0f5384]/25 bg-white/80 p-3.5">
+					<div className="mt-3 rounded-lg border border-navy-blue/25 bg-white/80 p-3.5">
 						<p className="text-[10.5px] font-medium uppercase tracking-wide text-slate-500">
 							Selected
 						</p>

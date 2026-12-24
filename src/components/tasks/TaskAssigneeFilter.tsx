@@ -32,7 +32,7 @@ import type { TaskPerson } from "./task-ui";
 
 /** Matches department `SelectTrigger` / `glass-form-control` field shape. */
 const FIELD_TRIGGER =
-	"glass-form-control flex h-10 w-full cursor-pointer items-center justify-between gap-2 rounded-md border-[0.25px] border-slate-300 bg-white px-3 py-2 text-left text-sm font-normal text-slate-700 shadow-md hover:border-blue-300 focus-visible:outline-none focus-visible:border-[#078FAB] focus-visible:ring-1 focus-visible:ring-[#078FAB] disabled:cursor-not-allowed disabled:opacity-50";
+	"glass-form-control flex h-10 w-full cursor-pointer items-center justify-between gap-2 rounded-md border-[0.25px] border-slate-300 bg-white px-3 py-2 text-left text-sm font-normal text-slate-700 hover:border-blue-300 focus-visible:outline-none focus-visible:border-[#078FAB] focus-visible:ring-1 focus-visible:ring-[#078FAB] disabled:cursor-not-allowed disabled:opacity-50";
 
 function parseCsvIds(value: string): string[] {
 	return value
@@ -188,7 +188,7 @@ function PersonRow({
 				{person.name}
 			</span>
 			{selected ? (
-				<Check className="h-4 w-4 shrink-0 text-[#0f5384]" aria-hidden />
+				<Check className="h-4 w-4 shrink-0 text-navy-blue" aria-hidden />
 			) : null}
 		</DropdownMenuItem>
 	);
@@ -210,7 +210,8 @@ function DepartmentIcon() {
 /**
  * Nested assignee picker (department → division → people).
  * `mode="filter"` includes All / Unassigned; `mode="assign"` is for bulk assign;
- * `mode="pick"` is add-only (mail recipients) with no All / Unassigned rows.
+ * `mode="pick"` is add-only (mail recipients) with no All / Unassigned rows;
+ * `mode="single"` is one-person pick with no Unassigned row.
  */
 export function TaskAssigneeFilter({
 	value,
@@ -229,7 +230,7 @@ export function TaskAssigneeFilter({
 	value: string;
 	people: TaskPerson[];
 	onChange: (assigneeId: string) => void;
-	mode?: "filter" | "assign" | "multi" | "pick";
+	mode?: "filter" | "assign" | "multi" | "pick" | "single";
 	triggerLabel?: string;
 	ariaLabel?: string;
 	variant?: "filter" | "dock" | "field" | "icon";
@@ -265,6 +266,10 @@ export function TaskAssigneeFilter({
 		if (mode === "assign") {
 			if (!value) return "Assign to";
 			return people.find((p) => p.id === value)?.name || "Assign to";
+		}
+		if (mode === "single") {
+			if (!value) return "Select a person";
+			return people.find((p) => p.id === value)?.name || "Select a person";
 		}
 		if (!value || value === "all") return "All assignees";
 		if (value === "unassigned") return "Unassigned";
@@ -366,7 +371,9 @@ export function TaskAssigneeFilter({
 								"truncate",
 								isField ? "min-w-0 flex-1 text-left" : "max-w-[9rem]",
 								isField &&
-									selectedIds.length === 0 &&
+									(mode === "multi" || mode === "pick"
+										? selectedIds.length === 0
+										: !value) &&
 									"font-normal text-slate-400",
 							)}
 						>
@@ -384,7 +391,7 @@ export function TaskAssigneeFilter({
 			</DropdownMenuTrigger>
 			<DropdownMenuContent
 				align="start"
-				className={cn("overflow-x-hidden p-0", menuWidth)}
+				className={cn("overflow-x-hidden p-0 shadow-none", menuWidth)}
 			>
 				<div className="border-b border-slate-200/80 p-2">
 					<label className="flex h-9 items-center gap-2 rounded-md border-[0.25px] border-slate-300 bg-white px-2.5">
@@ -433,7 +440,7 @@ export function TaskAssigneeFilter({
 											All assignees
 										</span>
 										{isAll ? (
-											<Check className="h-4 w-4 text-[#0f5384]" aria-hidden />
+											<Check className="h-4 w-4 text-navy-blue" aria-hidden />
 										) : null}
 									</DropdownMenuItem>
 									<DropdownMenuItem
@@ -448,7 +455,7 @@ export function TaskAssigneeFilter({
 											Unassigned
 										</span>
 										{value === "unassigned" ? (
-											<Check className="h-4 w-4 text-[#0f5384]" aria-hidden />
+											<Check className="h-4 w-4 text-navy-blue" aria-hidden />
 										) : null}
 									</DropdownMenuItem>
 									<DropdownMenuSeparator />
@@ -497,7 +504,7 @@ export function TaskAssigneeFilter({
 												</span>
 											</DropdownMenuSubTrigger>
 											<DropdownMenuSubContent
-												className={cn("overflow-hidden p-1", subWidth)}
+												className={cn("overflow-hidden p-1 shadow-none", subWidth)}
 											>
 												<DropdownScrollArea maxHeightClassName="max-h-64">
 													{dept.direct.length === 0 ? (
@@ -537,7 +544,7 @@ export function TaskAssigneeFilter({
 											</span>
 										</DropdownMenuSubTrigger>
 										<DropdownMenuSubContent
-											className={cn("overflow-hidden p-1", subWidth)}
+											className={cn("overflow-hidden p-1 shadow-none", subWidth)}
 										>
 											<DropdownScrollArea maxHeightClassName="max-h-72">
 												{dept.direct.map((p) => (
@@ -568,7 +575,7 @@ export function TaskAssigneeFilter({
 															</span>
 														</DropdownMenuSubTrigger>
 														<DropdownMenuSubContent
-															className={cn("overflow-hidden p-1", subWidth)}
+															className={cn("overflow-hidden p-1 shadow-none", subWidth)}
 														>
 															<DropdownScrollArea maxHeightClassName="max-h-64">
 																{div.people.length === 0 ? (

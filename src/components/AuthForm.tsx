@@ -434,7 +434,7 @@ const AuthForm = ({ type }: { type: FormType }) => {
 				{isClientDemoMode() && (
 					<p className="text-sm text-slate-600 mb-4 -mt-2">
 						Demo OTP:{" "}
-						<span className="font-semibold text-[#0f5384]">
+						<span className="font-semibold text-navy-blue">
 							{DEMO_OTP_HINT}
 						</span>{" "}
 						(no email is sent).
@@ -442,7 +442,7 @@ const AuthForm = ({ type }: { type: FormType }) => {
 							<>
 								{" "}
 								Returning as{" "}
-								<span className="font-semibold text-[#0f5384]">
+								<span className="font-semibold text-navy-blue">
 									{returningSandboxName}
 								</span>
 								.

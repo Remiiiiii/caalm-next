@@ -52,7 +52,7 @@ export default function ContractsExpiryModalTestButton() {
 				<button
 					type="button"
 					onClick={resumeParkedSession}
-					className="fixed bottom-6 right-6 z-50 inline-flex cursor-pointer items-center gap-2 rounded-full border border-[#0f5384]/20 bg-white px-4 py-2.5 text-sm font-semibold text-[#0f5384] shadow-lg"
+					className="fixed bottom-6 right-6 z-50 inline-flex cursor-pointer items-center gap-2 rounded-full border border-navy-blue/20 bg-white px-4 py-2.5 text-sm font-semibold text-navy-blue shadow-lg"
 				>
 					Resume expiry alerts ({parkedSession.count})
 				</button>

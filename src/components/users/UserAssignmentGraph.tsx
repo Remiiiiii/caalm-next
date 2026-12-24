@@ -1249,7 +1249,7 @@ function UserAssignmentGraphCanvas({
 									);
 								}}
 								aria-label="Close directions"
-								className="pointer-events-auto flex h-5 w-5 shrink-0 cursor-pointer items-center justify-center rounded-md text-slate-500 transition-all duration-200 hover:bg-blue/10 hover:text-[#0f5384] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0f5384]/40"
+								className="pointer-events-auto flex h-5 w-5 shrink-0 cursor-pointer items-center justify-center rounded-md text-slate-500 transition-all duration-200 hover:bg-blue/10 hover:text-navy-blue focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-navy-blue/40"
 							>
 								<X className="h-3.5 w-3.5" />
 							</button>

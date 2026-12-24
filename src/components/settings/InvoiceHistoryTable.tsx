@@ -50,7 +50,7 @@ interface InvoiceHistoryTableProps {
 const INVOICES_PER_PAGE = 5;
 
 const paginationControlClassName =
-	"inline-flex items-center gap-1 bg-transparent p-0 text-xs font-medium text-slate-700 shadow-none border-0 rounded-none cursor-pointer transition-colors duration-200 hover:text-[#0f5384] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0f5384]/40 disabled:cursor-not-allowed disabled:text-slate-400 disabled:hover:text-slate-400";
+	"inline-flex items-center gap-1 bg-transparent p-0 text-xs font-medium text-slate-700 shadow-none border-0 rounded-none cursor-pointer transition-colors duration-200 hover:text-navy-blue focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-navy-blue/40 disabled:cursor-not-allowed disabled:text-slate-400 disabled:hover:text-slate-400";
 
 function formatMoney(cents: number, currency: string): string {
 	return new Intl.NumberFormat(undefined, {

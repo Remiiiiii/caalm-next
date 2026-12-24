@@ -249,7 +249,7 @@ function FilterChip({
 			className={cn(
 				"inline-flex cursor-pointer items-center gap-1.5 rounded-full border px-2.5 py-1 text-xs font-semibold transition-colors",
 				active
-					? "border-[#0f5384] bg-[#0f5384]/10 text-[#0f5384]"
+					? "border-navy-blue bg-navy-blue/10 text-navy-blue"
 					: "border-slate-200 bg-white text-slate-600 hover:bg-slate-50",
 			)}
 		>
@@ -298,7 +298,7 @@ const SIGNAL_META: Record<
 	},
 	blind_spots: {
 		icon: Eye,
-		toneClass: "bg-[#e1f3ff] text-[#0f5384]",
+		toneClass: "bg-[#e1f3ff] text-navy-blue",
 		title: (n) =>
 			`${n} finding${n === 1 ? "" : "s"} your readiness tracking didn't catch`,
 	},
@@ -505,11 +505,11 @@ const RECON_VERDICT_DISPLAY: Record<
 	},
 	blind_spot_untracked: {
 		label: "Blind spot — untracked",
-		className: "border-[#a0c4db] bg-[#e1f3ff] text-[#0f5384]",
+		className: "border-[#a0c4db] bg-[#e1f3ff] text-navy-blue",
 	},
 	blind_spot_stale: {
 		label: "Blind spot — stale",
-		className: "border-[#a0c4db] bg-[#e1f3ff] text-[#0f5384]",
+		className: "border-[#a0c4db] bg-[#e1f3ff] text-navy-blue",
 	},
 	contradicts: {
 		label: "Contradicts finding",
@@ -575,7 +575,7 @@ function AuditProgressRing({
 						r={radius}
 						fill="none"
 						stroke="currentColor"
-						className="text-[#0f5384]"
+						className="text-navy-blue"
 						strokeWidth="5"
 						strokeLinecap="round"
 						strokeDasharray={circumference}
@@ -588,7 +588,7 @@ function AuditProgressRing({
 						r={radius}
 						fill="none"
 						stroke="currentColor"
-						className="origin-center animate-spin text-[#0f5384]"
+						className="origin-center animate-spin text-navy-blue"
 						strokeWidth="5"
 						strokeLinecap="round"
 						strokeDasharray={`${circumference * 0.25} ${circumference}`}
@@ -1086,7 +1086,7 @@ export function AuditFindingsReview({ documentId }: { documentId: string }) {
 								{activeFilters.size > 0 || idFilter ? (
 									<button
 										type="button"
-										className="cursor-pointer px-1.5 py-1 text-xs font-semibold text-[#0f5384] hover:underline"
+										className="cursor-pointer px-1.5 py-1 text-xs font-semibold text-navy-blue hover:underline"
 										onClick={clearFilters}
 									>
 										Clear
@@ -1525,7 +1525,7 @@ export function AuditFindingsReview({ documentId }: { documentId: string }) {
 																										className={cn(
 																											"cursor-pointer rounded-full border px-2 py-0.5 text-xs font-semibold",
 																											choice === "auditor"
-																												? "border-[#0f5384] bg-[#0f5384]/10 text-[#0f5384]"
+																												? "border-navy-blue bg-navy-blue/10 text-navy-blue"
 																												: "border-slate-200 bg-white text-slate-600 hover:bg-slate-50",
 																										)}
 																									>
@@ -1547,7 +1547,7 @@ export function AuditFindingsReview({ documentId }: { documentId: string }) {
 																										className={cn(
 																											"cursor-pointer rounded-full border px-2 py-0.5 text-xs font-semibold",
 																											choice === "caalm"
-																												? "border-[#0f5384] bg-[#0f5384]/10 text-[#0f5384]"
+																												? "border-navy-blue bg-navy-blue/10 text-navy-blue"
 																												: "border-slate-200 bg-white text-slate-600 hover:bg-slate-50",
 																										)}
 																									>
@@ -1572,7 +1572,7 @@ export function AuditFindingsReview({ documentId }: { documentId: string }) {
 																				</div>
 																				<button
 																					type="button"
-																					className="mt-2 inline-flex cursor-pointer items-center gap-1 text-xs font-semibold text-[#0f5384] hover:underline"
+																					className="mt-2 inline-flex cursor-pointer items-center gap-1 text-xs font-semibold text-navy-blue hover:underline"
 																					onClick={() =>
 																						viewFindingsFor(signal.findingIds)
 																					}
@@ -1592,7 +1592,7 @@ export function AuditFindingsReview({ documentId }: { documentId: string }) {
 															return (
 																<div
 																	key={type}
-																	className="flex w-full items-start gap-2.5 p-3 text-left transition-colors hover:bg-[#0f5384]/5"
+																	className="flex w-full items-start gap-2.5 p-3 text-left transition-colors hover:bg-navy-blue/5"
 																>
 																	<div
 																		className={cn(
@@ -1870,7 +1870,7 @@ export function AuditFindingsReview({ documentId }: { documentId: string }) {
 								<CardContent className="p-4 sm:p-6">
 									<h2 className="h5 sidebar-gradient-text mb-3">Findings</h2>
 									{idFilter ? (
-										<div className="mb-3 flex items-center gap-2 rounded-md border border-[#a0c4db]/60 bg-[#e1f3ff]/30 px-3 py-1.5 text-xs text-[#0f5384]">
+										<div className="mb-3 flex items-center gap-2 rounded-md border border-[#a0c4db]/60 bg-[#e1f3ff]/30 px-3 py-1.5 text-xs text-navy-blue">
 											<span>
 												Showing {idFilter.length} finding
 												{idFilter.length === 1 ? "" : "s"} from the Report

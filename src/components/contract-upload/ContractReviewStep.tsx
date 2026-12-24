@@ -193,14 +193,14 @@ export default function ContractReviewStep({
 			<div className="flex items-center justify-between gap-3">
 				<div className="flex min-w-0 items-center gap-2">
 					<FileSearchCorner
-						className="h-4 w-4 shrink-0 text-[#0f5384]"
+						className="h-4 w-4 shrink-0 text-navy-blue"
 						aria-hidden
 					/>
 					<p className="text-sm font-medium text-slate-700">
 						Review before submitting
 					</p>
 				</div>
-				<span className="inline-flex shrink-0 items-center rounded-full border border-blue-200 bg-blue-100 px-2.5 py-0.5 text-xs font-semibold text-[#0f5384]">
+				<span className="inline-flex shrink-0 items-center rounded-full border border-blue-200 bg-blue-100 px-2.5 py-0.5 text-xs font-semibold text-navy-blue">
 					Pending Review
 				</span>
 			</div>

@@ -72,8 +72,8 @@ export function TicketSubmittedConfirmDialog({
 								onClick={() => void copyNumber()}
 								className={cn(
 									"flex h-8 w-8 items-center justify-center rounded-sm text-slate-500 transition-colors duration-200",
-									"hover:bg-white hover:text-[#0f5384]",
-									"focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0f5384]/40",
+									"hover:bg-white hover:text-navy-blue",
+									"focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-navy-blue/40",
 									copied && "text-green",
 								)}
 								aria-label={

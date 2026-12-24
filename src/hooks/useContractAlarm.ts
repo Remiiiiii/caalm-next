@@ -82,9 +82,11 @@ export function useContractAlarm({
 
 			void playContractAlarm()
 				.then(() => {
-					hasPlayedRef.current = true;
+					hasPlayedRef.current = !isContractAlarmBlocked();
 				})
 				.catch(() => {
+					// Mute can abort an in-flight play(); do not treat that as autoplay block.
+					if (isContractAlarmBlocked()) return;
 					// Browser autoplay blocked — retry after a later user gesture
 					playAttemptedRef.current = false;
 				});
@@ -115,14 +117,17 @@ export function useContractAlarm({
 		}
 	}, [contractsArray, enabled]);
 
-	const silenceAlarm = useCallback(
-		(duration: number = ALARM_SILENCE_DURATION) => {
-			silenceContractAlarm(duration);
-			hasPlayedRef.current = false;
-			playAttemptedRef.current = false;
-		},
-		[],
-	);
+	const silenceAlarm = useCallback((duration?: number) => {
+		// React click handlers pass the event as the first arg; ignore anything
+		// that is not a real millisecond duration so mute lasts the full 24 hours.
+		const ms =
+			typeof duration === "number" && Number.isFinite(duration) && duration > 0
+				? duration
+				: ALARM_SILENCE_DURATION;
+		silenceContractAlarm(ms);
+		hasPlayedRef.current = false;
+		playAttemptedRef.current = false;
+	}, []);
 
 	const dismissAlarm = useCallback(() => {
 		silenceAlarm(ALARM_DISMISS_DURATION);

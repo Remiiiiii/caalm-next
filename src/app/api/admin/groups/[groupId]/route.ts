@@ -16,7 +16,10 @@ import {
 } from "@/lib/rbac/groups";
 import { requirePermissionWithContext } from "@/lib/rbac/middleware";
 import { getRole } from "@/lib/rbac/roles";
-import { getScopeRuleForSubject } from "@/lib/rbac/scope-rules";
+import {
+	getScopeRuleForSubject,
+	loadMemberContractScopes,
+} from "@/lib/rbac/scope-rules";
 import { getUserProfiles } from "@/lib/tickets/submitter-avatars";
 
 type Params = { params: Promise<{ groupId: string }> };
@@ -39,7 +42,11 @@ export async function GET(request: NextRequest, { params }: Params) {
 			listGroupRoleRows(groupId, orgId),
 			getScopeRuleForSubject(orgId, "group", groupId),
 		]);
-		const profiles = await getUserProfiles(members.map((m) => m.userId));
+		const memberIds = members.map((m) => m.userId);
+		const [profiles, scopes] = await Promise.all([
+			getUserProfiles(memberIds),
+			loadMemberContractScopes(orgId, memberIds, groupId),
+		]);
 		const roles = (
 			await Promise.all(
 				[...new Set(roleRows.map((r) => r.roleId))].map((id) => getRole(id)),
@@ -61,9 +68,12 @@ export async function GET(request: NextRequest, { params }: Params) {
 					userId: m.userId,
 					name: profiles[m.userId]?.name || "Unknown user",
 					avatarUrl: profiles[m.userId]?.avatarUrl,
+					jobTitle: profiles[m.userId]?.jobTitle || null,
+					department: profiles[m.userId]?.department || null,
 					expiresAt: m.expiresAt ?? null,
 					active: isAssignmentActive(m.expiresAt),
 					source: m.source ?? "manual",
+					contractScope: scopes[m.userId] ?? null,
 				})),
 				roles,
 				scopeRule,

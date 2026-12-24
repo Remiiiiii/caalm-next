@@ -63,7 +63,7 @@ export default function RoundedUnderlineTabs({
 							onClick={() => onValueChange(tab.value)}
 							className={cn(
 								"inline-flex cursor-pointer items-center justify-center gap-1.5 px-2 py-1.5 text-sm font-medium text-slate-700 shadow-none transition-colors duration-200",
-								"focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0f5384]/40",
+								"focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-navy-blue/40",
 								tabButtonClassName[variant],
 							)}
 						>
@@ -71,7 +71,7 @@ export default function RoundedUnderlineTabs({
 								<tab.icon
 									className={cn(
 										"h-4 w-4 shrink-0",
-										selected ? "text-[#0f5384]" : "text-slate-500",
+										selected ? "text-navy-blue" : "text-slate-500",
 									)}
 									aria-hidden
 								/>

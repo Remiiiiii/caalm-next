@@ -472,7 +472,7 @@ const QuickNotesWidget: React.FC<QuickNotesWidgetProps> = ({
 				</CardHeader>
 				<CardContent className="px-4 pb-2 flex items-center justify-center h-full">
 					<div className="flex flex-col items-center gap-2 text-sm text-slate-500">
-						<Loader2 className="h-6 w-6 animate-spin text-[#0f5384]" />
+						<Loader2 className="h-6 w-6 animate-spin text-navy-blue" />
 						Loading notes...
 					</div>
 				</CardContent>
@@ -525,7 +525,7 @@ const QuickNotesWidget: React.FC<QuickNotesWidgetProps> = ({
 								className="h-6 w-6 p-0 hover:bg-white/40"
 								aria-label="Create note"
 							>
-								<StickyNotePlus className="h-3.5 w-3.5 text-[#0f5384]" />
+								<StickyNotePlus className="h-3.5 w-3.5 text-navy-blue" />
 							</Button>
 							<Button
 								variant="ghost"
@@ -534,7 +534,7 @@ const QuickNotesWidget: React.FC<QuickNotesWidgetProps> = ({
 								className="h-6 w-6 p-0 hover:bg-white/40"
 								aria-label="View all notes"
 							>
-								<SquareArrowOutUpRight className="h-3.5 w-3.5 text-[#0f5384]" />
+								<SquareArrowOutUpRight className="h-3.5 w-3.5 text-navy-blue" />
 							</Button>
 						</div>
 					</div>
@@ -577,7 +577,7 @@ const QuickNotesWidget: React.FC<QuickNotesWidgetProps> = ({
 															e.stopPropagation();
 															openEditDialog(note);
 														}}
-														className="h-5 w-5 p-0 text-[#0f5384] hover:bg-[#0f5384]/10 hover:text-[#0f5384]"
+														className="h-5 w-5 p-0 text-navy-blue hover:bg-navy-blue/10 hover:text-navy-blue"
 														aria-label={`Edit ${note.title || "note"}`}
 													>
 														<Edit className="h-3 w-3" />
@@ -589,7 +589,7 @@ const QuickNotesWidget: React.FC<QuickNotesWidgetProps> = ({
 															e.stopPropagation();
 															openDeleteDialog(note);
 														}}
-														className="h-5 w-5 p-0 text-[#0f5384] hover:bg-[#0f5384]/10 hover:text-[#0f5384]"
+														className="h-5 w-5 p-0 text-navy-blue hover:bg-navy-blue/10 hover:text-navy-blue"
 														aria-label={`Delete ${note.title || "note"}`}
 													>
 														<Trash2 className="h-3 w-3" />
@@ -759,7 +759,7 @@ const QuickNotesWidget: React.FC<QuickNotesWidgetProps> = ({
 									className="h-8 w-8 p-0"
 									title="More Options"
 								>
-									<MoreVertical className="h-4 w-4 text-[#0f5384]" />
+									<MoreVertical className="h-4 w-4 text-navy-blue" />
 								</Button>
 							</DropdownMenuTrigger>
 							<AppDropdownMenuContent align="end">

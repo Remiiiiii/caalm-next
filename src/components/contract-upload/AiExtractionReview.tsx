@@ -39,7 +39,7 @@ export function AiExtractionStatusBadge({
 				CAALM filled {filledCount > 0 ? `${filledCount} fields` : "fields"}
 			</span>
 			{pct !== null ? (
-				<span className="text-xs font-bold text-[#0f5384]">{pct}%</span>
+				<span className="text-xs font-bold text-navy-blue">{pct}%</span>
 			) : null}
 		</span>
 	);
@@ -77,7 +77,7 @@ export function AiExtractionReviewPanel({
 				{hasLow ? (
 					<AlertTriangle className="h-4 w-4 mt-0.5 shrink-0 text-amber-600" />
 				) : (
-					<Sparkles className="h-4 w-4 mt-0.5 shrink-0 text-[#0f5384]" />
+					<Sparkles className="h-4 w-4 mt-0.5 shrink-0 text-navy-blue" />
 				)}
 				<div className="min-w-0 space-y-1">
 					<p className="font-medium">
@@ -108,7 +108,7 @@ export function AiExtractionReviewPanel({
 								onChange={(e) => onSummaryChange(e.target.value)}
 								rows={2}
 								maxLength={500}
-								className="mt-1 w-full rounded-md border border-slate-200 bg-white px-2 py-1.5 text-xs text-slate-700 focus:border-[#0f5384] focus:outline-none"
+								className="mt-1 w-full rounded-md border border-slate-200 bg-white px-2 py-1.5 text-xs text-slate-700 focus:border-navy-blue focus:outline-none"
 							/>
 						</div>
 					) : null}
@@ -133,7 +133,7 @@ export function aiFieldItemClassName(
 	if (conf < LOW_EXTRACTION_CONFIDENCE) {
 		return "rounded-md p-2 ring-1 ring-amber-400/70 bg-amber-50/40";
 	}
-	return "rounded-md p-2 ring-1 ring-[#0f5384]/25 bg-blue-50/30";
+	return "rounded-md p-2 ring-1 ring-navy-blue/25 bg-blue-50/30";
 }
 
 export function AiFilledLabelHint({
@@ -156,7 +156,7 @@ export function AiFilledLabelHint({
 		<span
 			className={cn(
 				"ml-2 inline-flex items-center rounded px-1.5 py-0.5 text-[10px]",
-				low ? "bg-amber-100 text-amber-800" : "bg-blue-50 text-[#0f5384]",
+				low ? "bg-amber-100 text-amber-800" : "bg-blue-50 text-navy-blue",
 			)}
 		>
 			{low ? "CAALM · review" : "CAALM filled"}

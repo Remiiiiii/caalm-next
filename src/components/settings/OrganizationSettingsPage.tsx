@@ -340,7 +340,7 @@ export default function OrganizationSettingsPage() {
 	return (
 		<div className="space-y-6">
 			<div className="flex items-center gap-3 mb-2">
-				<Building2 className="h-5 w-5 text-[#0f5384]" />
+				<Building2 className="h-5 w-5 text-navy-blue" />
 				<div>
 					<p className="text-sm text-slate-600">
 						Tier:{" "}

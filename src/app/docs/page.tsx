@@ -68,7 +68,7 @@ export default function DocsHomePage() {
 				<div className="relative lg:min-h-[340px]">
 					{/* Full-width copy on phone/tablet; wider column on laptop+ so the robot can overlap */}
 					<div className="relative z-0 w-full lg:max-w-[68%]">
-						<p className="text-sm font-semibold uppercase tracking-wider text-[#0f5384] dark:text-sky-300">
+						<p className="text-sm font-semibold uppercase tracking-wider text-navy-blue dark:text-sky-300">
 							Documentation
 						</p>
 						<h1 className="mt-2 text-4xl font-semibold tracking-tight text-slate-700 sm:text-5xl dark:text-slate-50">
@@ -85,7 +85,7 @@ export default function DocsHomePage() {
 						<div className="mt-6 flex flex-wrap gap-3">
 							<Link
 								href="/docs/learn/quick-start"
-								className="inline-flex h-10 items-center gap-2 rounded-lg bg-[#0f5384] px-4 text-sm font-medium text-white transition-opacity hover:opacity-90"
+								className="inline-flex h-10 items-center gap-2 rounded-lg bg-navy-blue px-4 text-sm font-medium text-white transition-opacity hover:opacity-90"
 							>
 								Start with Quick start
 								<ArrowRight className="h-4 w-4" />
@@ -112,7 +112,7 @@ export default function DocsHomePage() {
 							href={item.href}
 							className="group rounded-xl border border-slate-200 bg-white p-5 transition-all duration-200 hover:border-blue-300 hover:bg-blue-50/30 dark:border-slate-700 dark:bg-slate-900 dark:hover:border-sky-700 dark:hover:bg-slate-800/50"
 						>
-							<div className="mb-3 flex h-9 w-9 items-center justify-center rounded-lg bg-slate-100 text-[#0f5384] group-hover:bg-white dark:bg-slate-800 dark:text-sky-300 dark:group-hover:bg-slate-950">
+							<div className="mb-3 flex h-9 w-9 items-center justify-center rounded-lg bg-slate-100 text-navy-blue group-hover:bg-white dark:bg-slate-800 dark:text-sky-300 dark:group-hover:bg-slate-950">
 								<Icon className="h-4 w-4" />
 							</div>
 							<h2 className="text-base font-semibold text-slate-700 dark:text-slate-100">

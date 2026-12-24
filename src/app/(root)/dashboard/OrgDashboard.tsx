@@ -924,10 +924,10 @@ function ExecutiveBody({ user }: { user: OrgDashboardUser }) {
 				<button
 					type="button"
 					onClick={resumeParkedSession}
-					className="fixed bottom-6 right-6 z-50 inline-flex cursor-pointer items-center gap-2 rounded-full border border-[#0f5384]/20 bg-white px-4 py-2.5 text-sm font-semibold text-[#0f5384] shadow-lg transition-colors hover:bg-[#F1F9FF] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0f5384]/40"
+					className="fixed bottom-6 right-6 z-50 inline-flex cursor-pointer items-center gap-2 rounded-full border border-navy-blue/20 bg-white px-4 py-2.5 text-sm font-semibold text-navy-blue shadow-lg transition-colors hover:bg-[#F1F9FF] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-navy-blue/40"
 				>
 					Resume expiry alerts
-					<span className="rounded-full bg-[#0f5384]/10 px-2 py-0.5 text-xs tabular-nums">
+					<span className="rounded-full bg-navy-blue/10 px-2 py-0.5 text-xs tabular-nums">
 						{parkedSession.count}
 					</span>
 				</button>
@@ -1130,7 +1130,7 @@ function ExecutiveBody({ user }: { user: OrgDashboardUser }) {
 													key: "super",
 													label: "Super Admin",
 													count: userComposition.superAdmin,
-													colorClass: "bg-[#0f5384]",
+													colorClass: "bg-navy-blue",
 													textClass: "text-slate-500",
 												},
 												{

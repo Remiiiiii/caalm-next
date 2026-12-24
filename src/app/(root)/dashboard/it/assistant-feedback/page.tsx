@@ -255,7 +255,7 @@ export default function AssistantFeedbackPage() {
 								</div>
 								<div className="h-2 rounded-full bg-slate-200 overflow-hidden">
 									<div
-										className="h-full rounded-full bg-[#0f5384]"
+										className="h-full rounded-full bg-navy-blue"
 										style={{ width: `${Math.min(100, reason.share * 100)}%` }}
 									/>
 								</div>
@@ -332,7 +332,7 @@ export default function AssistantFeedbackPage() {
 									<td className="py-2 pr-4">
 										<button
 											type="button"
-											className="text-[#0f5384] hover:underline cursor-pointer"
+											className="text-navy-blue hover:underline cursor-pointer"
 											disabled={!row.conversationId}
 											onClick={() => setOpenRow(row)}
 										>
@@ -468,7 +468,7 @@ function ConversationReviewSheet({
 								</div>
 							) : null}
 							{data?.answer ? (
-								<div className="rounded-lg border border-[#0f5384]/30 bg-[#0f5384]/5 p-3">
+								<div className="rounded-lg border border-navy-blue/30 bg-navy-blue/5 p-3">
 									<p className="text-xs uppercase text-slate-400 mb-1">
 										Rated answer
 									</p>

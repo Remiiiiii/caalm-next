@@ -24,7 +24,7 @@ export default function ApprovalFlowConnector({
 				xmlns="http://www.w3.org/2000/svg"
 				className={cn(
 					"h-7 w-10 max-w-full transition-colors duration-300 sm:h-8 sm:w-12",
-					filled || current ? "text-[#0f5384]" : "text-slate-200",
+					filled || current ? "text-navy-blue" : "text-slate-200",
 					current && !filled && "animate-pulse",
 				)}
 			>

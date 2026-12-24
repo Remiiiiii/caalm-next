@@ -25,7 +25,7 @@ export const AlarmControls: React.FC<AlarmControlsProps> = ({
 				type="button"
 				variant="ghost"
 				size="sm"
-				onClick={onSilence}
+				onClick={() => onSilence()}
 				className="h-7 w-7 shrink-0 cursor-pointer p-0 hover:bg-white/40 transition-all duration-200"
 				title="Mute alarm for 24 hours"
 				aria-label="Mute alarm"
@@ -41,7 +41,7 @@ export const AlarmControls: React.FC<AlarmControlsProps> = ({
 			<Button
 				variant="ghost"
 				size="sm"
-				onClick={onSilence}
+				onClick={() => onSilence()}
 				className="h-7 px-2 bg-orange/50 hover:bg-orange/70 border border-orange/50 text-orange"
 				title="Silence alarm for 24 hours"
 			>
@@ -51,7 +51,7 @@ export const AlarmControls: React.FC<AlarmControlsProps> = ({
 			<Button
 				variant="ghost"
 				size="sm"
-				onClick={onDismiss}
+				onClick={() => onDismiss()}
 				className="h-7 w-7 p-0 bg-orange/10 hover:bg-orange/20 border border-orange/30 text-orange"
 				title="Dismiss alarm for 24 hours"
 			>

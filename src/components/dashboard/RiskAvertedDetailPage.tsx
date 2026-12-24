@@ -114,7 +114,7 @@ const KIND_BADGE: Record<RiskImpactEventKind, string> = {
 	renewal: "bg-blue/10 text-blue border-blue/20",
 };
 const PORTFOLIO_DOTS = {
-	contracts: "bg-[#0f5384]",
+	contracts: "bg-navy-blue",
 	licenses: "bg-[#078FAB]",
 	grants: "bg-slate-300",
 } as const;
@@ -1014,7 +1014,7 @@ export function RiskAvertedDetailPage({
 													<TableCell
 														className={cn(
 															DATA_TABLE_CELL,
-															"pl-4 font-semibold text-[#0f5384]",
+															"pl-4 font-semibold text-navy-blue",
 														)}
 													>
 														{label}
@@ -1261,7 +1261,7 @@ export function RiskAvertedDetailPage({
 														className={cn(
 															DATA_TABLE_BODY_ROW_CLICKABLE,
 															checkedIds.has(event.id) &&
-																"bg-blue/10 hover:bg-blue/10 shadow-none [&>td:first-child]:relative [&>td:first-child]:before:absolute [&>td:first-child]:before:inset-y-0 [&>td:first-child]:before:left-0 [&>td:first-child]:before:w-0.5 [&>td:first-child]:before:bg-[#0f5384]",
+																"bg-blue/10 hover:bg-blue/10 shadow-none [&>td:first-child]:relative [&>td:first-child]:before:absolute [&>td:first-child]:before:inset-y-0 [&>td:first-child]:before:left-0 [&>td:first-child]:before:w-0.5 [&>td:first-child]:before:bg-navy-blue",
 														)}
 														onClick={() => setSelected(event)}
 														onKeyDown={(e) => {
@@ -1308,7 +1308,7 @@ export function RiskAvertedDetailPage({
 															{event.href ? (
 																<Link
 																	href={event.href}
-																	className="text-[#0f5384]"
+																	className="text-navy-blue"
 																>
 																	{event.recordName}
 																</Link>
@@ -1434,7 +1434,7 @@ export function RiskAvertedDetailPage({
 									{selected.href ? (
 										<Link
 											href={selected.href}
-											className="mt-4 inline-block text-sm text-[#0f5384]"
+											className="mt-4 inline-block text-sm text-navy-blue"
 										>
 											Open record
 										</Link>

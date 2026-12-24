@@ -51,7 +51,7 @@
 }
 
 .docx-title {
-	color: #0f5384;
+	color: var(--color-navy-blue);
 	font-size: 1.05rem;
 	font-weight: 700;
 	letter-spacing: 0.02em;
@@ -65,7 +65,7 @@
 }
 
 .docx-heading {
-	color: #0f5384;
+	color: var(--color-navy-blue);
 	font-weight: 700;
 	margin: 1rem 0 0.5rem;
 }

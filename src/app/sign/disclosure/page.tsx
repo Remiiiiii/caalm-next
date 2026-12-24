@@ -106,7 +106,7 @@ export default function EsignDisclosurePage() {
 						sent the document first. If you cannot reach them, email{" "}
 						<a
 							href="mailto:support@caalmsolutions.com"
-							className="text-[#0f5384] underline"
+							className="text-navy-blue underline"
 						>
 							support@caalmsolutions.com
 						</a>
@@ -160,7 +160,7 @@ export default function EsignDisclosurePage() {
 						contact{" "}
 						<a
 							href="mailto:support@caalmsolutions.com"
-							className="text-[#0f5384] underline"
+							className="text-navy-blue underline"
 						>
 							support@caalmsolutions.com
 						</a>
@@ -169,7 +169,7 @@ export default function EsignDisclosurePage() {
 				</section>
 
 				<p>
-					<Link href="/" className="text-[#0f5384] underline">
+					<Link href="/" className="text-navy-blue underline">
 						Back to CAALM
 					</Link>
 				</p>

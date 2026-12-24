@@ -89,12 +89,12 @@ export function SignatureLivePreview({
 								className="h-8 max-w-[120px] shrink-0 object-contain"
 							/>
 							{orgName ? (
-								<p className="mt-1.5 max-w-[120px] text-[11.5px] font-bold leading-snug text-[#0f5384]">
+								<p className="mt-1.5 max-w-[120px] text-[11.5px] font-bold leading-snug text-navy-blue">
 									{orgName}
 								</p>
 							) : null}
 						</div>
-						<div className="w-0.5 shrink-0 self-stretch bg-[#0f5384]" />
+						<div className="w-0.5 shrink-0 self-stretch bg-navy-blue" />
 						<SignaturePersonBlock fields={fields} lines={lines} />
 					</div>
 					{quote}
@@ -110,7 +110,7 @@ export function SignatureLivePreview({
 								className="h-8 max-w-[120px] shrink-0 object-contain object-left"
 							/>
 							{orgName ? (
-								<p className="text-[11.5px] font-bold leading-snug text-[#0f5384]">
+								<p className="text-[11.5px] font-bold leading-snug text-navy-blue">
 									{orgName}
 								</p>
 							) : null}

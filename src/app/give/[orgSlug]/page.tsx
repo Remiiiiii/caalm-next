@@ -156,7 +156,7 @@ function GiveShell({ children, orgName, logoUrl }: GiveShellProps) {
 						Powered by{" "}
 						<Link
 							href="/"
-							className="font-medium text-[#0f5384] transition-colors hover:underline"
+							className="font-medium text-navy-blue transition-colors hover:underline"
 						>
 							CAALM
 						</Link>
@@ -167,19 +167,19 @@ function GiveShell({ children, orgName, logoUrl }: GiveShellProps) {
 					>
 						<Link
 							href="/privacy"
-							className="transition-colors hover:text-[#0f5384]"
+							className="transition-colors hover:text-navy-blue"
 						>
 							Privacy
 						</Link>
 						<Link
 							href="/terms"
-							className="transition-colors hover:text-[#0f5384]"
+							className="transition-colors hover:text-navy-blue"
 						>
 							Terms
 						</Link>
 						<Link
 							href="/contact"
-							className="transition-colors hover:text-[#0f5384]"
+							className="transition-colors hover:text-navy-blue"
 						>
 							Contact
 						</Link>
@@ -403,7 +403,7 @@ export default function PublicGivePage() {
 					</div>
 					<LandingFrostedCard contentClassName="p-6 sm:p-8">
 						<p className="flex items-center gap-2 text-sm text-slate-600">
-							<Loader2 className="h-4 w-4 animate-spin text-[#0f5384]" />
+							<Loader2 className="h-4 w-4 animate-spin text-navy-blue" />
 							Loading giving page…
 						</p>
 					</LandingFrostedCard>
@@ -423,7 +423,7 @@ export default function PublicGivePage() {
 				>
 					<LandingFrostedCard contentClassName="p-6 sm:p-8 text-center">
 						<span className="mx-auto mb-4 inline-flex size-12 items-center justify-center rounded-2xl border border-slate-200 bg-white/80 shadow-sm">
-							<SearchX className="h-6 w-6 text-[#0f5384]" />
+							<SearchX className="h-6 w-6 text-navy-blue" />
 						</span>
 						<h1 className="text-2xl landing-section-title sidebar-gradient-text">
 							Organization not found
@@ -510,7 +510,7 @@ export default function PublicGivePage() {
 						className="mx-auto mt-6 flex max-w-xl items-start gap-3 rounded-xl border border-slate-200 bg-white/70 p-4 text-left backdrop-blur-sm lg:mx-0"
 					>
 						<span className="inline-flex size-9 shrink-0 items-center justify-center rounded-lg bg-[#00C1CB]/12">
-							<FileText className="h-4 w-4 text-[#0f5384]" />
+							<FileText className="h-4 w-4 text-navy-blue" />
 						</span>
 						<p className="text-sm text-slate-600">
 							<span className="font-semibold text-slate-700">{orgName}</span> is
@@ -522,7 +522,7 @@ export default function PublicGivePage() {
 
 					<motion.div
 						variants={fadeUp}
-						className="relative mx-auto mt-4 max-w-xl overflow-hidden rounded-xl border border-[#0f5384]/20 bg-gradient-to-br from-[#0f5384] to-[#162768] p-5 text-left text-white shadow-md lg:mx-0"
+						className="relative mx-auto mt-4 max-w-xl overflow-hidden rounded-xl border border-navy-blue/20 bg-gradient-to-br from-navy-blue to-[#162768] p-5 text-left text-white shadow-md lg:mx-0"
 					>
 						<svg
 							className="pointer-events-none absolute -left-12 -top-12 size-48 text-white/[0.07]"
@@ -572,7 +572,7 @@ export default function PublicGivePage() {
 								className="flex items-start gap-3 rounded-xl border border-slate-200 bg-white/60 p-3 backdrop-blur-sm"
 							>
 								<span className="inline-flex size-8 shrink-0 items-center justify-center rounded-lg bg-[#00C1CB]/12">
-									<Icon className="h-4 w-4 text-[#0f5384]" />
+									<Icon className="h-4 w-4 text-navy-blue" />
 								</span>
 								<div>
 									<p className="text-sm font-semibold text-slate-700">
@@ -597,7 +597,7 @@ export default function PublicGivePage() {
 					>
 						<div className="flex items-center justify-between gap-3">
 							<div>
-								<p className="text-xs font-semibold uppercase tracking-wider text-[#0f5384]">
+								<p className="text-xs font-semibold uppercase tracking-wider text-navy-blue">
 									Your gift
 								</p>
 								<p className="mt-0.5 text-sm text-slate-600">USD</p>
@@ -631,9 +631,9 @@ export default function PublicGivePage() {
 									aria-selected={frequency === "one_time"}
 									onClick={() => setFrequency("one_time")}
 									className={cn(
-										"relative z-10 cursor-pointer rounded-full py-2 text-sm font-medium transition-colors duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0f5384]/40",
+										"relative z-10 cursor-pointer rounded-full py-2 text-sm font-medium transition-colors duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-navy-blue/40",
 										frequency === "one_time"
-											? "text-[#0f5384]"
+											? "text-navy-blue"
 											: "text-slate-500 hover:text-slate-700",
 									)}
 								>
@@ -645,9 +645,9 @@ export default function PublicGivePage() {
 									aria-selected={frequency === "monthly"}
 									onClick={() => setFrequency("monthly")}
 									className={cn(
-										"relative z-10 flex cursor-pointer items-center justify-center gap-1.5 rounded-full py-2 text-sm font-medium transition-colors duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0f5384]/40",
+										"relative z-10 flex cursor-pointer items-center justify-center gap-1.5 rounded-full py-2 text-sm font-medium transition-colors duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-navy-blue/40",
 										frequency === "monthly"
-											? "text-[#0f5384]"
+											? "text-navy-blue"
 											: "text-slate-500 hover:text-slate-700",
 									)}
 								>
@@ -690,9 +690,9 @@ export default function PublicGivePage() {
 													setAmountError(null);
 												}}
 												className={cn(
-													"cursor-pointer rounded-xl border px-2 py-3 text-sm font-semibold tabular-nums transition-all duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0f5384]/40",
+													"cursor-pointer rounded-xl border px-2 py-3 text-sm font-semibold tabular-nums transition-all duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-navy-blue/40",
 													selected
-														? "border-[#0f5384] bg-[#0f5384] text-white shadow-md"
+														? "border-navy-blue bg-navy-blue text-white shadow-md"
 														: "border-slate-200 bg-white/70 text-slate-700 hover:border-blue-300 hover:bg-blue-50",
 												)}
 											>

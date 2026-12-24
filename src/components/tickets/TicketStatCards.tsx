@@ -55,7 +55,7 @@ function MiniStat({ label, value }: { label: string; value: number }) {
 	return (
 		<div className="min-w-0">
 			<p className="truncate text-[10px] text-slate-500">{label}</p>
-			<p className="text-sm font-semibold tabular-nums text-[#0f5384]">
+			<p className="text-sm font-semibold tabular-nums text-navy-blue">
 				{value}
 			</p>
 		</div>
@@ -79,7 +79,7 @@ function TicketPills({
 					key={ticket.$id}
 					href={`/tickets/${ticket.$id}`}
 					className={cn(
-						"rounded-full border px-2 py-0.5 text-[11px] font-semibold transition-colors duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0f5384]/40",
+						"rounded-full border px-2 py-0.5 text-[11px] font-semibold transition-colors duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-navy-blue/40",
 						tone === "bad"
 							? "border-red/20 bg-red/10 text-red hover:bg-red/20"
 							: "border-orange/20 bg-orange/10 text-orange hover:bg-orange/20",
@@ -353,7 +353,7 @@ export function TicketStatCards({ stats }: { stats: QueueStats }) {
 							<div className="flex items-center gap-3">
 								<Link
 									href={`/tickets/${oldest.$id}`}
-									className="text-xs font-semibold text-[#078FAB] hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0f5384]/40"
+									className="text-xs font-semibold text-[#078FAB] hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-navy-blue/40"
 								>
 									{displayTicketNumber(oldest)}
 								</Link>

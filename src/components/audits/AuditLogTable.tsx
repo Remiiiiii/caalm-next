@@ -119,7 +119,7 @@ function ModuleBadge({ module }: { module?: AuditModule }) {
 		regulatory: "bg-blue/10 text-blue border-blue/20",
 		contracts: "bg-green/10 text-green border-green/20",
 		licenses: "bg-orange/10 text-orange border-orange/20",
-		documents: "bg-blue/10 text-[#0f5384] border-blue/20",
+		documents: "bg-blue/10 text-navy-blue border-blue/20",
 		governance: "bg-slate-100 text-slate-700 border-slate-200",
 		auth: "bg-red/10 text-red border-red/20",
 		system: "bg-slate-100 text-slate-600 border-slate-200",
@@ -239,7 +239,7 @@ export function AuditLogTable({
 										: "—"}
 								</TableCell>
 								<TableCell className={rowPad}>
-									<div className="font-semibold text-[#0f5384]">
+									<div className="font-semibold text-navy-blue">
 										{log.user_name}
 									</div>
 									<div className="caption text-slate-500">{log.user_email}</div>
@@ -272,7 +272,7 @@ export function AuditLogTable({
 									<Button
 										variant="ghost"
 										size="sm"
-										className="cursor-pointer text-[#0f5384]"
+										className="cursor-pointer text-navy-blue"
 										onClick={(e) => {
 											e.stopPropagation();
 											openDetails(log);

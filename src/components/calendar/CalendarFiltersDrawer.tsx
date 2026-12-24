@@ -48,7 +48,7 @@ export function CalendarFiltersDrawer({
 				<SheetHeader className="bg-gradient-to-r from-blue-50 to-indigo-50 py-4 border-b border-slate-200 mt-4 px-6 text-left">
 					<div className="flex items-center gap-3 pr-10">
 						<SheetHeaderIcon>
-							<SlidersHorizontal className="h-5 w-5 text-[#0f5384]" />
+							<SlidersHorizontal className="h-5 w-5 text-navy-blue" />
 						</SheetHeaderIcon>
 						<SheetTitle className="text-xl font-semibold sidebar-gradient-text">
 							Manage calendar
@@ -68,7 +68,7 @@ export function CalendarFiltersDrawer({
 							onOpenChange(false);
 						}}
 					>
-						<Share2 className="h-4 w-4 text-[#0f5384]" />
+						<Share2 className="h-4 w-4 text-navy-blue" />
 						Share calendar
 					</Button>
 					<Button
@@ -79,7 +79,7 @@ export function CalendarFiltersDrawer({
 							onOpenChange(false);
 						}}
 					>
-						<Printer className="h-4 w-4 text-[#0f5384]" />
+						<Printer className="h-4 w-4 text-navy-blue" />
 						Print
 					</Button>
 					<Button
@@ -90,7 +90,7 @@ export function CalendarFiltersDrawer({
 							onOpenChange(false);
 						}}
 					>
-						<Settings className="h-4 w-4 text-[#0f5384]" />
+						<Settings className="h-4 w-4 text-navy-blue" />
 						Settings
 					</Button>
 					{outlookConnected && (
@@ -104,7 +104,7 @@ export function CalendarFiltersDrawer({
 							}}
 						>
 							<RefreshCw
-								className={`h-4 w-4 text-[#0f5384] ${syncing ? "animate-spin" : ""}`}
+								className={`h-4 w-4 text-navy-blue ${syncing ? "animate-spin" : ""}`}
 							/>
 							{syncing ? "Syncing..." : "Sync Outlook"}
 						</Button>

@@ -536,7 +536,7 @@ export function ActiveIncidentsClient({
 											DATA_TABLE_BODY_ROW_CLICKABLE,
 											selected?.$id === row.$id && "bg-blue/10",
 											selectedIds.includes(row.$id) &&
-												"bg-blue/10 [&>td:first-child]:relative [&>td:first-child]:before:absolute [&>td:first-child]:before:inset-y-0 [&>td:first-child]:before:left-0 [&>td:first-child]:before:w-0.5 [&>td:first-child]:before:bg-[#0f5384]",
+												"bg-blue/10 [&>td:first-child]:relative [&>td:first-child]:before:absolute [&>td:first-child]:before:inset-y-0 [&>td:first-child]:before:left-0 [&>td:first-child]:before:w-0.5 [&>td:first-child]:before:bg-navy-blue",
 										)}
 										onClick={() => setSelected(row)}
 										onKeyDown={(e) => {
@@ -803,7 +803,7 @@ export function ActiveIncidentsClient({
 													href={incidentScreenshotUrl(selected.screenshotPath)}
 													target="_blank"
 													rel="noreferrer"
-													className="shrink-0 text-xs font-medium text-[#0f5384] hover:underline"
+													className="shrink-0 text-xs font-medium text-navy-blue hover:underline"
 												>
 													Open full size ↗
 												</a>
@@ -1093,7 +1093,7 @@ export function ActiveIncidentsClient({
 												{canManage && (
 													<button
 														type="button"
-														className="mt-1.5 inline-flex items-center gap-1 text-xs font-medium text-[#0f5384] hover:underline"
+														className="mt-1.5 inline-flex items-center gap-1 text-xs font-medium text-navy-blue hover:underline"
 														onClick={() =>
 															void act(selected.$id, {
 																action: "unresolve",

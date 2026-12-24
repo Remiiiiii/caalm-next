@@ -306,7 +306,7 @@ export default function CaalmAssistantSheet({
 							href="/docs/ask-caalm/wrong-answers"
 							target="_blank"
 							rel="noopener noreferrer"
-							className="text-xs font-medium text-[#0f5384] hover:underline"
+							className="text-xs font-medium text-navy-blue hover:underline"
 						>
 							Why answers can be wrong
 						</a>

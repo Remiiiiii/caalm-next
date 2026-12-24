@@ -303,7 +303,7 @@ export default function OutlookIntegrationCard({
 				className={cn(
 					"flex cursor-pointer items-center justify-center gap-1.5 rounded-md px-2 py-1.5 text-xs transition-all duration-200",
 					feature === "calendar"
-						? "bg-white text-[#0f5384] shadow-sm"
+						? "bg-white text-navy-blue shadow-sm"
 						: "text-slate-600 hover:text-slate-700",
 				)}
 				onClick={() => setFeature("calendar")}
@@ -318,7 +318,7 @@ export default function OutlookIntegrationCard({
 				className={cn(
 					"flex cursor-pointer items-center justify-center gap-1.5 rounded-md px-2 py-1.5 text-xs transition-all duration-200",
 					feature === "mail"
-						? "bg-white text-[#0f5384] shadow-sm"
+						? "bg-white text-navy-blue shadow-sm"
 						: "text-slate-600 hover:text-slate-700",
 				)}
 				onClick={() => setFeature("mail")}

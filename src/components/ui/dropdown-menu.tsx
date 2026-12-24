@@ -207,7 +207,7 @@ const APP_DROPDOWN_TONE_CLASSES: Record<
 			"font-normal text-red group-data-[highlighted]:font-semibold group-focus:font-semibold",
 	},
 	info: {
-		iconWrap: "bg-blue/15 text-[#0f5384]",
+		iconWrap: "bg-blue/15 text-navy-blue",
 		label: DROPDOWN_ITEM_LABEL_CLASS,
 	},
 	success: {

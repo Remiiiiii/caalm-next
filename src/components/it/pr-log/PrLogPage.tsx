@@ -69,11 +69,11 @@ function PrLogSectionCard({
 				locked
 					? "border-slate-200 bg-slate-100/80 text-slate-500"
 					: "border-slate-200 bg-white",
-				expanded ? "border-blue-300 ring-2 ring-[#0f5384]/20" : "",
+				expanded ? "border-blue-300 ring-2 ring-navy-blue/20" : "",
 			)}
 		>
 			<div
-				className="flex items-start gap-2 cursor-pointer rounded-md focus-visible:ring-2 focus-visible:ring-[#0f5384]/40"
+				className="flex items-start gap-2 cursor-pointer rounded-md focus-visible:ring-2 focus-visible:ring-navy-blue/40"
 				role="button"
 				tabIndex={0}
 				aria-expanded={expanded}
@@ -127,7 +127,7 @@ function PrLogSectionCard({
 					))}
 				</div>
 				<span
-					className="mt-0.5 shrink-0 rounded-md p-1 text-[#0f5384] pointer-events-none"
+					className="mt-0.5 shrink-0 rounded-md p-1 text-navy-blue pointer-events-none"
 					aria-hidden
 				>
 					<ChevronDown
@@ -151,7 +151,7 @@ function PrLogSectionCard({
 							{pr.htmlUrl ? (
 								<a
 									href={pr.htmlUrl}
-									className="text-[11px] text-[#0f5384] underline"
+									className="text-[11px] text-navy-blue underline"
 									target="_blank"
 									rel="noreferrer"
 								>

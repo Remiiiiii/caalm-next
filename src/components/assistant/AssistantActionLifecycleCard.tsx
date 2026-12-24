@@ -141,15 +141,15 @@ function FieldValue({ field }: { field: AssistantActionField }) {
 
 function EntityIcon({ toolName }: { toolName: string }) {
 	if (toolName.includes("calendar") || toolName.includes("event")) {
-		return <CalendarIcon className="h-4 w-4 text-[#0f5384]" />;
+		return <CalendarIcon className="h-4 w-4 text-navy-blue" />;
 	}
 	if (toolName.includes("invite") || toolName.includes("user")) {
-		return <UserPlus className="h-4 w-4 text-[#0f5384]" />;
+		return <UserPlus className="h-4 w-4 text-navy-blue" />;
 	}
 	if (toolName === "confirm_finding") {
 		return <CheckCircle2 className="h-4 w-4 text-[#078fab]" />;
 	}
-	return <ListTodo className="h-4 w-4 text-[#0f5384]" />;
+	return <ListTodo className="h-4 w-4 text-navy-blue" />;
 }
 
 /** Pending confirm-finding layout — matches Show me how confirm card mock. */
@@ -290,7 +290,7 @@ function CreateTaskDraftEditor({
 			{/* Title */}
 			<div className="flex items-start gap-3 border-b border-slate-100 px-4 py-3.5">
 				<div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-slate-200 bg-slate-50">
-					<ListTodo className="h-4 w-4 text-[#0f5384]" />
+					<ListTodo className="h-4 w-4 text-navy-blue" />
 				</div>
 				<div className="min-w-0 flex-1 space-y-1">
 					<label
@@ -344,10 +344,10 @@ function CreateTaskDraftEditor({
 								}}
 								className={cn(
 									"cursor-pointer rounded-full border px-2.5 py-1 text-xs transition-colors duration-200",
-									"focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0f5384]/40",
+									"focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-navy-blue/40",
 									"disabled:cursor-not-allowed disabled:opacity-50",
 									selected
-										? "border-[#0f5384]/30 bg-[#0f5384]/10 text-[#0f5384]"
+										? "border-navy-blue/30 bg-navy-blue/10 text-navy-blue"
 										: "border-slate-200 bg-white text-slate-600 hover:border-blue-300 hover:bg-blue-50",
 								)}
 							>
@@ -364,7 +364,7 @@ function CreateTaskDraftEditor({
 						}}
 						className={cn(
 							"cursor-pointer rounded-full border px-2.5 py-1 text-xs transition-colors duration-200",
-							"focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0f5384]/40",
+							"focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-navy-blue/40",
 							!dueDate
 								? "border-slate-300 bg-slate-100 text-slate-700"
 								: "border-slate-200 bg-white text-slate-600 hover:bg-slate-50",
@@ -415,10 +415,10 @@ function CreateTaskDraftEditor({
 								}}
 								className={cn(
 									"cursor-pointer rounded-full border px-2 py-0.5 text-[11px] transition-colors duration-200",
-									"focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0f5384]/40",
+									"focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-navy-blue/40",
 									"disabled:cursor-not-allowed disabled:opacity-50",
 									selected
-										? "border-[#0f5384]/30 bg-[#0f5384]/10 text-[#0f5384]"
+										? "border-navy-blue/30 bg-navy-blue/10 text-navy-blue"
 										: "border-slate-200 bg-white text-slate-500 hover:border-blue-300 hover:bg-blue-50",
 								)}
 							>
@@ -467,7 +467,7 @@ function CreateTaskDraftEditor({
 						type="button"
 						disabled={disabled}
 						onClick={() => setShowNotes(true)}
-						className="cursor-pointer text-xs font-medium text-[#0f5384] hover:underline disabled:opacity-50"
+						className="cursor-pointer text-xs font-medium text-navy-blue hover:underline disabled:opacity-50"
 					>
 						+ Add notes
 					</button>
@@ -628,7 +628,7 @@ export default function AssistantActionLifecycleCard({
 									<button
 										type="button"
 										onClick={onOpenEntity}
-										className="inline-flex cursor-pointer items-center gap-1 font-medium text-green hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0f5384]/40"
+										className="inline-flex cursor-pointer items-center gap-1 font-medium text-green hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-navy-blue/40"
 									>
 										{action.entityHrefLabel}
 										<ExternalLink className="h-3 w-3" aria-hidden />
@@ -689,7 +689,7 @@ export default function AssistantActionLifecycleCard({
 							<button
 								type="button"
 								onClick={onOpenEntity}
-								className="ml-1 cursor-pointer text-[#0f5384] hover:underline"
+								className="ml-1 cursor-pointer text-navy-blue hover:underline"
 							>
 								details
 							</button>
@@ -709,7 +709,7 @@ export default function AssistantActionLifecycleCard({
 						</button>
 						<button
 							type="button"
-							className="inline-flex cursor-pointer items-center gap-1.5 text-xs font-semibold text-[#0f5384] hover:underline disabled:cursor-not-allowed disabled:opacity-50"
+							className="inline-flex cursor-pointer items-center gap-1.5 text-xs font-semibold text-navy-blue hover:underline disabled:cursor-not-allowed disabled:opacity-50"
 							onClick={() => onConfirm?.()}
 							disabled={disabled || !canConfirm}
 						>
@@ -739,7 +739,7 @@ export default function AssistantActionLifecycleCard({
 						) : null}
 						<button
 							type="button"
-							className="inline-flex cursor-pointer items-center gap-1.5 text-xs font-semibold text-[#0f5384] hover:underline disabled:cursor-not-allowed disabled:opacity-50"
+							className="inline-flex cursor-pointer items-center gap-1.5 text-xs font-semibold text-navy-blue hover:underline disabled:cursor-not-allowed disabled:opacity-50"
 							onClick={onRetry}
 							disabled={disabled}
 						>

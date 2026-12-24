@@ -2,6 +2,7 @@
 
 import {
 	AlertTriangle,
+	ArrowLeft,
 	FolderOpen,
 	Pencil,
 	Plus,
@@ -151,6 +152,15 @@ const GroupsManagement = () => {
 
 	return (
 		<div className="page-container space-y-8 py-6">
+			<Button
+				variant="ghost"
+				size="sm"
+				className="shrink-0 border border-white/40 bg-white/20 text-slate-600 backdrop-blur transition-all duration-300 hover:bg-white/30 hover:text-slate-700"
+				onClick={() => router.push("/settings/roles")}
+			>
+				<ArrowLeft className="h-4 w-4" />
+				Back
+			</Button>
 			<div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
 				<div>
 					<h1 className="h1 sidebar-gradient-text">User groups</h1>

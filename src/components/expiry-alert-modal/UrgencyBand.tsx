@@ -136,7 +136,7 @@ export default function UrgencyBand({
 					onClick={onClose}
 					disabled={isBusy}
 					aria-label="Dismiss for this session"
-					className="inline-flex cursor-pointer items-center justify-center text-slate-500 transition-colors hover:text-slate-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0f5384]/40 disabled:opacity-50"
+					className="inline-flex cursor-pointer items-center justify-center text-slate-500 transition-colors hover:text-slate-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-navy-blue/40 disabled:opacity-50"
 				>
 					<X className="h-4 w-4" />
 				</button>

@@ -19,7 +19,7 @@ export default async function DonationPageSettingsPage() {
 				</Link>
 			</div>
 			<div className="mb-4 flex items-center gap-3">
-				<HeartHandshake className="h-5 w-5 text-[#0f5384]" />
+				<HeartHandshake className="h-5 w-5 text-navy-blue" />
 				<h1 className="h1 capitalize sidebar-gradient-text">
 					Donation page settings
 				</h1>

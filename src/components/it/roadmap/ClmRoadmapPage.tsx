@@ -61,7 +61,7 @@ function RoadmapPullRequestItem({
 				<div className="flex-1 min-w-0 space-y-1">
 					<button
 						type="button"
-						className="flex w-full items-center gap-2 cursor-pointer rounded-md text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0f5384]/40"
+						className="flex w-full items-center gap-2 cursor-pointer rounded-md text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-navy-blue/40"
 						aria-expanded={expanded}
 						aria-label={`${expanded ? "Collapse" : "Expand"} pull request #${pr.number}`}
 						onClick={() => setExpanded((open) => !open)}
@@ -91,7 +91,7 @@ function RoadmapPullRequestItem({
 							</span>
 						) : null}
 						<span
-							className="shrink-0 rounded-md p-1 text-[#0f5384]"
+							className="shrink-0 rounded-md p-1 text-navy-blue"
 							aria-hidden
 						>
 							<ChevronDown
@@ -110,7 +110,7 @@ function RoadmapPullRequestItem({
 					{pr.htmlUrl ? (
 						<a
 							href={pr.htmlUrl}
-							className="text-[11px] text-[#0f5384] underline"
+							className="text-[11px] text-navy-blue underline"
 							target="_blank"
 							rel="noreferrer"
 						>
@@ -197,11 +197,11 @@ function RoadmapSectionCard({
 				locked
 					? "border-slate-200 bg-slate-100/80 text-slate-500"
 					: "border-slate-200 bg-white",
-				expanded ? "border-blue-300 ring-2 ring-[#0f5384]/20" : "",
+				expanded ? "border-blue-300 ring-2 ring-navy-blue/20" : "",
 			)}
 		>
 			<div
-				className="flex items-start gap-2 cursor-pointer rounded-md focus-visible:ring-2 focus-visible:ring-[#0f5384]/40"
+				className="flex items-start gap-2 cursor-pointer rounded-md focus-visible:ring-2 focus-visible:ring-navy-blue/40"
 				role="button"
 				tabIndex={0}
 				aria-expanded={expanded}
@@ -275,7 +275,7 @@ function RoadmapSectionCard({
 					) : null}
 				</div>
 				<span
-					className="mt-0.5 shrink-0 rounded-md p-1 text-[#0f5384] pointer-events-none"
+					className="mt-0.5 shrink-0 rounded-md p-1 text-navy-blue pointer-events-none"
 					aria-hidden
 				>
 					<ChevronDown
@@ -295,7 +295,7 @@ function RoadmapSectionCard({
 						<RoadmapTaskTree tasks={sectionTasks?.tasks || []} />
 					)}
 					<div
-						className="flex items-center justify-between gap-2 cursor-pointer rounded-md pt-2 border-t border-slate-200 focus-visible:ring-2 focus-visible:ring-[#0f5384]/40"
+						className="flex items-center justify-between gap-2 cursor-pointer rounded-md pt-2 border-t border-slate-200 focus-visible:ring-2 focus-visible:ring-navy-blue/40"
 						role="button"
 						tabIndex={0}
 						aria-expanded={detailExpanded}
@@ -312,7 +312,7 @@ function RoadmapSectionCard({
 							Pull request
 						</span>
 						<span
-							className="shrink-0 rounded-md p-1 text-[#0f5384] pointer-events-none"
+							className="shrink-0 rounded-md p-1 text-navy-blue pointer-events-none"
 							aria-hidden
 						>
 							<ChevronDown

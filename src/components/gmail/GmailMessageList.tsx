@@ -103,7 +103,7 @@ function formatListDate(raw: string): string {
 }
 
 const AVATAR_TONES = [
-	"bg-[#0f5384]/15 text-[#0f5384]",
+	"bg-navy-blue/15 text-navy-blue",
 	"bg-green/15 text-green",
 	"bg-orange/15 text-orange",
 	"bg-blue/15 text-blue",
@@ -269,7 +269,7 @@ export default function GmailMessageList({
 										disabled={rowBusy}
 										className={cn(
 											"relative flex min-w-0 flex-1 gap-3 px-1 text-left cursor-pointer",
-											"focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[#0f5384]/30",
+											"focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-navy-blue/30",
 											rowBusy && "opacity-60",
 										)}
 									>
@@ -277,7 +277,7 @@ export default function GmailMessageList({
 											<span
 												className={cn(
 													"absolute left-0 top-1/2 h-1.5 w-1.5 -translate-y-1/2 rounded-full",
-													item.unread ? "bg-[#0f5384]" : "bg-transparent",
+													item.unread ? "bg-navy-blue" : "bg-transparent",
 												)}
 												aria-hidden
 											/>
@@ -293,7 +293,7 @@ export default function GmailMessageList({
 										>
 											{multiSelect && item.unread ? (
 												<span
-													className="absolute -left-1 -top-0.5 h-1.5 w-1.5 rounded-full bg-[#0f5384]"
+													className="absolute -left-1 -top-0.5 h-1.5 w-1.5 rounded-full bg-navy-blue"
 													aria-hidden
 												/>
 											) : null}
@@ -308,8 +308,8 @@ export default function GmailMessageList({
 										<span
 											className={cn(
 												"mt-0.5 py-3 h-9 w-1 shrink-0 rounded-full bg-transparent transition-colors duration-200",
-												"group-hover:bg-[#0f5384] group-focus-within:bg-[#0f5384]",
-												(selected || isChecked) && "bg-[#0f5384]",
+												"group-hover:bg-navy-blue group-focus-within:bg-navy-blue",
+												(selected || isChecked) && "bg-navy-blue",
 											)}
 											aria-hidden
 										/>
@@ -329,7 +329,7 @@ export default function GmailMessageList({
 													</p>
 													{item.pinned ? (
 														<Pin
-															className="h-3 w-3 shrink-0 rotate-45 fill-current text-[#0f5384]"
+															className="h-3 w-3 shrink-0 rotate-45 fill-current text-navy-blue"
 															aria-label="Pinned"
 														/>
 													) : null}
@@ -394,7 +394,7 @@ export default function GmailMessageList({
 													className={cn(
 														"flex h-8 w-8 cursor-pointer items-center justify-center rounded-lg hover:bg-white",
 														item.pinned
-															? "text-[#0f5384] hover:text-[#0f5384]"
+															? "text-navy-blue hover:text-navy-blue"
 															: "text-slate-500 hover:text-slate-700",
 													)}
 													aria-label={item.pinned ? "Unpin" : "Pin"}

@@ -78,11 +78,11 @@ export function CancelUploadDialog({
 				aria-busy={saving || undefined}
 			>
 				<div className="flex items-start gap-3 px-[22px] pt-[22px] pb-4">
-					<div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-[#0f5384]/15 bg-white text-[#0f5384]">
+					<div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-navy-blue/15 bg-white text-navy-blue">
 						<TriangleAlert className="h-5 w-5" aria-hidden />
 					</div>
 					<div className="min-w-0 flex-1 pt-0.5">
-						<AlertDialogTitle className="text-[17px] font-bold leading-tight text-[#0f5384]">
+						<AlertDialogTitle className="text-[17px] font-bold leading-tight text-navy-blue">
 							Cancel form?
 						</AlertDialogTitle>
 						<AlertDialogDescription className="mt-0.5 text-[13px] text-slate-500">

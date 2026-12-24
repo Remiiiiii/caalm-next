@@ -538,7 +538,7 @@ const UserManagement = () => {
 					<ChevronsUpDown
 						className={cn(
 							"ml-1.5 h-3.5 w-3.5",
-							isActive ? "text-[#0f5384] opacity-100" : "opacity-40",
+							isActive ? "text-navy-blue opacity-100" : "opacity-40",
 						)}
 					/>
 				</Button>
@@ -795,7 +795,7 @@ const UserManagement = () => {
 											className={cn(
 												DATA_TABLE_BODY_ROW_BASE,
 												selectedIds.has(user.$id) &&
-													"bg-blue/10 [&>td:first-child]:relative [&>td:first-child]:before:absolute [&>td:first-child]:before:inset-y-0 [&>td:first-child]:before:left-0 [&>td:first-child]:before:w-0.5 [&>td:first-child]:before:bg-[#0f5384]",
+													"bg-blue/10 [&>td:first-child]:relative [&>td:first-child]:before:absolute [&>td:first-child]:before:inset-y-0 [&>td:first-child]:before:left-0 [&>td:first-child]:before:w-0.5 [&>td:first-child]:before:bg-navy-blue",
 											)}
 										>
 											{canSelectUsers ? (

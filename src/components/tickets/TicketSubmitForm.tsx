@@ -231,7 +231,7 @@ function SelectField({
 			<SelectTrigger
 				id={id}
 				className={cn(
-					"cursor-pointer text-slate-700 shadow-sm",
+					"cursor-pointer text-slate-700",
 					TICKET_FIELD_CLASS,
 					!value && "text-slate-500",
 					error && "border-red/60!",
@@ -283,10 +283,10 @@ function PillGroup({
 							aria-checked={active}
 							onClick={() => onChange(option.value)}
 							className={cn(
-								"cursor-pointer rounded-full border px-3 py-1.5 text-xs transition-all duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0f5384]/40",
+								"cursor-pointer rounded-full border px-3 py-1.5 text-xs transition-all duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-navy-blue/40",
 								active
 									? (activeClasses?.[option.value] ??
-											"border-blue/20 bg-blue/10 text-[#0f5384]")
+											"border-blue/20 bg-blue/10 text-navy-blue")
 									: "border-slate-200 text-slate-600 hover:border-blue-300 hover:bg-blue/5",
 							)}
 						>
@@ -979,7 +979,7 @@ export function TicketSubmitForm() {
 								>
 									{helpPriorityLabel ? (
 										<>
-											<strong className="font-semibold text-[#0f5384]">
+											<strong className="font-semibold text-navy-blue">
 												{helpPriorityLabel}
 											</strong>{" "}
 											— {HELP_PRIORITY_HINTS[helpPriority]}
@@ -1057,7 +1057,7 @@ export function TicketSubmitForm() {
 												key={index}
 												className="group flex items-center gap-2"
 											>
-												<span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-blue/10 text-xs font-semibold text-[#0f5384]">
+												<span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-blue/10 text-xs font-semibold text-navy-blue">
 													{index + 1}
 												</span>
 												<Input
@@ -1099,7 +1099,7 @@ export function TicketSubmitForm() {
 																prev.filter((_, i) => i !== index),
 															)
 														}
-														className="shrink-0 cursor-pointer rounded p-0.5 text-slate-500 opacity-0 transition-opacity duration-200 hover:text-slate-700 focus-visible:opacity-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0f5384]/40 group-hover:opacity-100"
+														className="shrink-0 cursor-pointer rounded p-0.5 text-slate-500 opacity-0 transition-opacity duration-200 hover:text-slate-700 focus-visible:opacity-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-navy-blue/40 group-hover:opacity-100"
 														aria-label={`Remove step ${index + 1}`}
 													>
 														<X className="h-4 w-4" aria-hidden />
@@ -1111,7 +1111,7 @@ export function TicketSubmitForm() {
 											<button
 												type="button"
 												onClick={() => setReproSteps((prev) => [...prev, ""])}
-												className="cursor-pointer text-xs font-medium text-[#078FAB] hover:text-[#0f5384] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0f5384]/40"
+												className="cursor-pointer text-xs font-medium text-[#078FAB] hover:text-navy-blue focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-navy-blue/40"
 											>
 												+ Add step
 											</button>
@@ -1362,9 +1362,9 @@ export function TicketSubmitForm() {
 									}}
 									onClick={() => fileInputRef.current?.click()}
 									className={cn(
-										"flex h-full min-h-40 cursor-pointer flex-col items-center justify-center gap-1.5 rounded-md border-2 border-dashed px-4 py-7 text-center transition-all duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0f5384]/40",
+										"flex h-full min-h-40 cursor-pointer flex-col items-center justify-center gap-1.5 rounded-md border-2 border-dashed px-4 py-7 text-center transition-all duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-navy-blue/40",
 										dragOver
-											? "border-[#0f5384] bg-blue/5"
+											? "border-navy-blue bg-blue/5"
 											: "border-slate-200 hover:border-blue-300 hover:bg-blue/5",
 									)}
 								>
@@ -1419,7 +1419,7 @@ export function TicketSubmitForm() {
 												<button
 													type="button"
 													onClick={() => removeFile(entry.id)}
-													className="ml-auto shrink-0 cursor-pointer rounded p-0.5 text-slate-500 transition-colors duration-200 hover:text-slate-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0f5384]/40"
+													className="ml-auto shrink-0 cursor-pointer rounded p-0.5 text-slate-500 transition-colors duration-200 hover:text-slate-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-navy-blue/40"
 													aria-label={`Remove ${entry.file.name}`}
 												>
 													<X className="h-4 w-4" aria-hidden />

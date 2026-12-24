@@ -349,7 +349,7 @@ function LicenseStatusCardHeader() {
 			<Link
 				href="/licenses"
 				aria-label="Open licenses"
-				className="rounded-md p-1 text-[#0f5384] transition-colors duration-200 hover:bg-blue/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0f5384]/40"
+				className="rounded-md p-1 text-navy-blue transition-colors duration-200 hover:bg-blue/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-navy-blue/40"
 			>
 				<SquareArrowOutUpRight className="h-4 w-4" aria-hidden />
 			</Link>
@@ -419,7 +419,7 @@ const LicenseStatusPieChart: React.FC<LicenseStatusPieChartProps> = ({
 				</CardHeader>
 				<CardContent className="px-4 pb-4 flex items-center justify-center">
 					<div className="flex flex-col items-center gap-2 text-slate-500">
-						<div className="h-6 w-6 animate-spin rounded-full border-2 border-slate-300 border-t-[#0f5384]" />
+						<div className="h-6 w-6 animate-spin rounded-full border-2 border-slate-300 border-t-navy-blue" />
 						<span className="text-xs">Loading licenses...</span>
 					</div>
 				</CardContent>
@@ -519,7 +519,7 @@ const LicenseStatusPieChart: React.FC<LicenseStatusPieChartProps> = ({
 										onClick={() => setSelectedTab(tab.status)}
 										className={cn(
 											"relative min-w-0 flex-1 cursor-pointer rounded-t-md px-1 pb-2 pt-1 text-center transition-colors duration-200",
-											"focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0f5384]/40",
+											"focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-navy-blue/40",
 											selected ? "bg-white/20" : "hover:bg-white/10",
 										)}
 									>

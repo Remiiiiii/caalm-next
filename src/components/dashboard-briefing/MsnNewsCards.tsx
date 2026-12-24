@@ -30,7 +30,7 @@ function relativeTime(iso: string): string {
 }
 
 const newsLinkClass =
-	"text-sm font-medium text-[#0f5384] transition-colors duration-200 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0f5384]/40";
+	"text-sm font-medium text-navy-blue transition-colors duration-200 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-navy-blue/40";
 
 const newsCardClass =
 	"overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm transition-all duration-200 hover:border-blue-300 hover:shadow-md";
@@ -75,7 +75,7 @@ export function MsnNewsCards({ news, loading = false }: MsnNewsCardsProps) {
 							href={href}
 							target="_blank"
 							rel="noopener noreferrer"
-							className="block cursor-pointer rounded-2xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0f5384]/40"
+							className="block cursor-pointer rounded-2xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-navy-blue/40"
 							onPointerDown={(event) => event.stopPropagation()}
 							onClick={(event) => event.stopPropagation()}
 						>

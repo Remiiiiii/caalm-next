@@ -77,7 +77,7 @@ export function AnalyticsInsightsList({
 										</p>
 										<Link
 											href={insight.moduleLink}
-											className="inline-flex items-center text-xs text-[#0f5384] mt-2 hover:underline cursor-pointer"
+											className="inline-flex items-center text-xs text-navy-blue mt-2 hover:underline cursor-pointer"
 										>
 											Open {insight.moduleLabel}
 											<ArrowRight className="h-3 w-3 ml-1" />

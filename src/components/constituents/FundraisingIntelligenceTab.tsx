@@ -150,7 +150,7 @@ export function FundraisingIntelligenceTab({
 		return (
 			<div className="space-y-6 pt-4">
 				<div className="flex flex-col items-center justify-center py-12 text-center">
-					<Brain className="h-8 w-8 text-[#0f5384]" />
+					<Brain className="h-8 w-8 text-navy-blue" />
 					<p className="mt-3 text-sm font-medium text-slate-700">
 						No scores yet
 					</p>
@@ -164,7 +164,7 @@ export function FundraisingIntelligenceTab({
 					<div className="glass-card-cap" />
 					<CardContent className="p-4 sm:p-6 space-y-2">
 						<div className="flex items-center gap-3">
-							<Brain className="w-5 h-5 text-[#0f5384]" />
+							<Brain className="w-5 h-5 text-navy-blue" />
 							<p className="text-sm font-medium sidebar-gradient-text">
 								Data retention
 							</p>
@@ -173,7 +173,7 @@ export function FundraisingIntelligenceTab({
 							{FUNDRAISING_INTELLIGENCE_RETENTION_NOTE}{" "}
 							<Link
 								href={FUNDRAISING_INTELLIGENCE_RETENTION_HREF}
-								className="text-[#0f5384] hover:underline"
+								className="text-navy-blue hover:underline"
 							>
 								Constituent permissions & export scope
 							</Link>
@@ -235,7 +235,7 @@ export function FundraisingIntelligenceTab({
 					<div className="glass-card-cap" />
 					<CardContent className="p-4 sm:p-6 space-y-2">
 						<div className="flex items-center gap-3">
-							<Sparkles className="w-5 h-5 text-[#0f5384]" />
+							<Sparkles className="w-5 h-5 text-navy-blue" />
 							<p className="text-sm font-medium sidebar-gradient-text">
 								Next best action
 							</p>
@@ -301,7 +301,7 @@ export function FundraisingIntelligenceTab({
 				<div className="glass-card-cap" />
 				<CardContent className="p-4 sm:p-6 space-y-4">
 					<div className="flex items-center gap-3">
-						<DollarSign className="w-5 h-5 text-[#0f5384]" />
+						<DollarSign className="w-5 h-5 text-navy-blue" />
 						<p className="text-sm font-medium sidebar-gradient-text">
 							Staff ask override
 						</p>
@@ -351,7 +351,7 @@ export function FundraisingIntelligenceTab({
 				<div className="glass-card-cap" />
 				<CardContent className="p-4 sm:p-6 space-y-2">
 					<div className="flex items-center gap-3">
-						<Brain className="w-5 h-5 text-[#0f5384]" />
+						<Brain className="w-5 h-5 text-navy-blue" />
 						<p className="text-sm font-medium sidebar-gradient-text">
 							Data retention
 						</p>
@@ -360,7 +360,7 @@ export function FundraisingIntelligenceTab({
 						{FUNDRAISING_INTELLIGENCE_RETENTION_NOTE}{" "}
 						<Link
 							href={FUNDRAISING_INTELLIGENCE_RETENTION_HREF}
-							className="text-[#0f5384] hover:underline"
+							className="text-navy-blue hover:underline"
 						>
 							Constituent permissions & export scope
 						</Link>

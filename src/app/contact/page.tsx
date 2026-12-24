@@ -18,7 +18,7 @@ export default function ContactPage() {
 				<section className="relative z-10 px-4 py-12 sm:px-6 sm:py-16 lg:px-8 lg:py-20">
 					<div className="mx-auto max-w-4xl text-slate-700">
 						<div className="mb-8 flex items-center gap-3">
-							<Mail className="h-7 w-7 text-[#0f5384]" />
+							<Mail className="h-7 w-7 text-navy-blue" />
 							<h1 className="text-3xl font-semibold sidebar-gradient-text sm:text-4xl">
 								Contact Us
 							</h1>

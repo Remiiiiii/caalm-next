@@ -207,7 +207,7 @@ function StructuredSummaryMessage({
 											key={label}
 											className={cn(
 												PILL,
-												"border-[#078FAB]/30 bg-white text-[#0f5384]",
+												"border-[#078FAB]/30 bg-white text-navy-blue",
 											)}
 										>
 											{label}
@@ -224,7 +224,7 @@ function StructuredSummaryMessage({
 										? "Open licenses"
 										: "Open contracts"
 								}
-								className="absolute right-3 bottom-2.5 text-[#0f5384] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#078FAB]"
+								className="absolute right-3 bottom-2.5 text-navy-blue focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#078FAB]"
 							>
 								<SquareArrowOutUpRight className="h-4 w-4" aria-hidden />
 							</Link>
@@ -279,7 +279,7 @@ function StructuredSummaryMessage({
 					</div>
 					<div className="grid grid-cols-[1fr_auto] items-center gap-x-4 gap-y-1.5 text-xs">
 						<span className="text-slate-500">Site</span>
-						<span className="text-right text-[#0f5384]">
+						<span className="text-right text-navy-blue">
 							{formatSiteHost(data.publicSiteCrawl.websiteUrl)}
 						</span>
 						<span className="text-slate-500">sitemap.xml</span>
@@ -400,9 +400,9 @@ export function ReadinessAiLauncher({
 			disabled={disabled}
 			aria-label="Readiness assistant"
 			className="h-8 shrink-0"
-			innerClassName="h-full bg-white px-3 text-sm font-medium text-[#0f5384]"
+			innerClassName="h-full bg-white px-3 text-sm font-medium text-navy-blue"
 		>
-			<Bot className="h-5 w-5 text-[#0f5384]" aria-hidden />
+			<Bot className="h-5 w-5 text-navy-blue" aria-hidden />
 			Readiness assistant
 		</ShimmerBadge>
 	);
@@ -566,7 +566,7 @@ export function ReadinessAiPanel({
 						type="button"
 						variant="ghost"
 						size="icon"
-						className="h-8 w-8 cursor-pointer text-slate-600 hover:bg-white/50 hover:text-slate-700 focus-visible:ring-2 focus-visible:ring-[#0f5384]/40"
+						className="h-8 w-8 cursor-pointer text-slate-600 hover:bg-white/50 hover:text-slate-700 focus-visible:ring-2 focus-visible:ring-navy-blue/40"
 						aria-label="Re-run auto-summary"
 						onClick={() => void saveNewSnapshot()}
 						disabled={loading}
@@ -582,7 +582,7 @@ export function ReadinessAiPanel({
 					type="button"
 					variant="ghost"
 					size="icon"
-					className="h-8 w-8 cursor-pointer text-slate-600 hover:bg-white/50 hover:text-slate-700 focus-visible:ring-2 focus-visible:ring-[#0f5384]/40"
+					className="h-8 w-8 cursor-pointer text-slate-600 hover:bg-white/50 hover:text-slate-700 focus-visible:ring-2 focus-visible:ring-navy-blue/40"
 					aria-label="Close"
 					onClick={() => onOpenChange(false)}
 				>
@@ -623,7 +623,7 @@ export function ReadinessAiPanel({
 					className={cn(
 						"absolute z-10 flex h-9 w-9 cursor-pointer items-center justify-center rounded-full text-white shadow-md transition-opacity duration-200",
 						"disabled:pointer-events-none disabled:opacity-50",
-						"focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0f5384]/40",
+						"focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-navy-blue/40",
 					)}
 					style={{
 						bottom: 12,
@@ -742,7 +742,7 @@ export function ReadinessAiPanel({
 											<Link
 												key={citation.id}
 												href={citation.href}
-												className="rounded-md border border-slate-200 bg-white px-2 py-px text-xs text-[#0f5384] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#078FAB]"
+												className="rounded-md border border-slate-200 bg-white px-2 py-px text-xs text-navy-blue focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#078FAB]"
 											>
 												{citation.title}
 											</Link>

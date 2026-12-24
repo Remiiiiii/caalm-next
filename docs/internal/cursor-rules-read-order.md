@@ -32,6 +32,7 @@ Deleted as overlaps: `dialog-best-practices`, `button-placement`, `segmented-swi
 | `general.mdc` | Stack, logging, cleanup, DB MCP pointer |
 | `system-prompts-and-ai-model-tools.mdc` | Hard chat/edit behaviors |
 | `vercel-env-local-permission.mdc` | Protect `.env.local` |
+| `ask-before-playwright.mdc` | Ask before Playwright or Cursor's in-IDE browser |
 | `env-example-placeholders.mdc` | No secrets in examples |
 | `desktop-first.mdc` | Phones = companion |
 | `no-workflow-engine-sprawl.mdc` | No second workflow product |

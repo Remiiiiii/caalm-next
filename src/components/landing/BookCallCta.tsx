@@ -19,7 +19,7 @@ export default function BookCallCta() {
 			>
 				<div className="mb-4 flex justify-center">
 					<span className="inline-flex items-center justify-center size-12 rounded-2xl bg-white/80 border border-slate-200 shadow-sm">
-						<CalendarDays className="h-6 w-6 text-[#0f5384]" />
+						<CalendarDays className="h-6 w-6 text-navy-blue" />
 					</span>
 				</div>
 				<h2 className="text-2xl sm:text-3xl md:text-4xl sidebar-gradient-text landing-section-title">

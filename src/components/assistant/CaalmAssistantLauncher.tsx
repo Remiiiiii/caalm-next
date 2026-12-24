@@ -18,7 +18,7 @@ export default function CaalmAssistantLauncher() {
 			onClick={openSheet}
 			aria-label="Ask CAALM"
 			className="h-10 shrink-0"
-			innerClassName="h-full bg-white px-3 text-sm font-medium text-[#0f5384]"
+			innerClassName="h-full bg-white px-3 text-sm font-medium text-navy-blue"
 		>
 			<AssistantAvatar2 size="xs" />
 			Ask CAALM

@@ -69,7 +69,7 @@ export default function NarrationBar({ narration }: NarrationBarProps) {
 				<button
 					type="button"
 					onClick={onStayHere}
-					className="inline-flex shrink-0 cursor-pointer items-center gap-1.5 rounded-full border border-slate-300 bg-white px-3 py-1 text-xs font-medium text-slate-600 transition-colors hover:border-blue-300 hover:text-slate-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0f5384]/40"
+					className="inline-flex shrink-0 cursor-pointer items-center gap-1.5 rounded-full border border-slate-300 bg-white px-3 py-1 text-xs font-medium text-slate-600 transition-colors hover:border-blue-300 hover:text-slate-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-navy-blue/40"
 				>
 					<Pause className="h-3.5 w-3.5" />
 					Stay here
@@ -81,7 +81,7 @@ export default function NarrationBar({ narration }: NarrationBarProps) {
 				onClick={onToggleMute}
 				aria-pressed={muted}
 				aria-label={muted ? "Unmute narration" : "Mute narration"}
-				className="inline-flex h-8 w-8 shrink-0 cursor-pointer items-center justify-center rounded-md text-slate-600 transition-colors hover:bg-white hover:text-slate-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0f5384]/40"
+				className="inline-flex h-8 w-8 shrink-0 cursor-pointer items-center justify-center rounded-md text-slate-600 transition-colors hover:bg-white hover:text-slate-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-navy-blue/40"
 			>
 				{muted ? (
 					<VolumeX className="h-5 w-5" />

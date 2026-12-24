@@ -237,6 +237,19 @@ export const CONTRACT_DEPARTMENTS: ContractDepartment[] = [
 	"Engineering",
 ];
 
+/** Jurisdiction values used on contract upload and scope rules. */
+export const CONTRACT_JURISDICTIONS = [
+	"Miami-Dade County, FL",
+	"Broward County, FL",
+	"Palm Beach County, FL",
+	"Hillsborough County, FL",
+	"Orange County, FL",
+	"Duval County, FL",
+	"State of Florida courts",
+	"Federal courts in Florida",
+	"Other",
+] as const;
+
 // User Divisions for profile settings
 export const USER_DIVISIONS: UserDivision[] = [
 	"behavioral-health",

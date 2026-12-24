@@ -154,7 +154,7 @@ export function EventReviewDialog({
 									className={cn(
 										"px-3 py-2 text-sm font-medium rounded-t-md transition-all duration-200",
 										detailTab === "details"
-											? "bg-white text-[#0f5384] border border-slate-200 border-b-white -mb-px"
+											? "bg-white text-navy-blue border border-slate-200 border-b-white -mb-px"
 											: "text-slate-600 hover:text-slate-700",
 									)}
 									onClick={() => setDetailTab("details")}
@@ -166,7 +166,7 @@ export function EventReviewDialog({
 									className={cn(
 										"px-3 py-2 text-sm font-medium rounded-t-md transition-all duration-200",
 										detailTab === "registrations"
-											? "bg-white text-[#0f5384] border border-slate-200 border-b-white -mb-px"
+											? "bg-white text-navy-blue border border-slate-200 border-b-white -mb-px"
 											: "text-slate-600 hover:text-slate-700",
 									)}
 									onClick={() => setDetailTab("registrations")}

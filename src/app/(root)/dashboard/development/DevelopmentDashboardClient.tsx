@@ -77,7 +77,7 @@ export function DevelopmentDashboardClient() {
 				<CardContent className="p-4 sm:p-6">
 					<div className="flex flex-col items-start gap-4 sm:flex-row sm:items-center">
 						<div className="w-12 h-12 rounded-xl bg-blue/10 flex items-center justify-center">
-							<Gift className="h-6 w-6 text-[#0f5384]" />
+							<Gift className="h-6 w-6 text-navy-blue" />
 						</div>
 						<div className="flex-1">
 							<p className="text-sm font-medium sidebar-gradient-text">

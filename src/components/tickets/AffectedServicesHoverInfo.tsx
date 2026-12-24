@@ -13,7 +13,7 @@ export function AffectedServicesHoverInfo({ service }: { service: string }) {
 			<HoverCardTrigger asChild>
 				<button
 					type="button"
-					className="absolute top-3 right-3 flex h-7 w-7 cursor-pointer items-center justify-center rounded-full border border-slate-200/80 bg-white/70 text-slate-500 transition-colors duration-200 hover:border-blue/30 hover:text-[#0f5384] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0f5384]/40"
+					className="absolute top-3 right-3 flex h-7 w-7 cursor-pointer items-center justify-center rounded-full border border-slate-200/80 bg-white/70 text-slate-500 transition-colors duration-200 hover:border-blue/30 hover:text-navy-blue focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-navy-blue/40"
 					aria-label="View affected services"
 				>
 					<Info className="h-3.5 w-3.5" />

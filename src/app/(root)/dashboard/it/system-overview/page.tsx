@@ -104,7 +104,7 @@ export default function SystemOverviewPage() {
 						<Link
 							key={card.title}
 							href={card.href}
-							className="cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0f5384]/40 rounded-lg"
+							className="cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-navy-blue/40 rounded-lg"
 						>
 							<MetricStatCard
 								interactive

@@ -113,7 +113,7 @@ export function MonthView({
 											? `Open sticky note for ${format(day, "MMM d")}`
 											: `Open ${pinCount} sticky notes for ${format(day, "MMM d")}`
 									}
-									className="absolute top-0 right-0 z-10 cursor-pointer rounded-sm p-0.5 hover:bg-white/80 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0f5384]/40"
+									className="absolute top-0 right-0 z-10 cursor-pointer rounded-sm p-0.5 hover:bg-white/80 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-navy-blue/40"
 									onClick={(e) => {
 										e.stopPropagation();
 										onPinnedNotesClick?.(day, pinnedNotes);
@@ -165,7 +165,7 @@ export function MonthView({
 							{dayEvents.length > VISIBLE_CHIPS_PER_DAY && (
 								<button
 									type="button"
-									className="w-full text-[10px] text-slate-600 text-center hover:text-[#0f5384] py-1 mt-auto cursor-pointer transition-colors duration-200"
+									className="w-full text-[10px] text-slate-600 text-center hover:text-navy-blue py-1 mt-auto cursor-pointer transition-colors duration-200"
 									onClick={(e) => {
 										e.stopPropagation();
 										onOverflow(day, dayEvents);

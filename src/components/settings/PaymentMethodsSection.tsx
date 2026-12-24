@@ -407,7 +407,7 @@ export default function PaymentMethodsSection({
 											<button
 												type="button"
 												aria-label="Backup payment method info"
-												className="inline-flex h-9 w-9 cursor-pointer items-center justify-center rounded-md text-slate-600 transition-colors duration-200 hover:bg-slate-100 hover:text-slate-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0f5384]/40"
+												className="inline-flex h-9 w-9 cursor-pointer items-center justify-center rounded-md text-slate-600 transition-colors duration-200 hover:bg-slate-100 hover:text-slate-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-navy-blue/40"
 											>
 												<Info className="h-4 w-4" />
 											</button>

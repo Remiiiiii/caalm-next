@@ -157,7 +157,7 @@ const ProfileSettings = () => {
 	return (
 		<div className="space-y-4">
 			<div className="flex items-center gap-2">
-				<User className="h-5 w-5 text-[#0f5384]" />
+				<User className="h-5 w-5 text-navy-blue" />
 				<span className="text-sm font-medium text-navy">
 					Personal Information
 				</span>

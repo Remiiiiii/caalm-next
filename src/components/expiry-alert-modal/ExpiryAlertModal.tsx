@@ -420,7 +420,7 @@ export default function ExpiryAlertModal({
 													</h2>
 
 													<p className="flex items-center gap-2 text-sm text-slate-600">
-														<CalendarClock className="h-4 w-4 shrink-0 text-[#0f5384]" />
+														<CalendarClock className="h-4 w-4 shrink-0 text-navy-blue" />
 														<span className="font-semibold">{dateVerb}</span>{" "}
 														{formatExpiryDisplay(expiryDate)}
 													</p>

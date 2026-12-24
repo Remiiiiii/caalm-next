@@ -39,7 +39,7 @@ export default function HelpTopicList() {
 									<li key={item.slug}>
 										<Link
 											href={`/docs/${item.slug}`}
-											className="block cursor-pointer rounded-md px-2 py-1.5 text-sm text-slate-700 transition-colors duration-200 hover:bg-blue-50 hover:text-[#0f5384]"
+											className="block cursor-pointer rounded-md px-2 py-1.5 text-sm text-slate-700 transition-colors duration-200 hover:bg-blue-50 hover:text-navy-blue"
 										>
 											{item.title}
 										</Link>

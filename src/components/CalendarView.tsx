@@ -72,7 +72,7 @@ const CALENDAR_TAB_BASE =
 const CALENDAR_TAB_INACTIVE =
 	"border-slate-200 bg-white text-slate-600 hover:bg-slate-50";
 
-const CALENDAR_TAB_ACTIVE = "border-blue/30 bg-blue/10 text-[#0f5384]";
+const CALENDAR_TAB_ACTIVE = "border-blue/30 bg-blue/10 text-navy-blue";
 
 const CALENDAR_TODAY_BADGE = "bg-blue-100 font-semibold text-[#2563eb]";
 
@@ -267,7 +267,7 @@ function CalendarCalHead({
 						type="button"
 						onClick={onPrevMonth}
 						aria-label="Previous month"
-						className="flex h-6 w-6 items-center justify-center rounded-md border border-slate-200 bg-white text-slate-600 transition-colors hover:border-blue/30 hover:bg-blue/10 hover:text-[#0f5384]"
+						className="flex h-6 w-6 items-center justify-center rounded-md border border-slate-200 bg-white text-slate-600 transition-colors hover:border-blue/30 hover:bg-blue/10 hover:text-navy-blue"
 					>
 						<ChevronLeft className="h-3 w-3" />
 					</button>
@@ -275,7 +275,7 @@ function CalendarCalHead({
 						type="button"
 						onClick={onNextMonth}
 						aria-label="Next month"
-						className="flex h-6 w-6 items-center justify-center rounded-md border border-slate-200 bg-white text-slate-600 transition-colors hover:border-blue/30 hover:bg-blue/10 hover:text-[#0f5384]"
+						className="flex h-6 w-6 items-center justify-center rounded-md border border-slate-200 bg-white text-slate-600 transition-colors hover:border-blue/30 hover:bg-blue/10 hover:text-navy-blue"
 					>
 						<ChevronRight className="h-3 w-3" />
 					</button>
@@ -284,7 +284,7 @@ function CalendarCalHead({
 			<button
 				type="button"
 				onClick={onToday}
-				className="rounded-md text-[10px] uppercase tracking-wide text-[#0f5384] bg-blue/10 border border-blue/20 px-2.5 py-1 transition-colors hover:bg-blue/15"
+				className="rounded-md text-[10px] uppercase tracking-wide text-navy-blue bg-blue/10 border border-blue/20 px-2.5 py-1 transition-colors hover:bg-blue/15"
 			>
 				Today
 			</button>
@@ -296,7 +296,7 @@ function CalendarLegend() {
 	return (
 		<div className="flex flex-wrap gap-x-4 gap-y-2 px-[18px] pb-3.5">
 			<div className="flex items-center gap-1.5 text-[10.5px] text-slate-600">
-				<span className="h-1.5 w-1.5 rounded-full bg-[#0f5384]" aria-hidden />
+				<span className="h-1.5 w-1.5 rounded-full bg-navy-blue" aria-hidden />
 				Contract event
 			</div>
 			<div className="flex items-center gap-1.5 text-[10.5px] text-slate-600">
@@ -374,7 +374,7 @@ function DashboardMonthMatrix({
 										today && CALENDAR_TODAY_BADGE,
 										selected &&
 											!today &&
-											"bg-blue/10 font-semibold text-[#0f5384] ring-2 ring-[#0f5384]/30",
+											"bg-blue/10 font-semibold text-navy-blue ring-2 ring-navy-blue/30",
 										!today && !selected && "group-hover:bg-slate-100",
 									)}
 								>
@@ -384,7 +384,7 @@ function DashboardMonthMatrix({
 									<div className="mt-0.5 flex h-1 gap-0.5">
 										{hasContract && (
 											<span
-												className="h-1 w-1 rounded-full bg-[#0f5384]"
+												className="h-1 w-1 rounded-full bg-navy-blue"
 												aria-hidden
 											/>
 										)}
@@ -757,11 +757,11 @@ const CalendarView: React.FC<CalendarViewProps> = ({
 								type="button"
 								aria-label={`Show events for ${format(day, "EEEE, MMMM d, yyyy")}`}
 								className={cn(
-									"mx-auto flex h-[26px] w-[26px] cursor-pointer items-center justify-center rounded-full text-lg font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0f5384]/40",
+									"mx-auto flex h-[26px] w-[26px] cursor-pointer items-center justify-center rounded-full text-lg font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-navy-blue/40",
 									isToday(day)
 										? CALENDAR_TODAY_BADGE
 										: selectedDate && isSameDay(day, selectedDate)
-											? "bg-blue/10 text-[#0f5384] ring-2 ring-[#0f5384]/30"
+											? "bg-blue/10 text-navy-blue ring-2 ring-navy-blue/30"
 											: "text-slate-700 hover:bg-slate-100",
 								)}
 								onClick={() => handleWeekDayChipClick(day)}

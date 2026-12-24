@@ -107,7 +107,7 @@ export function DepartmentComplianceHero({
 			<CardContent className="p-4 sm:p-6">
 				<div className="grid grid-cols-1 lg:grid-cols-[minmax(0,1.65fr)_1px_minmax(0,24rem)] xl:grid-cols-[minmax(0,1.65fr)_1px_max-content] lg:grid-rows-[auto_auto] gap-x-6 gap-y-4">
 					<div className="flex items-start gap-3 order-1 lg:col-start-1 lg:row-start-1 min-w-0">
-						<RagIcon className="h-8 w-8 text-[#0f5384] shrink-0" />
+						<RagIcon className="h-8 w-8 text-navy-blue shrink-0" />
 						<p className="text-sm font-medium sidebar-gradient-text pt-1.5 flex-1 min-w-0">
 							{departmentLabel || "Division"} compliance posture
 						</p>

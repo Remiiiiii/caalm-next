@@ -29,7 +29,7 @@ export function IssueHistoryIncidentCard({
 	return (
 		<Link
 			href={`/incident/${ticket.$id}`}
-			className="glass-card-inner interactive-glass-card issue-history-incident-card focus-visible:ring-2 focus-visible:ring-[#0f5384]/40"
+			className="glass-card-inner interactive-glass-card issue-history-incident-card focus-visible:ring-2 focus-visible:ring-navy-blue/40"
 		>
 			<div className="flex flex-wrap items-start justify-between gap-3">
 				<p className="issue-history-incident-title">{ticket.title}</p>

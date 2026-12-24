@@ -23,7 +23,7 @@ export function AnalyticsComplianceTab({
 	return (
 		<div className="space-y-6">
 			<div className="flex items-start gap-2 rounded-lg border border-slate-200 bg-slate-50 px-4 py-3 text-sm text-slate-600">
-				<ClipboardCheck className="h-4 w-4 text-[#0f5384] shrink-0 mt-0.5" />
+				<ClipboardCheck className="h-4 w-4 text-navy-blue shrink-0 mt-0.5" />
 				<span className="min-w-0 flex-1">
 					{USE_AUDIT_MOCK_DATA
 						? "Contracts and licenses pull live data from your organization. Regulatory, document, and governance metrics may include illustrative sample data until those workflows are fully connected."

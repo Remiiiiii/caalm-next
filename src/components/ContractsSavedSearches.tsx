@@ -176,7 +176,7 @@ export default function ContractsSavedSearches({
 							>
 								<button
 									type="button"
-									className="flex-1 text-left text-sm text-slate-700 hover:text-[#0f5384] truncate cursor-pointer"
+									className="flex-1 text-left text-sm text-slate-700 hover:text-navy-blue truncate cursor-pointer"
 									onClick={() => {
 										onApply(saved.filters);
 										setOpen(false);

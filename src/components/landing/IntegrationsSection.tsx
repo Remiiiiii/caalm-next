@@ -58,7 +58,7 @@ export default function IntegrationsSection() {
 									contentClassName="p-4 sm:p-5"
 								>
 									<div className="mb-3 inline-flex h-10 w-10 items-center justify-center rounded-xl bg-white/40 ring-1 ring-white/60 backdrop-blur-sm">
-										<item.icon className="h-5 w-5 text-[#0f5384]" />
+										<item.icon className="h-5 w-5 text-navy-blue" />
 									</div>
 									<h3 className="text-sm font-semibold sidebar-gradient-text">
 										{item.title}

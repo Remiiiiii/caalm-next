@@ -370,7 +370,7 @@ export default function ApprovalDecideSheet({
 								<button
 									type="button"
 									aria-label="Open approval workflow"
-									className="cursor-pointer rounded-md p-1 text-[#0f5384] transition-colors duration-200 hover:bg-white/70 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0f5384]/40"
+									className="cursor-pointer rounded-md p-1 text-navy-blue transition-colors duration-200 hover:bg-white/70 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-navy-blue/40"
 									onClick={() => setManagerDialogOpen(true)}
 								>
 									<Eye className="h-4 w-4" />
@@ -469,7 +469,7 @@ export default function ApprovalDecideSheet({
 
 				<section className={cn(previewSectionClass, "space-y-3 p-4")}>
 					<div className="flex items-start gap-3">
-						<Users className="mt-0.5 h-4 w-4 shrink-0 text-[#0f5384]" />
+						<Users className="mt-0.5 h-4 w-4 shrink-0 text-navy-blue" />
 						<div className="min-w-0">
 							<p className="text-xs text-slate-500">Department / Assignees</p>
 							<p className="text-sm text-slate-700">
@@ -481,14 +481,14 @@ export default function ApprovalDecideSheet({
 						</div>
 					</div>
 					<div className="flex items-start gap-3">
-						<CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-[#0f5384]" />
+						<CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-navy-blue" />
 						<div className="min-w-0">
 							<p className="text-xs text-slate-500">Type</p>
 							<p className="text-sm text-slate-700">{item.itemType || "—"}</p>
 						</div>
 					</div>
 					<div className="flex items-start gap-3">
-						<AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-[#0f5384]" />
+						<AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-navy-blue" />
 						<div className="min-w-0">
 							<p className="text-xs text-slate-500">Submitted</p>
 							<p className="text-sm text-slate-700">

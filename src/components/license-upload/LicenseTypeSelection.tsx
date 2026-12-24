@@ -32,9 +32,9 @@ import { cn } from "@/lib/utils";
 const TYPE_SELECT_LABEL =
 	"mb-2.5 text-[10px] font-bold uppercase tracking-[0.08em] text-slate-400";
 const TYPE_SELECT_ICON_TILE =
-	"flex shrink-0 items-center justify-center rounded-[9px] border border-[#0f5384]/[.12] bg-[#0f5384]/[.07]";
+	"flex shrink-0 items-center justify-center rounded-[9px] border border-navy-blue/[.12] bg-navy-blue/[.07]";
 const AI_ASSISTANT_OPEN_CHIP_CLASS =
-	"inline-flex h-10 items-center gap-2 rounded-full border border-white/45 bg-white/38 px-4 text-sm font-medium text-slate-700 shadow-sm backdrop-blur-md transition-all hover:border-[#0f5384]/35 hover:bg-white/50";
+	"inline-flex h-10 items-center gap-2 rounded-full border border-white/45 bg-white/38 px-4 text-sm font-medium text-slate-700 shadow-sm backdrop-blur-md transition-all hover:border-navy-blue/35 hover:bg-white/50";
 
 const ICONS: Record<string, any> = {
 	Building2,
@@ -70,13 +70,13 @@ export default function LicenseTypeSelection({
 			{/* Header */}
 			<div className="shrink-0 border-b border-slate-200 px-6 pb-4 pt-[22px] pr-12">
 				<div className="flex items-center gap-2.5">
-					<div className="flex h-[34px] w-[34px] shrink-0 items-center justify-center rounded-[9px] border border-[#0f5384]/15 bg-white">
+					<div className="flex h-[34px] w-[34px] shrink-0 items-center justify-center rounded-[9px] border border-navy-blue/15 bg-white">
 						<ShieldCheck
-							className="h-[17px] w-[17px] text-[#0f5384]"
+							className="h-[17px] w-[17px] text-navy-blue"
 							aria-hidden
 						/>
 					</div>
-					<h2 className="text-[17px] font-bold leading-tight tracking-tight text-[#0f5384]">
+					<h2 className="text-[17px] font-bold leading-tight tracking-tight text-navy-blue">
 						Select License Type
 					</h2>
 				</div>
@@ -109,12 +109,12 @@ export default function LicenseTypeSelection({
 				>
 					<div className={cn(TYPE_SELECT_ICON_TILE, "h-9 w-9")}>
 						<FolderOpen
-							className="h-[17px] w-[17px] text-[#0f5384]"
+							className="h-[17px] w-[17px] text-navy-blue"
 							aria-hidden
 						/>
 					</div>
 					<div className="min-w-0 flex-1">
-						<p className="text-sm font-bold text-[#0f5384]">Drafts</p>
+						<p className="text-sm font-bold text-navy-blue">Drafts</p>
 						<p className="text-xs leading-snug text-slate-500">
 							Resume a license upload you started earlier and pick up where you
 							left off without re-entering details
@@ -167,11 +167,11 @@ export default function LicenseTypeSelection({
 									)}
 								>
 									<IconComponent
-										className="h-4 w-4 text-[#0f5384]"
+										className="h-4 w-4 text-navy-blue"
 										aria-hidden
 									/>
 								</div>
-								<h3 className="mb-[5px] text-[13.5px] font-bold leading-tight text-[#0f5384]">
+								<h3 className="mb-[5px] text-[13.5px] font-bold leading-tight text-navy-blue">
 									{type.label}
 								</h3>
 								<p className="flex-1 text-[11.5px] leading-normal text-slate-500">
@@ -210,7 +210,7 @@ export default function LicenseTypeSelection({
 					onClick={onOpenAssistant}
 					className={cn(
 						AI_ASSISTANT_OPEN_CHIP_CLASS,
-						"focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0f5384]/30",
+						"focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-navy-blue/30",
 					)}
 				>
 					<Image
@@ -219,7 +219,7 @@ export default function LicenseTypeSelection({
 						width={22}
 						height={22}
 					/>
-					<span className="text-xs font-semibold text-[#0f5384]">
+					<span className="text-xs font-semibold text-navy-blue">
 						License Type assistant
 					</span>
 				</button>

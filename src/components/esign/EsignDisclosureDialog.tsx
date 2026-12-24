@@ -75,7 +75,7 @@ export function EsignDisclosureDialog({
 					or{" "}
 					<a
 						href="mailto:support@caalmsolutions.com"
-						className="text-[#0f5384] underline"
+						className="text-navy-blue underline"
 					>
 						support@caalmsolutions.com
 					</a>
@@ -88,7 +88,7 @@ export function EsignDisclosureDialog({
 					<Link
 						href="/sign/disclosure"
 						target="_blank"
-						className="text-[#0f5384] underline"
+						className="text-navy-blue underline"
 					>
 						CAALM Execute signature disclosure
 					</Link>{" "}

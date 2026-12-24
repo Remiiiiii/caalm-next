@@ -220,7 +220,7 @@ export const Header = () => {
 
 				<button
 					type="button"
-					className="group flex md:hidden items-center justify-center z-20 size-10 justify-self-end cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0f5384]/40 focus-visible:ring-offset-2 rounded-md"
+					className="group flex md:hidden items-center justify-center z-20 size-10 justify-self-end cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-navy-blue/40 focus-visible:ring-offset-2 rounded-md"
 					onClick={() => setIsOpen((prevState) => !prevState)}
 					aria-label={isOpen ? "Close menu" : "Open menu"}
 					aria-expanded={isOpen}

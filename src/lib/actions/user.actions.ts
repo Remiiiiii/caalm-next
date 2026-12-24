@@ -1337,6 +1337,14 @@ interface CreateInvitationParams {
 	name: string;
 	expiresInDays?: number;
 	invitedBy: string;
+	jobTitle?: string;
+}
+
+function normalizeInviteJobTitle(value: unknown): string | undefined {
+	if (typeof value !== "string") return undefined;
+	const trimmed = value.trim();
+	if (!trimmed) return undefined;
+	return trimmed.slice(0, 128);
 }
 
 interface AcceptInvitationParams {
@@ -1383,7 +1391,9 @@ export const createInvitation = async ({
 	name,
 	expiresInDays = 7,
 	invitedBy,
+	jobTitle,
 }: CreateInvitationParams) => {
+	const normalizedJobTitle = normalizeInviteJobTitle(jobTitle);
 	try {
 		console.log("createInvitation: Starting invitation creation for:", email);
 		console.log("createInvitation: Parameters:", {
@@ -1474,6 +1484,7 @@ export const createInvitation = async ({
 				status,
 				revoked,
 				invitedBy,
+				...(normalizedJobTitle ? { jobTitle: normalizedJobTitle } : {}),
 			},
 		});
 		console.log("createInvitation: Database row created successfully");
@@ -1492,7 +1503,9 @@ export const createInvitation = async ({
 			target_type: "invitation",
 			target_id: row.$id,
 			target_label: email,
-			summary: `Invited ${name || email} as ${normalizedRole}`,
+			summary: normalizedJobTitle
+				? `Invited ${name || email} as ${normalizedRole} (${normalizedJobTitle})`
+				: `Invited ${name || email} as ${normalizedRole}`,
 		});
 
 		// Send SMS notification to admins, executives, and managers
@@ -1643,6 +1656,7 @@ export const acceptInvitation = async ({ token }: AcceptInvitationParams) => {
 			division: placement.division,
 		});
 
+		const createdJobTitle = normalizeInviteJobTitle(invite.jobTitle);
 		await tablesDB.createRow({
 			databaseId: appwriteConfig.databaseId || "default-db",
 			tableId: appwriteConfig.usersCollectionId || "users",
@@ -1657,6 +1671,7 @@ export const acceptInvitation = async ({ token }: AcceptInvitationParams) => {
 				orgId: invite.orgId,
 				departmentLabel: placement.department,
 				divisionLabel: placement.division,
+				...(createdJobTitle ? { jobTitle: createdJobTitle } : {}),
 			},
 		});
 		user = await getUserByEmail(invite.email);
@@ -1686,12 +1701,20 @@ export const acceptInvitation = async ({ token }: AcceptInvitationParams) => {
 		throw new Error("Failed to add invited user to organization");
 	}
 
+	const inviteJobTitle = normalizeInviteJobTitle(invite.jobTitle);
+	const userPatch: { orgId?: string; jobTitle?: string } = {};
 	if ((user as { orgId?: string }).orgId !== inviteOrgId) {
+		userPatch.orgId = inviteOrgId;
+	}
+	if (inviteJobTitle) {
+		userPatch.jobTitle = inviteJobTitle;
+	}
+	if (Object.keys(userPatch).length > 0) {
 		await tablesDB.updateRow({
 			databaseId: appwriteConfig.databaseId || "default-db",
 			tableId: appwriteConfig.usersCollectionId || "users",
 			rowId: user.$id,
-			data: { orgId: inviteOrgId },
+			data: userPatch,
 		});
 	}
 
@@ -2788,12 +2811,18 @@ export const getUninvitedUsers = async () => {
 			return !usersWithRoles.has(appUser.$id as string);
 		});
 
-		return uninvitedUsers.map((user) => ({
-			$id: user.$id,
-			email: user.email,
-			fullName: user.name || "Unknown",
-			$createdAt: user.$createdAt,
-		}));
+		return uninvitedUsers.map((user) => {
+			const appUser = userByEmail.get(user.email.toLowerCase());
+			const jobTitle =
+				typeof appUser?.jobTitle === "string" ? appUser.jobTitle.trim() : "";
+			return {
+				$id: user.$id,
+				email: user.email,
+				fullName: user.name || "Unknown",
+				$createdAt: user.$createdAt,
+				...(jobTitle ? { jobTitle } : {}),
+			};
+		});
 	} catch (error) {
 		console.error("Failed to fetch uninvited users:", error);
 		return [];

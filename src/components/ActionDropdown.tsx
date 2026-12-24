@@ -388,7 +388,7 @@ const ActionDropdown = ({
 							{selectedManagers.length === 0 ? (
 								<div className="mr-auto flex shrink-0 items-center gap-1.5 text-xs text-slate-500">
 									<Info
-										className="h-3.5 w-3.5 shrink-0 text-[#0f5384]"
+										className="h-3.5 w-3.5 shrink-0 text-navy-blue"
 										aria-hidden
 									/>
 									<span>Select at least one manager to continue</span>
@@ -479,7 +479,7 @@ const ActionDropdown = ({
 													className={`text-xs font-medium cursor-pointer transition-colors ${
 														isSelected
 															? "text-slate-700"
-															: "text-slate-700 group-hover:text-[#0f5384]"
+															: "text-slate-700 group-hover:text-navy-blue"
 													}`}
 												>
 													{formatDepartmentName(dept as ContractDepartment)}

@@ -88,7 +88,7 @@ export default function ContactForm() {
 				</Button>
 				<a
 					href="mailto:support@caalmsolutions.com"
-					className="inline-flex cursor-pointer items-center gap-2 text-sm font-medium text-[#0f5384]"
+					className="inline-flex cursor-pointer items-center gap-2 text-sm font-medium text-navy-blue"
 				>
 					<Mail className="h-4 w-4" />
 					support@caalmsolutions.com

@@ -305,7 +305,7 @@ import { DIALOG_CANCEL_BTN_CLASS } from "@/components/ui/dialog-cancel";
 **ALWAYS:**
 - Overlay: `MODAL_OVERLAY` (`bg-white/10 backdrop-blur-xs`) by default. `DialogOverlay`, `AlertDialogOverlay`, and `DrawerOverlay` use `useDarkSurfaceBehind` to switch automatically to `MODAL_OVERLAY_OVER_DARK` (`bg-white/70 backdrop-blur-xs`) when opened over a dark surface (e.g. a video preview or the Audit Lab live window). Never set `MODAL_OVERLAY_OVER_DARK` as a page-level default.
 - `DialogContent` and `AlertDialogContent` include `text-slate-700` by default and rely on Radix automatic `aria-describedby` wiring (no hardcoded `id="dialog-description"`). `AppDialog` accepts optional `titleClassName` and `descriptionClassName` overrides (`descriptionId` was removed).
-- Header: full-width wash `bg-[#eefcfe]/60` (default) or `bg-red/5` (destructive); 44px round tinted icon well (teal `bg-[#078FAB]/10` default, `bg-red/10` destructive), title 18px semibold (`text-[#0f5384]` default, `text-red` destructive), one-line description on the same left edge, 40×40 close X
+- Header: full-width wash `bg-[#eefcfe]/60` (default) or `bg-red/5` (destructive); 44px round tinted icon well (teal `bg-[#078FAB]/10` default, `bg-red/10` destructive), title 18px semibold (`text-navy-blue` default, `text-red` destructive), one-line description on the same left edge, 40×40 close X
 - Body `px-6`; optional facts box (`border-slate-200 bg-slate-50`, label left / value right `text-slate-700`); muted helper; optional orange warning note
 - Footer right-aligned `p-6`: ghost Cancel (`DIALOG_CANCEL_BTN_CLASS`), then one committing action
 - Confirm uses `btn-primary` (only gradient in the dialog). Destructive uses `.delete-btn` (solid error)
@@ -331,7 +331,7 @@ import { DIALOG_CANCEL_BTN_CLASS } from "@/components/ui/dialog-cancel";
 
 Use custom colors defined in `tailwind.config.mjs` without intermediate suffixes (100, 200, etc.).
 
-**Available custom colors:** `red`, `green`, `blue`, `pink`, `orange`, `brand`, `light`, `dark`, `navy`, `coral`
+**Available custom colors:** `red`, `green`, `blue`, `pink`, `orange`, `brand`, `light`, `dark`, `navy`, `navy-blue`, `coral`
 
 **Opacity modifiers:** Use `/` syntax: `bg-blue/10`, `text-red/80`, `border-green/20`
 
@@ -357,7 +357,7 @@ Use custom colors defined in `tailwind.config.mjs` without intermediate suffixes
 
 ### Primary Colors
 
-- **Brand Blue**: `#0f5384` (use `text-[#0f5384]` for icons and accents)
+- **Brand Blue**: `#0f5384` (use `text-navy-blue` for icons and accents)
 - **Gradient**: `bg-gradient-to-r from-blue-50 to-indigo-50` (for headers)
 
 ### Background Colors
@@ -381,7 +381,7 @@ Use custom colors defined in `tailwind.config.mjs` without intermediate suffixes
 - **Headers and card titles**: `sidebar-gradient-text` (brand colors)
 - **Hard rule (no black or near-black text)**: The darkest text color allowed in the app is `text-slate-700` (`#334155`). Never use `text-black`, `text-slate-800`, `text-slate-900`, `text-slate-950`, `text-gray-800`, `text-gray-900`, `text-gray-950`, `text-zinc-800`, `text-zinc-900`, `text-zinc-950`, `text-neutral-800`, `text-neutral-900`, `text-neutral-950`, `text-stone-800`, `text-stone-900`, `text-stone-950`, `text-dark-*`, `#000`, or `#000000` for text.
 - **Never leave body text at inherited near-black**: `body` uses `text-foreground` and `Card` sets `text-card-foreground` (both near black). Put `text-slate-700` on containers such as `CardContent`, `DialogContent`, `AlertDialogContent`, page roots, and table cells that would otherwise inherit it.
-- **Accents**: `text-[#0f5384]` (brand blue), `text-blue-600`, `text-green`, `text-purple-600`
+- **Accents**: `text-navy-blue` (brand blue), `text-blue-600`, `text-green`, `text-purple-600`
 
 ---
 
@@ -476,7 +476,7 @@ For a **view switch**, **segmented control**, or multi-option pill toggle (not s
 
 - Track: `rounded-full border border-slate-200 bg-slate-100`; **size is global and editable**: height `--segmented-toggle-height` (1.75rem, same as `btn-primary`) and inner gap `--segmented-toggle-pad` in `src/app/globals.css`. Change the variables, never per-page sizes.
 - Active thumb: absolute white pill (`bg-white shadow-sm`) that slides (`transition-transform duration-200`)
-- Selected: `text-[#0f5384]`; unselected: `text-slate-500`
+- Selected: `text-navy-blue`; unselected: `text-slate-500`
 - No hover fills on options — selection is thumb + brand color only
 - Prefer `SegmentedToggle` from `@/components/ui/segmented-toggle`
 - Boolean `Switch` and underline tabs (`StatusUnderlineTabs`) are not covered here
@@ -542,7 +542,7 @@ import { PageIndex } from "@/components/ui/page-index";
 
 ### Icons
 
-- **Header icons**: `w-5 h-5 text-[#0f5384]` (placed directly next to title)
+- **Header icons**: `w-5 h-5 text-navy-blue` (placed directly next to title)
 - **Button icons**: `h-4 w-4`
 - **Stat card icons**: `StatCardIcon` from `@/components/ui/stat-card-icon` (rounded-square mint fill, dark teal icon)
 - **Small icons**: `h-3 w-3` or `h-4 w-4`
@@ -573,7 +573,7 @@ className="shadow-sm hover:shadow-md transition-all duration-200"
 
 ## Dialog and sheet headers
 
-**Hard rule (always):** the icon beside any dialog, alert dialog or sheet title has a **white background** (`bg-white`) with a thin border (`border-[#0f5384]/15`; `border-red/20` for destructive). Never a blue, teal, red or translucent tint. `AppDialog` follows this.
+**Hard rule (always):** the icon beside any dialog, alert dialog or sheet title has a **white background** (`bg-white`) with a thin border (`border-navy-blue/15`; `border-red/20` for destructive). Never a blue, teal, red or translucent tint. `AppDialog` follows this.
 
 **Back button (hard rule):** when a dialog has a Back control it must use `DIALOG_BACK_BTN_CLASS` from `@/components/ui/dialog-back` with Lucide `ChevronLeft` (`h-[15px] w-[15px]`) + the label “Back”. Put Back and the close X on the **same row** above the icon + title (Back left, X right). Prefer `AppDialog`’s `onBack` prop. **Never** put Back in the footer next to Cancel / Next / Save.
 
@@ -588,7 +588,7 @@ className="shadow-sm hover:shadow-md transition-all duration-200"
 
 **Mock-ups:** a provided PNG is a general template, not pixel-perfect; follow its layout and these rules, not exact sizes.
 
-Header layout (Select Contract Type / License Drafts / `AppDialog` `onBack` is the reference): optional top row with Back left and close X right on the **same row**, then icon tile (34px, `rounded-[9px]`) + title (17px, bold, `#0f5384`), the description under it (12.5px, slate-500, indented to the title), then a `border-b border-slate-200` divider. No gradient strip behind the header.
+Header layout (Select Contract Type / License Drafts / `AppDialog` `onBack` is the reference): optional top row with Back left and close X right on the **same row**, then icon tile (34px, `rounded-[9px]`) + title (17px, bold, `text-navy-blue`), the description under it (12.5px, slate-500, indented to the title), then a `border-b border-slate-200` divider. No gradient strip behind the header.
 
 ---
 
@@ -693,7 +693,7 @@ In **data tables**, the Actions column header has **no visible "Actions" text** 
 
 ## Ask CAALM response bubbles (hard rule)
 
-**Never** put `btn-primary` / `primary-btn` (or twin gradient pills) inside an assistant **response bubble**. Cancel / Confirm (and Start / Apply / Retry in the same footers) are **plain text** actions — muted Cancel, brand `#0f5384` Confirm. Full rule: `.cursor/rules/assistant-response-bubble-buttons.mdc`.
+**Never** put `btn-primary` / `primary-btn` (or twin gradient pills) inside an assistant **response bubble**. Cancel / Confirm (and Start / Apply / Retry in the same footers) are **plain text** actions — muted Cancel, `text-navy-blue` Confirm. Full rule: `.cursor/rules/assistant-response-bubble-buttons.mdc`.
 
 Composer send and other sheet chrome outside the bubble may still use `btn-primary`.
 
@@ -708,7 +708,7 @@ Composer send and other sheet chrome outside the bubble may still use `btn-prima
 ```
 
 - Idle: `border-slate-200 bg-white/50 text-slate-700`, hover **always** previews the selected look with `hover:border-blue-300 hover:bg-blue-50`
-- Selected: solid `#0f5384` fill, white text
+- Selected: solid `bg-navy-blue` fill, white text
 - Compose with `cn(SHEET_CHIP_IDLE, "text-left", ...)` for variant needs (alignment, `disabled:` states) — never override the hover colors
 
 **Reference:** `src/components/assistant/CaalmAssistantSheet.tsx` (quick prompts, feedback reason chips), `src/components/audits/ReadinessAiPanel.tsx` (Ask Next)
@@ -731,7 +731,7 @@ Composer send and other sheet chrome outside the bubble may still use `btn-prima
 | Sortable header | `SortableDataTableHead` (`ChevronsUpDown`) — only on columns that sort |
 | Body row | `DATA_TABLE_BODY_ROW_CLICKABLE` (or `DATA_TABLE_BODY_ROW_BASE`; both include `group` for hover actions) |
 | Cell padding | `DATA_TABLE_CELL` / `DATA_TABLE_CELL_FIRST` / `DATA_TABLE_CELL_LAST` |
-| Primary title (first content col) | `DATA_TABLE_PRIMARY_TITLE` — Fix next Item (`font-semibold text-[#0f5384]`) |
+| Primary title (first content col) | `DATA_TABLE_PRIMARY_TITLE` — Fix next Item (`font-semibold text-navy-blue`) |
 | Primary subtext | `DATA_TABLE_PRIMARY_SUBTEXT` — Fix next caption (`caption text-slate-500`) |
 | Other body text | `DATA_TABLE_BODY_TEXT` — `text-sm text-slate-600` |
 | Actions header | `DATA_TABLE_ACTIONS_HEAD` — **no visible "Actions" label**; `sr-only` only; `w-14` so the 34px dots icon is not crushed |
@@ -743,7 +743,7 @@ Composer send and other sheet chrome outside the bubble may still use `btn-prima
 
 ### Bulk selection, bars and motion
 
-- **Bulk selection:** use `BulkActionDock` (`@/components/ui/bulk-action-dock`): a glass pill fixed 2px above the window bottom and centered on its card, with count badge, actions, and Clear + Esc. Never an in-flow bar that shifts the layout. Selected rows get `bg-blue/10` plus the 2px `#0f5384` left bar.
+- **Bulk selection:** use `BulkActionDock` (`@/components/ui/bulk-action-dock`): a glass pill fixed 2px above the window bottom and centered on its card, with count badge, actions, and Clear + Esc. Never an in-flow bar that shifts the layout. Selected rows get `bg-blue/10` plus the 2px `bg-navy-blue` left bar.
 - **Progress / share bars:** use `AnimatedBar` (`@/components/ui/animated-bar`): grows in once on screen, teal `#078FAB`, track `bg-slate-200`. Do not use the default shadcn `Progress` fill.
 - **Page entrance:** blocks reveal on scroll with the shared variants in `@/components/landing/motion` (`softRise`, `fadeUp`, `fadeLeft`, `fadeRight`, `scaleIn`, `staggerContainer`, `viewportOnce`). Wrap cards in a plain `motion.div`; never put the transform on a `glass-card` itself (its CSS transition fights the animation). Honor `prefers-reduced-motion`.
 
@@ -765,7 +765,7 @@ When a cell component is shared (status badge, avatar, linked chip), the detail 
 ```tsx
 <Tooltip>
   <TooltipTrigger asChild>
-    <button type="button" aria-label={person.name} className="inline-flex cursor-pointer rounded-full focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0f5384]/40">
+    <button type="button" aria-label={person.name} className="inline-flex cursor-pointer rounded-full focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-navy-blue/40">
       <Avatar name={person.name} userId={person.id} size="sm" imageUrl={person.imageUrl} />
     </button>
   </TooltipTrigger>
@@ -805,7 +805,7 @@ Or combine: `className="glass-card interactive-glass-card"`.
 - `cursor-pointer` on all clickable cards, rows, and icon buttons
 - Hover via color/border/shadow only — no `scale-*` that shifts layout
 - `transition-all duration-200` on interactive glass
-- `focus-visible:ring-2 focus-visible:ring-[#0f5384]/40` for keyboard users
+- `focus-visible:ring-2 focus-visible:ring-navy-blue/40` for keyboard users
 
 ---
 
@@ -904,7 +904,7 @@ When creating a new page or component, verify:
 - [ ] Dialogs use professional structure with cap bar, gradient header, and `bg-slate-50` content
 - [ ] Custom colors use opacity syntax: `bg-blue/10` (NOT `bg-blue-100`)
 - [ ] No black or near-black text colors (`text-black`, `*-800/900/950`, `#000`); darkest text is `text-slate-700`
-- [ ] Icons use brand color: `text-[#0f5384]` for headers
+- [ ] Icons use brand color: `text-navy-blue` for headers
 - [ ] Primary buttons use: `btn-primary px-3 sm:px-4` (or `primary-btn`) **with a Lucide icon**
 - [ ] Delete buttons use: `delete-btn px-3 sm:px-4` (or `btn-delete`) **with a Lucide icon**
 - [ ] All interactive elements have transition effects

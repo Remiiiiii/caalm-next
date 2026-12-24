@@ -8,10 +8,14 @@ import {
 } from "@/lib/sounds/contractAlarm";
 
 class FakeAudio {
+	src: string;
 	loop = false;
 	volume = 1;
 	paused = true;
 	currentTime = 0;
+	constructor(src = "") {
+		this.src = src;
+	}
 	play() {
 		this.paused = false;
 		return Promise.resolve();
@@ -107,5 +111,33 @@ describe("useContractAlarm", () => {
 		await waitFor(() => {
 			expect(result.current.isPlaying).toBe(true);
 		});
+	});
+
+	it("keeps mute active when a click event is passed as the silence duration", async () => {
+		const { result } = renderHook(() =>
+			useContractAlarm({
+				contracts: [contractExpiringSoon()],
+				enabled: true,
+			}),
+		);
+
+		await waitFor(() => {
+			expect(result.current.isPlaying).toBe(true);
+		});
+
+		const before = Date.now();
+		act(() => {
+			// Same leak as onClick={silenceAlarm}: React passes the click event.
+			result.current.silenceAlarm({} as unknown as number);
+		});
+
+		await waitFor(() => {
+			expect(result.current.isPlaying).toBe(false);
+		});
+		expect(result.current.isSilenced).toBe(true);
+
+		const raw = localStorage.getItem("contract_alarm_silenced_until");
+		expect(raw).toMatch(/^\d+$/);
+		expect(Number(raw)).toBeGreaterThan(before + 60_000);
 	});
 });

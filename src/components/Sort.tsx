@@ -89,7 +89,7 @@ const Sort = () => {
 							<p
 								className={cn(
 									"text-sm font-medium",
-									active ? "text-[#0f5384]" : "text-slate-700",
+									active ? "text-navy-blue" : "text-slate-700",
 								)}
 							>
 								{field.label}
@@ -102,9 +102,9 @@ const Sort = () => {
 									onClick={() => handleSort(field.key, "asc")}
 									className={cn(
 										"inline-flex h-7 w-7 cursor-pointer items-center justify-center rounded-md transition-colors duration-200",
-										"focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0f5384]/40",
+										"focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-navy-blue/40",
 										active && direction === "asc"
-											? "bg-white text-[#0f5384] shadow-sm"
+											? "bg-white text-navy-blue shadow-sm"
 											: "text-slate-400 hover:text-slate-700",
 									)}
 								>
@@ -121,9 +121,9 @@ const Sort = () => {
 									onClick={() => handleSort(field.key, "desc")}
 									className={cn(
 										"inline-flex h-7 w-7 cursor-pointer items-center justify-center rounded-md transition-colors duration-200",
-										"focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0f5384]/40",
+										"focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-navy-blue/40",
 										active && direction === "desc"
-											? "bg-white text-[#0f5384] shadow-sm"
+											? "bg-white text-navy-blue shadow-sm"
 											: "text-slate-400 hover:text-slate-700",
 									)}
 								>

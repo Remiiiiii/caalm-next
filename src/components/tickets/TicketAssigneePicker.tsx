@@ -139,10 +139,10 @@ export function TicketAssigneePicker({
 			<DropdownMenuTrigger
 				disabled={saving}
 				aria-label={currentId ? `Assigned to ${name}. Change` : "Assign ticket"}
-				className="inline-flex cursor-pointer items-center rounded-full focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0f5384]/40 disabled:opacity-50"
+				className="inline-flex cursor-pointer items-center rounded-full focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-navy-blue/40 disabled:opacity-50"
 			>
 				{person ?? (
-					<span className="inline-flex h-7 items-center gap-1 rounded-full border border-dashed border-slate-300 px-2 text-xs text-slate-500 transition-colors duration-200 hover:border-[#0f5384] hover:text-[#0f5384]">
+					<span className="inline-flex h-7 items-center gap-1 rounded-full border border-dashed border-slate-300 px-2 text-xs text-slate-500 transition-colors duration-200 hover:border-navy-blue hover:text-navy-blue">
 						<UserPlus className="h-3.5 w-3.5" aria-hidden />
 						Assign
 					</span>

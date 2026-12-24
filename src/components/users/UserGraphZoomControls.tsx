@@ -30,8 +30,8 @@ function ZoomButton({
 			onClick={onClick}
 			className={cn(
 				"flex h-8 w-8 cursor-pointer items-center justify-center text-slate-600",
-				"transition-colors duration-200 hover:bg-blue-50 hover:text-[#0f5384]",
-				"focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0f5384]/40",
+				"transition-colors duration-200 hover:bg-blue-50 hover:text-navy-blue",
+				"focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-navy-blue/40",
 				"disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:bg-transparent disabled:hover:text-slate-600",
 			)}
 		>

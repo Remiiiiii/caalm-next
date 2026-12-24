@@ -105,7 +105,7 @@ export function NewsReviewQueue() {
 									{item.canonicalUrl ? (
 										<a
 											href={item.canonicalUrl}
-											className="text-xs text-[#0f5384] mt-2 inline-block"
+											className="text-xs text-navy-blue mt-2 inline-block"
 											target="_blank"
 											rel="noreferrer"
 										>

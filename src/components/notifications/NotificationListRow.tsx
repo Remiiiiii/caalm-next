@@ -51,7 +51,7 @@ export function NotificationListRow({
 			className={cn(
 				"flex cursor-pointer flex-col gap-1 border-l-[3px] px-3 py-2.5 transition-colors",
 				selected
-					? "border-l-[#0f5384] bg-[#0f5384]/5"
+					? "border-l-navy-blue bg-navy-blue/5"
 					: !notification.read
 						? "border-l-transparent bg-blue-50/40 hover:bg-blue-50/70"
 						: "border-l-transparent hover:bg-slate-50",

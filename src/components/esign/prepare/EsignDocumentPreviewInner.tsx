@@ -395,7 +395,7 @@ export function EsignDocumentPreview({
 													onMoveField
 														? "cursor-grab active:cursor-grabbing"
 														: "cursor-pointer"
-												} ${selected ? "shadow-sm ring-2 ring-[#0f5384]/35" : ""}`}
+												} ${selected ? "shadow-sm ring-2 ring-navy-blue/35" : ""}`}
 												style={{
 													left: `${field.x}%`,
 													top: `${field.y}%`,

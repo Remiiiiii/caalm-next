@@ -22,7 +22,7 @@ export default function BoardReportingBand() {
 	return (
 		<LandingSection id="reporting" ariaLabelledBy="reporting-heading">
 			<motion.div
-				className="relative max-w-7xl mx-auto overflow-hidden rounded-[2rem] bg-gradient-to-br from-[#162768] via-[#0f5384] to-[#0E638F] px-6 py-10 sm:px-10 sm:py-14 lg:px-14 shadow-[0_24px_60px_rgba(22,39,104,0.3)]"
+				className="relative max-w-7xl mx-auto overflow-hidden rounded-[2rem] bg-gradient-to-br from-[#162768] via-navy-blue to-[#0E638F] px-6 py-10 sm:px-10 sm:py-14 lg:px-14 shadow-[0_24px_60px_rgba(22,39,104,0.3)]"
 				variants={staggerContainer}
 				initial="hidden"
 				whileInView="visible"
@@ -99,7 +99,7 @@ export default function BoardReportingBand() {
 								className="absolute inset-x-4 top-0 rounded-2xl bg-white p-5 shadow-[0_18px_40px_rgba(0,0,0,0.25)]"
 							>
 								<div className="flex items-center gap-2">
-									<FileBarChart2 className="h-4 w-4 text-[#0f5384]" />
+									<FileBarChart2 className="h-4 w-4 text-navy-blue" />
 									<p className="text-xs font-semibold text-slate-700">
 										{page.title}
 									</p>
@@ -108,7 +108,7 @@ export default function BoardReportingBand() {
 									{[40, 62, 55, 78, 90].map((h, i) => (
 										<span
 											key={`${page.title}-${i}`}
-											className="flex-1 rounded-t-md bg-gradient-to-t from-[#0f5384] to-[#00C1CB]"
+											className="flex-1 rounded-t-md bg-gradient-to-t from-navy-blue to-[#00C1CB]"
 											style={{ height: `${h}%` }}
 										/>
 									))}

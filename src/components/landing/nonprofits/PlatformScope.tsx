@@ -58,7 +58,7 @@ export default function PlatformScope() {
 								contentClassName="p-5 sm:p-6"
 							>
 								<div className="mb-3 inline-flex h-10 w-10 items-center justify-center rounded-xl bg-white/40 ring-1 ring-white/60 backdrop-blur-sm">
-									<item.icon className="h-5 w-5 text-[#0f5384]" />
+									<item.icon className="h-5 w-5 text-navy-blue" />
 								</div>
 								<h3 className="text-base font-semibold sidebar-gradient-text">
 									{item.title}
@@ -105,7 +105,7 @@ export default function PlatformScope() {
 							contentClassName="p-5 sm:p-6"
 						>
 							<h3 className="flex items-center gap-2 text-base font-semibold">
-								<ShieldCheck className="h-4 w-4 text-[#0f5384]" />
+								<ShieldCheck className="h-4 w-4 text-navy-blue" />
 								<span className="sidebar-gradient-text">Supporter privacy</span>
 							</h3>
 							<ul className="mt-4 space-y-3">

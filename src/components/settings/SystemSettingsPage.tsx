@@ -182,7 +182,7 @@ export default function SystemSettingsPage() {
 						<div className="glass-card-cap" />
 						<CardContent className="p-4 sm:p-6 bg-slate-50 space-y-4">
 							<div className="flex items-center gap-2 mb-2">
-								<ToggleLeft className="h-4 w-4 text-[#0f5384]" />
+								<ToggleLeft className="h-4 w-4 text-navy-blue" />
 								<p className="text-sm font-medium sidebar-gradient-text">
 									Feature flags
 								</p>
@@ -224,7 +224,7 @@ export default function SystemSettingsPage() {
 						<div className="glass-card-cap" />
 						<CardContent className="p-4 sm:p-6 bg-slate-50 space-y-4">
 							<div className="flex items-center gap-2 mb-2">
-								<Shield className="h-4 w-4 text-[#0f5384]" />
+								<Shield className="h-4 w-4 text-navy-blue" />
 								<p className="text-sm font-medium sidebar-gradient-text">
 									Security defaults
 								</p>
@@ -267,7 +267,7 @@ export default function SystemSettingsPage() {
 						<div className="glass-card-cap" />
 						<CardContent className="p-4 sm:p-6 bg-slate-50 space-y-4">
 							<div className="flex items-center gap-2 mb-2">
-								<Link2 className="h-4 w-4 text-[#0f5384]" />
+								<Link2 className="h-4 w-4 text-navy-blue" />
 								<p className="text-sm font-medium sidebar-gradient-text">
 									Integrations overview
 								</p>

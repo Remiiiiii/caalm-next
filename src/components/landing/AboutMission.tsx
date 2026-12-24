@@ -571,7 +571,7 @@ export default function AboutMission() {
 								{/* Text content area */}
 								<div className="p-6 sm:p-8 flex-1">
 									<div className="mb-4 inline-flex h-10 w-10 items-center justify-center rounded-xl bg-gradient-to-br from-[#00C1CB]/15 via-[#0E638F]/10 to-[#162768]/10 border border-slate-200/60 shadow-sm">
-										<bullet.icon className="h-5 w-5 text-[#0f5384]" />
+										<bullet.icon className="h-5 w-5 text-navy-blue" />
 									</div>
 									<h3 className="text-lg font-semibold sidebar-gradient-text mb-2">
 										{bullet.title}
@@ -596,13 +596,13 @@ export default function AboutMission() {
 				>
 					<Link
 						href="/privacy"
-						className="text-[#0f5384] underline underline-offset-4 hover:opacity-80 transition-opacity"
+						className="text-navy-blue underline underline-offset-4 hover:opacity-80 transition-opacity"
 					>
 						Privacy policy
 					</Link>
 					<a
 						href="#faq"
-						className="text-[#0f5384] underline underline-offset-4 hover:opacity-80 transition-opacity"
+						className="text-navy-blue underline underline-offset-4 hover:opacity-80 transition-opacity"
 					>
 						Security FAQ
 					</a>

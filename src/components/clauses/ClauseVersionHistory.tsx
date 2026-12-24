@@ -137,7 +137,7 @@ export function ClauseVersionHistory({
 		return (
 			<section className="space-y-3">
 				<div className="flex items-center gap-2">
-					<History className="h-4 w-4 text-[#0f5384]" />
+					<History className="h-4 w-4 text-navy-blue" />
 					<h3 className="text-sm font-medium sidebar-gradient-text">
 						Version history
 					</h3>

@@ -161,7 +161,7 @@ export function NegotiationCommentThread({
 		<aside className="flex h-full max-h-[40vh] min-h-0 w-full shrink-0 flex-col border-l border-slate-200 bg-white xl:max-h-none xl:w-[26rem]">
 			<div className="shrink-0 border-b border-slate-200 px-4 pt-3">
 				<div className="flex items-center gap-2">
-					<MessageSquare className="h-4 w-4 text-[#0f5384]" />
+					<MessageSquare className="h-4 w-4 text-navy-blue" />
 					<p className="text-sm font-medium sidebar-gradient-text">Comments</p>
 				</div>
 				<div className="mt-2 flex gap-4">
@@ -433,14 +433,14 @@ export function NegotiationCommentThread({
 					{allowInternalToggle ? (
 						<label
 							className={cn(
-								"inline-flex w-full cursor-pointer items-center gap-2 rounded-md border border-blue/20 bg-blue/10 px-2.5 py-1.5 text-xs text-[#0f5384] transition-colors duration-200",
+								"inline-flex w-full cursor-pointer items-center gap-2 rounded-md border border-blue/20 bg-blue/10 px-2.5 py-1.5 text-xs text-navy-blue transition-colors duration-200",
 								!hasParagraph && "pointer-events-none opacity-50",
 								internal && "border-blue/30 bg-blue/15",
 							)}
 						>
 							<input
 								type="checkbox"
-								className="h-3.5 w-3.5 shrink-0 accent-[#0f5384]"
+								className="h-3.5 w-3.5 shrink-0 accent-navy-blue"
 								checked={internal}
 								disabled={!hasParagraph}
 								onChange={(event) => setInternal(event.target.checked)}

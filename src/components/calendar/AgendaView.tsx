@@ -88,7 +88,7 @@ export function AgendaView({
 					<div
 						className={cn(
 							"w-16 shrink-0 text-center",
-							isToday(date) && "text-[#0f5384]",
+							isToday(date) && "text-navy-blue",
 						)}
 					>
 						<div className="text-xs font-medium uppercase text-slate-500">

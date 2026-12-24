@@ -181,7 +181,7 @@ export function TasksDataTable({
 							DATA_TABLE_BODY_ROW_CLICKABLE,
 							"group bg-transparent",
 							selectedIds.has(task.$id) &&
-								"bg-blue/10 hover:bg-blue/10 shadow-none [&>td:first-child]:relative [&>td:first-child]:before:absolute [&>td:first-child]:before:inset-y-0 [&>td:first-child]:before:left-0 [&>td:first-child]:before:w-0.5 [&>td:first-child]:before:bg-[#0f5384]",
+								"bg-blue/10 hover:bg-blue/10 shadow-none [&>td:first-child]:relative [&>td:first-child]:before:absolute [&>td:first-child]:before:inset-y-0 [&>td:first-child]:before:left-0 [&>td:first-child]:before:w-0.5 [&>td:first-child]:before:bg-navy-blue",
 						)}
 						onClick={() => onOpen(task)}
 					>
@@ -206,7 +206,7 @@ export function TasksDataTable({
 									</p>
 									{task.createdViaAssistant ? (
 										<span
-											className="inline-flex items-center gap-0.5 text-[10px] font-medium text-[#0f5384]"
+											className="inline-flex items-center gap-0.5 text-[10px] font-medium text-navy-blue"
 											title={
 												task.requestedByName
 													? `Requested by ${task.requestedByName}`

@@ -138,7 +138,7 @@ export function CounterpartyInviteDialog({
 				<>
 					<p className="mr-auto flex min-w-0 flex-1 items-start gap-2 text-xs text-slate-600">
 						<Info
-							className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[#0f5384]"
+							className="mt-0.5 h-3.5 w-3.5 shrink-0 text-navy-blue"
 							aria-hidden
 						/>
 						<span>
@@ -264,7 +264,7 @@ export function CounterpartyInviteDialog({
 										</div>
 										<button
 											type="button"
-											className="cursor-pointer rounded-full p-1 text-slate-500 transition-colors hover:bg-blue/10 hover:text-slate-700 focus-visible:ring-2 focus-visible:ring-[#0f5384]/40"
+											className="cursor-pointer rounded-full p-1 text-slate-500 transition-colors hover:bg-blue/10 hover:text-slate-700 focus-visible:ring-2 focus-visible:ring-navy-blue/40"
 											aria-label={`Remove ${item.name}`}
 											onClick={() => {
 												setInvitees((current) =>
@@ -305,7 +305,7 @@ export function CounterpartyInviteDialog({
 													onClick={() => void handleCopyLink()}
 													className={cn(
 														"shrink-0 rounded p-1.5 text-slate-500 cursor-pointer transition-colors duration-200",
-														"hover:text-[#0f5384] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0f5384]/40",
+														"hover:text-navy-blue focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-navy-blue/40",
 														copied && "text-green",
 													)}
 													aria-label={copied ? "Link copied" : "Copy link"}

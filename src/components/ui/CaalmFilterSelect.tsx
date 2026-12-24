@@ -96,7 +96,7 @@ export function CaalmFilterSelect<T extends string>({
 							{opt.label}
 						</span>
 						{opt.value === value && !triggerLabel ? (
-							<Check className="h-4 w-4 text-[#0f5384]" aria-hidden />
+							<Check className="h-4 w-4 text-navy-blue" aria-hidden />
 						) : null}
 					</DropdownMenuItem>
 				))}

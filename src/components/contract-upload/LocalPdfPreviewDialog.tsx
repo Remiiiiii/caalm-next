@@ -110,7 +110,7 @@ export default function LocalPdfPreviewDialog({
 				<div className="shrink-0 border-b border-slate-200 bg-linear-to-r from-blue-50 to-indigo-50 py-4">
 					<div className="flex items-center justify-between gap-3 px-6">
 						<div className="flex min-w-0 items-center gap-3">
-							<FileText className="h-5 w-5 shrink-0 text-[#0f5384]" />
+							<FileText className="h-5 w-5 shrink-0 text-navy-blue" />
 							<h2 className="truncate text-xl font-semibold sidebar-gradient-text">
 								{fileName || "Document preview"}
 							</h2>

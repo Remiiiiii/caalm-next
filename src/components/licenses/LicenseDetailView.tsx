@@ -104,7 +104,7 @@ export default function LicenseDetailView({
 		<div className="space-y-6">
 			<div className="flex items-start gap-3 p-4 bg-white rounded-lg border border-slate-200 shadow-sm">
 				<div className="flex h-12 w-12 flex-shrink-0 items-center justify-center rounded-lg bg-slate-100">
-					<Key className="h-6 w-6 text-[#0f5384]" />
+					<Key className="h-6 w-6 text-navy-blue" />
 				</div>
 				<div className="min-w-0 flex-1">
 					<p className="text-slate-700 font-semibold break-words">
@@ -130,7 +130,7 @@ export default function LicenseDetailView({
 					className="bg-white rounded-lg border border-slate-200 px-4 shadow-sm"
 				>
 					<AccordionTrigger className="flex items-center gap-2 text-sm font-semibold text-slate-700 hover:no-underline py-4">
-						<FileText className="w-4 h-4 text-[#0f5384]" />
+						<FileText className="w-4 h-4 text-navy-blue" />
 						File Information
 					</AccordionTrigger>
 					<AccordionContent>
@@ -156,7 +156,7 @@ export default function LicenseDetailView({
 					className="bg-white rounded-lg border border-slate-200 px-4 shadow-sm"
 				>
 					<AccordionTrigger className="flex items-center gap-2 text-sm font-semibold text-slate-700 hover:no-underline py-4">
-						<FileText className="w-4 h-4 text-[#0f5384]" />
+						<FileText className="w-4 h-4 text-navy-blue" />
 						License Information
 					</AccordionTrigger>
 					<AccordionContent>

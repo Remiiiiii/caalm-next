@@ -41,7 +41,7 @@ function EmptyTab({
 }) {
 	return (
 		<div className="flex flex-col items-center justify-center py-12 text-center">
-			<Icon className="h-8 w-8 text-[#0f5384]" />
+			<Icon className="h-8 w-8 text-navy-blue" />
 			<p className="mt-3 text-sm font-medium text-slate-700">{title}</p>
 			<p className="mt-1 max-w-md text-xs text-slate-600">{message}</p>
 		</div>
@@ -84,7 +84,7 @@ export function ConstituentProfile({
 			<div className="mb-4 flex w-full items-center justify-start gap-4 self-start">
 				<Link
 					href="/constituents"
-					className="inline-flex items-center gap-2 text-sm font-medium text-[#0f5384] hover:underline"
+					className="inline-flex items-center gap-2 text-sm font-medium text-navy-blue hover:underline"
 				>
 					<ArrowLeft className="h-4 w-4" />
 					Constituents
@@ -133,19 +133,19 @@ export function ConstituentProfile({
 					</p>
 					<div className="grid grid-cols-2 gap-6">
 						<div className="flex items-start gap-3">
-							<Mail className="mt-0.5 h-4 w-4 shrink-0 text-[#0f5384]" />
+							<Mail className="mt-0.5 h-4 w-4 shrink-0 text-navy-blue" />
 							<Field label="Email" value={constituent.email} />
 						</div>
 						<div className="flex items-start gap-3">
-							<Phone className="mt-0.5 h-4 w-4 shrink-0 text-[#0f5384]" />
+							<Phone className="mt-0.5 h-4 w-4 shrink-0 text-navy-blue" />
 							<Field label="Phone" value={constituent.phone} />
 						</div>
 						<div className="flex items-start gap-3 col-span-2">
-							<MapPin className="mt-0.5 h-4 w-4 shrink-0 text-[#0f5384]" />
+							<MapPin className="mt-0.5 h-4 w-4 shrink-0 text-navy-blue" />
 							<Field label="Address" value={address} />
 						</div>
 						<div className="flex items-start gap-3">
-							<User className="mt-0.5 h-4 w-4 shrink-0 text-[#0f5384]" />
+							<User className="mt-0.5 h-4 w-4 shrink-0 text-navy-blue" />
 							<Field
 								label="Type"
 								value={constituentTypeLabel(constituent.type)}

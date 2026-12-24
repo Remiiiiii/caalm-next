@@ -31,7 +31,7 @@ export function RoadmapBranchRow({ branch }: Props) {
 
 	return (
 		<div className="text-xs text-slate-600 tabular-nums flex items-center gap-1.5 min-w-0">
-			<GitBranch className="h-3.5 w-3.5 text-[#0f5384] shrink-0" aria-hidden />
+			<GitBranch className="h-3.5 w-3.5 text-navy-blue shrink-0" aria-hidden />
 			<span className="min-w-0 truncate">{branch}</span>
 			<TooltipProvider>
 				<Tooltip open={copied}>
@@ -41,7 +41,7 @@ export function RoadmapBranchRow({ branch }: Props) {
 							onClick={() => void handleCopy()}
 							className={cn(
 								"shrink-0 rounded p-0.5 text-slate-500 cursor-pointer transition-colors duration-200",
-								"hover:text-[#0f5384] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0f5384]/40",
+								"hover:text-navy-blue focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-navy-blue/40",
 								copied && "text-green",
 							)}
 							aria-label={copied ? "Branch copied" : "Copy branch name"}

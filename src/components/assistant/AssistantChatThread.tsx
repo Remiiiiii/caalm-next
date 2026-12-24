@@ -94,7 +94,7 @@ export default function AssistantChatThread({
 					</div>
 					<div className="space-y-3">
 						<p className="flex items-center justify-center gap-2 text-sm text-slate-600">
-							<HelpCircle className="h-4 w-4 text-[#0f5384]" />
+							<HelpCircle className="h-4 w-4 text-navy-blue" />
 							Try a quick prompt:
 						</p>
 						<div className="flex flex-wrap justify-center gap-2">
@@ -185,7 +185,7 @@ export default function AssistantChatThread({
 												padding: "10px 14px",
 												borderRadius: "16px 4px 16px 16px",
 												lineHeight: "20px",
-												background: "#0f5384",
+												background: "var(--color-navy-blue)",
 											}
 										: undefined
 								}
@@ -326,7 +326,7 @@ export default function AssistantChatThread({
 										onClick={() =>
 											void assistant.retryFailedMessage(message.id)
 										}
-										className="cursor-pointer text-xs font-semibold text-[#0f5384] hover:underline disabled:cursor-not-allowed disabled:opacity-50"
+										className="cursor-pointer text-xs font-semibold text-navy-blue hover:underline disabled:cursor-not-allowed disabled:opacity-50"
 									>
 										Retry
 									</button>

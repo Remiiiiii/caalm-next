@@ -72,7 +72,7 @@ Loading: spinner **Loading permissions…**
 - Helper: "Pick a job-shaped starting point, then fine-tune permissions below."
 - Grid: 1 col, `sm:2`, `lg:3`
 - Each template is a `<button>` card: name, description, permission count in `#0f5384`
-- Selected: `border-[#0f5384] ring-1 ring-[#0f5384]/30`
+- Selected: `border-navy-blue ring-1 ring-navy-blue/30`
 - Idle: `border-white/40 bg-white/40`, hover `border-blue-300 bg-blue-50`
 - Default selected: **Blank role**
 

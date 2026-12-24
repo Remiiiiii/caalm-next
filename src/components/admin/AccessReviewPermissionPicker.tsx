@@ -250,7 +250,7 @@ export function AccessReviewPermissionPicker({
 										className={cn(
 											"flex w-full shrink-0 items-center gap-1.5 rounded-sm px-2 py-1.5 text-xs font-medium transition-all duration-200",
 											active
-												? "bg-white text-[#0f5384] shadow-sm"
+												? "bg-white text-navy-blue shadow-sm"
 												: "text-slate-600 hover:bg-white hover:text-slate-700 hover:shadow-sm",
 											dimmed && "opacity-50",
 										)}

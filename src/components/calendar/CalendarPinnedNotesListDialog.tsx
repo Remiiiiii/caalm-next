@@ -71,12 +71,12 @@ export function CalendarPinnedNotesListDialog({
 								e.currentTarget.blur();
 								onSelectNote(note);
 							}}
-							className={`group flex w-full cursor-pointer items-stretch gap-3 rounded-lg px-3 py-3 text-left outline-none transition-all duration-200 hover:bg-blue-50/80 focus-visible:ring-2 focus-visible:ring-[#0f5384]/40 ${
+							className={`group flex w-full cursor-pointer items-stretch gap-3 rounded-lg px-3 py-3 text-left outline-none transition-all duration-200 hover:bg-blue-50/80 focus-visible:ring-2 focus-visible:ring-navy-blue/40 ${
 								!isLast ? "border-b border-slate-200" : ""
 							}`}
 						>
 							<div
-								className="w-1 shrink-0 self-stretch rounded-full bg-transparent transition-colors group-hover:bg-[#0f5384]"
+								className="w-1 shrink-0 self-stretch rounded-full bg-transparent transition-colors group-hover:bg-navy-blue"
 								aria-hidden
 							/>
 							<span className="w-16 shrink-0 pt-0.5 text-xs font-medium tabular-nums text-slate-600">
@@ -98,7 +98,7 @@ export function CalendarPinnedNotesListDialog({
 									</p>
 								)}
 							</div>
-							<ChevronRight className="mt-1 h-4 w-4 shrink-0 text-slate-300 transition-colors group-hover:text-[#0f5384]" />
+							<ChevronRight className="mt-1 h-4 w-4 shrink-0 text-slate-300 transition-colors group-hover:text-navy-blue" />
 						</button>
 					);
 				})}

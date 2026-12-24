@@ -80,7 +80,7 @@ export function AppDialog({
 		titleClassName ??
 		(isDestructive
 			? "text-[15.5px] font-bold leading-tight tracking-tight text-red"
-			: "text-[15.5px] font-bold leading-tight tracking-tight text-[#0f5384]");
+			: "text-[15.5px] font-bold leading-tight tracking-tight text-navy-blue");
 
 	const closeButton = (
 		<button
@@ -88,7 +88,7 @@ export function AppDialog({
 			className={cn(
 				"flex h-7 w-7 shrink-0 cursor-pointer items-center justify-center rounded-md text-slate-500 transition-colors duration-200",
 				"hover:bg-black/[.05] hover:text-slate-700",
-				"focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0f5384]/40",
+				"focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-navy-blue/40",
 				"disabled:pointer-events-none disabled:opacity-50",
 			)}
 			aria-label="Close"
@@ -127,7 +127,7 @@ export function AppDialog({
 						"flex h-[34px] w-[34px] shrink-0 items-center justify-center rounded-[9px] border bg-white",
 						isDestructive
 							? "border-red/20 text-red"
-							: "border-[#0f5384]/15 text-[#0f5384]",
+							: "border-navy-blue/15 text-navy-blue",
 					)}
 					aria-hidden="true"
 				>

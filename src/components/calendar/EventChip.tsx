@@ -56,7 +56,7 @@ export function EventChip({
 			className={cn(
 				"w-full text-left rounded cursor-pointer transition-all duration-200 border-l-4",
 				compact ? "px-1.5 py-1" : "px-2 py-1.5",
-				"focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0f5384]/40",
+				"focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-navy-blue/40",
 				className,
 			)}
 			style={{

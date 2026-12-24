@@ -127,7 +127,7 @@ export function PracticeInterviewSetup({
 											className={cn(
 												"text-sm",
 												isSelected
-													? "font-semibold text-[#0f5384]"
+													? "font-semibold text-navy-blue"
 													: "text-slate-500",
 											)}
 										>
@@ -143,7 +143,7 @@ export function PracticeInterviewSetup({
 						<p className="text-xs font-semibold uppercase tracking-wide text-slate-500">
 							What to expect
 						</p>
-						<p className="mt-1 font-semibold text-[#0f5384]">
+						<p className="mt-1 font-semibold text-navy-blue">
 							{selected.label}
 						</p>
 						<p className="mt-1 text-sm text-slate-600">{selected.desc}</p>
@@ -151,7 +151,7 @@ export function PracticeInterviewSetup({
 				</CardContent>
 			</Card>
 
-			<div className="relative min-w-70 flex-1 basis-105 overflow-hidden rounded-3xl bg-[linear-gradient(135deg,#0aa8c2_0%,#0f5384_55%,#0a2f52_100%)] p-6">
+			<div className="relative min-w-70 flex-1 basis-105 overflow-hidden rounded-3xl bg-[linear-gradient(135deg,#0aa8c2_0%,var(--color-navy-blue)_55%,#0a2f52_100%)] p-6">
 				<GridOverlay opacity={0.65} />
 				<div className="relative z-[2] flex h-full flex-col items-center justify-center gap-4 text-center">
 					<div className="relative">
