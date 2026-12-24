@@ -9,6 +9,7 @@ import {
 import { useEffect, useMemo, useRef, useState } from "react";
 import { CapEvidenceStrip } from "@/components/audit-upload/CapEvidenceStrip";
 import { AppDialog } from "@/components/ui/app-dialog";
+import { PendingActionLabel } from "@/components/ui/busy-icon";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import { requiresCloseEvidence } from "@/lib/audit-upload/caps";
@@ -127,8 +128,12 @@ export function CloseCorrectiveActionDialog({
 						disabled={saveDisabled}
 						onClick={() => void handleSave()}
 					>
-						<SaveCheck className="h-4 w-4" />
-						Save & close
+						<PendingActionLabel
+							pending={busy || submitting}
+							idleIcon={SaveCheck}
+							idleLabel="Save & close"
+							pendingLabel="Saving…"
+						/>
 					</Button>
 				</>
 			}

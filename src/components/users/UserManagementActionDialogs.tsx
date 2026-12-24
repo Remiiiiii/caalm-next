@@ -261,7 +261,7 @@ export function UserManagementActionDialogs({
 							) : (
 								<Eye className="h-4 w-4" />
 							)}
-							View as {user.fullName}
+							{busy ? "Starting…" : `View as ${user.fullName}`}
 						</Button>
 					</div>
 				}
@@ -348,7 +348,7 @@ export function UserManagementActionDialogs({
 							) : (
 								<Save className="h-4 w-4" />
 							)}
-							Save
+							{busy ? "Saving…" : "Save"}
 						</Button>
 					</>
 				}
@@ -518,7 +518,7 @@ export function UserManagementActionDialogs({
 							) : (
 								<Save className="h-4 w-4" />
 							)}
-							Update role
+							{busy ? "Updating…" : "Update role"}
 						</Button>
 					</>
 				}
@@ -597,7 +597,11 @@ export function UserManagementActionDialogs({
 							) : (
 								<Trash2 className="h-4 w-4" aria-hidden />
 							)}
-							{isBulk ? "Delete users" : "Delete user"}
+							{busy
+								? "Deleting…"
+								: isBulk
+									? "Delete users"
+									: "Delete user"}
 						</Button>
 					</>
 				}
@@ -721,7 +725,13 @@ export function UserManagementActionDialogs({
 							) : (
 								<Power className="h-4 w-4" />
 							)}
-							{isSuspended ? "Reactivate" : "Deactivate"}
+							{busy
+								? isSuspended
+									? "Reactivating…"
+									: "Deactivating…"
+								: isSuspended
+									? "Reactivate"
+									: "Deactivate"}
 						</Button>
 					</>
 				}
@@ -786,7 +796,11 @@ export function UserManagementActionDialogs({
 							className="btn-primary cursor-pointer px-3 sm:px-4"
 						>
 							{busy ? <Loader2 className="h-4 w-4 animate-spin" /> : null}
-							{cfg.confirm}
+							{busy
+								? action === "reset"
+									? "Sending…"
+									: "Revoking…"
+								: cfg.confirm}
 						</Button>
 					</>
 				}

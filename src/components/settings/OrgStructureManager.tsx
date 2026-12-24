@@ -14,6 +14,7 @@ import {
 import { useCallback, useMemo, useState } from "react";
 import useSWR from "swr";
 import { PermissionGate } from "@/components/PermissionGate";
+import { BusyIcon, PendingActionLabel } from "@/components/ui/busy-icon";
 import { Button } from "@/components/ui/button";
 import { CardContent, Card as GlassCard } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
@@ -354,8 +355,12 @@ export function OrgStructureManager({
 								disabled={busy}
 								onClick={seedDefaults}
 							>
-								<RefreshCw className="h-4 w-4" />
-								Seed defaults
+								<PendingActionLabel
+									pending={busy}
+									idleIcon={RefreshCw}
+									idleLabel="Seed defaults"
+									pendingLabel="Seeding…"
+								/>
 							</Button>
 						</PermissionGate>
 					</div>
@@ -418,7 +423,7 @@ export function OrgStructureManager({
 														aria-label={`Archive ${dept.name}`}
 														title="Archive: hide from pickers. Blocked if users still use this unit as primary."
 													>
-														<Archive className="h-4 w-4" />
+														<BusyIcon busy={busy} icon={Archive} />
 													</Button>
 												) : (
 													<Button
@@ -431,7 +436,7 @@ export function OrgStructureManager({
 														aria-label={`Restore ${dept.name}`}
 														title="Restore: show again in invite and user pickers."
 													>
-														<ArchiveRestore className="h-4 w-4" />
+														<BusyIcon busy={busy} icon={ArchiveRestore} />
 													</Button>
 												)
 											) : null}
@@ -459,7 +464,11 @@ export function OrgStructureManager({
 																		aria-label={`Archive ${child.name}`}
 																		title="Archive: hide from pickers. Blocked if users still use this unit as primary."
 																	>
-																		<Archive className="h-3.5 w-3.5" />
+																		<BusyIcon
+																			busy={busy}
+																			icon={Archive}
+																			className="h-3.5 w-3.5"
+																		/>
 																	</Button>
 																) : (
 																	<Button
@@ -472,7 +481,11 @@ export function OrgStructureManager({
 																		aria-label={`Restore ${child.name}`}
 																		title="Restore: show again in invite and user pickers."
 																	>
-																		<ArchiveRestore className="h-3.5 w-3.5" />
+																		<BusyIcon
+																			busy={busy}
+																			icon={ArchiveRestore}
+																			className="h-3.5 w-3.5"
+																		/>
 																	</Button>
 																)
 															) : null}
@@ -505,8 +518,12 @@ export function OrgStructureManager({
 										disabled={busy || !deptName.trim()}
 										onClick={addDepartment}
 									>
-										<Plus className="h-4 w-4" />
-										Add
+										<PendingActionLabel
+											pending={busy}
+											idleIcon={Plus}
+											idleLabel="Add"
+											pendingLabel="Adding…"
+										/>
 									</Button>
 								</div>
 								<p className="text-xs text-slate-500">
@@ -546,8 +563,12 @@ export function OrgStructureManager({
 										disabled={busy || !divName.trim() || !parentDeptId}
 										onClick={addDivision}
 									>
-										<Plus className="h-4 w-4" />
-										Add
+										<PendingActionLabel
+											pending={busy}
+											idleIcon={Plus}
+											idleLabel="Add"
+											pendingLabel="Adding…"
+										/>
 									</Button>
 								</div>
 							</div>
@@ -590,7 +611,11 @@ export function OrgStructureManager({
 										aria-label={`Restore ${cc.name}`}
 										title="Restore cost center"
 									>
-										<ArchiveRestore className="h-3.5 w-3.5" />
+										<BusyIcon
+											busy={busy}
+											icon={ArchiveRestore}
+											className="h-3.5 w-3.5"
+										/>
 									</Button>
 								) : null}
 							</li>
@@ -626,8 +651,12 @@ export function OrgStructureManager({
 									disabled={busy || !ccCode.trim() || !ccName.trim()}
 									onClick={addCostCenter}
 								>
-									<Plus className="h-4 w-4" />
-									Add cost center
+									<PendingActionLabel
+										pending={busy}
+										idleIcon={Plus}
+										idleLabel="Add cost center"
+										pendingLabel="Adding…"
+									/>
 								</Button>
 							</div>
 						</div>

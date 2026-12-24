@@ -110,7 +110,7 @@ export function EffectivePermissionsPanel({
 								data.roles.map((role) => (
 									<span
 										key={role.roleId}
-										className="caalm-pill border-blue/30 bg-blue/10 text-blueInk"
+										className="caalm-pill border-blue/30 bg-blue/10 text-navy-blue"
 									>
 										{role.roleName}
 									</span>

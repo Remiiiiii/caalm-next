@@ -274,7 +274,7 @@ export default function MyAccessPanel() {
 									asChild
 									className="primary-btn px-3 sm:px-4 cursor-pointer"
 								>
-									<Link href="/dashboard/admin/roles">
+									<Link href="/settings/roles">
 										Manage roles
 										<ChevronRight className="h-4 w-4" />
 									</Link>

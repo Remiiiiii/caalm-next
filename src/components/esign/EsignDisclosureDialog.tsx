@@ -1,6 +1,6 @@
 "use client";
 
-import { PenLine } from "lucide-react";
+import { Loader2, PenLine } from "lucide-react";
 import Link from "next/link";
 import { AppDialog } from "@/components/ui/app-dialog";
 import { Button } from "@/components/ui/button";
@@ -45,8 +45,12 @@ export function EsignDisclosureDialog({
 						onClick={onConfirm}
 						disabled={submitting}
 					>
-						<PenLine className="h-4 w-4" />
-						{submitting ? "Signing..." : "Sign"}
+						{submitting ? (
+							<Loader2 className="h-4 w-4 animate-spin" />
+						) : (
+							<PenLine className="h-4 w-4" />
+						)}
+						{submitting ? "Signing…" : "Sign"}
 					</Button>
 				</>
 			}

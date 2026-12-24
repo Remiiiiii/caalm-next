@@ -16,6 +16,7 @@ import {
 import type React from "react";
 import { useCallback, useEffect, useState } from "react";
 import { Badge } from "@/components/ui/badge";
+import { PendingActionLabel } from "@/components/ui/busy-icon";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { AppDialog } from "@/components/ui/app-dialog";
@@ -79,6 +80,7 @@ export const SharedCalendarManager: React.FC<SharedCalendarManagerProps> = ({
 		null,
 	);
 	const [isDeleting, setIsDeleting] = useState(false);
+	const [isUpdating, setIsUpdating] = useState(false);
 	const [isDeleteCalendarDialogOpen, setIsDeleteCalendarDialogOpen] =
 		useState(false);
 	const [calendarToDelete, setCalendarToDelete] =
@@ -499,6 +501,7 @@ export const SharedCalendarManager: React.FC<SharedCalendarManagerProps> = ({
 			return;
 		}
 
+		setIsUpdating(true);
 		try {
 			const response = await fetch(
 				`/api/calendar/shared/${calendarToEdit.$id}`,
@@ -541,6 +544,8 @@ export const SharedCalendarManager: React.FC<SharedCalendarManagerProps> = ({
 				description: "Failed to update shared calendar",
 				variant: "destructive",
 			});
+		} finally {
+			setIsUpdating(false);
 		}
 	};
 
@@ -902,10 +907,14 @@ export const SharedCalendarManager: React.FC<SharedCalendarManagerProps> = ({
 							type="button"
 							className="btn-primary"
 							onClick={handleUpdateCalendar}
-							disabled={!editFormData.name.trim()}
+							disabled={isUpdating || !editFormData.name.trim()}
 						>
-							<Check className="h-4 w-4" />
-							Update Calendar
+							<PendingActionLabel
+								pending={isUpdating}
+								idleIcon={Check}
+								idleLabel="Update Calendar"
+								pendingLabel="Updating…"
+							/>
 						</Button>
 					</>
 				}

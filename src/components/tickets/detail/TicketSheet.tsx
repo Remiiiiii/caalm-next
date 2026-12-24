@@ -5,10 +5,12 @@ import {
 	ChevronUp,
 	ExternalLink,
 	Info,
+	Loader2,
 	RefreshCw,
 	UserPlus,
 	Zap,
 } from "lucide-react";
+import { PendingActionLabel } from "@/components/ui/busy-icon";
 import { Button } from "@/components/ui/button";
 import {
 	Sheet,
@@ -83,7 +85,7 @@ export function TicketSheet({
 	/** Shown only while no fix agent is running. */
 	canStartAgent: boolean;
 	agentStartLabel: string;
-	onStartFixAgent: () => void;
+	onStartFixAgent: () => void | Promise<void>;
 }) {
 	const { open, setOpen } = useTicketSheet();
 	const lane = resolveTicketLane(ticket);
@@ -134,8 +136,12 @@ export function TicketSheet({
 									disabled={busy}
 									onClick={() => onAction("claim")}
 								>
-									<UserPlus className="h-4 w-4" aria-hidden />
-									{busy ? "Working…" : "Claim ticket"}
+									<PendingActionLabel
+										pending={busy}
+										idleIcon={UserPlus}
+										idleLabel="Claim ticket"
+										pendingLabel="Claiming…"
+									/>
 								</Button>
 							) : null}
 							{showClose ? (
@@ -146,8 +152,12 @@ export function TicketSheet({
 									disabled={busy}
 									onClick={() => onAction("close")}
 								>
-									<CheckCircle2 className="h-4 w-4" aria-hidden />
-									{busy ? "Working…" : "Mark resolved"}
+									<PendingActionLabel
+										pending={busy}
+										idleIcon={CheckCircle2}
+										idleLabel="Mark resolved"
+										pendingLabel="Resolving…"
+									/>
 								</Button>
 							) : null}
 							{showEscalate ? (
@@ -158,8 +168,12 @@ export function TicketSheet({
 									disabled={busy}
 									onClick={() => onAction("escalate")}
 								>
-									<ChevronUp className="h-4 w-4" aria-hidden />
-									{busy ? "Working…" : "Escalate"}
+									<PendingActionLabel
+										pending={busy}
+										idleIcon={ChevronUp}
+										idleLabel="Escalate"
+										pendingLabel="Escalating…"
+									/>
 								</Button>
 							) : null}
 						</div>
@@ -267,11 +281,16 @@ export function TicketSheet({
 							variant="brand"
 							disabled={busy}
 							onClick={() => {
-								setOpen(false);
-								onStartFixAgent();
+								void Promise.resolve(onStartFixAgent()).finally(() =>
+									setOpen(false),
+								);
 							}}
 						>
-							<Zap className="h-3 w-3" aria-hidden />
+							{busy ? (
+								<Loader2 className="h-3 w-3 animate-spin" aria-hidden />
+							) : (
+								<Zap className="h-3 w-3" aria-hidden />
+							)}
 							{agentStartLabel}
 						</Button>
 					</div>

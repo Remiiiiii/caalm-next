@@ -8,6 +8,7 @@ import ApprovalsMobileList from "@/components/approvals/ApprovalsMobileList";
 import { useApprovalsView } from "@/components/approvals/ApprovalsViewContext";
 import FormattedDateTime from "@/components/FormattedDateTime";
 import { Badge } from "@/components/ui/badge";
+import { PendingActionLabel } from "@/components/ui/busy-icon";
 import { Button } from "@/components/ui/button";
 import {
 	CaalmDataTable,
@@ -355,7 +356,11 @@ export default function ApprovalsTable({
 												disabled={busyId === item.id}
 												onClick={() => quickApprove(item)}
 											>
-												Approve
+												<PendingActionLabel
+													pending={busyId === item.id}
+													idleLabel="Approve"
+													pendingLabel="Approving…"
+												/>
 											</Button>
 										)}
 								</div>

@@ -1,6 +1,13 @@
 "use client";
 
-import { Clapperboard, Minimize2, PhoneOff, User, Video } from "lucide-react";
+import {
+	Clapperboard,
+	Loader2,
+	Minimize2,
+	PhoneOff,
+	User,
+	Video,
+} from "lucide-react";
 import { type DragEvent, useState } from "react";
 import { createPortal } from "react-dom";
 import { formatPracticeElapsed } from "@/components/audit-lab/PracticeChrome";
@@ -48,11 +55,13 @@ export function VoiceInterviewPanel({
 	const [anonymizeAudio, setAnonymizeAudio] = useState(true);
 	// User must actively tick this; unlike voice anonymization it does not default on.
 	const [consentChecked, setConsentChecked] = useState(false);
+	const [startingInterview, setStartingInterview] = useState(false);
 	const [showTranscript, setShowTranscript] = useState(true);
 	const [captionsOn, setCaptionsOn] = useState(true);
 	const [showReconsent, setShowReconsent] = useState(false);
 	const [pendingAnonymize, setPendingAnonymize] = useState(true);
 	const [isStageDragOver, setIsStageDragOver] = useState(false);
+	const [swappingMic, setSwappingMic] = useState(false);
 
 	const forceAnon = shouldForceAudioAnonymization(canViewPracticePii);
 	const effectiveAnonymize = forceAnon || anonymizeAudio;
@@ -95,26 +104,31 @@ export function VoiceInterviewPanel({
 
 	async function requestVoiceInterview() {
 		if (!sessionId) return;
-		const result = await call.prepareCall({
-			sessionId,
-			persona,
-			isFacilitator,
-			sessionMeta: {
-				title: selectedSession?.title,
-				department: selectedSession?.department,
-				framework: selectedSession?.framework,
-				auditorLabel: `Mock auditor · ${INTERVIEWER_PROFILES[persona].name}`,
-			},
-		});
-		if (!result.ok) {
-			toast({
-				title: "Voice interview",
-				description: result.error,
-				variant: "destructive",
+		setStartingInterview(true);
+		try {
+			const result = await call.prepareCall({
+				sessionId,
+				persona,
+				isFacilitator,
+				sessionMeta: {
+					title: selectedSession?.title,
+					department: selectedSession?.department,
+					framework: selectedSession?.framework,
+					auditorLabel: `Mock auditor · ${INTERVIEWER_PROFILES[persona].name}`,
+				},
 			});
-			return;
+			if (!result.ok) {
+				toast({
+					title: "Voice interview",
+					description: result.error,
+					variant: "destructive",
+				});
+				return;
+			}
+			setConsentChecked(false);
+		} finally {
+			setStartingInterview(false);
 		}
-		setConsentChecked(false);
 	}
 
 	function openVoiceAnonToggle() {
@@ -135,8 +149,13 @@ export function VoiceInterviewPanel({
 	 * re-prompt for consent" requirement.
 	 */
 	async function confirmReconsentAndSwapMic() {
-		await call.setAudioAnonymized(pendingAnonymize);
-		setShowReconsent(false);
+		setSwappingMic(true);
+		try {
+			await call.setAudioAnonymized(pendingAnonymize);
+			setShowReconsent(false);
+		} finally {
+			setSwappingMic(false);
+		}
 	}
 
 	function downloadTranscript() {
@@ -202,11 +221,17 @@ export function VoiceInterviewPanel({
 						<Button
 							type="button"
 							className="btn-primary"
-							disabled={!sessionId || call.phase === "consent"}
+							disabled={
+								!sessionId || call.phase === "consent" || startingInterview
+							}
 							onClick={() => void requestVoiceInterview()}
 						>
-							<Clapperboard className="h-4 w-4" aria-hidden />
-							Start interview
+							{startingInterview ? (
+								<Loader2 className="h-4 w-4 animate-spin" aria-hidden />
+							) : (
+								<Clapperboard className="h-4 w-4" aria-hidden />
+							)}
+							{startingInterview ? "Starting…" : "Start interview"}
 						</Button>
 					}
 				/>
@@ -501,9 +526,13 @@ export function VoiceInterviewPanel({
 													<Button
 														type="button"
 														className="btn-primary"
+														disabled={swappingMic}
 														onClick={() => void confirmReconsentAndSwapMic()}
 													>
-														Confirm change
+														{swappingMic ? (
+															<Loader2 className="h-4 w-4 animate-spin" />
+														) : null}
+														{swappingMic ? "Confirming…" : "Confirm change"}
 													</Button>
 													<Button
 														type="button"

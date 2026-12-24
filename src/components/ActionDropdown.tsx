@@ -427,7 +427,7 @@ const ActionDropdown = ({
 								) : (
 									<UserRoundCheck className="h-4 w-4" />
 								)}
-								Assign Contract
+								{isLoading ? "Assigning…" : "Assign Contract"}
 							</Button>
 						</>
 					}
@@ -663,7 +663,7 @@ const ActionDropdown = ({
 								) : (
 									<FolderPen className="h-4 w-4" />
 								)}
-								Rename
+								{isLoading ? "Renaming…" : "Rename"}
 							</Button>
 						</>
 					}
@@ -758,7 +758,7 @@ const ActionDropdown = ({
 								) : (
 									<Share2 className="h-4 w-4" />
 								)}
-								Share
+								{isLoading ? "Sharing…" : "Share"}
 							</Button>
 						</>
 					}

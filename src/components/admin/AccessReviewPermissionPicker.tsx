@@ -167,7 +167,7 @@ export function AccessReviewPermissionPicker({
 				</p>
 				<button
 					type="button"
-					className="text-sm font-medium text-blueInk hover:underline"
+					className="text-sm font-medium text-navy-blue hover:underline"
 					onClick={onRetry}
 				>
 					Try again
@@ -310,7 +310,7 @@ export function AccessReviewPermissionPicker({
 							<div className="flex shrink-0 items-center">
 								<button
 									type="button"
-									className="text-xs font-medium text-blueInk hover:underline"
+									className="text-xs font-medium text-navy-blue hover:underline"
 									onClick={() => setVisible(true)}
 								>
 									{searching
@@ -320,7 +320,7 @@ export function AccessReviewPermissionPicker({
 								<span className="mx-2 h-3 w-px bg-slate-300" aria-hidden />
 								<button
 									type="button"
-									className="text-xs font-medium text-blueInk hover:underline"
+									className="text-xs font-medium text-navy-blue hover:underline"
 									onClick={() => setVisible(false)}
 								>
 									Clear
@@ -338,7 +338,7 @@ export function AccessReviewPermissionPicker({
 									{searching ? (
 										<button
 											type="button"
-											className="text-sm font-medium text-blueInk hover:underline"
+											className="text-sm font-medium text-navy-blue hover:underline"
 											onClick={() => onQueryChange("")}
 										>
 											Clear search

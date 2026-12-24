@@ -23,6 +23,7 @@ import UserSearchPicker, {
 } from "@/components/admin/UserSearchPicker";
 import { AppDialog } from "@/components/ui/app-dialog";
 import Avatar from "@/components/ui/avatar";
+import { PendingActionLabel } from "@/components/ui/busy-icon";
 import { Button } from "@/components/ui/button";
 import {
 	CaalmDataTable,
@@ -258,7 +259,7 @@ const RoleDetail = ({ roleId }: { roleId: string }) => {
 	}, [loadRole, fetchPermissionsCatalog]);
 
 	useEffect(() => {
-		router.prefetch("/dashboard/admin/roles");
+		router.prefetch("/settings/roles");
 	}, [router]);
 
 	const requestSave = () => {
@@ -293,7 +294,7 @@ const RoleDetail = ({ roleId }: { roleId: string }) => {
 				throw new Error(data.error || "Failed to update role");
 			}
 			toast({ title: "Success", description: "Role updated successfully" });
-			router.push("/dashboard/admin/roles");
+			router.push("/settings/roles");
 		} finally {
 			setSaving(false);
 		}
@@ -484,7 +485,7 @@ const RoleDetail = ({ roleId }: { roleId: string }) => {
 				variant="ghost"
 				size="sm"
 				className="mb-4 shrink-0 text-slate-600 hover:text-slate-700 bg-white/20 backdrop-blur border border-white/40 hover:bg-white/30 transition-all duration-300"
-				onClick={() => router.push("/dashboard/admin/roles")}
+				onClick={() => router.push("/settings/roles")}
 			>
 				<ArrowLeft className="h-4 w-4" />
 				Back
@@ -497,7 +498,7 @@ const RoleDetail = ({ roleId }: { roleId: string }) => {
 							{readOnly ? role.name : "Edit role"}
 						</h1>
 						{role.isSystemRole ? (
-							<span className="caalm-pill bg-blue/10 text-blueInk border-blue/30">
+							<span className="caalm-pill bg-blue/10 text-navy-blue border-blue/30">
 								Default role
 							</span>
 						) : null}
@@ -640,8 +641,12 @@ const RoleDetail = ({ roleId }: { roleId: string }) => {
 								disabled={saveDisabled}
 								className="primary-btn w-full sm:w-auto sm:shrink-0"
 							>
-								<Save className="h-4 w-4" />
-								{saving ? "Saving…" : "Save changes"}
+								<PendingActionLabel
+									pending={saving}
+									idleIcon={Save}
+									idleLabel="Save changes"
+									pendingLabel="Saving…"
+								/>
 							</Button>
 						)}
 					</footer>
@@ -921,8 +926,12 @@ const RoleDetail = ({ roleId }: { roleId: string }) => {
 							onClick={addMember}
 							className="primary-btn px-3 sm:px-4"
 						>
-							<UserPlus className="h-4 w-4" />
-							{addingMember ? "Adding…" : "Add member"}
+							<PendingActionLabel
+								pending={addingMember}
+								idleIcon={UserPlus}
+								idleLabel="Add member"
+								pendingLabel="Adding…"
+							/>
 						</Button>
 					</>
 				}
@@ -986,8 +995,12 @@ const RoleDetail = ({ roleId }: { roleId: string }) => {
 							onClick={saveMemberExpiry}
 							className="primary-btn px-3 sm:px-4"
 						>
-							<Save className="h-4 w-4" />
-							{savingExpiry ? "Saving…" : "Save"}
+							<PendingActionLabel
+								pending={savingExpiry}
+								idleIcon={Save}
+								idleLabel="Save"
+								pendingLabel="Saving…"
+							/>
 						</Button>
 					</>
 				}

@@ -321,7 +321,7 @@ export default function ApprovalDecideSheet({
 										) : (
 											<X className="h-4 w-4" />
 										)}
-										Deny
+										{busy ? "Denying…" : "Deny"}
 									</Button>
 								) : (
 									<span />
@@ -334,7 +334,10 @@ export default function ApprovalDecideSheet({
 										disabled={busy}
 										onClick={() => handleDecision("changes_requested")}
 									>
-										Request changes
+										{busy ? (
+											<Loader2 className="h-4 w-4 animate-spin" />
+										) : null}
+										{busy ? "Requesting…" : "Request changes"}
 									</Button>
 									<Button
 										type="button"
@@ -347,7 +350,7 @@ export default function ApprovalDecideSheet({
 										) : (
 											<CheckCircle2 className="h-4 w-4" />
 										)}
-										Approve
+										{busy ? "Approving…" : "Approve"}
 									</Button>
 								</div>
 							</div>

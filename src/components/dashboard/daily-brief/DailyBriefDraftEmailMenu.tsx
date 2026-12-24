@@ -1,6 +1,6 @@
 "use client";
 
-import { Check, Mail } from "lucide-react";
+import { Check, Loader2, Mail } from "lucide-react";
 import Image from "next/image";
 import { useEffect, useMemo, useState } from "react";
 import {
@@ -49,6 +49,7 @@ export function DailyBriefDraftEmailMenu({
 	);
 	const [note, setNote] = useState<string | null>(null);
 	const [savedOk, setSavedOk] = useState(false);
+	const [creatingDraft, setCreatingDraft] = useState(false);
 
 	const anyProviderConnected = gmailConnected || outlookConnected;
 
@@ -89,6 +90,7 @@ export function DailyBriefDraftEmailMenu({
 		if (!email) return;
 		const to = userEmail?.trim();
 		setNote(null);
+		setCreatingDraft(true);
 		try {
 			const htmlBody = plainEmailToHtml(email.body);
 
@@ -146,6 +148,8 @@ export function DailyBriefDraftEmailMenu({
 					"Could not create that draft. Try again.",
 				),
 			);
+		} finally {
+			setCreatingDraft(false);
 		}
 	};
 
@@ -287,9 +291,17 @@ export function DailyBriefDraftEmailMenu({
 						className={cn(
 							"mt-3 w-full rounded-md border border-[#078fab]/30 bg-[#078fab]/10 px-3 py-1.5 text-xs font-semibold text-slate-700 hover:bg-[#078fab]/15",
 						)}
+						disabled={creatingDraft}
 						onClick={saveDraft}
 					>
-						Create draft
+						{creatingDraft ? (
+							<>
+								<Loader2 className="mr-1 inline h-3.5 w-3.5 animate-spin" />
+								Creating…
+							</>
+						) : (
+							"Create draft"
+						)}
 					</button>
 				</PopoverContent>
 			</Popover>

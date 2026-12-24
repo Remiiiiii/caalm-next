@@ -218,7 +218,9 @@ export function StewardshipQueueClient() {
 									) : (
 										<Check className="h-4 w-4" />
 									)}
-									Mark contacted
+									{contactingId === row.constituentId
+										? "Marking…"
+										: "Mark contacted"}
 								</Button>
 							</div>
 						</div>

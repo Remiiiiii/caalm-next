@@ -17,6 +17,7 @@ import {
 	createSubmitProgressTicker,
 	SubmitProgressIndicator,
 } from "@/components/tickets/SubmitProgressIndicator";
+import { PendingActionLabel } from "@/components/ui/busy-icon";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -389,8 +390,12 @@ export default function ReportIssueFab() {
 										</>
 									) : (
 										<>
-											<Send className="h-4 w-4" aria-hidden />
-											{submitting ? "Submitting…" : "Submit"}
+											<PendingActionLabel
+												pending={submitting}
+												idleIcon={Send}
+												idleLabel="Submit"
+												pendingLabel="Submitting…"
+											/>
 										</>
 									)}
 								</Button>

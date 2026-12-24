@@ -2,6 +2,7 @@
 
 import { GitBranch, Pencil, Plus, Save, Trash2 } from "lucide-react";
 import { useCallback, useEffect, useState } from "react";
+import { PendingActionLabel } from "@/components/ui/busy-icon";
 import { Button } from "@/components/ui/button";
 import { CardContent, Card as GlassCard } from "@/components/ui/card";
 import { AppDialog } from "@/components/ui/app-dialog";
@@ -252,6 +253,7 @@ export function ApprovalWorkflowTemplatesManager({
 	const [open, setOpen] = useState(false);
 	const [draft, setDraft] = useState<Draft>(emptyDraft);
 	const [saving, setSaving] = useState(false);
+	const [removingId, setRemovingId] = useState<string | null>(null);
 
 	const load = useCallback(async () => {
 		if (!orgId) return;
@@ -386,15 +388,23 @@ export function ApprovalWorkflowTemplatesManager({
 											type="button"
 											variant="outline"
 											className="delete-btn px-3"
+											disabled={removingId !== null}
 											onClick={() => {
+												setRemovingId(template.$id);
 												void fetch(
 													`/api/approvals/workflow-templates/${template.$id}`,
 													{ method: "DELETE" },
-												).then(() => load());
+												)
+													.then(() => load())
+													.finally(() => setRemovingId(null));
 											}}
 										>
-											<Trash2 className="h-4 w-4" />
-											Delete
+											<PendingActionLabel
+												pending={removingId === template.$id}
+												idleIcon={Trash2}
+												idleLabel="Delete"
+												pendingLabel="Deleting…"
+											/>
 										</Button>
 									</div>
 								) : null}
@@ -429,12 +439,12 @@ export function ApprovalWorkflowTemplatesManager({
 							disabled={saving}
 							onClick={() => void save()}
 						>
-							{draft.$id ? (
-								<Save className="h-4 w-4" />
-							) : (
-								<Plus className="h-4 w-4" />
-							)}
-							{draft.$id ? "Update template" : "Save template"}
+							<PendingActionLabel
+								pending={saving}
+								idleIcon={draft.$id ? Save : Plus}
+								idleLabel={draft.$id ? "Update template" : "Save template"}
+								pendingLabel={draft.$id ? "Updating…" : "Saving…"}
+							/>
 						</Button>
 					</>
 				}

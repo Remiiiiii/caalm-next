@@ -405,7 +405,11 @@ export const MailboxSignatureManager = forwardRef<
 									disabled={saving || isActive}
 									onClick={() => void removeSignature(item.id)}
 								>
-									<Trash2 className="h-4 w-4" />
+									{saving ? (
+										<Loader2 className="h-4 w-4 animate-spin" />
+									) : (
+										<Trash2 className="h-4 w-4" />
+									)}
 								</button>
 							</li>
 						);

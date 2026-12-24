@@ -282,4 +282,26 @@ describe("CreateRole", () => {
 		await userEvent.click(screen.getByRole("button", { name: /try again/i }));
 		expect(await screen.findByLabelText("Name *")).toBeInTheDocument();
 	});
+
+	it("keeps permission switches and shows role details inside the card", async () => {
+		fetchMock.mockImplementation(async (url: string) => {
+			if (String(url).startsWith("/api/admin/roles/drafts")) {
+				return new Response(JSON.stringify({ success: true, data: [] }));
+			}
+			return new Response(
+				JSON.stringify({ success: true, data: { all: CATALOG } }),
+			);
+		});
+		render(<CreateRole />);
+		expect(await screen.findByLabelText("Name *")).toBeInTheDocument();
+		expect(screen.getByText("Role details")).toBeInTheDocument();
+		expect(screen.getByText("Start from a template")).toBeInTheDocument();
+		expect(screen.getByText("Permissions")).toBeInTheDocument();
+		expect(screen.getByText("Save and resume later")).toBeInTheDocument();
+		expect(screen.getByText(/Selected:/)).toBeInTheDocument();
+		expect(
+			screen.getByRole("button", { name: /create role/i }),
+		).toBeInTheDocument();
+		expect(screen.queryByRole("checkbox")).not.toBeInTheDocument();
+	});
 });

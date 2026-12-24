@@ -1,6 +1,6 @@
 "use client";
 
-import { AlertTriangle } from "lucide-react";
+import { AlertTriangle, Loader2 } from "lucide-react";
 import type React from "react";
 import { AppDialog } from "@/components/ui/app-dialog";
 import { Button } from "@/components/ui/button";
@@ -15,6 +15,7 @@ export interface DeleteEventDialogProps {
 	onDeleteReasonChange: (value: string) => void;
 	onCancel: () => void;
 	onConfirm: () => void;
+	pending?: boolean;
 }
 
 export function DeleteEventDialog({
@@ -25,6 +26,7 @@ export function DeleteEventDialog({
 	onDeleteReasonChange,
 	onCancel,
 	onConfirm,
+	pending = false,
 }: DeleteEventDialogProps): React.ReactElement {
 	return (
 		<AppDialog
@@ -34,6 +36,7 @@ export function DeleteEventDialog({
 				else onOpenChange(true);
 			}}
 			variant="destructive"
+			pending={pending}
 			icon={<AlertTriangle className="h-5 w-5" />}
 			title="Delete event"
 			description={`Are you sure you want to delete “${eventTitle}”? This action cannot be undone.`}
@@ -44,6 +47,7 @@ export function DeleteEventDialog({
 						variant="ghost"
 						className="rounded-full px-3 py-1.5 h-[1.65rem] justify-center text-slate-400 hover:text-slate-600 hover:bg-black/[.04]"
 						autoFocus
+						disabled={pending}
 						onClick={onCancel}
 					>
 						Cancel
@@ -51,9 +55,13 @@ export function DeleteEventDialog({
 					<Button
 						type="button"
 						className="delete-btn"
+						disabled={pending}
 						onClick={onConfirm}
 					>
-						Delete event
+						{pending ? (
+							<Loader2 className="h-4 w-4 animate-spin" />
+						) : null}
+						{pending ? "Deleting…" : "Delete event"}
 					</Button>
 				</>
 			}

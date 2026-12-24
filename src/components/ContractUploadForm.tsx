@@ -3831,6 +3831,7 @@ const ContractUploadForm: React.FC<ContractUploadFormProps> = ({
 																</span>
 																<button
 																	type="button"
+																	disabled={removing}
 																	onClick={() => setDraftToDelete(null)}
 																	className={AI_QUIZ_GHOST_BTN_CLASS}
 																>
@@ -3838,18 +3839,25 @@ const ContractUploadForm: React.FC<ContractUploadFormProps> = ({
 																</button>
 																<button
 																	type="button"
+																	disabled={removing}
 																	onClick={async () => {
-																		setDraftToDelete(null);
 																		setDeletingDraftId(draft.$id);
-																		await new Promise((resolve) =>
-																			setTimeout(resolve, 200),
-																		);
-																		await deleteDraft(draft.$id);
-																		setDeletingDraftId(null);
+																		try {
+																			await new Promise((resolve) =>
+																				setTimeout(resolve, 200),
+																			);
+																			await deleteDraft(draft.$id);
+																			setDraftToDelete(null);
+																		} finally {
+																			setDeletingDraftId(null);
+																		}
 																	}}
 																	className={DRAFT_DELETE_BTN_CLASS}
 																>
-																	Confirm Delete
+																	{removing ? (
+																		<Loader2 className="h-3.5 w-3.5 animate-spin" />
+																	) : null}
+																	{removing ? "Deleting…" : "Confirm Delete"}
 																</button>
 															</div>
 														) : (

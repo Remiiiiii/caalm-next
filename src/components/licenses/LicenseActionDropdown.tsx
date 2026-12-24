@@ -752,7 +752,7 @@ const LicenseActionDropdown = ({
 								) : (
 									<UserRoundCheck className="h-4 w-4" />
 								)}
-								Assign License
+								{isLoading ? "Assigning…" : "Assign License"}
 							</Button>
 						</>
 					}

@@ -337,7 +337,7 @@ export function FundsCsvImportCard({ onImported }: FundsCsvImportCardProps) {
 					) : (
 						<Check className="h-4 w-4" />
 					)}
-					Import funds
+					{busy ? "Importing…" : "Import funds"}
 				</Button>
 			</div>
 		</div>

@@ -14,6 +14,7 @@ import type React from "react";
 import { useCallback, useEffect, useState } from "react";
 import { AppDialog } from "@/components/ui/app-dialog";
 import { Badge } from "@/components/ui/badge";
+import { PendingActionLabel } from "@/components/ui/busy-icon";
 import { Button } from "@/components/ui/button";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { Checkbox } from "@/components/ui/checkbox";
@@ -542,12 +543,12 @@ export const EscalationRulesManager: React.FC<EscalationRulesManagerProps> = ({
 							className="btn-primary"
 							disabled={isSaving}
 						>
-							<LayersPlus className="h-4 w-4" />
-							{isSaving
-								? "Saving…"
-								: ruleToEdit
-									? "Update rule"
-									: "Create rule"}
+							<PendingActionLabel
+								pending={isSaving}
+								idleIcon={LayersPlus}
+								idleLabel={ruleToEdit ? "Update rule" : "Create rule"}
+								pendingLabel="Saving…"
+							/>
 						</Button>
 					</>
 				}

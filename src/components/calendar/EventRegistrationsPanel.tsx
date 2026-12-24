@@ -1,6 +1,7 @@
 "use client";
 
 import { Download, Loader2, Plus, Ticket } from "lucide-react";
+import { PendingActionLabel } from "@/components/ui/busy-icon";
 import { useCallback, useEffect, useState } from "react";
 import { BusyIcon } from "@/components/ui/busy-icon";
 import { Button } from "@/components/ui/button";
@@ -268,8 +269,12 @@ export function EventRegistrationsPanel({ eventId }: Props) {
 						disabled={saving}
 						onClick={() => void handleCreate()}
 					>
-						<Plus className="h-4 w-4" />
-						Add registration
+						<PendingActionLabel
+							pending={saving}
+							idleIcon={Plus}
+							idleLabel="Add registration"
+							pendingLabel="Adding…"
+						/>
 					</Button>
 				</div>
 			</div>

@@ -1,6 +1,6 @@
 "use client";
 
-import { CheckCircle2, SquareArrowRightExit } from "lucide-react";
+import { CheckCircle2, Loader2, SquareArrowRightExit } from "lucide-react";
 import { usePathname, useRouter } from "next/navigation";
 import { useMemo, useState } from "react";
 import { useApprovalsView } from "@/components/approvals/ApprovalsViewContext";
@@ -194,8 +194,12 @@ export default function ApprovalsBulkBar({
 							disabled={busy}
 							onClick={() => bulkSetStatus("active")}
 						>
-							<CheckCircle2 className="h-4 w-4" />
-							Approve selected
+							{busy ? (
+								<Loader2 className="h-4 w-4 animate-spin" />
+							) : (
+								<CheckCircle2 className="h-4 w-4" />
+							)}
+							{busy ? "Approving…" : "Approve selected"}
 						</Button>
 					</>
 				)}
@@ -226,7 +230,10 @@ export default function ApprovalsBulkBar({
 							disabled={busy || !denyNotes.trim()}
 							onClick={() => bulkSetStatus("inactive")}
 						>
-							Confirm deny
+							{busy ? (
+								<Loader2 className="h-4 w-4 animate-spin" />
+							) : null}
+							{busy ? "Denying…" : "Confirm deny"}
 						</Button>
 					</>
 				}

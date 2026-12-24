@@ -1,6 +1,6 @@
 "use client";
 
-import { Ban } from "lucide-react";
+import { Ban, Loader2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { AppDialog } from "@/components/ui/app-dialog";
 
@@ -47,7 +47,11 @@ export function EsignRejectConfirmDialog({
 						disabled={submitting}
 						onClick={onConfirm}
 					>
-						<Ban className="h-4 w-4 shrink-0" />
+						{submitting ? (
+							<Loader2 className="h-4 w-4 shrink-0 animate-spin" />
+						) : (
+							<Ban className="h-4 w-4 shrink-0" />
+						)}
 						{submitting ? "Rejecting…" : "Reject document"}
 					</Button>
 				</>

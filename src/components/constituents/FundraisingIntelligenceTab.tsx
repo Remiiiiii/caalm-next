@@ -4,6 +4,7 @@ import { Brain, Check, DollarSign, Sparkles, X } from "lucide-react";
 import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
 import { ConstituentWealthPanel } from "@/components/constituents/ConstituentWealthPanel";
+import { PendingActionLabel } from "@/components/ui/busy-icon";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
@@ -263,8 +264,12 @@ export function FundraisingIntelligenceTab({
 									disabled={dismissing || dismissReason.trim().length < 3}
 									onClick={() => void dismissNba()}
 								>
-									<X className="h-4 w-4" />
-									Dismiss action
+									<PendingActionLabel
+										pending={dismissing}
+										idleIcon={X}
+										idleLabel="Dismiss action"
+										pendingLabel="Dismissing…"
+									/>
 								</Button>
 							</div>
 						</div>
@@ -340,8 +345,12 @@ export function FundraisingIntelligenceTab({
 							disabled={savingOverride}
 							onClick={saveOverride}
 						>
-							<Check className="h-4 w-4" />
-							Save override
+							<PendingActionLabel
+								pending={savingOverride}
+								idleIcon={Check}
+								idleLabel="Save override"
+								pendingLabel="Saving…"
+							/>
 						</Button>
 					</div>
 				</CardContent>

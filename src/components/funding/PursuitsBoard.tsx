@@ -2,6 +2,7 @@
 
 import { FilePlus2, Plus } from "lucide-react";
 import { useState } from "react";
+import { PendingActionLabel } from "@/components/ui/busy-icon";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import {
@@ -135,8 +136,12 @@ export function PursuitsBoard({
 								disabled={saving}
 								onClick={() => void createManual()}
 							>
-								<Plus className="h-4 w-4" />
-								{saving ? "Saving…" : "Create pursuit"}
+								<PendingActionLabel
+									pending={saving}
+									idleIcon={Plus}
+									idleLabel="Create pursuit"
+									pendingLabel="Creating…"
+								/>
 							</Button>
 						</div>
 					</div>

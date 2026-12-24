@@ -3,6 +3,7 @@
 import { BookOpen, Plus, Save, Trash2 } from "lucide-react";
 import { useEffect, useState } from "react";
 import { AppDialog } from "@/components/ui/app-dialog";
+import { PendingActionLabel } from "@/components/ui/busy-icon";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -142,8 +143,12 @@ export function RunbookEditorDialog({
 							disabled={saving}
 							onClick={() => void handleSave()}
 						>
-							<Save className="h-4 w-4" />
-							{saving ? "Saving…" : "Save runbook"}
+							<PendingActionLabel
+								pending={saving}
+								idleIcon={Save}
+								idleLabel="Save runbook"
+								pendingLabel="Saving…"
+							/>
 						</Button>
 					</div>
 				</div>

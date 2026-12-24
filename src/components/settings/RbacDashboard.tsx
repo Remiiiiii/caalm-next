@@ -13,8 +13,10 @@ import {
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useMemo, useState } from "react";
+import RolesManagement from "@/app/(root)/dashboard/admin/roles/RolesManagement";
 import PermissionSelector from "@/components/admin/PermissionSelector";
 import Avatar from "@/components/ui/avatar";
+import { PendingActionLabel } from "@/components/ui/busy-icon";
 import { Button } from "@/components/ui/button";
 import {
 	CaalmDataTable,
@@ -67,7 +69,7 @@ import {
 import { cn } from "@/lib/utils";
 
 const DEFAULT_BADGE =
-	"caalm-pill bg-blue/10 text-blueInk border-blue/30 whitespace-nowrap";
+	"caalm-pill bg-blue/10 text-navy-blue border-blue/30 whitespace-nowrap";
 const CUSTOM_BADGE =
 	"caalm-pill bg-slate-100 text-slate-600 border-slate-200 whitespace-nowrap";
 const MAX_STACKED_AVATARS = 4;
@@ -484,7 +486,7 @@ const RbacDashboard = () => {
 										</div>
 										<Link
 											href={`/dashboard/admin/roles/${encodeURIComponent(selected.$id)}`}
-											className="inline-flex shrink-0 items-center gap-1 text-sm font-medium text-blueInk hover:underline"
+											className="inline-flex shrink-0 items-center gap-1 text-sm font-medium text-navy-blue hover:underline"
 										>
 											Edit name and description
 											<ExternalLink className="h-3.5 w-3.5" />
@@ -501,7 +503,7 @@ const RbacDashboard = () => {
 												Assign roles from{" "}
 												<Link
 													href="/dashboard/user-management"
-													className="text-blueInk hover:underline"
+													className="text-navy-blue hover:underline"
 												>
 													User management
 												</Link>
@@ -594,8 +596,12 @@ const RbacDashboard = () => {
 													disabled={!dirty || saving}
 													onClick={() => void handleSave()}
 												>
-													<Save className="h-4 w-4" />
-													{saving ? "Saving…" : "Save permissions"}
+													<PendingActionLabel
+														pending={saving}
+														idleIcon={Save}
+														idleLabel="Save permissions"
+														pendingLabel="Saving…"
+													/>
 												</Button>
 											</div>
 										</footer>
@@ -606,6 +612,8 @@ const RbacDashboard = () => {
 					</div>
 				</CardContent>
 			</Card>
+
+			<RolesManagement customOnly onChanged={() => void load()} />
 		</div>
 	);
 };

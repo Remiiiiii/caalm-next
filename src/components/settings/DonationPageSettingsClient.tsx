@@ -719,7 +719,7 @@ export function DonationPageSettingsClient({
 						{ value: "preview" as const, label: "Preview draft", icon: Eye },
 						{
 							value: "publish" as const,
-							label: "Publish changes",
+							label: publishing ? "Publishing…" : "Publish changes",
 							icon: publishing ? Loader2 : Send,
 							disabled: !canEdit || publishing || !hasUnpublishedChanges,
 							iconClassName: publishing ? "animate-spin" : undefined,

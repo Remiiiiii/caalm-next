@@ -3,6 +3,7 @@
 import { FileStack, Save } from "lucide-react";
 import { useEffect, useState } from "react";
 import { clauseCategoryLabel } from "@/components/clauses/ClauseEditorDialog";
+import { PendingActionLabel } from "@/components/ui/busy-icon";
 import { Button } from "@/components/ui/button";
 import { AppDialog } from "@/components/ui/app-dialog";
 import { Input } from "@/components/ui/input";
@@ -103,8 +104,12 @@ export function TemplateEditorDialog({
 							})
 						}
 					>
-						<Save className="h-4 w-4" />
-						Save
+						<PendingActionLabel
+							pending={saving}
+							idleIcon={Save}
+							idleLabel="Save"
+							pendingLabel="Saving…"
+						/>
 					</Button>
 				</>
 			}

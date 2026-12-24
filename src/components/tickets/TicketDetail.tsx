@@ -1,6 +1,6 @@
 "use client";
 
-import { FileText, Paperclip, X, Zap } from "lucide-react";
+import { FileText, Loader2, Paperclip, X, Zap } from "lucide-react";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
@@ -405,7 +405,11 @@ export function TicketDetail({
 										}
 										onClick={() => void onStartFixAgent()}
 									>
-										<Zap className="h-3 w-3" aria-hidden />
+										{busy ? (
+											<Loader2 className="h-3 w-3 animate-spin" aria-hidden />
+										) : (
+											<Zap className="h-3 w-3" aria-hidden />
+										)}
 										{agentLabel}
 									</Button>
 								</div>
@@ -451,7 +455,7 @@ export function TicketDetail({
 					Boolean(ticket.githubIssueNumber)
 				}
 				agentStartLabel={agentLabel}
-				onStartFixAgent={() => void onStartFixAgent()}
+				onStartFixAgent={onStartFixAgent}
 			/>
 		</div>
 	);

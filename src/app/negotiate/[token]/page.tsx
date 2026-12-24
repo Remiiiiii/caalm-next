@@ -1,6 +1,14 @@
 "use client";
 
-import { Download, Eye, Lock, Mail, Printer, ShieldCheck } from "lucide-react";
+import {
+	Download,
+	Eye,
+	Loader2,
+	Lock,
+	Mail,
+	Printer,
+	ShieldCheck,
+} from "lucide-react";
 import { useParams } from "next/navigation";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { NegotiationCommentThread } from "@/components/contracts/negotiation/NegotiationCommentThread";
@@ -375,8 +383,12 @@ export default function CounterpartyNegotiatePage() {
 											disabled={gateBusy}
 											onClick={() => void requestOtp()}
 										>
-											<Mail className="h-4 w-4" />
-											Send verification code
+											{gateBusy ? (
+												<Loader2 className="h-4 w-4 animate-spin" />
+											) : (
+												<Mail className="h-4 w-4" />
+											)}
+											{gateBusy ? "Sending…" : "Send verification code"}
 										</Button>
 									</div>
 								</div>
@@ -407,8 +419,12 @@ export default function CounterpartyNegotiatePage() {
 											disabled={gateBusy}
 											onClick={() => void confirmOtp()}
 										>
-											<ShieldCheck className="h-4 w-4" />
-											Verify and open draft
+											{gateBusy ? (
+												<Loader2 className="h-4 w-4 animate-spin" />
+											) : (
+												<ShieldCheck className="h-4 w-4" />
+											)}
+											{gateBusy ? "Verifying…" : "Verify and open draft"}
 										</Button>
 										<button
 											type="button"

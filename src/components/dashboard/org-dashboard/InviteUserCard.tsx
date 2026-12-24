@@ -3,6 +3,7 @@
 import { Link, RefreshCw, Send } from "lucide-react";
 import { type Dispatch, type SetStateAction, useMemo } from "react";
 import { OrgUnitPicker } from "@/components/settings/OrgUnitPicker";
+import { PendingActionLabel } from "@/components/ui/busy-icon";
 import Avatar from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
@@ -248,8 +249,13 @@ export function InviteUserCard({
 							disabled={loadingInvite || uninvitedUsers.length === 0}
 							className={`${cta} shrink-0`}
 						>
-							<Send className="h-3.5 w-3.5" />
-							{loadingInvite ? "Sending…" : "Send invite"}
+							<PendingActionLabel
+								pending={loadingInvite}
+								idleIcon={Send}
+								idleLabel="Send invite"
+								pendingLabel="Sending…"
+								iconClassName="h-3.5 w-3.5"
+							/>
 						</Button>
 					) : (
 						<Button
@@ -257,8 +263,13 @@ export function InviteUserCard({
 							disabled={loadingInvite || uninvitedUsers.length === 0}
 							className="primary-btn shrink-0 gap-2 px-5 text-[13px] font-semibold"
 						>
-							{loadingInvite ? "Sending…" : "Send invite"}
-							<Send className="h-3.5 w-3.5" />
+							<PendingActionLabel
+								pending={loadingInvite}
+								idleIcon={Send}
+								idleLabel="Send invite"
+								pendingLabel="Sending…"
+								iconClassName="h-3.5 w-3.5"
+							/>
 						</Button>
 					)}
 				</div>

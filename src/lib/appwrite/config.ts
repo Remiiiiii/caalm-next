@@ -126,6 +126,12 @@ export const appwriteConfig = {
 		"test-license-drafts",
 	),
 
+	/** Unfinished custom roles (name: Role Drafts) */
+	roleDraftsCollectionId: getTestFallback(
+		"NEXT_PUBLIC_APPWRITE_ROLE_DRAFTS_COLLECTION",
+		"test-role-drafts",
+	),
+
 	/** Org clause library (name: clauses) */
 	clausesCollectionId: getTestFallback(
 		"NEXT_PUBLIC_APPWRITE_CLAUSES_COLLECTION",
@@ -250,6 +256,7 @@ export const appwriteConfig = {
 	organizationLogosBucketId: getTestFallback(
 		"NEXT_PUBLIC_APPWRITE_ORGANIZATION_LOGOS_BUCKET",
 		"test-organization-logos-bucket",
+		process.env.NEXT_PUBLIC_APPWRITE_ORGANIZATION_LOGOS_BUCKET,
 	),
 
 	/** Audit readiness public-site crawl screenshots (name: screenshots) */

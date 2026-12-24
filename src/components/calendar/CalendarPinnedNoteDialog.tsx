@@ -13,6 +13,7 @@ import {
 import { useEffect, useMemo, useRef, useState } from "react";
 import { NoteRichContent } from "@/components/notes/NoteRichContent";
 import { AppDialog } from "@/components/ui/app-dialog";
+import { PendingActionLabel } from "@/components/ui/busy-icon";
 import { Button } from "@/components/ui/button";
 import { DeleteConfirmationDialog } from "@/components/ui/delete-confirmation-dialog";
 import { Input } from "@/components/ui/input";
@@ -176,8 +177,12 @@ export function CalendarPinnedNoteDialog({
 								onClick={() => void handleSave()}
 								disabled={isSaving}
 							>
-								<Save className="h-4 w-4" />
-								{isSaving ? "Saving..." : "Save"}
+								<PendingActionLabel
+									pending={isSaving}
+									idleIcon={Save}
+									idleLabel="Save"
+									pendingLabel="Saving…"
+								/>
 							</Button>
 						</>
 					) : (

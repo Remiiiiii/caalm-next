@@ -34,6 +34,7 @@ import {
 	enableDesktopAlerts,
 } from "@/lib/push/notifications-client";
 import { SmsFormDialog } from "./SmsFormDialog";
+import { PendingActionLabel } from "./ui/busy-icon";
 import { Button } from "./ui/button";
 import { Checkbox } from "./ui/checkbox";
 import { AppDialog } from "./ui/app-dialog";
@@ -701,8 +702,12 @@ const NotificationSettings: React.FC<NotificationSettingsProps> = ({
 							disabled={saving}
 							className="btn-primary px-3 sm:px-4"
 						>
-							<Save className="h-4 w-4" />
-							{saving ? "Saving..." : "Save Settings"}
+							<PendingActionLabel
+								pending={saving}
+								idleIcon={Save}
+								idleLabel="Save Settings"
+								pendingLabel="Saving…"
+							/>
 						</Button>
 					</div>
 				}

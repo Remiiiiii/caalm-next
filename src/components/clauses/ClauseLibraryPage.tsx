@@ -17,6 +17,7 @@ import {
 	clauseStatusLabel,
 } from "@/components/clauses/ClauseEditorDialog";
 import { ClauseLibraryDetail } from "@/components/clauses/ClauseLibraryDetail";
+import { PendingActionLabel } from "@/components/ui/busy-icon";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Checkbox } from "@/components/ui/checkbox";
@@ -517,8 +518,12 @@ export function ClauseLibraryPage() {
 								disabled={bulkBusy}
 								onClick={() => void handleBulkArchive()}
 							>
-								<Archive className="h-4 w-4" />
-								{bulkBusy ? "Archiving..." : "Archive"}
+								<PendingActionLabel
+									pending={bulkBusy}
+									idleIcon={Archive}
+									idleLabel="Archive"
+									pendingLabel="Archiving…"
+								/>
 							</Button>
 						) : null}
 					</div>

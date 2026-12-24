@@ -12,6 +12,7 @@ import {
 	User,
 } from "lucide-react";
 import { useState } from "react";
+import { PendingActionLabel } from "@/components/ui/busy-icon";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Input } from "@/components/ui/input";
@@ -514,8 +515,12 @@ function ObligationRow({
 							disabled={busy}
 							onClick={onMarkDone}
 						>
-							<Check className="h-4 w-4" />
-							Mark done
+							{busy ? (
+								<Loader2 className="h-4 w-4 animate-spin" />
+							) : (
+								<Check className="h-4 w-4" />
+							)}
+							{busy ? "Completing…" : "Mark done"}
 						</Button>
 					) : null}
 					<Button
@@ -525,8 +530,12 @@ function ObligationRow({
 						onClick={onDelete}
 						aria-label={`Delete ${obligation.title}`}
 					>
-						<Trash2 className="h-4 w-4" />
-						Delete
+						<PendingActionLabel
+							pending={busy}
+							idleIcon={Trash2}
+							idleLabel="Delete"
+							pendingLabel="Deleting…"
+						/>
 					</Button>
 				</div>
 			</div>

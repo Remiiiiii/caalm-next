@@ -99,8 +99,12 @@ export default function ApproveByTokenPage() {
 							disabled={busy}
 							onClick={() => void submit("rejected")}
 						>
-							<XCircle className="h-4 w-4" />
-							Reject
+							{busy ? (
+								<Loader2 className="h-4 w-4 animate-spin" />
+							) : (
+								<XCircle className="h-4 w-4" />
+							)}
+							{busy ? "Rejecting…" : "Reject"}
 						</Button>
 						<Button
 							type="button"
@@ -108,8 +112,12 @@ export default function ApproveByTokenPage() {
 							disabled={busy}
 							onClick={() => void submit("changes_requested")}
 						>
-							<MessageSquareWarning className="h-4 w-4" />
-							Request changes
+							{busy ? (
+								<Loader2 className="h-4 w-4 animate-spin" />
+							) : (
+								<MessageSquareWarning className="h-4 w-4" />
+							)}
+							{busy ? "Requesting…" : "Request changes"}
 						</Button>
 						<Button
 							type="button"
@@ -122,7 +130,7 @@ export default function ApproveByTokenPage() {
 							) : (
 								<CheckCircle2 className="h-4 w-4" />
 							)}
-							Approve
+							{busy ? "Approving…" : "Approve"}
 						</Button>
 					</div>
 				</div>

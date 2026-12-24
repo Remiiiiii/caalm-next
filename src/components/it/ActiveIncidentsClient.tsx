@@ -6,6 +6,7 @@ import {
 	ChevronDown,
 	Clock,
 	Copy,
+	Loader2,
 	RefreshCw,
 	RotateCcw,
 	Search,
@@ -18,6 +19,7 @@ import { useMemo, useRef, useState } from "react";
 import useSWR, { useSWRConfig } from "swr";
 import Avatar from "@/components/ui/avatar";
 import { BulkActionDock } from "@/components/ui/bulk-action-dock";
+import { PendingActionLabel } from "@/components/ui/busy-icon";
 import { Button } from "@/components/ui/button";
 import {
 	type CaalmFilterOption,
@@ -198,9 +200,11 @@ export function ActiveIncidentsClient({
 	const [selected, setSelected] = useState<LoadIncident | null>(null);
 	const [resolutionNote, setResolutionNote] = useState("");
 	const [resolvingOpen, setResolvingOpen] = useState(false);
+	const [resolving, setResolving] = useState(false);
 	const [assignSearch, setAssignSearch] = useState("");
 	const [copied, setCopied] = useState(false);
 	const [selectedIds, setSelectedIds] = useState<string[]>([]);
+	const [deleting, setDeleting] = useState(false);
 	const [page, setPage] = useState(1);
 	const tableRef = useRef<HTMLDivElement>(null);
 	const { toast } = useToast();
@@ -287,6 +291,7 @@ export function ActiveIncidentsClient({
 	};
 
 	const bulkDelete = async () => {
+		setDeleting(true);
 		try {
 			const res = await fetch("/api/it/incidents", {
 				method: "DELETE",
@@ -303,6 +308,8 @@ export function ActiveIncidentsClient({
 				title: "Couldn't delete incidents",
 				variant: "destructive",
 			});
+		} finally {
+			setDeleting(false);
 		}
 	};
 
@@ -687,10 +694,16 @@ export function ActiveIncidentsClient({
 						size="sm"
 						variant="destructive"
 						className="delete-btn"
+						disabled={deleting}
 						onClick={() => void bulkDelete()}
 					>
-						<Trash2 className="h-3.5 w-3.5" />
-						Remove
+						<PendingActionLabel
+							pending={deleting}
+							idleIcon={Trash2}
+							idleLabel="Remove"
+							pendingLabel="Removing…"
+							iconClassName="h-3.5 w-3.5"
+						/>
 					</Button>
 				</BulkActionDock>
 			)}
@@ -996,18 +1009,26 @@ export function ActiveIncidentsClient({
 														size="sm"
 														variant="brand"
 														className="self-end"
-														disabled={!resolutionNote.trim()}
+														disabled={!resolutionNote.trim() || resolving}
 														onClick={async () => {
-															const ok = await act(selected.$id, {
-																action: "resolve",
-																resolutionNote,
-															});
-															if (ok) {
-																setResolvingOpen(false);
+															setResolving(true);
+															try {
+																const ok = await act(selected.$id, {
+																	action: "resolve",
+																	resolutionNote,
+																});
+																if (ok) {
+																	setResolvingOpen(false);
+																}
+															} finally {
+																setResolving(false);
 															}
 														}}
 													>
-														Confirm resolved
+														{resolving ? (
+															<Loader2 className="h-4 w-4 animate-spin" />
+														) : null}
+														{resolving ? "Resolving…" : "Confirm resolved"}
 													</Button>
 												</div>
 											)}

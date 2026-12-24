@@ -386,7 +386,7 @@ export function ProposalWorkspace({ proposalId }: { proposalId: string }) {
 						) : (
 							<Sparkles className="h-4 w-4" />
 						)}
-						Shred solicitation
+						{busy === "shred" ? "Shredding…" : "Shred solicitation"}
 					</Button>
 				) : null}
 				{canEdit ? (
@@ -396,7 +396,10 @@ export function ProposalWorkspace({ proposalId }: { proposalId: string }) {
 						disabled={busy !== null || requirements.length === 0 || allCertified}
 						onClick={() => void certifyAll()}
 					>
-						Certify all rows
+						{busy === "certify" ? (
+							<Loader2 className="h-4 w-4 animate-spin" />
+						) : null}
+						{busy === "certify" ? "Certifying…" : "Certify all rows"}
 					</Button>
 				) : null}
 				{canGenerate ? (
@@ -416,7 +419,7 @@ export function ProposalWorkspace({ proposalId }: { proposalId: string }) {
 						) : (
 							<Sparkles className="h-4 w-4" />
 						)}
-						Generate draft
+						{busy === "draft" ? "Generating…" : "Generate draft"}
 					</Button>
 				) : null}
 				{canExport ? (
@@ -596,7 +599,7 @@ export function ProposalWorkspace({ proposalId }: { proposalId: string }) {
 													{busy === "section" ? (
 														<Loader2 className="h-4 w-4 animate-spin" />
 													) : null}
-													Save section
+													{busy === "section" ? "Saving…" : "Save section"}
 												</Button>
 											) : null}
 										</div>
@@ -692,7 +695,7 @@ export function ProposalWorkspace({ proposalId }: { proposalId: string }) {
 									{busy === "library" ? (
 										<Loader2 className="h-4 w-4 animate-spin" />
 									) : null}
-									Add to library
+									{busy === "library" ? "Adding…" : "Add to library"}
 								</Button>
 							</div>
 						) : null}

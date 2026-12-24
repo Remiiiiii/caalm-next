@@ -162,6 +162,7 @@ const OutlookStyleCalendar: React.FC<OutlookStyleCalendarProps> = ({
 	// Delete modal state
 	const [isDeleteModalOpen, setIsDeleteModalOpen] = useState(false);
 	const [deleteReason, setDeleteReason] = useState("");
+	const [isDeletingEvent, setIsDeletingEvent] = useState(false);
 
 	// Pending approvals rail — expanded by default on desktop when items exist
 	const [isApprovalsExpanded, setIsApprovalsExpanded] = useState(true);
@@ -2655,6 +2656,7 @@ const OutlookStyleCalendar: React.FC<OutlookStyleCalendarProps> = ({
 		// Use $id if available (from database), otherwise use id (from converted event)
 		const eventId = selectedEvent.$id || selectedEvent.id;
 
+		setIsDeletingEvent(true);
 		try {
 			const response = await fetch(
 				`/api/calendar/events?id=${eventId}${
@@ -2739,6 +2741,8 @@ const OutlookStyleCalendar: React.FC<OutlookStyleCalendarProps> = ({
 					error instanceof Error ? error.message : "Failed to delete event",
 				variant: "destructive",
 			});
+		} finally {
+			setIsDeletingEvent(false);
 		}
 	};
 
@@ -4225,6 +4229,7 @@ const OutlookStyleCalendar: React.FC<OutlookStyleCalendarProps> = ({
 					onDeleteReasonChange={setDeleteReason}
 					onCancel={cancelDelete}
 					onConfirm={confirmDeleteEvent}
+					pending={isDeletingEvent}
 				/>
 
 				{overflowDialog}

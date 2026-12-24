@@ -2,6 +2,7 @@
 
 import { Bell, Save } from "lucide-react";
 import { useEffect, useState } from "react";
+import { PendingActionLabel } from "@/components/ui/busy-icon";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
 import { Switch } from "@/components/ui/switch";
@@ -208,8 +209,12 @@ const NotificationSettings = () => {
 				disabled={isLoading}
 				className="w-full bg-blue-500 hover:bg-blue-600"
 			>
-				<Save className="h-4 w-4" />
-				{isLoading ? "Saving..." : "Save Preferences"}
+				<PendingActionLabel
+					pending={isLoading}
+					idleIcon={Save}
+					idleLabel="Save Preferences"
+					pendingLabel="Saving…"
+				/>
 			</Button>
 		</div>
 	);

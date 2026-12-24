@@ -2,6 +2,7 @@
 
 import { AlertTriangle, Plus, UserPlus } from "lucide-react";
 import { useState } from "react";
+import { PendingActionLabel } from "@/components/ui/busy-icon";
 import { Button } from "@/components/ui/button";
 import { AppDialog } from "@/components/ui/app-dialog";
 import { Input } from "@/components/ui/input";
@@ -109,8 +110,12 @@ export function CreateConstituentDialog({
 			disabled={saving || !form.firstName.trim() || !form.lastName.trim()}
 			onClick={() => void submit(true)}
 		>
-			<AlertTriangle className="h-4 w-4" />
-			Create anyway
+			<PendingActionLabel
+				pending={saving}
+				idleIcon={AlertTriangle}
+				idleLabel="Create anyway"
+				pendingLabel="Creating…"
+			/>
 		</Button>
 	) : (
 		<Button
@@ -118,8 +123,12 @@ export function CreateConstituentDialog({
 			disabled={saving || !form.firstName.trim() || !form.lastName.trim()}
 			onClick={() => void submit(false)}
 		>
-			<Plus className="h-4 w-4" />
-			Add
+			<PendingActionLabel
+				pending={saving}
+				idleIcon={Plus}
+				idleLabel="Add"
+				pendingLabel="Adding…"
+			/>
 		</Button>
 	);
 

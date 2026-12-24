@@ -1,6 +1,6 @@
 "use client";
 
-import { Bookmark, BookmarkPlus, Trash2 } from "lucide-react";
+import { Bookmark, BookmarkPlus, Loader2, Trash2 } from "lucide-react";
 import { useCallback, useEffect, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -51,6 +51,7 @@ export default function ContractsSavedSearches({
 	const [name, setName] = useState("");
 	const [error, setError] = useState<string | null>(null);
 	const [saving, setSaving] = useState(false);
+	const [deletingId, setDeletingId] = useState<string | null>(null);
 	const [savedSearches, setSavedSearches] = useState<SavedContractSearch[]>([]);
 
 	useEffect(() => {
@@ -115,12 +116,15 @@ export default function ContractsSavedSearches({
 	const handleDelete = useCallback(
 		async (saved: SavedContractSearch) => {
 			if (!user?.$id) return;
+			setDeletingId(saved.id);
 			setSavedSearches((prev) => prev.filter((s) => s.id !== saved.id));
 			try {
 				await deleteSavedSearch(saved.id, user.$id);
 			} catch (err) {
 				console.error("[CLIENT] ContractsSavedSearches: delete failed", err);
 				setSavedSearches((prev) => [saved, ...prev]);
+			} finally {
+				setDeletingId(null);
 			}
 		},
 		[user?.$id],
@@ -188,9 +192,14 @@ export default function ContractsSavedSearches({
 									type="button"
 									className="p-1 rounded hover:bg-slate-100 cursor-pointer"
 									aria-label={`Delete ${saved.name}`}
+									disabled={deletingId === saved.id}
 									onClick={() => handleDelete(saved)}
 								>
-									<Trash2 className="h-3.5 w-3.5 text-slate-500" />
+									{deletingId === saved.id ? (
+										<Loader2 className="h-3.5 w-3.5 animate-spin text-slate-500" />
+									) : (
+										<Trash2 className="h-3.5 w-3.5 text-slate-500" />
+									)}
 								</button>
 							</div>
 						))
@@ -222,7 +231,11 @@ export default function ContractsSavedSearches({
 							}
 							onClick={handleSave}
 						>
-							<BookmarkPlus className="h-4 w-4" />
+							{saving ? (
+								<Loader2 className="h-4 w-4 animate-spin" />
+							) : (
+								<BookmarkPlus className="h-4 w-4" />
+							)}
 						</Button>
 					</div>
 					{error && <p className="text-xs text-destructive">{error}</p>}

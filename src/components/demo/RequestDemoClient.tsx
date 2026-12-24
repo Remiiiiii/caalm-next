@@ -1,7 +1,7 @@
 "use client";
 
 import { zodResolver } from "@hookform/resolvers/zod";
-import { ArrowRight, CalendarDays, ShieldCheck } from "lucide-react";
+import { ArrowRight, CalendarDays, Loader2, ShieldCheck } from "lucide-react";
 import { type ReactNode, useEffect, useState } from "react";
 import { useForm } from "react-hook-form";
 import LandingFrostedCard from "@/components/landing/LandingFrostedCard";
@@ -311,8 +311,12 @@ export default function RequestDemoClient() {
 										className="primary-btn px-3 sm:px-4"
 										disabled={busy}
 									>
-										<ArrowRight className="h-4 w-4" />
-										Continue
+										{busy ? (
+											<Loader2 className="h-4 w-4 animate-spin" />
+										) : (
+											<ArrowRight className="h-4 w-4" />
+										)}
+										{busy ? "Sending…" : "Continue"}
 									</Button>
 								</div>
 							</form>
@@ -345,8 +349,12 @@ export default function RequestDemoClient() {
 										disabled={busy || otp.length !== 6}
 										onClick={() => void verify()}
 									>
-										<ShieldCheck className="h-4 w-4" />
-										Verify email
+										{busy ? (
+											<Loader2 className="h-4 w-4 animate-spin" />
+										) : (
+											<ShieldCheck className="h-4 w-4" />
+										)}
+										{busy ? "Verifying…" : "Verify email"}
 									</Button>
 								</div>
 							</div>

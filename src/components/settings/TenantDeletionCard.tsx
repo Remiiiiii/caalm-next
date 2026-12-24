@@ -3,6 +3,7 @@
 import { Trash2, Undo2 } from "lucide-react";
 import { useState } from "react";
 import useSWR from "swr";
+import { PendingActionLabel } from "@/components/ui/busy-icon";
 import { Button } from "@/components/ui/button";
 import { CardContent, Card as GlassCard } from "@/components/ui/card";
 import { useStepUp } from "@/contexts/StepUpContext";
@@ -104,8 +105,12 @@ export function TenantDeletionCard({
 								disabled={busy}
 								onClick={() => run("DELETE")}
 							>
-								<Undo2 className="h-4 w-4" />
-								{busy ? "Cancelling…" : "Cancel deletion"}
+								<PendingActionLabel
+									pending={busy}
+									idleIcon={Undo2}
+									idleLabel="Cancel deletion"
+									pendingLabel="Cancelling…"
+								/>
 							</Button>
 						) : (
 							<Button
@@ -114,8 +119,12 @@ export function TenantDeletionCard({
 								disabled={busy}
 								onClick={() => run("POST")}
 							>
-								<Trash2 className="h-4 w-4" />
-								{busy ? "Scheduling…" : "Schedule deletion"}
+								<PendingActionLabel
+									pending={busy}
+									idleIcon={Trash2}
+									idleLabel="Schedule deletion"
+									pendingLabel="Scheduling…"
+								/>
 							</Button>
 						)}
 					</div>

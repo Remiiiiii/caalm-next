@@ -1,6 +1,6 @@
 "use client";
 
-import { ExternalLink } from "lucide-react";
+import { ExternalLink, Loader2 } from "lucide-react";
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
@@ -129,8 +129,12 @@ export function InactivityNudgeWidget({
 						onClick={handleSubmit}
 						disabled={submitting || !comment.trim()}
 					>
-						<ExternalLink className="h-4 w-4" />
-						{submitting ? "Submitting..." : "Submit feedback"}
+						{submitting ? (
+							<Loader2 className="h-4 w-4 animate-spin" />
+						) : (
+							<ExternalLink className="h-4 w-4" />
+						)}
+						{submitting ? "Submitting…" : "Submit feedback"}
 					</Button>
 				</div>
 			)}

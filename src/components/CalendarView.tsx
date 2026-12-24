@@ -30,6 +30,7 @@ import ExpandedCalendarView, {
 } from "@/components/ExpandedCalendarView";
 import { AppDialog } from "@/components/ui/app-dialog";
 import { Badge } from "@/components/ui/badge";
+import { PendingActionLabel } from "@/components/ui/busy-icon";
 import { Button } from "@/components/ui/button";
 import {
 	CaalmDatePicker,
@@ -1022,8 +1023,12 @@ const CalendarView: React.FC<CalendarViewProps> = ({
 									onClick={handleAddEvent}
 									disabled={!newEvent.title.trim() || creatingEvent}
 								>
-									<Plus className="h-4 w-4" />
-									{creatingEvent ? "Creating..." : "Create Event"}
+									<PendingActionLabel
+										pending={creatingEvent}
+										idleIcon={Plus}
+										idleLabel="Create Event"
+										pendingLabel="Creating…"
+									/>
 								</Button>
 							</>
 						}

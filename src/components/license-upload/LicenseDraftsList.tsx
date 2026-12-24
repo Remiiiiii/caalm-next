@@ -6,7 +6,13 @@
 
 "use client";
 
-import { ChevronLeft, FolderOpen, StepForward, Trash2 } from "lucide-react";
+import {
+	ChevronLeft,
+	FolderOpen,
+	Loader2,
+	StepForward,
+	Trash2,
+} from "lucide-react";
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { getLicenseTypeConfig } from "@/lib/licenses/licenseTypeConfigs";
@@ -183,6 +189,7 @@ export default function LicenseDraftsList({
 												</span>
 												<button
 													type="button"
+													disabled={removing}
 													onClick={() => setDraftToDelete(null)}
 													className={GHOST_BTN_CLASS}
 												>
@@ -190,18 +197,25 @@ export default function LicenseDraftsList({
 												</button>
 												<button
 													type="button"
+													disabled={removing}
 													onClick={async () => {
-														setDraftToDelete(null);
 														setDeletingDraftId(draft.$id);
-														await new Promise((resolve) =>
-															setTimeout(resolve, 200),
-														);
-														await onDeleteDraft(draft.$id);
-														setDeletingDraftId(null);
+														try {
+															await new Promise((resolve) =>
+																setTimeout(resolve, 200),
+															);
+															await onDeleteDraft(draft.$id);
+															setDraftToDelete(null);
+														} finally {
+															setDeletingDraftId(null);
+														}
 													}}
 													className={DRAFT_DELETE_BTN_CLASS}
 												>
-													Confirm Delete
+													{removing ? (
+														<Loader2 className="h-3.5 w-3.5 animate-spin" />
+													) : null}
+													{removing ? "Deleting…" : "Confirm Delete"}
 												</button>
 											</div>
 										) : (

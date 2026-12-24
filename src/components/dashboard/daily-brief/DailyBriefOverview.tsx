@@ -4,6 +4,7 @@ import {
 	AlertTriangle,
 	CalendarDays,
 	Check,
+	Loader2,
 	ShieldAlert,
 	TrendingUp,
 } from "lucide-react";
@@ -626,13 +627,20 @@ function DecisionRow({
 	const tone = decisionTone(item.deadlineLabel);
 	const sample = item.id.startsWith("sample-");
 	const [note, setNote] = useState<string | null>(null);
+	const [acting, setActing] = useState<DailyBriefActionKind | null>(null);
 
-	const run = (kind: DailyBriefActionKind) => {
+	const run = async (kind: DailyBriefActionKind) => {
 		if (sample) {
 			setNote("This sample item isn't a live approval.");
 			return;
 		}
-		void onAction(item.id, kind);
+		setActing(kind);
+		try {
+			const result = await onAction(item.id, kind);
+			if (!result.ok && result.message) setNote(result.message);
+		} finally {
+			setActing(null);
+		}
 	};
 
 	return (
@@ -660,19 +668,28 @@ function DecisionRow({
 					<button
 						type="button"
 						className="btn-primary cursor-pointer px-3 text-xs"
-						onClick={() => run("approve")}
+						disabled={acting !== null}
+						onClick={() => void run("approve")}
 					>
-						<Check className="h-4 w-4" />
-						Approve
+						{acting === "approve" ? (
+							<Loader2 className="h-4 w-4 animate-spin" />
+						) : (
+							<Check className="h-4 w-4" />
+						)}
+						{acting === "approve" ? "Approving…" : "Approve"}
 					</button>
 				) : null}
 				{decline ? (
 					<button
 						type="button"
 						className="inline-flex cursor-pointer items-center rounded-full border border-slate-300 bg-white px-3 py-1 text-xs font-semibold text-slate-600 transition-colors duration-200 hover:border-blue-300 hover:bg-blue-50"
-						onClick={() => run("request_changes")}
+						disabled={acting !== null}
+						onClick={() => void run("request_changes")}
 					>
-						Decline
+						{acting === "request_changes" ? (
+							<Loader2 className="mr-1 h-3.5 w-3.5 animate-spin" />
+						) : null}
+						{acting === "request_changes" ? "Declining…" : "Decline"}
 					</button>
 				) : null}
 			</div>

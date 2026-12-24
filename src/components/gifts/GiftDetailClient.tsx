@@ -3,6 +3,7 @@
 import { Ban, Check, Gift } from "lucide-react";
 import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
+import { PendingActionLabel } from "@/components/ui/busy-icon";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { PERMISSIONS } from "@/constants/permissions";
@@ -83,8 +84,12 @@ export function GiftDetailClient({ giftId }: { giftId: string }) {
 						disabled={busy}
 						onClick={() => void postGift()}
 					>
-						<Check className="h-4 w-4" />
-						Post gift
+						<PendingActionLabel
+							pending={busy}
+							idleIcon={Check}
+							idleLabel="Post gift"
+							pendingLabel="Posting…"
+						/>
 					</Button>
 				) : null}
 				{gift.status === "posted" && canVoid && !gift.voidOfId ? (
@@ -93,8 +98,12 @@ export function GiftDetailClient({ giftId }: { giftId: string }) {
 						disabled={busy}
 						onClick={() => void voidGift()}
 					>
-						<Ban className="h-4 w-4" />
-						Void
+						<PendingActionLabel
+							pending={busy}
+							idleIcon={Ban}
+							idleLabel="Void"
+							pendingLabel="Voiding…"
+						/>
 					</Button>
 				) : null}
 			</div>

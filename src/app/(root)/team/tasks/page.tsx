@@ -441,8 +441,8 @@ export default function TeamTasksPage() {
 							onDueChange={(id, dueDate) =>
 								void patchTask(id, { dueDate: dueDate || null })
 							}
-							onDuplicate={(task) => void handleDuplicate(task)}
-							onDelete={(id) => void handleDelete(id)}
+							onDuplicate={(task) => handleDuplicate(task)}
+							onDelete={(id) => handleDelete(id)}
 							onRestore={(id) => void handleRestore(id)}
 						/>
 					)}
@@ -490,8 +490,8 @@ export default function TeamTasksPage() {
 				onDueChange={(id, dueDate) =>
 					void patchTask(id, { dueDate: dueDate || null })
 				}
-				onDuplicate={(task) => void handleDuplicate(task)}
-				onDelete={(id) => void handleDelete(id)}
+				onDuplicate={(task) => handleDuplicate(task)}
+				onDelete={(id) => handleDelete(id)}
 			/>
 
 			<DeleteConfirmationDialog

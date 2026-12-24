@@ -9,6 +9,7 @@ import {
 } from "@/components/admin/AccessReviewPermissionPicker";
 import { PermissionGate } from "@/components/PermissionGate";
 import { AppDialog } from "@/components/ui/app-dialog";
+import { PendingActionLabel } from "@/components/ui/busy-icon";
 import { Button } from "@/components/ui/button";
 import {
 	CaalmDataTable,
@@ -429,8 +430,12 @@ const AccessReviewsManagement = () => {
 								onClick={createReview}
 								className="btn-primary px-3 sm:px-4"
 							>
-								<Play className="h-4 w-4" />
-								{creating ? "Starting…" : "Start review"}
+								<PendingActionLabel
+									pending={creating}
+									idleIcon={Play}
+									idleLabel="Start review"
+									pendingLabel="Starting…"
+								/>
 							</Button>
 						</div>
 					</>

@@ -32,6 +32,7 @@ export function getOrgExportCatalog(): OrgExportEntry[] {
 		entry("contractDrafts", appwriteConfig.contractDraftsCollectionId),
 		entry("licenses", appwriteConfig.licensesCollectionId),
 		entry("licenseDrafts", appwriteConfig.licenseDraftsCollectionId),
+		entry("roleDrafts", appwriteConfig.roleDraftsCollectionId),
 		entry("clauses", appwriteConfig.clausesCollectionId),
 		entry("contractTemplates", appwriteConfig.contractTemplatesCollectionId),
 		entry(

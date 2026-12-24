@@ -1072,7 +1072,9 @@ ${contractDetails.attachments
 													{isCreatingProposal ? (
 														<Loader2 className="h-3.5 w-3.5 animate-spin" />
 													) : null}
-													Generate proposal
+													{isCreatingProposal
+														? "Generating…"
+														: "Generate proposal"}
 												</Button>
 											</div>
 										</div>

@@ -3,6 +3,7 @@
 import {
 	CheckCircle2,
 	ExternalLink,
+	Loader2,
 	MoveUp,
 	Paperclip,
 	Send,
@@ -189,7 +190,11 @@ export function AgentCanvasWorkspace({
 							disabled={stopping}
 							className="inline-flex h-7 cursor-pointer items-center gap-1 rounded border border-[#FF7474] px-2 text-[11px] text-[#FF7474] transition-colors duration-200 hover:bg-[#FF7474]/10 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#078FAB] disabled:cursor-not-allowed disabled:opacity-50"
 						>
-							<Square className="h-3 w-3" aria-hidden />
+							{stopping ? (
+								<Loader2 className="h-3 w-3 animate-spin" aria-hidden />
+							) : (
+								<Square className="h-3 w-3" aria-hidden />
+							)}
 							{stopping ? "Stopping…" : "Stop agent"}
 						</button>
 					) : null}
@@ -205,8 +210,12 @@ export function AgentCanvasWorkspace({
 						disabled={closing}
 						className="inline-flex h-7 cursor-pointer items-center gap-1 rounded border border-[var(--ide-ok)] px-2.5 text-[11px] text-[var(--ide-ok)] transition-colors duration-200 hover:bg-[var(--ide-ok)]/10 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#078FAB] disabled:cursor-not-allowed disabled:opacity-50"
 					>
-						<CheckCircle2 className="h-3 w-3" aria-hidden />
-						{closing ? "Working…" : "Mark resolved"}
+						{closing ? (
+							<Loader2 className="h-3 w-3 animate-spin" aria-hidden />
+						) : (
+							<CheckCircle2 className="h-3 w-3" aria-hidden />
+						)}
+						{closing ? "Resolving…" : "Mark resolved"}
 					</button>
 				</div>
 			) : null}

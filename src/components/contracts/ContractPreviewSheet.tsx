@@ -34,6 +34,7 @@ import {
 } from "@/components/audits/readiness/EvidenceRequirementTagger";
 import ManagerAvatars from "@/components/ManagerAvatars";
 import Thumbnail from "@/components/Thumbnail";
+import { PendingActionLabel } from "@/components/ui/busy-icon";
 import { Button } from "@/components/ui/button";
 import { useToast } from "@/hooks/use-toast";
 import type { AppUser } from "@/lib/actions/user.actions";
@@ -1053,8 +1054,12 @@ export default function ContractPreviewSheet({
 											disabled={savingTags}
 											onClick={() => void saveEvidenceTags()}
 										>
-											<Save className="h-4 w-4" />
-											{savingTags ? "Saving…" : "Save evidence tags"}
+											<PendingActionLabel
+												pending={savingTags}
+												idleIcon={Save}
+												idleLabel="Save evidence tags"
+												pendingLabel="Saving…"
+											/>
 										</Button>
 									</div>
 								) : null}

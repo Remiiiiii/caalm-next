@@ -37,6 +37,7 @@ import { WizardDraftsList } from "@/components/contract-wizard/WizardDraftsList"
 import { WizardPdfPreview } from "@/components/contract-wizard/WizardPdfPreview";
 import { WizardStepper } from "@/components/contract-wizard/WizardStepper";
 import { SaveProgressCard } from "@/components/SaveProgressCard";
+import { PendingActionLabel } from "@/components/ui/busy-icon";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Checkbox } from "@/components/ui/checkbox";
@@ -1174,8 +1175,12 @@ export function ContractCreateWizard() {
 							onClick={() => void submit()}
 							disabled={saving || !payload.blueprintId}
 						>
-							<FileText className="h-4 w-4" />
-							Create new draft
+							<PendingActionLabel
+								pending={saving}
+								idleIcon={FileText}
+								idleLabel="Create new draft"
+								pendingLabel="Creating…"
+							/>
 						</Button>
 					)}
 				</div>

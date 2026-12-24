@@ -18,6 +18,7 @@ import type { TaskPerson } from "@/components/tasks/task-ui";
 import { AppDialog } from "@/components/ui/app-dialog";
 import Avatar from "@/components/ui/avatar";
 import { BulkActionDock } from "@/components/ui/bulk-action-dock";
+import { PendingActionLabel } from "@/components/ui/busy-icon";
 import { Button } from "@/components/ui/button";
 import {
 	CaalmDataTable,
@@ -636,7 +637,7 @@ const GroupDetail = ({ groupId }: { groupId: string }) => {
 							{hasScopeRule && scopeRule ? (
 								<div className="mb-4 flex items-start gap-2 rounded-lg border border-blue/30 bg-blue/10 p-3 text-sm text-slate-700">
 									<Info
-										className="mt-0.5 h-4 w-4 shrink-0 text-blueInk"
+										className="mt-0.5 h-4 w-4 shrink-0 text-navy-blue"
 										aria-hidden
 									/>
 									<p>
@@ -902,8 +903,12 @@ const GroupDetail = ({ groupId }: { groupId: string }) => {
 								disabled={savingRoles || !rolesChanged}
 								className="primary-btn shrink-0"
 							>
-								<Save className="h-4 w-4" />
-								{savingRoles ? "Saving…" : "Save roles"}
+									<PendingActionLabel
+										pending={savingRoles}
+										idleIcon={Save}
+										idleLabel="Save roles"
+										pendingLabel="Saving…"
+									/>
 							</Button>
 						</div>
 					) : null}
@@ -958,12 +963,16 @@ const GroupDetail = ({ groupId }: { groupId: string }) => {
 							onClick={addMember}
 							className="primary-btn px-3 sm:px-4"
 						>
-							<UserPlus className="h-4 w-4" />
-							{addingMember
-								? "Adding…"
-								: selectedAddMemberIds.length > 1
-									? "Add members"
-									: "Add member"}
+							<PendingActionLabel
+								pending={addingMember}
+								idleIcon={UserPlus}
+								idleLabel={
+									selectedAddMemberIds.length > 1
+										? "Add members"
+										: "Add member"
+								}
+								pendingLabel="Adding…"
+							/>
 						</Button>
 					</>
 				}

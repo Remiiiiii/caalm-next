@@ -1148,7 +1148,7 @@ export default function GmailComposeForm({
 							) : (
 								<Paperclip className="h-3.5 w-3.5 text-slate-500" />
 							)}
-							Attach
+							{attaching ? "Attaching…" : "Attach"}
 						</button>
 						{attachments.map((file) => (
 							<span

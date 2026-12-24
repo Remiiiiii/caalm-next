@@ -1,7 +1,14 @@
 "use client";
 
 import { Building2, Save } from "lucide-react";
-import { type ReactNode, useCallback, useEffect, useState } from "react";
+import { PendingActionLabel } from "@/components/ui/busy-icon";
+import {
+	type ReactNode,
+	useCallback,
+	useEffect,
+	useMemo,
+	useState,
+} from "react";
 import useSWR from "swr";
 import RolesManagement from "@/app/(root)/dashboard/admin/roles/RolesManagement";
 import { PermissionGate } from "@/components/PermissionGate";
@@ -20,7 +27,10 @@ import { CardContent, Card as GlassCard } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { LoadingSpinner } from "@/components/ui/loading";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import {
+	SegmentedToggle,
+	type SegmentedToggleTab,
+} from "@/components/ui/segmented-toggle";
 import { PERMISSIONS } from "@/constants/permissions";
 import { useOrganization } from "@/contexts/OrganizationContext";
 import { useStepUp } from "@/contexts/StepUpContext";
@@ -40,6 +50,17 @@ import { fetcher } from "@/lib/swr-config";
 
 const FIELD_INPUT_CLASS =
 	"bg-white border-[0.25px] border-slate-300 hover:border-blue-300";
+
+type OrgSettingsTab =
+	| "profile"
+	| "limits"
+	| "structure"
+	| "roles"
+	| "approval-sla"
+	| "approval-routing"
+	| "approval-delegation"
+	| "data-portability"
+	| "donation-settings";
 
 function FieldError({ id, message }: { id: string; message?: string }) {
 	if (!message) return null;
@@ -113,6 +134,33 @@ export default function OrganizationSettingsPage() {
 		permissions,
 		PERMISSIONS.ROLES.VIEW,
 	);
+	const [activeTab, setActiveTab] = useState<OrgSettingsTab>("profile");
+	const orgTabs = useMemo(() => {
+		const tabs: Array<SegmentedToggleTab<OrgSettingsTab>> = [
+			{ value: "profile", label: "Profile" },
+			{ value: "limits", label: "Limits" },
+			{ value: "structure", label: "Org structure" },
+		];
+		if (canManageRoles) {
+			tabs.push({ value: "roles", label: "Roles & Permissions" });
+		}
+		tabs.push(
+			{ value: "approval-sla", label: "Approval SLAs" },
+			{ value: "approval-routing", label: "Approval routing" },
+			{ value: "approval-delegation", label: "Delegation" },
+			{ value: "data-portability", label: "Data portability" },
+		);
+		if (canViewDonationSettings) {
+			tabs.push({ value: "donation-settings", label: "Donation Settings" });
+		}
+		return tabs;
+	}, [canManageRoles, canViewDonationSettings]);
+
+	useEffect(() => {
+		if (!orgTabs.some((tab) => tab.value === activeTab)) {
+			setActiveTab("profile");
+		}
+	}, [activeTab, orgTabs]);
 
 	const url = orgId
 		? `/api/organizations?orgId=${encodeURIComponent(orgId)}`
@@ -356,26 +404,17 @@ export default function OrganizationSettingsPage() {
 				</div>
 			</div>
 
-			<Tabs defaultValue="profile">
-				<TabsList>
-					<TabsTrigger value="profile">Profile</TabsTrigger>
-					<TabsTrigger value="limits">Limits</TabsTrigger>
-					<TabsTrigger value="structure">Org structure</TabsTrigger>
-					{canManageRoles ? (
-						<TabsTrigger value="roles">Roles &amp; Permissions</TabsTrigger>
-					) : null}
-					<TabsTrigger value="approval-sla">Approval SLAs</TabsTrigger>
-					<TabsTrigger value="approval-routing">Approval routing</TabsTrigger>
-					<TabsTrigger value="approval-delegation">Delegation</TabsTrigger>
-					<TabsTrigger value="data-portability">Data portability</TabsTrigger>
-					{canViewDonationSettings ? (
-						<TabsTrigger value="donation-settings">
-							Donation Settings
-						</TabsTrigger>
-					) : null}
-				</TabsList>
+			<div className="space-y-4">
+				<div className="overflow-x-auto">
+					<SegmentedToggle<OrgSettingsTab>
+						value={activeTab}
+						onChange={setActiveTab}
+						ariaLabel="Organization settings sections"
+						tabs={orgTabs}
+					/>
+				</div>
 
-				<TabsContent value="profile" className="mt-4">
+				{activeTab === "profile" ? (
 					<GlassCard className="glass-card">
 						<div className="glass-card-cap" />
 						<CardContent className="p-4 sm:p-6">
@@ -679,17 +718,21 @@ export default function OrganizationSettingsPage() {
 											disabled={saving || !name.trim()}
 											onClick={handleSaveProfile}
 										>
-											<Save className="h-4 w-4" />
-											Save profile
+											<PendingActionLabel
+												pending={saving}
+												idleIcon={Save}
+												idleLabel="Save profile"
+												pendingLabel="Saving…"
+											/>
 										</Button>
 									</div>
 								</PermissionGate>
 							</div>
 						</CardContent>
 					</GlassCard>
-				</TabsContent>
+				) : null}
 
-				<TabsContent value="limits" className="mt-4">
+				{activeTab === "limits" ? (
 					<GlassCard className="glass-card">
 						<div className="glass-card-cap" />
 						<CardContent className="p-4 sm:p-6 space-y-4 bg-slate-50">
@@ -753,54 +796,54 @@ export default function OrganizationSettingsPage() {
 										disabled={saving}
 										onClick={handleSaveLimits}
 									>
-										<Save className="h-4 w-4" />
-										Save limits
+										<PendingActionLabel
+											pending={saving}
+											idleIcon={Save}
+											idleLabel="Save limits"
+											pendingLabel="Saving…"
+										/>
 									</Button>
 								</div>
 							</PermissionGate>
 						</CardContent>
 					</GlassCard>
-				</TabsContent>
+				) : null}
 
-				<TabsContent value="approval-sla" className="mt-4">
+				{activeTab === "approval-sla" ? (
 					<ApprovalSlaPoliciesManager canEdit={canEdit} />
-				</TabsContent>
-				<TabsContent value="approval-routing" className="mt-4">
+				) : null}
+				{activeTab === "approval-routing" ? (
 					<ApprovalWorkflowTemplatesManager canEdit={canEdit} />
-				</TabsContent>
-				<TabsContent value="approval-delegation" className="mt-4">
+				) : null}
+				{activeTab === "approval-delegation" ? (
 					<ApprovalDelegationsManager />
-				</TabsContent>
+				) : null}
 
-				<TabsContent value="structure" className="mt-4">
+				{activeTab === "structure" ? (
 					<OrgStructureManager
 						orgId={org.$id}
 						canEdit={canEdit}
 						maxDepartments={maxDepartments}
 					/>
-				</TabsContent>
-
-				{canManageRoles ? (
-					<TabsContent value="roles" className="mt-4">
-						<RolesManagement />
-					</TabsContent>
 				) : null}
 
-				<TabsContent value="data-portability" className="mt-4 space-y-6">
-					<TenantDataExportCard orgId={org.$id} canEdit={canEdit} />
-					<TenantDeletionCard orgId={org.$id} canEdit={canEdit} />
-					<SecurityEvidencePackCard orgId={org.$id} canEdit={canEdit} />
-				</TabsContent>
+				{canManageRoles && activeTab === "roles" ? <RolesManagement /> : null}
 
-				{canViewDonationSettings ? (
-					<TabsContent value="donation-settings" className="mt-4">
-						<DonationPageSettingsClient
-							orgName={org.name}
-							giveSlug={getOrganizationGiveSlug(org)}
-						/>
-					</TabsContent>
+				{activeTab === "data-portability" ? (
+					<div className="space-y-6">
+						<TenantDataExportCard orgId={org.$id} canEdit={canEdit} />
+						<TenantDeletionCard orgId={org.$id} canEdit={canEdit} />
+						<SecurityEvidencePackCard orgId={org.$id} canEdit={canEdit} />
+					</div>
 				) : null}
-			</Tabs>
+
+				{canViewDonationSettings && activeTab === "donation-settings" ? (
+					<DonationPageSettingsClient
+						orgName={org.name}
+						giveSlug={getOrganizationGiveSlug(org)}
+					/>
+				) : null}
+			</div>
 		</div>
 	);
 }

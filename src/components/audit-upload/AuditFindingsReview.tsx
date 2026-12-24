@@ -2123,8 +2123,12 @@ export function AuditFindingsReview({ documentId }: { documentId: string }) {
 								).then(() => setReasonDialog(null));
 							}}
 						>
-							<Check className="h-4 w-4" />
-							Save
+							{busyId === reasonDialog?.id ? (
+								<Loader2 className="h-4 w-4 animate-spin" />
+							) : (
+								<Check className="h-4 w-4" />
+							)}
+							{busyId === reasonDialog?.id ? "Saving…" : "Save"}
 						</Button>
 					</>
 				}

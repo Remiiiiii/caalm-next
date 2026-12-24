@@ -41,7 +41,14 @@ export function ConfirmEvidenceLinkButton({ linkId }: { linkId: string }) {
 				}
 			}}
 		>
-			{busy ? <Loader2 className="h-3 w-3 animate-spin" /> : "Confirm"}
+			{busy ? (
+				<span className="inline-flex items-center gap-1">
+					<Loader2 className="h-3 w-3 animate-spin" />
+					Confirming…
+				</span>
+			) : (
+				"Confirm"
+			)}
 		</button>
 	);
 }

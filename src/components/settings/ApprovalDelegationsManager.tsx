@@ -2,6 +2,7 @@
 
 import { Plus, Trash2, UserRoundArrowLeft } from "lucide-react";
 import { useCallback, useEffect, useState } from "react";
+import { PendingActionLabel } from "@/components/ui/busy-icon";
 import { Button } from "@/components/ui/button";
 import { CardContent, Card as GlassCard } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
@@ -32,6 +33,8 @@ export function ApprovalDelegationsManager() {
 	const [entityType, setEntityType] = useState<DelegationEntityType>("both");
 	const [startsAt, setStartsAt] = useState("");
 	const [endsAt, setEndsAt] = useState("");
+	const [saving, setSaving] = useState(false);
+	const [removingId, setRemovingId] = useState<string | null>(null);
 
 	const load = useCallback(async () => {
 		if (!orgId) return;
@@ -79,30 +82,35 @@ export function ApprovalDelegationsManager() {
 			});
 			return;
 		}
-		const res = await fetch(
-			`/api/approvals/delegations?orgId=${encodeURIComponent(orgId)}`,
-			{
-				method: "POST",
-				headers: { "Content-Type": "application/json" },
-				body: JSON.stringify({
-					delegateUserId,
-					entityType,
-					startsAt: new Date(startsAt).toISOString(),
-					endsAt: new Date(endsAt).toISOString(),
-				}),
-			},
-		);
-		const json = await res.json();
-		if (!res.ok || !json.success) {
-			toast({
-				title: "Save failed",
-				description: json.message || "Could not save delegation",
-				variant: "destructive",
-			});
-			return;
+		setSaving(true);
+		try {
+			const res = await fetch(
+				`/api/approvals/delegations?orgId=${encodeURIComponent(orgId)}`,
+				{
+					method: "POST",
+					headers: { "Content-Type": "application/json" },
+					body: JSON.stringify({
+						delegateUserId,
+						entityType,
+						startsAt: new Date(startsAt).toISOString(),
+						endsAt: new Date(endsAt).toISOString(),
+					}),
+				},
+			);
+			const json = await res.json();
+			if (!res.ok || !json.success) {
+				toast({
+					title: "Save failed",
+					description: json.message || "Could not save delegation",
+					variant: "destructive",
+				});
+				return;
+			}
+			setDelegateUserId("");
+			await load();
+		} finally {
+			setSaving(false);
 		}
-		setDelegateUserId("");
-		await load();
 	};
 
 	return (
@@ -173,10 +181,15 @@ export function ApprovalDelegationsManager() {
 				<Button
 					type="button"
 					className="primary-btn px-3 sm:px-4"
+					disabled={saving}
 					onClick={() => void save()}
 				>
-					<Plus className="h-4 w-4" />
-					Add delegate window
+					<PendingActionLabel
+						pending={saving}
+						idleIcon={Plus}
+						idleLabel="Add delegate window"
+						pendingLabel="Adding…"
+					/>
 				</Button>
 				<ul className="space-y-2">
 					{delegations.map((row) => (
@@ -196,14 +209,22 @@ export function ApprovalDelegationsManager() {
 								type="button"
 								variant="outline"
 								className="delete-btn px-3"
+								disabled={removingId === row.$id}
 								onClick={() => {
+									setRemovingId(row.$id);
 									void fetch(`/api/approvals/delegations/${row.$id}`, {
 										method: "DELETE",
-									}).then(() => load());
+									})
+										.then(() => load())
+										.finally(() => setRemovingId(null));
 								}}
 							>
-								<Trash2 className="h-4 w-4" />
-								Remove
+								<PendingActionLabel
+									pending={removingId === row.$id}
+									idleIcon={Trash2}
+									idleLabel="Remove"
+									pendingLabel="Removing…"
+								/>
 							</Button>
 						</li>
 					))}

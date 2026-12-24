@@ -9,6 +9,7 @@ import {
 	useRef,
 	useState,
 } from "react";
+import { PendingActionLabel } from "@/components/ui/busy-icon";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Checkbox } from "@/components/ui/checkbox";
@@ -97,12 +98,12 @@ function ScopeTagPicker({
 				<ul className="flex flex-wrap gap-2">
 					{values.map((value) => (
 						<li key={value}>
-							<span className="caalm-pill border-blue/30 bg-blue/10 text-blueInk">
+							<span className="caalm-pill border-blue/30 bg-blue/10 text-navy-blue">
 								{value}
 								{disabled ? null : (
 									<button
 										type="button"
-										className="rounded-full p-0.5 text-blueInk hover:bg-blue/10"
+										className="rounded-full p-0.5 text-navy-blue hover:bg-blue/10"
 										aria-label={`Remove ${value}`}
 										onClick={() =>
 											onChange(values.filter((item) => item !== value))
@@ -595,8 +596,12 @@ export function ScopeRuleEditor({
 					disabled={saving}
 					className="btn-primary shrink-0 px-3 sm:px-4"
 				>
-					<Save className="h-4 w-4" />
-					{saving ? "Saving…" : "Save rule"}
+					<PendingActionLabel
+						pending={saving}
+						idleIcon={Save}
+						idleLabel="Save rule"
+						pendingLabel="Saving…"
+					/>
 				</Button>
 			) : (
 				<Button
@@ -645,7 +650,7 @@ export function ScopeRuleEditor({
 				<p className="text-sm text-slate-700">{sentence}</p>
 			)}
 			<div className="flex items-start gap-2 rounded-lg border border-blue/30 bg-blue/10 p-3">
-				<Info className="mt-0.5 h-4 w-4 shrink-0 text-blueInk" aria-hidden />
+				<Info className="mt-0.5 h-4 w-4 shrink-0 text-navy-blue" aria-hidden />
 				<p className="text-xs text-slate-600">
 					Members who reach the same contracts through an unruled role or group
 					are not limited by this rule. They stay unrestricted for that path.

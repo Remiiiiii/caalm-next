@@ -189,7 +189,7 @@ export default function PreferenceCenterPage() {
 							) : (
 								<Shield className="h-4 w-4" />
 							)}
-							Save preferences
+							{saving ? "Saving…" : "Save preferences"}
 						</Button>
 					</div>
 				</CardContent>

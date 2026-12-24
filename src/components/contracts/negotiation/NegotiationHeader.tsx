@@ -96,7 +96,7 @@ export function NegotiationHeader({
 								) : (
 									<Send className="h-4 w-4" />
 								)}
-								Send for review
+								{sendPending ? "Sending…" : "Send for review"}
 							</Button>
 							{!sendGate.ok && openCount > 0 ? (
 								<span
