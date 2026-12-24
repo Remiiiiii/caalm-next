@@ -353,7 +353,7 @@ const RoleCompare = () => {
 				<Card className="glass-card mt-8 overflow-hidden">
 					<div className="glass-card-cap" />
 					<CardContent className="p-4 sm:p-6">
-						<div className="grid grid-cols-[minmax(0,5fr)_minmax(0,10.9375fr)] items-start gap-6">
+						<div className="flex flex-col gap-6">
 							<CaalmDataTableSkeleton columns={1} rows={6} />
 							<CaalmDataTableSkeleton columns={3} rows={8} />
 						</div>
@@ -378,7 +378,7 @@ const RoleCompare = () => {
 				<Card className="glass-card mt-8 overflow-hidden">
 					<div className="glass-card-cap" />
 					<CardContent className="p-4 sm:p-6">
-						<div className="grid grid-cols-[minmax(0,5fr)_minmax(0,10.9375fr)] items-start gap-6">
+						<div className="flex flex-col gap-6">
 							<div className="min-w-0 space-y-3">
 								<div>
 									<h2 className="h5 sidebar-gradient-text">Roles</h2>
@@ -400,16 +400,16 @@ const RoleCompare = () => {
 									</p>
 								) : null}
 								<div className={INNER_PANEL}>
-									<ul className="max-h-[60vh] space-y-2 overflow-y-auto pr-1">
+									<ul className="grid max-h-[60vh] grid-cols-6 gap-2 overflow-y-auto pr-1">
 										{visiblePickerRoles.map((role) => {
 											const checked = selectedIds.includes(role.$id);
 											const atCap =
 												!checked && selectedIds.length >= MAX_SELECTED;
 											return (
-												<li key={role.$id}>
+												<li key={role.$id} className="min-w-0">
 													<label
 														className={cn(
-															"flex cursor-pointer items-center gap-2 text-sm text-slate-700",
+															"flex min-w-0 cursor-pointer items-center gap-2 text-sm text-slate-700",
 															atCap && "cursor-not-allowed opacity-60",
 														)}
 														title={
@@ -425,9 +425,9 @@ const RoleCompare = () => {
 																toggleRole(role.$id, value === true)
 															}
 														/>
-														<span>{role.name}</span>
+														<span className="truncate">{role.name}</span>
 														{role.isSystemRole ? (
-															<span className="text-xs text-slate-500">
+															<span className="shrink-0 text-xs text-slate-500">
 																Default
 															</span>
 														) : null}
