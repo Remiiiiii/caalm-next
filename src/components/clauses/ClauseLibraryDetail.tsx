@@ -76,7 +76,7 @@ export function ClauseLibraryDetail({
 			<Card className="glass-card flex min-h-0 flex-1 flex-col">
 				<div className="glass-card-cap" />
 				<CardContent className="flex flex-1 flex-col items-center justify-center gap-3 p-4 pt-8 text-center sm:p-6 sm:pt-8">
-					<FileText className="h-8 w-8 text-[#0f5384]" />
+					<FileText className="h-8 w-8 text-navy-blue" />
 					<p className="text-sm font-medium text-slate-700">Select a clause</p>
 					<p className="max-w-sm text-sm text-slate-600">
 						Pick a row on the left to read the full wording, history, and

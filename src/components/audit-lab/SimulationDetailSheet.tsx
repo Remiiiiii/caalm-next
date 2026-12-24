@@ -114,7 +114,7 @@ function MockAuditorRow({ participant }: { participant: SessionParticipant }) {
 		raw;
 	return (
 		<div className="flex items-start gap-3 py-2">
-			<span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full border border-blue/20 bg-blue/10 text-[#0f5384]">
+			<span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full border border-blue/20 bg-blue/10 text-navy-blue">
 				<Bot className="h-4 w-4" aria-hidden />
 			</span>
 			<div className="min-w-0 flex-1">
@@ -175,7 +175,7 @@ export function SimulationDetailSheet({
 						<span
 							className={cn(
 								CAALM_BADGE_BASE,
-								"bg-blue/10 text-[#0f5384] border-blue/20",
+								"bg-blue/10 text-navy-blue border-blue/20",
 							)}
 						>
 							Prep {session.prepDeadlineAt}
@@ -246,7 +246,7 @@ export function SimulationDetailSheet({
 								key={id}
 								className={cn(
 									CAALM_BADGE_BASE,
-									"max-w-full truncate bg-blue/10 text-[#0f5384] border-blue/20",
+									"max-w-full truncate bg-blue/10 text-navy-blue border-blue/20",
 								)}
 								title={id}
 							>

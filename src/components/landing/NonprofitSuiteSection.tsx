@@ -150,7 +150,7 @@ function TileHeader({
 					"flex size-10 shrink-0 items-center justify-center rounded-xl ring-1 backdrop-blur-sm",
 					inverted
 						? "bg-white/10 ring-white/20 text-[#00C1CB]"
-						: "bg-white/40 ring-white/60 text-[#0f5384]",
+						: "bg-white/40 ring-white/60 text-navy-blue",
 				)}
 			>
 				<Icon className="h-5 w-5" />
@@ -159,7 +159,7 @@ function TileHeader({
 				<p
 					className={cn(
 						"text-xs font-semibold uppercase tracking-wider",
-						inverted ? "text-[#00C1CB]" : "text-[#0f5384]",
+						inverted ? "text-[#00C1CB]" : "text-navy-blue",
 					)}
 				>
 					{eyebrow}
@@ -253,7 +253,7 @@ export default function NonprofitSuiteSection() {
 									transition={{ delay: 0.2 + i * 0.15, duration: 0.5 }}
 									className="flex items-center gap-3 rounded-xl border border-slate-200 bg-white/70 px-3 py-2.5"
 								>
-									<span className="flex size-9 shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-[#00C1CB]/20 to-[#162768]/15 text-xs font-semibold text-[#0f5384]">
+									<span className="flex size-9 shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-[#00C1CB]/20 to-[#162768]/15 text-xs font-semibold text-navy-blue">
 										{donor.initials}
 									</span>
 									<div className="min-w-0 flex-1">
@@ -380,7 +380,7 @@ export default function NonprofitSuiteSection() {
 					</BentoTile>
 
 					<motion.div variants={scaleIn} className="md:col-span-2">
-						<div className="relative h-full overflow-hidden rounded-2xl bg-gradient-to-br from-[#162768] via-[#0f5384] to-[#0E638F] p-5 sm:p-6 shadow-[0_16px_40px_rgba(22,39,104,0.28)]">
+						<div className="relative h-full overflow-hidden rounded-2xl bg-gradient-to-br from-[#162768] via-navy-blue to-[#0E638F] p-5 sm:p-6 shadow-[0_16px_40px_rgba(22,39,104,0.28)]">
 							<svg
 								className="pointer-events-none absolute -right-10 -bottom-10 size-44 text-white/10"
 								viewBox="0 0 100 100"

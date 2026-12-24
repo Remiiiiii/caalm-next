@@ -124,7 +124,7 @@ export function TenantSwitcher() {
 									void selectOrg(row.orgId);
 								}}
 							>
-								<Building2 className="h-4 w-4 shrink-0 text-[#0f5384]" />
+								<Building2 className="h-4 w-4 shrink-0 text-navy-blue" />
 								<span className="flex-1 truncate">{row.name}</span>
 								<span className="text-xs text-slate-500">{row.tier}</span>
 							</button>

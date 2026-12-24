@@ -153,7 +153,7 @@ export function TemplateLibraryPage() {
 				<Card className="glass-card">
 					<div className="glass-card-cap" />
 					<CardContent className="flex flex-col items-center gap-2 p-4 py-12 text-center sm:p-6">
-						<FileStack className="h-8 w-8 text-[#0f5384]" />
+						<FileStack className="h-8 w-8 text-navy-blue" />
 						<p className="text-sm text-slate-600">
 							No agreement templates yet. Create one with your organization
 							letterhead and signature block.

@@ -139,7 +139,7 @@ export default function NonprofitHero() {
 					>
 						<div className="flex items-center justify-between gap-3">
 							<div>
-								<p className="text-xs font-semibold uppercase tracking-wider text-[#0f5384]">
+								<p className="text-xs font-semibold uppercase tracking-wider text-navy-blue">
 									Development dashboard
 								</p>
 								<p className="mt-0.5 text-sm text-slate-600">

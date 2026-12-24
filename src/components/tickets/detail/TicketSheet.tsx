@@ -228,7 +228,7 @@ export function TicketSheet({
 									href={ticket.githubIssueUrl}
 									target="_blank"
 									rel="noreferrer"
-									className="inline-flex items-center gap-1 text-xs font-semibold text-[#078FAB] hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0f5384]/40"
+									className="inline-flex items-center gap-1 text-xs font-semibold text-[#078FAB] hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-navy-blue/40"
 								>
 									<ExternalLink className="h-3 w-3" aria-hidden />
 									View on GitHub

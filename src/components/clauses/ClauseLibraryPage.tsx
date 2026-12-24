@@ -560,7 +560,7 @@ export function ClauseLibraryPage() {
 								<p className="p-6 text-sm text-slate-600">Loading clauses…</p>
 							) : pagedItems.length === 0 ? (
 								<div className="flex flex-col items-center gap-3 p-8 text-center">
-									<FileText className="h-8 w-8 text-[#0f5384]" />
+									<FileText className="h-8 w-8 text-navy-blue" />
 									<p className="text-sm font-medium text-slate-700">
 										No matching clauses
 									</p>

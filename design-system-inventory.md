@@ -347,7 +347,7 @@ Focus: the components named in the request. Many more shadcn primitives live und
 - **Path:** `src/components/ui/segmented-toggle.tsx`
 - **Props:** `value`, `onChange`, `tabs: SegmentedToggleTab[]`, `ariaLabel`, `className?`
 - **Tab shape:** `{ value, label, icon?, iconClassName?, hideLabel?, ariaLabel?, count?, countClassName? }`
-- **Variants:** sliding white thumb; selected `text-[#0f5384]`
+- **Variants:** sliding white thumb; selected `text-navy-blue`
 - **Size:** global CSS variables in `src/app/globals.css`: `--segmented-toggle-height` (1.75rem, matches `btn-primary`) and `--segmented-toggle-pad`
 - **Usage:**
 
@@ -622,7 +622,7 @@ Some charts import Recharts primitives directly without `ChartContainer`; both p
 
 Avatars: wherever a user’s full name would be rendered alone (table cells, filters, pickers), render `Avatar` (uploaded photo, else initials) with a full-name tooltip instead, department/role underneath; see "User avatars" in `.cursor/rules/global-style-guide.mdc` and `TicketQueue` (Submitted by). `userId` is optional (`getAvatarColor` accepts `string | null | undefined`, defaulting to `"user"`). While a remote `imageUrl` decodes, `Avatar` shows `PROFILE_AVATAR_PLACEHOLDER` (`src/lib/user/displayAvatar`) on `#d1d5db`, checks cached images via `markIfAlreadyDecoded`, and uses longhand `backgroundImage` and `backgroundColor`.
 
-Dialogs and overlays: `DialogContent` (`dialog.tsx`) and `AlertDialogContent` (`alert-dialog.tsx`) set `text-slate-700` by default and rely on Radix automatic `aria-describedby` wiring (no hardcoded `id="dialog-description"`). `AppDialog` (`app-dialog.tsx`) accepts optional `titleClassName` and `descriptionClassName` overrides (`descriptionId` removed from `AppDialog` and `ConfirmDialog`).
+Dialogs and overlays: `DialogContent` (`dialog.tsx`) and `AlertDialogContent` (`alert-dialog.tsx`) set `text-slate-700` by default and rely on Radix automatic `aria-describedby` wiring (no hardcoded `id="dialog-description"`). `AppDialog` (`app-dialog.tsx`) accepts optional `titleClassName` and `descriptionClassName` overrides (`descriptionId` removed from `AppDialog` and `ConfirmDialog`). Dialog, sheet, and form Cancel uses `variant="ghost"` + `DIALOG_CANCEL_BTN_CLASS` from `dialog-cancel.ts`.
 
 Tooltip (`tooltip.tsx`): `TooltipContent` wraps in `TooltipPrimitive.Portal` with `collisionPadding={8}`; its `glass` variant uses `bg-white/75`.
 

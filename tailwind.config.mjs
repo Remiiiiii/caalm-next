@@ -89,6 +89,7 @@ const config = {
 					5: "hsl(var(--chart-5))",
 				},
 				navy: "#1e293b",
+				"navy-blue": "#0f5384",
 			},
 			fontFamily: {
 				poppins: ["var(--font-poppins)"],

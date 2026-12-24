@@ -206,14 +206,14 @@ const ACTIVITY_DOT_CLASS: Record<OverviewActivity["tone"], string> = {
 	success: "bg-green",
 	warning: "bg-orange",
 	danger: "bg-red",
-	info: "bg-[#0f5384]",
+	info: "bg-navy-blue",
 };
 
 const SESSION_STATUS_BADGE: Record<string, string> = {
 	draft: "bg-slate-100 text-slate-600 border-slate-200",
-	scheduled: "bg-blue/10 text-[#0f5384] border-blue/20",
+	scheduled: "bg-blue/10 text-navy-blue border-blue/20",
 	prep: "bg-orange/10 text-orange border-orange/20",
-	in_progress: "bg-blue/10 text-[#0f5384] border-blue/20",
+	in_progress: "bg-blue/10 text-navy-blue border-blue/20",
 	completed: "bg-green/10 text-green border-green/20",
 	report_ready: "bg-green/10 text-green border-green/20",
 	archived: "bg-slate-100 text-slate-600 border-slate-200",
@@ -240,8 +240,8 @@ const SESSION_READINESS_BY_STATUS: Record<
 	string,
 	{ pct: number; colorClass: string; faded?: boolean }
 > = {
-	draft: { pct: 20, colorClass: "bg-[#0f5384]" },
-	scheduled: { pct: 38, colorClass: "bg-[#0f5384]" },
+	draft: { pct: 20, colorClass: "bg-navy-blue" },
+	scheduled: { pct: 38, colorClass: "bg-navy-blue" },
 	prep: { pct: 48, colorClass: "bg-orange" },
 	in_progress: { pct: 66, colorClass: "bg-[#078fab]" },
 	completed: { pct: 92, colorClass: "bg-green" },
@@ -413,7 +413,7 @@ function SessionFilterRow({
 			role="menuitemcheckbox"
 			aria-checked={checked}
 			tabIndex={0}
-			className="flex w-full cursor-pointer items-center gap-2 rounded-sm px-2 py-1.5 text-left text-sm text-slate-700 transition-colors duration-200 hover:bg-blue-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0f5384]/40"
+			className="flex w-full cursor-pointer items-center gap-2 rounded-sm px-2 py-1.5 text-left text-sm text-slate-700 transition-colors duration-200 hover:bg-blue-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-navy-blue/40"
 			onPointerDown={(event) => {
 				event.preventDefault();
 				event.stopPropagation();
@@ -1051,13 +1051,13 @@ export function AuditLabClient({
 	> = {
 		scheduled: {
 			label: "Scheduled",
-			colorClass: "bg-[#0f5384]",
-			textClass: "text-[#0f5384]",
+			colorClass: "bg-navy-blue",
+			textClass: "text-navy-blue",
 		},
 		draft: {
 			label: "Scheduled",
-			colorClass: "bg-[#0f5384]",
-			textClass: "text-[#0f5384]",
+			colorClass: "bg-navy-blue",
+			textClass: "text-navy-blue",
 		},
 		prep: { label: "Prep", colorClass: "bg-orange", textClass: "text-orange" },
 		in_progress: {
@@ -1093,8 +1093,8 @@ export function AuditLabClient({
 					key: "scheduled",
 					label: "Scheduled",
 					count: 2,
-					colorClass: "bg-[#0f5384]",
-					textClass: "text-[#0f5384]",
+					colorClass: "bg-navy-blue",
+					textClass: "text-navy-blue",
 				},
 				{
 					key: "prep",
@@ -1149,8 +1149,8 @@ export function AuditLabClient({
 					key: "scheduled",
 					label: "Scheduled",
 					count: 2,
-					colorClass: "bg-[#0f5384]",
-					textClass: "text-[#0f5384]",
+					colorClass: "bg-navy-blue",
+					textClass: "text-navy-blue",
 				},
 				{
 					key: "prep",
@@ -1336,7 +1336,7 @@ export function AuditLabClient({
 													<p className="text-[10px] font-semibold uppercase tracking-wide text-slate-500">
 														By department
 													</p>
-													<p className="text-[10px] font-semibold text-[#0f5384]">
+													<p className="text-[10px] font-semibold text-navy-blue">
 														hover to scroll ↓
 													</p>
 												</div>
@@ -1745,7 +1745,7 @@ export function AuditLabClient({
 													</p>
 													<Link
 														href="/audit-lab/simulations"
-														className="text-xs font-semibold text-[#0f5384] hover:underline"
+														className="text-xs font-semibold text-navy-blue hover:underline"
 													>
 														View all
 													</Link>
@@ -1769,7 +1769,7 @@ export function AuditLabClient({
 																	<div className="min-w-0 pr-2">
 																		<button
 																			type="button"
-																			className="block w-full cursor-pointer truncate text-left text-sm font-semibold text-slate-800 hover:text-[#0f5384]"
+																			className="block w-full cursor-pointer truncate text-left text-sm font-semibold text-slate-800 hover:text-navy-blue"
 																			onClick={() =>
 																				openSimulationDetail(session.$id)
 																			}
@@ -2089,7 +2089,7 @@ export function AuditLabClient({
 																</TableCell>
 																<TableCell className="px-5 py-3 align-middle">
 																	{session.framework ? (
-																		<span className="inline-flex items-center rounded-full border border-blue/20 bg-blue/10 px-2.5 py-0.5 text-xs font-medium text-[#0f5384]">
+																		<span className="inline-flex items-center rounded-full border border-blue/20 bg-blue/10 px-2.5 py-0.5 text-xs font-medium text-navy-blue">
 																			{session.framework}
 																		</span>
 																	) : (
@@ -2673,7 +2673,7 @@ export function AuditLabClient({
 													<TableCell className="px-3 py-3 align-middle">
 														<Link
 															href={`/audit-lab/evidence/${item.$id}`}
-															className="font-semibold text-[#0f5384]"
+															className="font-semibold text-navy-blue"
 														>
 															{item.title}
 														</Link>

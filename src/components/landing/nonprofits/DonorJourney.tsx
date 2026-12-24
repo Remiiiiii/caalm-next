@@ -33,7 +33,7 @@ export default function DonorJourney() {
 							<li key={link.href}>
 								<a
 									href={link.href}
-									className="inline-flex cursor-pointer items-center rounded-full border border-slate-200 bg-white/70 px-3.5 py-1.5 text-sm text-slate-700 shadow-sm transition-all duration-200 hover:border-blue-300 hover:bg-blue-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0f5384]/40"
+									className="inline-flex cursor-pointer items-center rounded-full border border-slate-200 bg-white/70 px-3.5 py-1.5 text-sm text-slate-700 shadow-sm transition-all duration-200 hover:border-blue-300 hover:bg-blue-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-navy-blue/40"
 								>
 									{link.label}
 								</a>
@@ -112,13 +112,13 @@ export default function DonorJourney() {
 									className={
 										i === lastIndex
 											? "relative z-[1] flex size-10 shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-[#00C1CB] to-[#162768] text-white shadow-md"
-											: "relative z-[1] flex size-10 shrink-0 items-center justify-center rounded-full border border-slate-200 bg-white text-[#0f5384] shadow-sm"
+											: "relative z-[1] flex size-10 shrink-0 items-center justify-center rounded-full border border-slate-200 bg-white text-navy-blue shadow-sm"
 									}
 								>
 									<step.icon className="h-4 w-4" />
 								</span>
 								<div className="lg:mt-4">
-									<p className="text-xs font-semibold uppercase tracking-wider text-[#0f5384]">
+									<p className="text-xs font-semibold uppercase tracking-wider text-navy-blue">
 										Step {i + 1}
 									</p>
 									<h3 className="mt-1 text-sm sm:text-base font-semibold text-slate-700">

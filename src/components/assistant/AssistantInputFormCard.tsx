@@ -143,8 +143,8 @@ function DirectoryInvitePeoplePicker({
 								onClick={() => toggle(person)}
 								className={cn(
 									"flex w-full items-center gap-2.5 rounded-md px-2 py-2 text-left transition-colors duration-200",
-									"hover:bg-blue/5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0f5384]/40",
-									isOn && "bg-[#0f5384]/8",
+									"hover:bg-blue/5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-navy-blue/40",
+									isOn && "bg-navy-blue/8",
 									disabled && "cursor-not-allowed opacity-60",
 								)}
 							>
@@ -152,7 +152,7 @@ function DirectoryInvitePeoplePicker({
 									className={cn(
 										"flex h-4 w-4 shrink-0 items-center justify-center rounded border",
 										isOn
-											? "border-[#0f5384] bg-[#0f5384] text-white"
+											? "border-navy-blue bg-navy-blue text-white"
 											: "border-slate-300 bg-white text-transparent",
 									)}
 									aria-hidden
@@ -321,7 +321,7 @@ function ParticipantsPicker({
 							aria-label="Manage participants"
 							aria-haspopup="dialog"
 							aria-expanded={manageOpen}
-							className="flex h-full min-w-0 cursor-pointer items-center px-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[#0f5384]/40 disabled:cursor-not-allowed disabled:opacity-50"
+							className="flex h-full min-w-0 cursor-pointer items-center px-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-navy-blue/40 disabled:cursor-not-allowed disabled:opacity-50"
 						>
 							<ParticipantAvatarStack people={selectedPeople} />
 						</button>
@@ -336,7 +336,7 @@ function ParticipantsPicker({
 						disabled={disabled}
 						aria-label="Add participant"
 						onClick={openPicker}
-						className="ml-auto flex h-full cursor-pointer items-center gap-1 px-2.5 text-sm font-medium text-[#0f5384] hover:text-[#078fab] disabled:cursor-not-allowed disabled:opacity-50"
+						className="ml-auto flex h-full cursor-pointer items-center gap-1 px-2.5 text-sm font-medium text-navy-blue hover:text-[#078fab] disabled:cursor-not-allowed disabled:opacity-50"
 					>
 						<UserPlus className="h-3.5 w-3.5" aria-hidden />
 						Add
@@ -357,7 +357,7 @@ function ParticipantsPicker({
 				>
 					<div className="flex items-start justify-between gap-2 border-b border-slate-200 px-3 py-2.5">
 						<div>
-							<p className="text-sm font-semibold text-[#0f5384]">
+							<p className="text-sm font-semibold text-navy-blue">
 								Participants
 							</p>
 							<p className="text-[11px] text-slate-500">
@@ -368,7 +368,7 @@ function ParticipantsPicker({
 							type="button"
 							aria-label="Close"
 							onClick={() => setManageOpen(false)}
-							className="cursor-pointer rounded-md p-0.5 text-slate-400 hover:bg-slate-100 hover:text-slate-600 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0f5384]/40"
+							className="cursor-pointer rounded-md p-0.5 text-slate-400 hover:bg-slate-100 hover:text-slate-600 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-navy-blue/40"
 						>
 							<X className="h-4 w-4" aria-hidden />
 						</button>
@@ -402,7 +402,7 @@ function ParticipantsPicker({
 									type="button"
 									aria-label={`Remove ${person.name}`}
 									onClick={() => removePerson(person.id)}
-									className="cursor-pointer rounded-md p-1 text-slate-400 opacity-0 hover:bg-slate-200/80 hover:text-slate-700 group-hover:opacity-100 group-focus-within:opacity-100 focus-visible:opacity-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0f5384]/40"
+									className="cursor-pointer rounded-md p-1 text-slate-400 opacity-0 hover:bg-slate-200/80 hover:text-slate-700 group-hover:opacity-100 group-focus-within:opacity-100 focus-visible:opacity-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-navy-blue/40"
 								>
 									<UserX className="h-4 w-4" aria-hidden />
 								</button>
@@ -416,7 +416,7 @@ function ParticipantsPicker({
 						<button
 							type="button"
 							onClick={openPicker}
-							className="cursor-pointer text-sm font-medium text-[#0f5384] hover:text-[#078fab] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0f5384]/40"
+							className="cursor-pointer text-sm font-medium text-navy-blue hover:text-[#078fab] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-navy-blue/40"
 						>
 							+ Add more
 						</button>
@@ -574,7 +574,7 @@ export default function AssistantInputFormCard({
 							>
 								<SelectValue placeholder="Choose…" />
 							</SelectTrigger>
-							<SelectContent className="border-slate-200 bg-white shadow-lg">
+							<SelectContent className="border-slate-200 bg-white">
 								{optionsForSelectField(field).map((opt) => (
 									<SelectItem key={opt} value={opt}>
 										{opt.charAt(0).toUpperCase() + opt.slice(1)}
@@ -633,7 +633,7 @@ export default function AssistantInputFormCard({
 				<button
 					type="submit"
 					disabled={disabled || !allRequiredFilled}
-					className="cursor-pointer text-xs font-semibold text-[#0f5384] hover:underline disabled:cursor-not-allowed disabled:opacity-50"
+					className="cursor-pointer text-xs font-semibold text-navy-blue hover:underline disabled:cursor-not-allowed disabled:opacity-50"
 				>
 					Submit
 				</button>

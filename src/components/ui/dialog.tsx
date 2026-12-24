@@ -93,7 +93,7 @@ const DialogContent = React.forwardRef<
 							className={cn(
 								"absolute right-4 top-5 z-20 cursor-pointer rounded-sm p-1 text-slate-500 transition-colors duration-200",
 								"hover:bg-white/80 hover:text-slate-700",
-								"focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0f5384]/40",
+								"focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-navy-blue/40",
 								closeButtonClassName,
 							)}
 						>

@@ -187,7 +187,7 @@ export default function AssistantMeetingCreatedCard({
 					</p>
 					<div className="mt-3 flex items-start gap-3">
 						<div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-slate-200 bg-linear-to-br from-[#00C1CB]/15 via-[#0E638F]/10 to-[#162768]/10">
-							<CalendarCheck2 className="h-4 w-4 text-[#0f5384]" />
+							<CalendarCheck2 className="h-4 w-4 text-navy-blue" />
 						</div>
 						<div className="min-w-0 pt-0.5">
 							<p className="text-sm font-semibold text-slate-700">
@@ -205,7 +205,7 @@ export default function AssistantMeetingCreatedCard({
 
 					<div className="mt-3 flex min-w-0 items-center gap-2">
 						<div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl border border-slate-200 bg-linear-to-br from-[#00C1CB]/15 via-[#0E638F]/10 to-[#162768]/10">
-							<Users className="h-3.5 w-3.5 text-[#0f5384]" />
+							<Users className="h-3.5 w-3.5 text-navy-blue" />
 						</div>
 						<p className="text-sm text-slate-600">
 							{invited > 0 ? `${invited} invited` : "No invitees"}
@@ -218,7 +218,7 @@ export default function AssistantMeetingCreatedCard({
 					<div className="mt-3 flex justify-end">
 						<button
 							type="button"
-							className="cursor-pointer text-xs font-semibold text-[#0f5384] hover:underline"
+							className="cursor-pointer text-xs font-semibold text-navy-blue hover:underline"
 							onClick={onOpenCalendar}
 						>
 							Open calendar

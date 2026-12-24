@@ -327,7 +327,7 @@ function ParticipantsPickerDialog({
 								key={department}
 								className="rounded-xl border border-slate-200 bg-white overflow-hidden"
 							>
-								<h3 className="border-b border-slate-200 bg-slate-50 px-3 py-2 text-xs font-semibold uppercase tracking-wide text-[#0f5384]">
+								<h3 className="border-b border-slate-200 bg-slate-50 px-3 py-2 text-xs font-semibold uppercase tracking-wide text-navy-blue">
 									{department}
 								</h3>
 								<ul className="divide-y divide-slate-100">
@@ -449,14 +449,14 @@ function MeetingPreview({
 								Review the details, then confirm to schedule.
 							</p>
 						</div>
-						<span className="shrink-0 rounded-full border border-blue/20 bg-blue/10 px-2.5 py-1 text-[11px] font-semibold uppercase tracking-wide text-[#0f5384]">
+						<span className="shrink-0 rounded-full border border-blue/20 bg-blue/10 px-2.5 py-1 text-[11px] font-semibold uppercase tracking-wide text-navy-blue">
 							{kind}
 						</span>
 					</div>
 
 					<div className="mt-4 flex items-start gap-3">
 						<div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl border border-slate-200 bg-linear-to-br from-[#00C1CB]/15 via-[#0E638F]/10 to-[#162768]/10">
-							<CalendarCheck2 className="h-4 w-4 text-[#0f5384]" />
+							<CalendarCheck2 className="h-4 w-4 text-navy-blue" />
 						</div>
 						<div className="min-w-0 pt-0.5">
 							<p className="text-sm font-semibold text-slate-700">
@@ -473,7 +473,7 @@ function MeetingPreview({
 							htmlFor="meeting-agenda"
 							className="mb-1.5 flex items-center gap-2 text-sm font-medium text-slate-700"
 						>
-							<FileText className="h-3.5 w-3.5 text-[#0f5384]" />
+							<FileText className="h-3.5 w-3.5 text-navy-blue" />
 							Meeting agenda{" "}
 							<span className="font-normal text-xs text-slate-500">
 								(optional)
@@ -504,11 +504,11 @@ function MeetingPreview({
 						type="button"
 						disabled={disabled}
 						onClick={() => setPickerOpen(true)}
-						className="mt-4 flex w-full cursor-pointer items-center justify-between gap-3 rounded-xl border border-slate-200 bg-white/70 p-3 text-left transition-all duration-200 hover:border-blue-300 hover:bg-blue-50/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0f5384]/40 disabled:cursor-not-allowed disabled:opacity-60"
+						className="mt-4 flex w-full cursor-pointer items-center justify-between gap-3 rounded-xl border border-slate-200 bg-white/70 p-3 text-left transition-all duration-200 hover:border-blue-300 hover:bg-blue-50/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-navy-blue/40 disabled:cursor-not-allowed disabled:opacity-60"
 					>
 						<div className="flex min-w-0 items-center gap-3">
 							<div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl border border-slate-200 bg-linear-to-br from-[#00C1CB]/15 via-[#0E638F]/10 to-[#162768]/10">
-								<Users className="h-4 w-4 text-[#0f5384]" />
+								<Users className="h-4 w-4 text-navy-blue" />
 							</div>
 							<div className="min-w-0">
 								<p className="text-sm font-semibold text-slate-700">
@@ -529,7 +529,7 @@ function MeetingPreview({
 								</div>
 							</div>
 						</div>
-						<ChevronsUpDown className="h-4 w-4 shrink-0 text-[#0f5384]" />
+						<ChevronsUpDown className="h-4 w-4 shrink-0 text-navy-blue" />
 					</button>
 				</div>
 			</div>
@@ -662,7 +662,7 @@ export default function AssistantPendingActionCard({
 			<div className="flex justify-end">
 				<button
 					type="button"
-					className="cursor-pointer text-xs font-semibold text-[#0f5384] hover:underline disabled:cursor-not-allowed disabled:opacity-50"
+					className="cursor-pointer text-xs font-semibold text-navy-blue hover:underline disabled:cursor-not-allowed disabled:opacity-50"
 					onClick={() => onConfirm(isMeeting ? meetingPatch : undefined)}
 					disabled={disabled}
 				>

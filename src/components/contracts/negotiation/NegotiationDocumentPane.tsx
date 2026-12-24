@@ -95,13 +95,13 @@ export function NegotiationDocumentPane({
 			>
 				<div className="rounded-lg border border-slate-200 bg-white p-6 shadow-sm sm:p-8">
 					<div className="mb-6 flex flex-wrap items-center gap-x-2 gap-y-1 border border-slate-200 bg-slate-50 px-3 py-2 text-xs text-slate-600">
-						<FileText className="h-3.5 w-3.5 shrink-0 text-[#0f5384]" />
+						<FileText className="h-3.5 w-3.5 shrink-0 text-navy-blue" />
 						<span>Viewing the negotiation text snapshot.</span>
 						{onOpenPdf ? (
 							<button
 								type="button"
 								onClick={onOpenPdf}
-								className="cursor-pointer font-semibold text-[#078FAB] transition-colors duration-200 hover:text-[#0f5384] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0f5384]/40"
+								className="cursor-pointer font-semibold text-[#078FAB] transition-colors duration-200 hover:text-navy-blue focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-navy-blue/40"
 							>
 								Open PDF
 							</button>
@@ -127,7 +127,7 @@ export function NegotiationDocumentPane({
 							{model.clauses.map((clause) => (
 								<section key={clause.id} id={clause.id} className="scroll-mt-4">
 									{clause.index > 0 ? (
-										<h3 className="mb-2 border-b border-slate-200 pb-1 text-sm font-bold tracking-wide text-[#0f5384] uppercase">
+										<h3 className="mb-2 border-b border-slate-200 pb-1 text-sm font-bold tracking-wide text-navy-blue uppercase">
 											{clause.index}. {clause.title}
 										</h3>
 									) : null}
@@ -188,7 +188,7 @@ export function NegotiationDocumentPane({
 																"mb-1.5 inline-flex items-center gap-1.5 rounded-full border bg-white px-2 py-0.5 text-[11px]",
 																editAuthor === "counterparty"
 																	? "border-slate-300 text-slate-700"
-																	: "border-[#0f5384]/25 text-[#0f5384]",
+																	: "border-navy-blue/25 text-navy-blue",
 															)}
 														>
 															{marker ? (
@@ -200,7 +200,7 @@ export function NegotiationDocumentPane({
 																		"flex h-4 w-4 shrink-0 cursor-pointer items-center justify-center rounded-full text-[9px] font-bold text-white",
 																		editAuthor === "counterparty"
 																			? "bg-slate-700"
-																			: "bg-[#0f5384]",
+																			: "bg-navy-blue",
 																	)}
 																	onClick={(event) => {
 																		event.stopPropagation();
@@ -215,7 +215,7 @@ export function NegotiationDocumentPane({
 																		"flex h-4 w-4 shrink-0 items-center justify-center rounded-full text-[9px] font-bold text-white",
 																		editAuthor === "counterparty"
 																			? "bg-slate-700"
-																			: "bg-[#0f5384]",
+																			: "bg-navy-blue",
 																	)}
 																	aria-hidden
 																>

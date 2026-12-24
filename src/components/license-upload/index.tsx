@@ -1098,15 +1098,15 @@ const LicenseUploadForm: React.FC<LicenseUploadFormProps> = ({
 									</div>
 									<div className="mb-3 flex items-start justify-between gap-3">
 										<div className="flex min-w-0 items-start gap-[11px]">
-											<div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-[10px] border border-[#0f5384]/15 bg-white">
+											<div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-[10px] border border-navy-blue/15 bg-white">
 												<Upload
-													className="h-[18px] w-[18px] text-[#0f5384]"
+													className="h-[18px] w-[18px] text-navy-blue"
 													aria-hidden
 												/>
 											</div>
 											<div className="min-w-0">
 												<div className="flex min-h-[23px] flex-wrap items-center gap-2.5">
-													<h2 className="text-[17px] font-bold leading-tight tracking-tight text-[#0f5384]">
+													<h2 className="text-[17px] font-bold leading-tight tracking-tight text-navy-blue">
 														{typeConfig?.label || "Upload License"}
 													</h2>
 												</div>

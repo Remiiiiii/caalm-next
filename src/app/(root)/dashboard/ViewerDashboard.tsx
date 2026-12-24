@@ -169,9 +169,9 @@ export default function ViewerDashboard({
 							<Link
 								key={link.href}
 								href={link.href}
-								className="group flex flex-col gap-2 rounded-xl border border-slate-200 bg-white/60 p-4 transition-colors hover:border-[#0f5384]/30 hover:bg-[#F1F9FF]"
+								className="group flex flex-col gap-2 rounded-xl border border-slate-200 bg-white/60 p-4 transition-colors hover:border-navy-blue/30 hover:bg-[#F1F9FF]"
 							>
-								<link.icon className="h-5 w-5 text-[#0f5384]" />
+								<link.icon className="h-5 w-5 text-navy-blue" />
 								<p className="text-sm font-semibold text-slate-800">
 									{link.title}
 								</p>

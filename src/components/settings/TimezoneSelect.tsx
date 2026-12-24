@@ -66,7 +66,7 @@ export function TimezoneSelect({
 					disabled={disabled}
 					role="combobox"
 					aria-expanded={open}
-					className="h-10 w-full justify-between bg-white border-[0.25px] border-solid border-slate-300 font-normal text-slate-700 cursor-pointer hover:border-blue-300"
+					className="h-10 w-full justify-between bg-white border-[0.25px] border-solid border-slate-300 font-normal text-slate-700 cursor-pointer shadow-none hover:border-blue-300"
 				>
 					<span className="truncate">{selectedLabel}</span>
 					<ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 text-slate-500" />
@@ -74,7 +74,7 @@ export function TimezoneSelect({
 			</PopoverTrigger>
 			<PopoverContent
 				align="start"
-				className="w-[var(--radix-popover-trigger-width)] overflow-hidden p-2 bg-white"
+				className="w-[var(--radix-popover-trigger-width)] overflow-hidden p-2 bg-white shadow-none"
 			>
 				<SearchField
 					value={query}
@@ -109,7 +109,7 @@ export function TimezoneSelect({
 									>
 										<Check
 											className={cn(
-												"h-4 w-4 shrink-0 text-[#0f5384]",
+												"h-4 w-4 shrink-0 text-navy-blue",
 												selected ? "opacity-100" : "opacity-0",
 											)}
 										/>

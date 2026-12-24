@@ -1,0 +1,38 @@
+---
+description: Ask for permission before starting Playwright or Cursor's in-IDE browser
+alwaysApply: true
+---
+
+# Ask before Playwright or the in-IDE browser
+
+Every code change does not need a browser. Do not start one on your own.
+
+## Hard rule
+
+**Before** any Playwright launch or Cursor in-IDE browser open, you must:
+
+1. **Say** what you want to run, in plain English (for example Playwright MCP, `pnpm test:e2e`, a Playwright browser, or Cursor's in-IDE Browser Tab).
+2. **Ask** and wait for an explicit yes.
+3. **Do not run** it until the user agrees.
+
+A standing "verify UI in the browser" preference does **not** count as that yes.
+
+## What this gates
+
+Treat these as permission-gated unless the user already asked for that exact run in the same message:
+
+- Playwright MCP tools (`plugin-playwright-playwright`, `browser_navigate` on that MCP, snapshots, clicks, screenshots)
+- Local Playwright commands: `pnpm test:e2e`, `npx playwright`, `playwright test`, Playwright UI / codegen
+- Cursor in-IDE browser tools (`cursor-ide-browser`: navigate, lock, snapshot, click, screenshot, CDP)
+- Any wrapper, script, or subagent that starts a Playwright browser or the in-IDE browser
+
+## Allowed without asking
+
+- Unit tests and `pnpm run test:api-authz`
+- Reading existing Playwright test files
+- Adding or editing Playwright tests when the task needs them, as long as you do not **run** them
+- GitHub CI Playwright checks the user did not ask you to start locally
+
+## After an approved Playwright run
+
+Follow `.cursor/rules/playwright-png-cleanup.mdc`. Delete Playwright scratch files before you finish the turn.

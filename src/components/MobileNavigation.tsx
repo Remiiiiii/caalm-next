@@ -107,7 +107,7 @@ const MobileNavigation = ({ fullName, avatar, email, role }: Props) => {
 								/>
 							) : (
 								<span
-									className="flex size-11 shrink-0 items-center justify-center rounded-full bg-blue/10 text-sm font-semibold text-[#0f5384] ring-1 ring-blue/20"
+									className="flex size-11 shrink-0 items-center justify-center rounded-full bg-blue/10 text-sm font-semibold text-navy-blue ring-1 ring-blue/20"
 									aria-hidden
 								>
 									{initials}
@@ -152,7 +152,7 @@ const MobileNavigation = ({ fullName, avatar, email, role }: Props) => {
 						Full CAALM runs on laptop.{" "}
 						<Link
 							href="/docs/concepts/desktop-and-mobile"
-							className="font-medium text-[#0f5384] underline-offset-2 hover:underline"
+							className="font-medium text-navy-blue underline-offset-2 hover:underline"
 							onClick={closeSheet}
 						>
 							Device differences

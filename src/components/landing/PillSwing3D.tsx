@@ -22,20 +22,15 @@ export default function PillSwing3D({ children, className }: PillSwing3DProps) {
 	}, [reduceMotion]);
 
 	return (
-		<span
-			className="relative z-10 inline-block align-middle mx-1 [perspective:1200px]"
-			style={{ WebkitTextFillColor: "#0f5384", color: "#0f5384" }}
-		>
+		<span className="relative z-10 inline-block align-middle mx-1 text-navy-blue [perspective:1200px] [WebkitTextFillColor:var(--color-navy-blue)]">
 			<motion.span
 				className={cn(
-					"inline-flex items-center rounded-full border-2 border-[#03AFBF]/70 bg-white/90 px-3.5 py-1 font-extrabold text-[#0f5384] shadow-[0_8px_24px_rgba(15,83,132,0.22),0_2px_6px_rgba(0,0,0,0.08)]",
+					"inline-flex items-center rounded-full border-2 border-[#03AFBF]/70 bg-white/90 px-3.5 py-1 font-extrabold text-navy-blue shadow-[0_8px_24px_rgba(15,83,132,0.22),0_2px_6px_rgba(0,0,0,0.08)] [WebkitTextFillColor:var(--color-navy-blue)]",
 					className,
 				)}
 				style={{
 					transformStyle: "preserve-3d",
 					display: "inline-flex",
-					WebkitTextFillColor: "#0f5384",
-					color: "#0f5384",
 				}}
 				animate={
 					canSwing

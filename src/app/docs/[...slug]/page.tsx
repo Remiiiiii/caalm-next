@@ -42,7 +42,7 @@ export default async function DocsArticlePage({ params }: PageProps) {
 		<div className="grid gap-10 xl:grid-cols-[minmax(0,1fr)_220px]">
 			<article className="min-w-0">
 				<div className="mb-6">
-					<p className="text-xs font-semibold uppercase tracking-wider text-[#0f5384] dark:text-sky-300">
+					<p className="text-xs font-semibold uppercase tracking-wider text-navy-blue dark:text-sky-300">
 						<Link href="/docs" className="hover:underline">
 							Docs
 						</Link>

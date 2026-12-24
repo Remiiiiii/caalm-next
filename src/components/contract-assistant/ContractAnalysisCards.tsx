@@ -12,7 +12,7 @@ import type { ReactNode } from "react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import type { ContractAnalysis } from "@/lib/ai-contract-analyzer";
 
-const iconClass = "h-4 w-4 text-[#0f5384]";
+const iconClass = "h-4 w-4 text-navy-blue";
 const cardClass = "border border-slate-200 bg-white shadow-sm rounded-lg";
 const titleClass =
 	"text-sm flex items-center gap-2 font-semibold sidebar-gradient-text";

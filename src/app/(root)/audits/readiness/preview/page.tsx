@@ -195,7 +195,7 @@ export default function AuditReadinessPreviewPage() {
 			</div>
 
 			<article className="mx-auto max-w-4xl bg-white border border-slate-200 shadow-sm rounded-md overflow-hidden print:shadow-none print:border-0">
-				<header className="bg-[#0f5384] text-white px-8 py-6">
+				<header className="bg-navy-blue text-white px-8 py-6">
 					<p className="text-xs uppercase tracking-wide text-blue-100">
 						CAALM Solutions
 					</p>
@@ -262,7 +262,7 @@ export default function AuditReadinessPreviewPage() {
 					</section>
 
 					<section>
-						<h3 className="text-lg font-semibold text-[#0f5384] mb-3">
+						<h3 className="text-lg font-semibold text-navy-blue mb-3">
 							1. Executive summary
 						</h3>
 						<p className="text-sm text-slate-700 whitespace-pre-wrap leading-relaxed">
@@ -274,7 +274,7 @@ export default function AuditReadinessPreviewPage() {
 					</section>
 
 					<section>
-						<h3 className="text-lg font-semibold text-[#0f5384] mb-3">
+						<h3 className="text-lg font-semibold text-navy-blue mb-3">
 							2. Charts
 						</h3>
 						<ReadinessCharts
@@ -288,7 +288,7 @@ export default function AuditReadinessPreviewPage() {
 					</section>
 
 					<section>
-						<h3 className="text-lg font-semibold text-[#0f5384] mb-3">
+						<h3 className="text-lg font-semibold text-navy-blue mb-3">
 							3. Priority insights
 						</h3>
 						<ul className="space-y-3">
@@ -309,7 +309,7 @@ export default function AuditReadinessPreviewPage() {
 					</section>
 
 					<section>
-						<h3 className="text-lg font-semibold text-[#0f5384] mb-3">
+						<h3 className="text-lg font-semibold text-navy-blue mb-3">
 							4. Evidence map
 						</h3>
 						<div className="overflow-x-auto rounded-md border border-slate-200 bg-white">
@@ -346,7 +346,7 @@ export default function AuditReadinessPreviewPage() {
 					</section>
 
 					<section>
-						<h3 className="text-lg font-semibold text-[#0f5384] mb-3">
+						<h3 className="text-lg font-semibold text-navy-blue mb-3">
 							5. Public site (informational)
 						</h3>
 						{payload.siteCrawl ? (

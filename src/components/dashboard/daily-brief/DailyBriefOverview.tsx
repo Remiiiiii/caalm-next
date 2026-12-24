@@ -41,7 +41,7 @@ const HOVER_SCROLL =
 	"overflow-y-auto overscroll-contain [scrollbar-width:none] hover:[scrollbar-width:thin] [&::-webkit-scrollbar]:w-0 hover:[&::-webkit-scrollbar]:w-2 [&::-webkit-scrollbar-thumb]:rounded-full [&::-webkit-scrollbar-thumb]:bg-slate-300";
 const TIMED_EVENT_BORDERS = [
 	"border-[#078fab]",
-	"border-[#0f5384]",
+	"border-navy-blue",
 	"border-green",
 ];
 const ACTIVITY_DOTS = ["bg-[#078fab]", "bg-orange", "bg-red"];
@@ -105,7 +105,7 @@ function SectionLabel({ children }: { children: ReactNode }) {
 function departmentBarClass(rate: number): string {
 	if (rate >= 95) return "bg-green";
 	if (rate >= 90) return "bg-[#078fab]";
-	if (rate >= 80) return "bg-[#0f5384]";
+	if (rate >= 80) return "bg-navy-blue";
 	return "bg-orange";
 }
 
@@ -608,7 +608,7 @@ function decisionTone(deadlineLabel: string): { bar: string; text: string } {
 	if (deadlineLabel === "Due tomorrow" || deadlineLabel.startsWith("Overdue")) {
 		return { bar: "border-l-red", text: "text-red" };
 	}
-	return { bar: "border-l-[#0f5384]", text: "text-slate-700" };
+	return { bar: "border-l-navy-blue", text: "text-slate-700" };
 }
 
 function DecisionRow({

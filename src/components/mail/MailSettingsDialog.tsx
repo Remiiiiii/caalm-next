@@ -727,7 +727,7 @@ export function MailSettingsDialog({
 											contactNameOrder: value as ContactNameOrder,
 										})
 									}
-									className="accent-[#0f5384]"
+									className="accent-navy-blue"
 								/>
 								<span className="text-sm text-slate-700">{label}</span>
 							</label>
@@ -773,7 +773,7 @@ export function MailSettingsDialog({
 								className={cn(
 									"flex w-full items-center gap-2 rounded-md px-2 py-2 text-left text-xs font-medium",
 									active
-										? "bg-white text-[#0f5384] shadow-sm"
+										? "bg-white text-navy-blue shadow-sm"
 										: "text-slate-600 hover:bg-white/80",
 								)}
 							>
@@ -795,7 +795,7 @@ export function MailSettingsDialog({
 							className={cn(
 								"block w-full rounded-md px-2 py-2 text-left text-xs font-medium",
 								activeSub === sub.id
-									? "bg-slate-100 text-[#0f5384]"
+									? "bg-slate-100 text-navy-blue"
 									: "text-slate-600 hover:bg-slate-50",
 							)}
 						>

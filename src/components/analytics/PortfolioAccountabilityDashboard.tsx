@@ -101,7 +101,7 @@ export function PortfolioAccountabilityDashboard() {
 	if (isLoading) {
 		return (
 			<div className="flex items-center justify-center py-12">
-				<RefreshCw className="h-6 w-6 animate-spin text-[#0f5384]" />
+				<RefreshCw className="h-6 w-6 animate-spin text-navy-blue" />
 				<span className="ml-3 text-slate-600">
 					Loading portfolio analytics…
 				</span>

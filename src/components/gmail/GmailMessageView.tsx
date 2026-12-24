@@ -216,7 +216,7 @@ export default function GmailMessageView({
 									className={cn(
 										"h-8 w-8 cursor-pointer hover:bg-slate-100",
 										message.pinned
-											? "text-[#0f5384] hover:text-[#0f5384]"
+											? "text-navy-blue hover:text-navy-blue"
 											: "text-slate-500 hover:text-slate-700",
 									)}
 									aria-label={message.pinned ? "Unpin" : "Pin"}
@@ -434,7 +434,7 @@ export default function GmailMessageView({
 					<div
 						className={cn(
 							"flex h-10 w-10 shrink-0 items-center justify-center rounded-full text-sm font-semibold",
-							"bg-[#0f5384]/15 text-[#0f5384]",
+							"bg-navy-blue/15 text-navy-blue",
 						)}
 					>
 						{initials(sender.name)}
@@ -453,7 +453,7 @@ export default function GmailMessageView({
 									) : null}
 									{message.pinned ? (
 										<Pin
-											className="h-3.5 w-3.5 shrink-0 rotate-45 fill-current text-[#0f5384]"
+											className="h-3.5 w-3.5 shrink-0 rotate-45 fill-current text-navy-blue"
 											aria-label="Pinned"
 										/>
 									) : null}
@@ -501,7 +501,7 @@ export default function GmailMessageView({
 				{showHtml ? (
 					<GmailHtmlFrame html={html} />
 				) : cleaned?.isLinkedInPymk ? (
-					<div className="prose-sm max-w-none break-words text-sm leading-relaxed text-slate-700 [&_a]:text-[#0f5384] [&_a]:underline [&_a]:underline-offset-2 [&_hr]:my-4 [&_hr]:border-slate-200 [&_p]:my-1 [&_strong]:text-slate-700">
+					<div className="prose-sm max-w-none break-words text-sm leading-relaxed text-slate-700 [&_a]:text-navy-blue [&_a]:underline [&_a]:underline-offset-2 [&_hr]:my-4 [&_hr]:border-slate-200 [&_p]:my-1 [&_strong]:text-slate-700">
 						<DocsMarkdown markdown={cleaned.markdown} />
 					</div>
 				) : (

@@ -328,7 +328,7 @@ export function OrgStructureManager({
 				<CardContent className="p-4 sm:p-6 bg-slate-50 space-y-4">
 					<div className="flex flex-row items-start justify-between gap-3">
 						<div className="flex items-start gap-3">
-							<Network className="h-5 w-5 text-[#0f5384] mt-0.5" />
+							<Network className="h-5 w-5 text-navy-blue mt-0.5" />
 							<div>
 								<p className="text-sm font-medium sidebar-gradient-text">
 									Org structure
@@ -338,7 +338,7 @@ export function OrgStructureManager({
 									them. See{" "}
 									<a
 										href="/docs/reference/organization-settings"
-										className="text-[#0f5384] underline cursor-pointer"
+										className="text-navy-blue underline cursor-pointer"
 									>
 										organization settings docs
 									</a>{" "}
@@ -381,7 +381,7 @@ export function OrgStructureManager({
 												{hasChildren ? (
 													<button
 														type="button"
-														className="shrink-0 rounded p-0.5 text-slate-500 hover:bg-slate-100 hover:text-slate-700 cursor-pointer transition-colors duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0f5384]/40"
+														className="shrink-0 rounded p-0.5 text-slate-500 hover:bg-slate-100 hover:text-slate-700 cursor-pointer transition-colors duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-navy-blue/40"
 														aria-expanded={isOpen}
 														aria-label={
 															isOpen
@@ -399,7 +399,7 @@ export function OrgStructureManager({
 												) : (
 													<span className="inline-block w-5 shrink-0" />
 												)}
-												<Building2 className="h-4 w-4 text-[#0f5384] shrink-0" />
+												<Building2 className="h-4 w-4 text-navy-blue shrink-0" />
 												<div className="min-w-0">
 													<p className="text-sm font-medium text-slate-700 truncate">
 														{dept.name}
@@ -425,7 +425,7 @@ export function OrgStructureManager({
 														type="button"
 														variant="ghost"
 														size="sm"
-														className="cursor-pointer text-[#0f5384]"
+														className="cursor-pointer text-navy-blue"
 														disabled={busy}
 														onClick={() => restoreUnit(dept.$id)}
 														aria-label={`Restore ${dept.name}`}
@@ -466,7 +466,7 @@ export function OrgStructureManager({
 																		type="button"
 																		variant="ghost"
 																		size="sm"
-																		className="cursor-pointer text-[#0f5384]"
+																		className="cursor-pointer text-navy-blue"
 																		disabled={busy}
 																		onClick={() => restoreUnit(child.$id)}
 																		aria-label={`Restore ${child.name}`}
@@ -560,7 +560,7 @@ export function OrgStructureManager({
 				<div className="glass-card-cap" />
 				<CardContent className="p-4 sm:p-6 bg-slate-50 space-y-4">
 					<div className="flex items-start gap-3">
-						<Wallet className="h-5 w-5 text-[#0f5384] mt-0.5" />
+						<Wallet className="h-5 w-5 text-navy-blue mt-0.5" />
 						<div>
 							<p className="text-sm font-medium sidebar-gradient-text">
 								Cost centers
@@ -584,7 +584,7 @@ export function OrgStructureManager({
 										type="button"
 										variant="ghost"
 										size="sm"
-										className="cursor-pointer text-[#0f5384] shrink-0"
+										className="cursor-pointer text-navy-blue shrink-0"
 										disabled={busy}
 										onClick={() => restoreCostCenter(cc.$id)}
 										aria-label={`Restore ${cc.name}`}

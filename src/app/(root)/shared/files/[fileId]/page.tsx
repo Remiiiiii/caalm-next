@@ -138,7 +138,7 @@ export default function SharedFileViewerPage() {
 	if (loading) {
 		return (
 			<div className="flex min-h-[50vh] w-full items-center justify-center gap-2 px-4">
-				<Loader2 className="h-5 w-5 animate-spin text-[#0f5384]" />
+				<Loader2 className="h-5 w-5 animate-spin text-navy-blue" />
 				<p className="text-sm text-slate-600">Opening document...</p>
 			</div>
 		);

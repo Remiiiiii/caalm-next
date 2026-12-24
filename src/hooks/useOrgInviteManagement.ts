@@ -9,11 +9,13 @@ export interface UninvitedUser {
 	email: string;
 	fullName: string;
 	$createdAt: string;
+	jobTitle?: string | null;
 }
 
 export interface InviteFormState {
 	selectedUserId: string;
 	role: string;
+	jobTitle: string;
 	department: string;
 	division: string;
 }
@@ -21,6 +23,7 @@ export interface InviteFormState {
 const EMPTY_INVITE_FORM: InviteFormState = {
 	selectedUserId: "",
 	role: "",
+	jobTitle: "",
 	department: "",
 	division: "",
 };
@@ -247,6 +250,7 @@ export function useOrgInviteManagement({
 					email: selectedUser.email,
 					name: selectedUser.fullName,
 					role: inviteForm.role,
+					jobTitle: inviteForm.jobTitle.trim() || undefined,
 					department: inviteDepartment,
 					division: inviteForm.division,
 					orgId,

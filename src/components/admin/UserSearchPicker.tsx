@@ -101,7 +101,7 @@ export function UserSearchPicker({
 				) : null}
 			</div>
 			{results.length > 0 ? (
-				<div className="absolute z-10 mt-1 w-full rounded-lg border border-white/40 bg-white shadow-lg">
+				<div className="absolute z-10 mt-1 w-full rounded-lg border border-white/40 bg-white">
 					{results.map((user) => (
 						<button
 							type="button"

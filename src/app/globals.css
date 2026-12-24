@@ -645,12 +645,12 @@
 	   be overridden (tailwind-merge can't dedupe a utility class against a
 	   property baked into this custom class). */
 	.segmented-toggle-item {
-		@apply relative z-10 inline-flex h-full cursor-pointer items-center justify-center gap-1.5 rounded-full bg-transparent py-0 text-sm font-medium text-slate-500 shadow-none transition-colors duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0f5384]/40 disabled:cursor-not-allowed disabled:opacity-60;
+		@apply relative z-10 inline-flex h-full cursor-pointer items-center justify-center gap-1.5 rounded-full bg-transparent py-0 text-sm font-medium text-slate-500 shadow-none transition-colors duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-navy-blue/40 disabled:cursor-not-allowed disabled:opacity-60;
 	}
 
 	.segmented-toggle-item[data-state="active"],
 	.segmented-toggle-item[aria-selected="true"] {
-		@apply text-[#0f5384];
+		@apply text-navy-blue;
 	}
 
 	/* "Active" trigger within an icon-only segmented-toggle group (e.g.
@@ -658,7 +658,7 @@
 	   which is the tab switcher's selected state (sliding white thumb + navy
 	   text) and would look wrong filled solid. */
 	.segmented-toggle-item-active {
-		@apply bg-white text-[#0f5384] shadow-sm;
+		@apply bg-white text-navy-blue shadow-sm;
 	}
 
 	/* Compact variant for tight spaces (e.g. Interview Builder's bank filter) —
@@ -820,7 +820,7 @@
 	/* Glass Card (for stat cards and similar components) */
 	.glass-card {
 		@apply relative rounded-lg overflow-hidden transition-all duration-200;
-		background: rgba(255, 255, 255, 0.55);
+		background: rgba(255, 255, 255, 0.5);
 		backdrop-filter: blur(12px);
 		border: 1px solid rgba(255, 255, 255, 0.5);
 		box-shadow: 0 8px 32px 0 rgba(31, 38, 135, 0.15);
@@ -2954,7 +2954,7 @@ iframe[src*="splinecode"] {
 	font-weight: 700;
 	letter-spacing: 0.08em;
 	text-transform: uppercase;
-	color: #0f5384;
+	@apply text-navy-blue;
 }
 :is(#contract-upload-form, #license-upload-form)
 	[data-section-title]:not([data-section-first]) {

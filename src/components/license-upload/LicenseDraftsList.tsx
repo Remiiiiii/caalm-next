@@ -16,7 +16,7 @@ import type { Draft } from "./types";
 const TYPE_SELECT_LABEL =
 	"mb-2.5 text-[10px] font-bold uppercase tracking-[0.08em] text-slate-400";
 const TYPE_SELECT_ICON_TILE =
-	"flex shrink-0 items-center justify-center rounded-[9px] border border-[#0f5384]/[.12] bg-[#0f5384]/[.07]";
+	"flex shrink-0 items-center justify-center rounded-[9px] border border-navy-blue/[.12] bg-navy-blue/[.07]";
 const GHOST_BTN_CLASS =
 	"inline-flex h-[34px] cursor-pointer items-center rounded-full px-3 text-[12.5px] font-semibold text-slate-400 transition-colors duration-200 hover:bg-black/[.04] hover:text-slate-600 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#078fab]";
 const DRAFT_DELETE_BTN_CLASS =
@@ -60,13 +60,13 @@ export default function LicenseDraftsList({
 						className={cn(TYPE_SELECT_ICON_TILE, "h-[34px] w-[34px] bg-white")}
 					>
 						<FolderOpen
-							className="h-[17px] w-[17px] text-[#0f5384]"
+							className="h-[17px] w-[17px] text-navy-blue"
 							aria-hidden
 						/>
 					</div>
 					<h2
 						id="drafts-title"
-						className="text-[17px] font-bold leading-tight tracking-tight text-[#0f5384]"
+						className="text-[17px] font-bold leading-tight tracking-tight text-navy-blue"
 					>
 						Drafts
 					</h2>
@@ -79,8 +79,8 @@ export default function LicenseDraftsList({
 			<div className="max-h-[60vh] overflow-y-auto px-[22px] pb-3 pt-[18px]">
 				{drafts.length === 0 ? (
 					<div className="flex flex-col items-center justify-center gap-2.5 py-10 text-center">
-						<div className="flex h-11 w-11 items-center justify-center rounded-xl border border-[#0f5384]/10 bg-white">
-							<FolderOpen className="h-5 w-5 text-[#0f5384]" aria-hidden />
+						<div className="flex h-11 w-11 items-center justify-center rounded-xl border border-navy-blue/10 bg-white">
+							<FolderOpen className="h-5 w-5 text-navy-blue" aria-hidden />
 						</div>
 						<p className="text-[13.5px] font-semibold text-slate-700">
 							No saved drafts
@@ -158,7 +158,7 @@ export default function LicenseDraftsList({
 													? "border-[#078fab]/20 bg-[#078fab]/10 text-[#078fab]"
 													: pct < 75
 														? "border-[#0e638f]/20 bg-[#0e638f]/10 text-[#0e638f]"
-														: "border-[#0f5384]/20 bg-[#0f5384]/10 text-[#0f5384]",
+														: "border-navy-blue/20 bg-navy-blue/10 text-navy-blue",
 											)}
 										>
 											{pct}% Complete

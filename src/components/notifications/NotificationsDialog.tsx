@@ -405,7 +405,7 @@ export function NotificationsDialog({
 									<button
 										type="button"
 										onClick={() => inbox.setSelectedIds([])}
-										className="inline-flex cursor-pointer items-center gap-1.5 rounded-md px-2 py-1 text-sm font-medium text-slate-700 hover:bg-white/40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0f5384]/40"
+										className="inline-flex cursor-pointer items-center gap-1.5 rounded-md px-2 py-1 text-sm font-medium text-slate-700 hover:bg-white/40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-navy-blue/40"
 									>
 										<X className="h-3.5 w-3.5" /> Clear
 									</button>
@@ -471,7 +471,7 @@ export function NotificationsDialog({
 							<button
 								type="button"
 								onClick={() => setMobilePane("rail")}
-								className="shrink-0 border-b border-slate-200 px-4 py-2 text-left text-sm text-[#0f5384] lg:hidden"
+								className="shrink-0 border-b border-slate-200 px-4 py-2 text-left text-sm text-navy-blue lg:hidden"
 							>
 								☰ Folders
 							</button>
@@ -504,7 +504,7 @@ export function NotificationsDialog({
 									setMobilePane("list");
 									inbox.setSelectedId(null);
 								}}
-								className="shrink-0 border-b border-slate-200 px-4 py-2 text-left text-sm text-[#0f5384] lg:hidden"
+								className="shrink-0 border-b border-slate-200 px-4 py-2 text-left text-sm text-navy-blue lg:hidden"
 							>
 								← Back to list
 							</button>

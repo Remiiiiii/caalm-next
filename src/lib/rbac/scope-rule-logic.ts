@@ -101,6 +101,68 @@ export function normalizeScopeRuleInput(raw: unknown): ScopeRuleInput {
 	};
 }
 
+const CLASSIFICATION_LABEL: Record<ContractClassification, string> = {
+	public: "Public",
+	internal: "Internal",
+	confidential: "Confidential",
+	restricted: "Restricted",
+};
+
+/** Join names the way a sentence would: "A", "A and B", or "A, B, and C". */
+export function joinScopeList(items: readonly string[]): string {
+	if (items.length === 0) return "";
+	if (items.length === 1) return items[0];
+	if (items.length === 2) return `${items[0]} and ${items[1]}`;
+	return `${items.slice(0, -1).join(", ")}, and ${items[items.length - 1]}`;
+}
+
+/**
+ * Plain-English effect of a rule. Empty lists mean the grant is unrestricted.
+ * The rule still only narrows; it never grants extra access.
+ */
+export function describeScopeRule(
+	subjectType: ScopeSubjectType,
+	rule: Pick<
+		ScopeRule,
+		"departments" | "jurisdictions" | "excludedClassifications"
+	>,
+): string {
+	const who = subjectType === "role" ? "This role" : "This group";
+	if (isEmptyScopeRule(rule)) {
+		return `${who} can see every contract its roles allow.`;
+	}
+	const parts: string[] = [];
+	if (rule.departments.length > 0) {
+		parts.push(`${joinScopeList(rule.departments)} contracts`);
+	} else {
+		parts.push("contracts its roles allow");
+	}
+	if (rule.jurisdictions.length > 0) {
+		parts.push(`in ${joinScopeList(rule.jurisdictions)}`);
+	}
+	let sentence = `${who} can see ${parts.join(" ")}`;
+	if (rule.excludedClassifications.length > 0) {
+		const labels = rule.excludedClassifications.map(
+			(c) => CLASSIFICATION_LABEL[c] ?? c,
+		);
+		sentence += `, except any marked ${joinScopeList(labels)}`;
+	}
+	return `${sentence}.`;
+}
+
+export const SCOPE_RULE_CAVEAT =
+	"A rule only narrows a path that has one. A member who also reaches the same contracts through an unruled role or group is not limited.";
+
+/** Pick the catalog spelling, or null when the value is not on the list. */
+export function matchScopeOption(
+	raw: string,
+	options: readonly string[],
+): string | null {
+	const key = raw.trim().toLowerCase();
+	if (!key) return null;
+	return options.find((option) => option.toLowerCase() === key) ?? null;
+}
+
 /** True when the rule limits nothing. */
 export function isEmptyScopeRule(
 	rule: Pick<
@@ -154,6 +216,161 @@ export function selectApplicableRules(input: {
 	}
 	if (!anyContractGrant || chosen.size === 0) return { restricted: false };
 	return { restricted: true, rules: [...chosen.values()] };
+}
+
+/** What the Members table shows for one person's contract access. */
+export type MemberContractScope = {
+	seesContracts: boolean;
+	restricted: boolean;
+	departments: string[];
+	jurisdictions: string[];
+	excludedClassifications: ContractClassification[];
+	note: string;
+};
+
+function uniqueScopeValues(values: Iterable<string>): string[] {
+	const seen = new Set<string>();
+	const out: string[] = [];
+	for (const raw of values) {
+		const value = raw.trim();
+		const key = value.toLowerCase();
+		if (!value || seen.has(key)) continue;
+		seen.add(key);
+		out.push(value);
+	}
+	return out;
+}
+
+/**
+ * Union of several ruled grants. An empty list on any rule means that
+ * dimension is open on that path, so the person is not limited there.
+ * A confidentiality level stays hidden only when every rule hides it.
+ */
+export function unionScopeRulesForDisplay(
+	rules: readonly Pick<
+		ScopeRule,
+		"departments" | "jurisdictions" | "excludedClassifications"
+	>[],
+): Pick<
+	ScopeRule,
+	"departments" | "jurisdictions" | "excludedClassifications"
+> {
+	return {
+		departments: rules.some((rule) => rule.departments.length === 0)
+			? []
+			: uniqueScopeValues(rules.flatMap((rule) => rule.departments)),
+		jurisdictions: rules.some((rule) => rule.jurisdictions.length === 0)
+			? []
+			: uniqueScopeValues(rules.flatMap((rule) => rule.jurisdictions)),
+		excludedClassifications: CONTRACT_CLASSIFICATIONS.filter((level) =>
+			rules.every((rule) => rule.excludedClassifications.includes(level)),
+		),
+	};
+}
+
+export function scopeClassificationLabel(
+	value: ContractClassification,
+): string {
+	return CLASSIFICATION_LABEL[value] ?? value;
+}
+
+/**
+ * Effective contract scope for one person, including why they stay
+ * unrestricted when another grant has no rule.
+ */
+export function explainMemberContractScope(input: {
+	grants: readonly EffectiveRoleGrant[];
+	contractRoleIds: ReadonlySet<string>;
+	rules: readonly ScopeRule[];
+	roleName: (roleId: string) => string;
+	groupName: (groupId: string) => string;
+	thisGroupId?: string;
+}): MemberContractScope {
+	const empty: MemberContractScope = {
+		seesContracts: false,
+		restricted: false,
+		departments: [],
+		jurisdictions: [],
+		excludedClassifications: [],
+		note: "This person's roles cannot see contracts",
+	};
+
+	const byRole = new Map<string, ScopeRule>();
+	const byGroup = new Map<string, ScopeRule>();
+	for (const rule of input.rules) {
+		if (isEmptyScopeRule(rule)) continue;
+		(rule.subjectType === "role" ? byRole : byGroup).set(rule.subjectId, rule);
+	}
+
+	const chosen = new Map<string, ScopeRule>();
+	let anyContractGrant = false;
+	for (const grant of input.grants) {
+		if (!input.contractRoleIds.has(grant.roleId)) continue;
+		anyContractGrant = true;
+		if (grant.direct) {
+			const rule = byRole.get(grant.roleId);
+			if (!rule) {
+				return {
+					seesContracts: true,
+					restricted: false,
+					departments: [],
+					jurisdictions: [],
+					excludedClassifications: [],
+					note: `Direct ${input.roleName(grant.roleId)} has no rule`,
+				};
+			}
+			chosen.set(`role:${rule.subjectId}`, rule);
+		}
+		for (const groupId of grant.viaGroupIds) {
+			const groupRule = byGroup.get(groupId);
+			const rule = groupRule ?? byRole.get(grant.roleId);
+			if (!rule) {
+				return {
+					seesContracts: true,
+					restricted: false,
+					departments: [],
+					jurisdictions: [],
+					excludedClassifications: [],
+					note: `The ${input.groupName(groupId)} grant has no rule`,
+				};
+			}
+			chosen.set(`${rule.subjectType}:${rule.subjectId}`, rule);
+		}
+	}
+
+	if (!anyContractGrant) return empty;
+	if (chosen.size === 0) {
+		return {
+			seesContracts: true,
+			restricted: false,
+			departments: [],
+			jurisdictions: [],
+			excludedClassifications: [],
+			note: "Every contract their roles allow",
+		};
+	}
+
+	const rules = [...chosen.values()];
+	const merged = unionScopeRulesForDisplay(rules);
+	const onlyThisGroup =
+		Boolean(input.thisGroupId) &&
+		rules.length === 1 &&
+		rules[0]?.subjectType === "group" &&
+		rules[0]?.subjectId === input.thisGroupId;
+	return {
+		seesContracts: true,
+		restricted: true,
+		...merged,
+		note: onlyThisGroup
+			? "Limited by this group's rule"
+			: `Limited by ${joinScopeList(
+					rules.map((rule) =>
+						rule.subjectType === "group"
+							? input.groupName(rule.subjectId)
+							: input.roleName(rule.subjectId),
+					),
+				)}`,
+	};
 }
 
 /**

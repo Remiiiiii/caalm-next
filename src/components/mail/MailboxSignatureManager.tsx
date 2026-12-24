@@ -372,7 +372,7 @@ export const MailboxSignatureManager = forwardRef<
 										onChange={() => void setActive(item.id)}
 										disabled={saving}
 										aria-label="Use this signature on new messages"
-										className="h-[17px] w-[17px] shrink-0 accent-[#0f5384]"
+										className="h-[17px] w-[17px] shrink-0 accent-navy-blue"
 									/>
 									<span className="truncate text-sm font-medium text-slate-700">
 										{item.name}
@@ -623,7 +623,7 @@ export const MailboxSignatureManager = forwardRef<
 										className={cn(
 											"rounded-full border px-3 py-1.5 text-[11px] font-semibold transition-colors",
 											active
-												? "border-[#C9DFF0] bg-[#E8F1FA] text-[#0f5384]"
+												? "border-[#C9DFF0] bg-[#E8F1FA] text-navy-blue"
 												: "border-transparent bg-transparent text-slate-600 hover:text-slate-700",
 										)}
 									>

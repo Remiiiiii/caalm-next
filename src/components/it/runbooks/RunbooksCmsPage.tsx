@@ -113,7 +113,7 @@ export function RunbooksCmsPage() {
 							See{" "}
 							<Link
 								href="/docs/runbooks/admin-setup"
-								className="font-medium text-[#0f5384] underline underline-offset-2"
+								className="font-medium text-navy-blue underline underline-offset-2"
 							>
 								Admin setup
 							</Link>

@@ -44,7 +44,7 @@ export function DocsVideo({ video }: { video: DocsVideoSpec }) {
 							decoding="async"
 						/>
 						<span className="absolute inset-0 flex items-center justify-center bg-slate-900/0 transition-colors group-hover:bg-slate-900/5">
-							<span className="flex h-16 w-16 items-center justify-center rounded-full bg-gradient-to-r from-[#0f5384] to-[#078fab] text-white shadow-lg ring-4 ring-white/70 group-hover:scale-105 motion-safe:transition-transform">
+							<span className="flex h-16 w-16 items-center justify-center rounded-full bg-gradient-to-r from-navy-blue to-[#078fab] text-white shadow-lg ring-4 ring-white/70 group-hover:scale-105 motion-safe:transition-transform">
 								<Play
 									className="h-7 w-7 translate-x-0.5"
 									fill="currentColor"

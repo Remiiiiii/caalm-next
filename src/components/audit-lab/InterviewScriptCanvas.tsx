@@ -845,7 +845,7 @@ export function InterviewScriptCanvas({
 												type="button"
 												disabled={addingQuestion || !newQuestionPrompt.trim()}
 												onClick={() => void submitNewQuestion()}
-												className="shrink-0 rounded-md bg-[#0f5384] p-1.5 text-white disabled:opacity-40"
+												className="shrink-0 rounded-md bg-navy-blue p-1.5 text-white disabled:opacity-40"
 												aria-label={
 													addingQuestion ? "Adding question…" : "Add question"
 												}
@@ -872,7 +872,7 @@ export function InterviewScriptCanvas({
 													className={cn(
 														"rounded-full border px-2 py-0.5 text-[10px] font-semibold",
 														newQuestionSource === opt.value
-															? "border-transparent bg-[#0f5384] text-white"
+															? "border-transparent bg-navy-blue text-white"
 															: "border-slate-200 bg-white text-slate-500",
 													)}
 												>
@@ -906,15 +906,15 @@ export function InterviewScriptCanvas({
 															"cursor-default opacity-70",
 													)}
 												>
-													<div className="flex h-[44px] w-[44px] items-center justify-center rounded-[12px] border border-[#0f5384]/[.12] bg-[#0f5384]/[.06]">
+													<div className="flex h-[44px] w-[44px] items-center justify-center rounded-[12px] border border-navy-blue/[.12] bg-navy-blue/[.06]">
 														{generatingFromGaps ? (
 															<Loader2
-																className="h-5 w-5 animate-spin text-[#0f5384]/70"
+																className="h-5 w-5 animate-spin text-navy-blue/70"
 																aria-hidden
 															/>
 														) : (
 															<AlertTriangle
-																className="h-5 w-5 text-[#0f5384]/70"
+																className="h-5 w-5 text-navy-blue/70"
 																aria-hidden
 															/>
 														)}
@@ -1414,7 +1414,7 @@ function AddFromBankMenu({
 }) {
 	return (
 		<DropdownMenu>
-			<DropdownMenuTrigger className="font-semibold text-[#0f5384] underline-offset-2 hover:underline">
+			<DropdownMenuTrigger className="font-semibold text-navy-blue underline-offset-2 hover:underline">
 				+ add one
 			</DropdownMenuTrigger>
 			<AppDropdownMenuContent

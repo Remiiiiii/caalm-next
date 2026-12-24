@@ -115,7 +115,7 @@ export function ITTenantsFleetClient() {
 											<TableCell className={cn(rowPad, "pl-4 pr-3")}>
 												<Link
 													href={`/dashboard/it/tenants/${encodeURIComponent(row.orgId)}`}
-													className="inline-flex items-center gap-2 text-[#0f5384] hover:underline"
+													className="inline-flex items-center gap-2 text-navy-blue hover:underline"
 													onClick={() => setHubOrgId(row.orgId)}
 												>
 													<Building2 className="h-4 w-4" />

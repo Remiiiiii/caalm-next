@@ -23,14 +23,14 @@ export default async function ContractsClauseLibraryPage() {
 				Turn recipes of these clauses into{" "}
 				<Link
 					href="/contracts/templates"
-					className="font-medium text-[#0f5384] underline-offset-2 hover:underline"
+					className="font-medium text-navy-blue underline-offset-2 hover:underline"
 				>
 					contract templates
 				</Link>
 				, then assemble a new draft in the{" "}
 				<Link
 					href="/contracts/create"
-					className="font-medium text-[#0f5384] underline-offset-2 hover:underline"
+					className="font-medium text-navy-blue underline-offset-2 hover:underline"
 				>
 					create wizard
 				</Link>

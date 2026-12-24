@@ -120,7 +120,7 @@ export default function TicketVideoRecorder({
 						)}
 					>
 						<Video
-							className="h-10 w-10 text-[#0f5384]"
+							className="h-10 w-10 text-navy-blue"
 							strokeWidth={1.5}
 							aria-hidden
 						/>
@@ -146,7 +146,7 @@ export default function TicketVideoRecorder({
 								<ol className="flex flex-col gap-1.5 text-xs text-slate-700">
 									{RECORD_STEPS.map((step, index) => (
 										<li key={step} className="flex items-center gap-2">
-											<span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-blue/10 text-[11px] font-semibold text-[#0f5384]">
+											<span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-blue/10 text-[11px] font-semibold text-navy-blue">
 												{index + 1}
 											</span>
 											{step}
@@ -231,7 +231,7 @@ export default function TicketVideoRecorder({
 								<button
 									type="button"
 									className={cn(
-										"cursor-pointer rounded-sm text-[#0f5384] underline underline-offset-2",
+										"cursor-pointer rounded-sm text-navy-blue underline underline-offset-2",
 										FOCUS_RING,
 									)}
 									disabled={disabled}
@@ -306,7 +306,7 @@ function DraftReview({
 							aria-label="Play recording"
 							onClick={() => setPlaying(true)}
 							className={cn(
-								"absolute top-1/2 left-1/2 flex h-11 w-11 -translate-x-1/2 -translate-y-1/2 cursor-pointer items-center justify-center rounded-full bg-white text-[#0f5384] transition-transform duration-200 hover:scale-105",
+								"absolute top-1/2 left-1/2 flex h-11 w-11 -translate-x-1/2 -translate-y-1/2 cursor-pointer items-center justify-center rounded-full bg-white text-navy-blue transition-transform duration-200 hover:scale-105",
 								FOCUS_RING,
 							)}
 						>

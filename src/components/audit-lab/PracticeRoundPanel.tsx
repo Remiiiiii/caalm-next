@@ -207,7 +207,7 @@ export function PracticeRoundPanel({
 						current={answeredCount}
 						total={Math.max(answeredCount + 1, answeredCount)}
 					/>
-					<p className="text-sm font-medium text-[#0f5384]">{prompt}</p>
+					<p className="text-sm font-medium text-navy-blue">{prompt}</p>
 					{showMe ? (
 						<p
 							className={

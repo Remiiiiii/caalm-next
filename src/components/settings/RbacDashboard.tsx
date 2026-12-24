@@ -384,7 +384,7 @@ const RbacDashboard = () => {
 												className={cn(
 													DATA_TABLE_BODY_ROW_CLICKABLE,
 													isSelected &&
-														"bg-blue/10 [&>td:first-child]:shadow-[inset_2px_0_0_#0f5384]",
+														"bg-blue/10 [&>td:first-child]:shadow-[inset_2px_0_0_var(--color-navy-blue)]",
 												)}
 											>
 												<TableCell className={DATA_TABLE_CELL_FIRST}>

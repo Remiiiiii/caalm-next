@@ -68,7 +68,7 @@ export function PlaybookDeviationsPanel({
 			aria-label="Playbook deviations"
 		>
 			<div className="mb-3 flex items-start gap-2">
-				<BookCheck className="mt-0.5 h-4 w-4 shrink-0 text-[#0f5384]" />
+				<BookCheck className="mt-0.5 h-4 w-4 shrink-0 text-navy-blue" />
 				<div className="min-w-0 flex-1">
 					<p className="text-sm font-semibold sidebar-gradient-text">
 						Playbook deviations

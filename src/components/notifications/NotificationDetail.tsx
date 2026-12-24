@@ -317,7 +317,7 @@ function FactValue({ fact }: { fact: Fact }) {
 					aria-label={`${fact.progressCompleted} of ${fact.progressTotal} steps complete`}
 				>
 					<div
-						className="h-full rounded-full bg-gradient-to-r from-[#078FAB] to-[#0f5384]"
+						className="h-full rounded-full bg-gradient-to-r from-[#078FAB] to-navy-blue"
 						style={{ width: `${Math.max(0, Math.min(100, pct))}%` }}
 					/>
 				</div>
@@ -512,7 +512,7 @@ export function NotificationDetail({
 								className={cn(
 									"rounded-full border px-2 py-0.5 text-xs",
 									r.status === "this_one"
-										? "border-[#0f5384] bg-[#0f5384]/10 font-semibold text-[#0f5384]"
+										? "border-navy-blue bg-navy-blue/10 font-semibold text-navy-blue"
 										: r.status === "sent"
 											? "border-slate-200 bg-slate-50 text-slate-400"
 											: "border-slate-200 text-slate-600",
@@ -539,7 +539,7 @@ export function NotificationDetail({
 						onClick={() => onNavigate(available.actions.primary!.url)}
 						className="inline-flex items-center gap-1.5 font-medium text-slate-700 hover:underline"
 					>
-						<ExternalLink className="h-3.5 w-3.5 text-[#0f5384]" />
+						<ExternalLink className="h-3.5 w-3.5 text-navy-blue" />
 						{available.actions.primary.label}
 					</button>
 				) : notification.actionUrl ? (
@@ -548,7 +548,7 @@ export function NotificationDetail({
 						onClick={() => onNavigate(notification.actionUrl!)}
 						className="inline-flex items-center gap-1.5 font-medium text-slate-700 hover:underline"
 					>
-						<ExternalLink className="h-3.5 w-3.5 text-[#0f5384]" />
+						<ExternalLink className="h-3.5 w-3.5 text-navy-blue" />
 						{notification.actionText || "View"}
 					</button>
 				) : null}

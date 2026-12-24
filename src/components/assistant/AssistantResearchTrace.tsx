@@ -113,7 +113,7 @@ export default function AssistantResearchTrace({
 		return (
 			<button
 				type="button"
-				className="flex w-full cursor-pointer items-center gap-1.5 rounded-lg py-1 text-left text-xs text-slate-500 hover:text-[#0f5384]"
+				className="flex w-full cursor-pointer items-center gap-1.5 rounded-lg py-1 text-left text-xs text-slate-500 hover:text-navy-blue"
 				onClick={() => setCollapsed(false)}
 			>
 				<ChevronRight className="h-3.5 w-3.5 shrink-0" aria-hidden />
@@ -127,7 +127,7 @@ export default function AssistantResearchTrace({
 			{collapsible ? (
 				<button
 					type="button"
-					className="mb-1 flex cursor-pointer items-center gap-1 text-xs font-medium text-slate-500 hover:text-[#0f5384]"
+					className="mb-1 flex cursor-pointer items-center gap-1 text-xs font-medium text-slate-500 hover:text-navy-blue"
 					onClick={() => setCollapsed(true)}
 				>
 					<ChevronDown className="h-3.5 w-3.5" aria-hidden />

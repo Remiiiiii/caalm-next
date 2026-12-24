@@ -134,7 +134,7 @@ export default function RequestDemoClient() {
 			<LandingSection id="demo-hero" className="pt-28">
 				<div className="mx-auto grid max-w-6xl gap-10 lg:grid-cols-2 lg:items-start">
 					<div>
-						<p className="text-sm font-semibold uppercase tracking-wider text-[#0f5384]">
+						<p className="text-sm font-semibold uppercase tracking-wider text-navy-blue">
 							Compliance first
 						</p>
 						<h1 className="mt-2 text-4xl font-semibold sidebar-gradient-text sm:text-5xl">
@@ -214,7 +214,7 @@ export default function RequestDemoClient() {
 						{step === "form" ? (
 							<form className="space-y-4" onSubmit={onSubmit} noValidate>
 								<div className="flex items-center gap-2">
-									<CalendarDays className="h-5 w-5 text-[#0f5384]" />
+									<CalendarDays className="h-5 w-5 text-navy-blue" />
 									<h2 className="text-xl font-semibold sidebar-gradient-text">
 										Book a demo
 									</h2>
@@ -321,7 +321,7 @@ export default function RequestDemoClient() {
 						{step === "otp" ? (
 							<div className="space-y-4">
 								<div className="flex items-center gap-2">
-									<ShieldCheck className="h-5 w-5 text-[#0f5384]" />
+									<ShieldCheck className="h-5 w-5 text-navy-blue" />
 									<h2 className="text-xl font-semibold sidebar-gradient-text">
 										Verify your email
 									</h2>

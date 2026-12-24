@@ -3,7 +3,7 @@ import Link from "next/link";
 export default function DocsNotFound() {
 	return (
 		<div className="mx-auto max-w-lg py-20 text-center">
-			<p className="text-sm font-semibold uppercase tracking-wider text-[#0f5384] dark:text-sky-300">
+			<p className="text-sm font-semibold uppercase tracking-wider text-navy-blue dark:text-sky-300">
 				404
 			</p>
 			<h1 className="mt-2 text-3xl font-semibold text-slate-700 dark:text-slate-50">
@@ -15,7 +15,7 @@ export default function DocsNotFound() {
 			</p>
 			<Link
 				href="/docs"
-				className="mt-6 inline-flex h-10 items-center rounded-lg bg-[#0f5384] px-4 text-sm font-medium text-white transition-opacity hover:opacity-90"
+				className="mt-6 inline-flex h-10 items-center rounded-lg bg-navy-blue px-4 text-sm font-medium text-white transition-opacity hover:opacity-90"
 			>
 				Back to CAALM Docs
 			</Link>

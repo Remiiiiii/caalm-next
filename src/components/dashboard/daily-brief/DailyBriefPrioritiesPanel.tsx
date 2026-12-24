@@ -24,7 +24,7 @@ import { AssignOwnerDropdown } from "./AssignOwnerDropdown";
 
 const SCOPE_STYLE: Record<DailyBriefPriority["scope"], string> = {
 	TODAY_HARD_DEADLINE: "bg-red/10 text-red border-red/25",
-	UPCOMING_SLA: "bg-[#0f5384]/10 text-slate-700 border-[#0f5384]/20",
+	UPCOMING_SLA: "bg-navy-blue/10 text-slate-700 border-navy-blue/20",
 };
 
 const SCOPE_LABEL: Record<DailyBriefPriority["scope"], string> = {
@@ -109,7 +109,7 @@ function PriorityBadge({
 						aria-hidden
 					/>
 					<span
-						className="daily-brief-priority-radar daily-brief-priority-radar-delay absolute inset-0 rounded-full border-[#0f5384]"
+						className="daily-brief-priority-radar daily-brief-priority-radar-delay absolute inset-0 rounded-full border-navy-blue"
 						aria-hidden
 					/>
 				</>
@@ -117,7 +117,7 @@ function PriorityBadge({
 			<span
 				className={cn(
 					"relative flex h-[22px] w-[22px] items-center justify-center rounded-full text-[10px] font-bold text-white",
-					resolved || muted ? "bg-slate-300" : "bg-[#0f5384]",
+					resolved || muted ? "bg-slate-300" : "bg-navy-blue",
 				)}
 			>
 				{n}

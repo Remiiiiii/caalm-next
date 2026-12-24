@@ -129,7 +129,7 @@ export default function ApprovalWorkflowActivity({
 		>
 			<div className="mb-3 flex items-center justify-between gap-3">
 				<div className="flex items-center gap-2">
-					<History className="h-4 w-4 text-[#0f5384]" />
+					<History className="h-4 w-4 text-navy-blue" />
 					<p className="text-sm font-medium text-slate-700">Activity</p>
 				</div>
 				{canExport ? (

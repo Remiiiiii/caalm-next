@@ -39,7 +39,7 @@ export default function Page() {
 
 				<ITGlassPanel>
 					<div className="flex flex-col items-start gap-3">
-						<BookOpen className="h-10 w-10 text-[#0f5384]" />
+						<BookOpen className="h-10 w-10 text-navy-blue" />
 						<p className="text-lg font-medium text-slate-700">
 							Operational runbooks are ready
 						</p>

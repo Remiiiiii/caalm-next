@@ -123,7 +123,7 @@ export function ConstituentWealthPanel({
 			<div className="glass-card-cap" />
 			<CardContent className="p-4 sm:p-6 space-y-4">
 				<div className="flex items-center gap-3">
-					<FileUp className="w-5 h-5 text-[#0f5384]" />
+					<FileUp className="w-5 h-5 text-navy-blue" />
 					<p className="text-sm font-medium sidebar-gradient-text">
 						Constituent wealth
 					</p>

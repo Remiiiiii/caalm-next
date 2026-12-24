@@ -12,6 +12,10 @@ export type UserProfile = {
 	name: string;
 	/** Missing when the user has no uploaded photo, so callers fall back to initials. */
 	avatarUrl?: string;
+	/** Job title shown as the person's position under their name. */
+	jobTitle?: string;
+	/** Department label used next to the job title. */
+	department?: string;
 };
 
 /**
@@ -40,9 +44,15 @@ export async function getUserProfiles(
 					avatar: user.avatar as string | null | undefined,
 					profileImageId: user.profileImageId as string | null | undefined,
 				});
+				const jobTitle = String(user.jobTitle || "").trim();
+				const department = String(
+					user.departmentLabel || user.department || "",
+				).trim();
 				profiles[String(user.$id)] = {
 					name: String(user.fullName || user.name || "").trim(),
 					...(url ? { avatarUrl: url } : {}),
+					...(jobTitle ? { jobTitle } : {}),
+					...(department ? { department } : {}),
 				};
 			}
 		}

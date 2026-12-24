@@ -47,7 +47,7 @@ export default function AssistantThinkingIndicator() {
 		>
 			<Loader2
 				className={cn(
-					"mt-0.5 h-4 w-4 shrink-0 text-[#0f5384]",
+					"mt-0.5 h-4 w-4 shrink-0 text-navy-blue",
 					!reducedMotion && "animate-spin",
 				)}
 			/>

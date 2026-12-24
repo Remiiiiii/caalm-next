@@ -118,7 +118,7 @@ export function CampaignsPageClient() {
 									className="flex items-center justify-between rounded-lg border border-slate-200 bg-white p-4 hover:border-blue-300 hover:bg-blue-50 transition-all duration-200"
 								>
 									<div className="flex items-center gap-3">
-										<Megaphone className="h-5 w-5 text-[#0f5384]" />
+										<Megaphone className="h-5 w-5 text-navy-blue" />
 										<div>
 											<p className="font-medium text-slate-700">{c.name}</p>
 											<p className="text-xs text-slate-600 tabular-nums">
@@ -134,7 +134,7 @@ export function CampaignsPageClient() {
 									</div>
 									<Link
 										href={`/campaigns/${c.$id}`}
-										className="text-sm text-[#0f5384] hover:underline"
+										className="text-sm text-navy-blue hover:underline"
 									>
 										View
 									</Link>

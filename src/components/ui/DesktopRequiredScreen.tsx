@@ -43,7 +43,7 @@ export function DesktopRequiredScreen({
 				<div className="glass-card-cap" />
 				<CardContent className="p-4 sm:p-6">
 					<div className="flex items-start gap-3">
-						<Monitor className="mt-0.5 h-5 w-5 shrink-0 text-[#0f5384]" />
+						<Monitor className="mt-0.5 h-5 w-5 shrink-0 text-navy-blue" />
 						<div className="min-w-0 flex-1">
 							<h2 className="text-xl font-semibold sidebar-gradient-text">
 								Open this page on a laptop
@@ -54,7 +54,7 @@ export function DesktopRequiredScreen({
 								and dashboard glance.{" "}
 								<Link
 									href="/docs/concepts/desktop-and-mobile"
-									className="text-[#0f5384] underline-offset-2 hover:underline"
+									className="text-navy-blue underline-offset-2 hover:underline"
 								>
 									See what works on each device
 								</Link>

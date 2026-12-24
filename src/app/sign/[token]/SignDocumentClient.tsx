@@ -387,7 +387,7 @@ export default function SignDocumentClient({ token }: { token: string }) {
 						{view.documentFileId ? (
 							<a
 								href={documentUrl}
-								className="mt-2 flex items-center gap-2 text-sm text-slate-600 hover:text-[#0f5384]"
+								className="mt-2 flex items-center gap-2 text-sm text-slate-600 hover:text-navy-blue"
 							>
 								<CloudDownload className="h-4 w-4" />
 								Download PDF
@@ -395,7 +395,7 @@ export default function SignDocumentClient({ token }: { token: string }) {
 						) : null}
 						<button
 							type="button"
-							className="mt-2 flex items-center gap-2 text-sm text-slate-600 hover:text-[#0f5384]"
+							className="mt-2 flex items-center gap-2 text-sm text-slate-600 hover:text-navy-blue"
 							onClick={clearFields}
 							disabled={submitting}
 						>

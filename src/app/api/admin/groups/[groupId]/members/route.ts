@@ -42,7 +42,29 @@ export async function POST(request: NextRequest, { params }: Params) {
 	}
 }
 
-/** Remove one person from a group. Body: { userId } */
+function parseRemoveUserIds(body: {
+	userId?: unknown;
+	userIds?: unknown;
+}): string[] {
+	if (Array.isArray(body.userIds)) {
+		return [
+			...new Set(
+				body.userIds
+					.filter(
+						(id): id is string =>
+							typeof id === "string" && id.trim().length > 0,
+					)
+					.map((id) => id.trim()),
+			),
+		];
+	}
+	if (typeof body.userId === "string" && body.userId.trim()) {
+		return [body.userId.trim()];
+	}
+	return [];
+}
+
+/** Remove one person, or several, from a group. Body: { userId } or { userIds } */
 export async function DELETE(request: NextRequest, { params }: Params) {
 	try {
 		const { denied, context } = await requirePermissionWithContext(request, {
@@ -56,11 +78,15 @@ export async function DELETE(request: NextRequest, { params }: Params) {
 		const { groupId } = await params;
 		const body = (await request.json().catch(() => ({}))) as {
 			userId?: unknown;
+			userIds?: unknown;
 		};
-		if (typeof body.userId !== "string" || !body.userId) {
-			throw new GovernanceError(400, "userId is required");
+		const userIds = parseRemoveUserIds(body);
+		if (userIds.length === 0) {
+			throw new GovernanceError(400, "Pick at least one person to remove.");
 		}
-		await removeGroupMember({ orgId, groupId, userId: body.userId, actor });
+		for (const userId of userIds) {
+			await removeGroupMember({ orgId, groupId, userId, actor });
+		}
 		return NextResponse.json({ success: true });
 	} catch (error) {
 		return governanceErrorResponse(error, "Failed to remove group member");

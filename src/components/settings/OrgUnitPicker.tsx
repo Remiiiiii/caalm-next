@@ -140,7 +140,7 @@ export function OrgUnitPicker({
 						className={cn(
 							"min-w-0 cursor-pointer bg-white",
 							layout === "inline" &&
-								"border-[0.25px] border-slate-200 shadow-sm",
+								"border-[0.25px] border-slate-200",
 						)}
 					>
 						<SelectValue
@@ -189,7 +189,7 @@ export function OrgUnitPicker({
 						className={cn(
 							"min-w-0 cursor-pointer bg-white",
 							layout === "inline" &&
-								"border-[0.25px] border-slate-200 shadow-sm",
+								"border-[0.25px] border-slate-200",
 						)}
 					>
 						<SelectValue

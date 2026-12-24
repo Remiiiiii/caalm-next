@@ -30,7 +30,7 @@ export default async function FunderSnapshotPrintPage({ params }: PageProps) {
 		return (
 			<p className="p-4 text-slate-600">
 				Grant not found.{" "}
-				<Link href="/contracts/funding-retention" className="text-[#0f5384]">
+				<Link href="/contracts/funding-retention" className="text-navy-blue">
 					Back to funding
 				</Link>
 			</p>
@@ -42,7 +42,7 @@ export default async function FunderSnapshotPrintPage({ params }: PageProps) {
 			<div className="mb-6 flex flex-wrap items-center justify-between gap-3 print:hidden">
 				<Link
 					href="/contracts/funding-retention"
-					className="text-sm text-[#0f5384]"
+					className="text-sm text-navy-blue"
 				>
 					← Funding & retention
 				</Link>

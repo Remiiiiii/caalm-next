@@ -57,7 +57,7 @@ export default function HelpPage() {
 				<section className="relative z-10 px-4 py-12 sm:px-6 sm:py-16 lg:px-8 lg:py-20">
 					<div className="mx-auto max-w-4xl text-slate-700">
 						<div className="mb-8 flex items-center gap-3">
-							<MessageCircleQuestionMark className="h-7 w-7 text-[#0f5384]" />
+							<MessageCircleQuestionMark className="h-7 w-7 text-navy-blue" />
 							<h1 className="text-3xl font-semibold sidebar-gradient-text sm:text-4xl">
 								Get help
 							</h1>
@@ -75,14 +75,14 @@ export default function HelpPage() {
 									"flex h-full cursor-pointer flex-col rounded-xl border border-slate-200 bg-white p-5 shadow-sm transition-all duration-200 hover:border-blue-300 hover:bg-blue-50/40";
 								const inner = (
 									<>
-										<Icon className="h-5 w-5 text-[#0f5384]" />
+										<Icon className="h-5 w-5 text-navy-blue" />
 										<h2 className="mt-3 text-lg font-semibold text-slate-700">
 											{card.title}
 										</h2>
 										<p className="mt-2 flex-1 text-sm text-slate-600">
 											{card.body}
 										</p>
-										<span className="mt-4 text-sm font-medium text-[#0f5384]">
+										<span className="mt-4 text-sm font-medium text-navy-blue">
 											{card.cta}
 										</span>
 									</>
@@ -103,7 +103,7 @@ export default function HelpPage() {
 
 						<div className="mt-10 rounded-xl border border-slate-200 bg-slate-50 p-5">
 							<div className="flex items-start gap-3">
-								<CircleHelp className="mt-0.5 h-5 w-5 shrink-0 text-[#0f5384]" />
+								<CircleHelp className="mt-0.5 h-5 w-5 shrink-0 text-navy-blue" />
 								<div>
 									<h2 className="text-base font-semibold text-slate-700">
 										Can&apos;t sign in?
@@ -112,14 +112,14 @@ export default function HelpPage() {
 										Check{" "}
 										<Link
 											href="/docs/troubleshooting/cant-sign-in"
-											className="font-medium text-[#0f5384] underline-offset-2 hover:underline"
+											className="font-medium text-navy-blue underline-offset-2 hover:underline"
 										>
 											sign-in troubleshooting
 										</Link>{" "}
 										or email{" "}
 										<a
 											href="mailto:support@caalmsolutions.com"
-											className="font-medium text-[#0f5384] underline-offset-2 hover:underline"
+											className="font-medium text-navy-blue underline-offset-2 hover:underline"
 										>
 											support@caalmsolutions.com
 										</a>

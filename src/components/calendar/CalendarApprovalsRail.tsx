@@ -90,10 +90,10 @@ export function CalendarApprovalsRail({
 				<button
 					type="button"
 					onClick={() => onExpandedChange(true)}
-					className="flex flex-col items-center gap-2 cursor-pointer hover:bg-blue-50 rounded-lg p-2 transition-colors duration-200 focus-visible:ring-2 focus-visible:ring-[#0f5384]/40"
+					className="flex flex-col items-center gap-2 cursor-pointer hover:bg-blue-50 rounded-lg p-2 transition-colors duration-200 focus-visible:ring-2 focus-visible:ring-navy-blue/40"
 					aria-label="Expand approvals"
 				>
-					<ClipboardClock className="h-5 w-5 text-[#0f5384]" />
+					<ClipboardClock className="h-5 w-5 text-navy-blue" />
 					{approvals.length > 0 && (
 						<span className="flex h-5 min-w-5 items-center justify-center rounded-full bg-amber-500 px-1 text-[10px] font-bold text-white">
 							{approvals.length}
@@ -115,7 +115,7 @@ export function CalendarApprovalsRail({
 			<div className="sticky top-0 z-10 flex items-center justify-between gap-2 px-4 py-3 border-b border-slate-200 bg-gradient-to-r from-slate-50/90 to-white/90">
 				<div className="flex items-center gap-2 min-w-0">
 					<div className="flex items-center justify-center w-8 h-8 rounded-lg bg-blue-100 shrink-0">
-						<ClipboardClock className="h-5 w-5 text-[#0f5384]" />
+						<ClipboardClock className="h-5 w-5 text-navy-blue" />
 					</div>
 					<div className="min-w-0">
 						<h3 className="text-sm font-semibold sidebar-gradient-text truncate">
@@ -179,7 +179,7 @@ export function CalendarApprovalsRail({
 							<button
 								key={approval.$id}
 								type="button"
-								className="group w-full text-left relative rounded-lg border border-slate-200 bg-white px-3 py-3 shadow-sm hover:shadow-md hover:border-blue-300 transition-all duration-200 cursor-pointer focus-visible:ring-2 focus-visible:ring-[#0f5384]/40"
+								className="group w-full text-left relative rounded-lg border border-slate-200 bg-white px-3 py-3 shadow-sm hover:shadow-md hover:border-blue-300 transition-all duration-200 cursor-pointer focus-visible:ring-2 focus-visible:ring-navy-blue/40"
 								onClick={() => onSelectApproval(approval)}
 							>
 								<div className="flex items-start gap-2.5">

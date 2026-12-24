@@ -112,7 +112,7 @@ export function DashboardGreeting({
 						className="shrink-0"
 					/>
 				) : (
-					<div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-[#0f5384] text-sm font-semibold text-white">
+					<div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-navy-blue text-sm font-semibold text-white">
 						?
 					</div>
 				)}

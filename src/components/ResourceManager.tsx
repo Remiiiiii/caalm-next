@@ -454,7 +454,7 @@ export const ResourceManager: React.FC<ResourceManagerProps> = ({
 										</div>
 										<div className="flex items-center gap-2 ml-4">
 											<Button variant="ghost" size="sm" className="h-8 w-8 p-0">
-												<Edit className="w-4 h-4 text-[#0f5384]" />
+												<Edit className="w-4 h-4 text-navy-blue" />
 											</Button>
 											<Button
 												variant="ghost"

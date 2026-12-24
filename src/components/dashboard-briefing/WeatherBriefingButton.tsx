@@ -37,7 +37,7 @@ export function WeatherBriefingButton({
 			className={cn(
 				"flex min-h-11 cursor-pointer items-center gap-3 rounded-xl px-2 py-1.5 text-left",
 				"transition-all duration-200 hover:bg-white/50",
-				"focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0f5384]/40",
+				"focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-navy-blue/40",
 			)}
 		>
 			{loading || !weatherData ? (

@@ -285,7 +285,7 @@ export function TicketDetail({
 								)}
 								aria-hidden
 							/>
-							<p className="text-[11px] font-bold uppercase text-[#0f5384]">
+							<p className="text-[11px] font-bold uppercase text-navy-blue">
 								Fix Agent Workspace
 							</p>
 						</div>
@@ -343,7 +343,7 @@ export function TicketDetail({
 												type="button"
 												onClick={() => removeFile(entry.id)}
 												disabled={busy}
-												className="ml-auto shrink-0 cursor-pointer rounded p-0.5 text-slate-500 transition-colors duration-200 hover:text-slate-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0f5384]/40 disabled:cursor-not-allowed disabled:opacity-50"
+												className="ml-auto shrink-0 cursor-pointer rounded p-0.5 text-slate-500 transition-colors duration-200 hover:text-slate-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-navy-blue/40 disabled:cursor-not-allowed disabled:opacity-50"
 												aria-label={`Remove ${entry.file.name}`}
 											>
 												<X className="h-3.5 w-3.5" aria-hidden />
@@ -359,7 +359,7 @@ export function TicketDetail({
 								type="button"
 								onClick={() => fileInputRef.current?.click()}
 								disabled={!canStartFixAgent || busy}
-								className="inline-flex cursor-pointer items-center gap-1.5 text-left text-[11.5px] text-slate-400 transition-colors duration-200 hover:text-slate-600 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0f5384]/40 disabled:cursor-not-allowed disabled:opacity-50"
+								className="inline-flex cursor-pointer items-center gap-1.5 text-left text-[11.5px] text-slate-400 transition-colors duration-200 hover:text-slate-600 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-navy-blue/40 disabled:cursor-not-allowed disabled:opacity-50"
 								aria-label={`Attach files (max ${MAX_FILES}, 10 MB each)`}
 							>
 								<Paperclip className="h-3.5 w-3.5 shrink-0" aria-hidden />

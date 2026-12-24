@@ -200,10 +200,10 @@ export function ConstituentsPageClient() {
 									>
 										<Link
 											href={`/constituents/${constituent.$id}`}
-											className="min-w-0 flex-1 rounded-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0f5384]/40"
+											className="min-w-0 flex-1 rounded-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-navy-blue/40"
 										>
 											<div className="flex items-center gap-2">
-												<Users className="h-4 w-4 text-[#0f5384] shrink-0" />
+												<Users className="h-4 w-4 text-navy-blue shrink-0" />
 												<p className="font-medium text-slate-700 truncate hover:underline">
 													{name}
 												</p>

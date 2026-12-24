@@ -93,7 +93,7 @@ export function DailyBriefComplianceTrend({
 							Target
 						</span>
 					</div>
-					<p className="max-w-[220px] rounded-md border border-[#0f5384]/20 bg-[#0f5384]/5 px-2.5 py-1 text-right text-[11px] font-semibold leading-snug text-slate-700">
+					<p className="max-w-[220px] rounded-md border border-navy-blue/20 bg-navy-blue/5 px-2.5 py-1 text-right text-[11px] font-semibold leading-snug text-slate-700">
 						{callout}
 					</p>
 				</div>

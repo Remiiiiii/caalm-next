@@ -45,7 +45,7 @@ export default function AssistantInPanelOverlay({
 				<button
 					type="button"
 					onClick={onClose}
-					className="absolute right-3 top-3 cursor-pointer rounded-md p-1 text-slate-500 transition-colors duration-200 hover:bg-slate-100 hover:text-slate-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0f5384]/40"
+					className="absolute right-3 top-3 cursor-pointer rounded-md p-1 text-slate-500 transition-colors duration-200 hover:bg-slate-100 hover:text-slate-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-navy-blue/40"
 					aria-label="Close"
 				>
 					<X className="h-4 w-4" />
@@ -86,7 +86,7 @@ export function AssistantInPanelActions({
 			<Button
 				type="button"
 				variant="ghost"
-				className="cursor-pointer text-[#0f5384] hover:bg-transparent hover:text-[#0f5384]"
+				className="cursor-pointer text-navy-blue hover:bg-transparent hover:text-navy-blue"
 				onClick={onCancel}
 			>
 				{cancelLabel}

@@ -134,7 +134,7 @@ export function MarketsCard({ markets, loading = false }: MarketsCardProps) {
 						href={YAHOO_FINANCE_MARKETS_URL}
 						target="_blank"
 						rel="noopener noreferrer"
-						className="text-sm font-medium text-[#0f5384] transition-colors duration-200 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0f5384]/40"
+						className="text-sm font-medium text-navy-blue transition-colors duration-200 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-navy-blue/40"
 					>
 						See market
 					</a>

@@ -149,7 +149,7 @@ export default function AssistantFocusWindow({
 	};
 
 	const toolBtn =
-		"flex h-8 w-8 shrink-0 cursor-pointer items-center justify-center rounded-md text-slate-500 transition-colors hover:bg-slate-50 hover:text-[#0f5384]";
+		"flex h-8 w-8 shrink-0 cursor-pointer items-center justify-center rounded-md text-slate-500 transition-colors hover:bg-slate-50 hover:text-navy-blue";
 
 	return (
 		<AnimatePresence>
@@ -180,7 +180,7 @@ export default function AssistantFocusWindow({
 									className="flex min-w-0 flex-1 items-center gap-2"
 									title={sessionTitle}
 								>
-									<span className="inline-flex shrink-0 items-center whitespace-nowrap rounded-md border border-[#a0c4db]/60 bg-[#e1f3ff] px-2 py-0.5 font-mono text-xs font-semibold text-[#0f5384]">
+									<span className="inline-flex shrink-0 items-center whitespace-nowrap rounded-md border border-[#a0c4db]/60 bg-[#e1f3ff] px-2 py-0.5 font-mono text-xs font-semibold text-navy-blue">
 										{findingHeader.findingId}
 									</span>
 									<p className="min-w-0 truncate text-sm font-semibold text-slate-700">
@@ -240,7 +240,7 @@ export default function AssistantFocusWindow({
 								{selectedRoutes.map((route) => (
 									<span
 										key={route.href}
-										className="rounded-full border border-[#078fab]/30 bg-[#e1f3ff] px-2 py-0.5 text-[11px] font-medium text-[#0f5384]"
+										className="rounded-full border border-[#078fab]/30 bg-[#e1f3ff] px-2 py-0.5 text-[11px] font-medium text-navy-blue"
 									>
 										@{route.label}
 									</span>
@@ -288,7 +288,7 @@ export default function AssistantFocusWindow({
 											))}
 										</div>
 									) : null}
-									<div className="rounded-2xl border-[0.5px] border-[#0f5384]/20 bg-white px-3 py-2.5 shadow-sm">
+									<div className="rounded-2xl border-[0.5px] border-navy-blue/20 bg-white px-3 py-2.5 shadow-sm">
 										<input
 											ref={fileInputRef}
 											id={inputId}
@@ -384,7 +384,7 @@ export default function AssistantFocusWindow({
 													className={cn(
 														"flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-white shadow-sm",
 														"disabled:pointer-events-none disabled:opacity-40",
-														"focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0f5384]/40",
+														"focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-navy-blue/40",
 													)}
 													style={{
 														backgroundImage:

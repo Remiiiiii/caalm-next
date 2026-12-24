@@ -19,7 +19,7 @@ function SupporterVisual({ reduceMotion }: { reduceMotion: boolean | null }) {
 	return (
 		<div className="space-y-4">
 			<div className="flex items-center gap-3">
-				<span className="flex size-12 items-center justify-center rounded-full bg-gradient-to-br from-[#00C1CB]/25 to-[#162768]/20 text-sm font-semibold text-[#0f5384]">
+				<span className="flex size-12 items-center justify-center rounded-full bg-gradient-to-br from-[#00C1CB]/25 to-[#162768]/20 text-sm font-semibold text-navy-blue">
 					AP
 				</span>
 				<div className="min-w-0 flex-1">
@@ -78,7 +78,7 @@ function GivingVisual() {
 	return (
 		<div className="relative pb-16">
 			<div className="rounded-xl border border-slate-200 bg-white/80 p-4 sm:mr-16">
-				<p className="text-xs font-semibold uppercase tracking-wider text-[#0f5384]">
+				<p className="text-xs font-semibold uppercase tracking-wider text-navy-blue">
 					Give to Harbor Youth Alliance
 				</p>
 				<div className="mt-3 inline-flex rounded-full border border-slate-200 bg-slate-100 p-0.5 text-xs">
@@ -110,7 +110,7 @@ function GivingVisual() {
 						After-school programs
 					</span>
 				</div>
-				<div className="mt-3 rounded-lg bg-gradient-to-r from-[#00C1CB] to-[#0f5384] py-2 text-center text-sm font-semibold text-white">
+				<div className="mt-3 rounded-lg bg-gradient-to-r from-[#00C1CB] to-navy-blue py-2 text-center text-sm font-semibold text-white">
 					Give $100 monthly
 				</div>
 			</div>
@@ -173,7 +173,7 @@ function FundsVisual({ reduceMotion }: { reduceMotion: boolean | null }) {
 									"h-full rounded-full",
 									line.percent > 85
 										? "bg-orange"
-										: "bg-gradient-to-r from-[#00C1CB] to-[#0f5384]",
+										: "bg-gradient-to-r from-[#00C1CB] to-navy-blue",
 								)}
 								initial={{ width: reduceMotion ? `${line.percent}%` : "0%" }}
 								whileInView={{ width: `${line.percent}%` }}
@@ -190,7 +190,7 @@ function FundsVisual({ reduceMotion }: { reduceMotion: boolean | null }) {
 						key={file}
 						className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs text-slate-700"
 					>
-						<Download className="h-3.5 w-3.5 text-[#0f5384]" />
+						<Download className="h-3.5 w-3.5 text-navy-blue" />
 						{file}
 					</span>
 				))}

@@ -170,7 +170,7 @@ export function TicketsListWithSearch({
 					<button
 						type="button"
 						onClick={() => setQuery("")}
-						className="mt-2 cursor-pointer rounded-sm text-xs font-medium text-[#0f5384] underline underline-offset-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0f5384]/40"
+						className="mt-2 cursor-pointer rounded-sm text-xs font-medium text-navy-blue underline underline-offset-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-navy-blue/40"
 					>
 						Clear search
 					</button>

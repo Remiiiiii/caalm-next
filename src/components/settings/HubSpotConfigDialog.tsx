@@ -297,7 +297,7 @@ export default function HubSpotConfigDialog({
 						</div>
 
 						<div className="flex items-start gap-2 p-3 rounded-lg bg-blue/10 border border-blue/20">
-							<Info className="h-4 w-4 text-[#0f5384] mt-0.5 shrink-0" />
+							<Info className="h-4 w-4 text-navy-blue mt-0.5 shrink-0" />
 							<p className="text-xs text-slate-700">
 								Example: map <span className="font-medium">Amount</span> to
 								HubSpot’s <span className="font-medium">Amount</span> property (

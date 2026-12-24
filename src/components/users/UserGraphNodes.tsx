@@ -61,7 +61,7 @@ function kindColor(kind: AssignmentEdgeKind): string {
 }
 
 const handleClass =
-	"h-2.5! w-2.5! border-2! bg-white! border-[#0f5384]! hover:bg-[#0f5384]!";
+	"h-2.5! w-2.5! border-2! bg-white! border-navy-blue! hover:bg-navy-blue!";
 
 export function graphHandlePositions(orientation?: GraphOrientation): {
 	target: Position;
@@ -258,7 +258,7 @@ export function UserGraphUserNode({ data }: NodeProps<UserGraphUserNodeType>) {
 				)}
 				<button
 					type="button"
-					className="nodrag nopan nowheel flex w-full cursor-pointer items-center justify-center rounded-md py-0.5 text-slate-500 transition-all duration-200 hover:bg-blue/10 hover:text-[#0f5384] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0f5384]/40"
+					className="nodrag nopan nowheel flex w-full cursor-pointer items-center justify-center rounded-md py-0.5 text-slate-500 transition-all duration-200 hover:bg-blue/10 hover:text-navy-blue focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-navy-blue/40"
 					aria-expanded={!detailsCollapsed}
 					aria-label={
 						detailsCollapsed

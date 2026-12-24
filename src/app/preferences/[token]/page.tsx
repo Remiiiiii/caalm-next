@@ -100,7 +100,7 @@ export default function PreferenceCenterPage() {
 				<div className="glass-card-cap" />
 				<CardContent className="p-6 space-y-5">
 					<div className="flex items-center gap-3">
-						<Shield className="h-5 w-5 text-[#0f5384]" />
+						<Shield className="h-5 w-5 text-navy-blue" />
 						<h1 className="text-xl font-semibold sidebar-gradient-text">
 							Communication preferences
 						</h1>

@@ -145,7 +145,7 @@ const LicensesFilter: React.FC<LicensesFilterProps> = ({
 				<SheetHeader className="bg-gradient-to-r from-blue-50 to-indigo-50 py-4 border-b border-slate-200 mt-4 px-6 text-left space-y-1">
 					<div className="flex items-center gap-3 pr-10">
 						<SheetHeaderIcon>
-							<Filter className="h-5 w-5 text-[#0f5384]" />
+							<Filter className="h-5 w-5 text-navy-blue" />
 						</SheetHeaderIcon>
 						<SheetTitle className="text-xl font-semibold sidebar-gradient-text">
 							Filter licenses

@@ -70,7 +70,7 @@ export default function SidebarUserCard({
 					className={cn(
 						"inline-flex shrink-0 cursor-pointer items-center justify-center rounded-md text-slate-600 transition-colors duration-200",
 						"hover:bg-white/70 hover:text-slate-700",
-						"focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0f5384]/40",
+						"focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-navy-blue/40",
 						compact ? "h-10 w-10" : "h-7 w-7",
 					)}
 				>
@@ -90,7 +90,7 @@ export default function SidebarUserCard({
 					className="mx-1 mb-1 mt-0.5 cursor-pointer justify-center gap-2 rounded-lg border border-slate-300 bg-white/80 px-3 py-2 text-sm font-medium text-slate-700 focus:bg-blue-50"
 					onSelect={() => setPlanOpen(true)}
 				>
-					<Columns3Cog className="h-4 w-4 text-[#0f5384]" />
+					<Columns3Cog className="h-4 w-4 text-navy-blue" />
 					{upgradeLabel}
 				</DropdownMenuItem>
 				<DropdownMenuSeparator />

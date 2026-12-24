@@ -43,9 +43,9 @@ import {
 	DropdownMenu,
 	DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
+import { GlassCardSkeleton } from "@/components/ui/glass-skeletons";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { GlassCardSkeleton } from "@/components/ui/glass-skeletons";
 import { SegmentedToggle } from "@/components/ui/segmented-toggle";
 import { Skeleton } from "@/components/ui/skeleton";
 import {
@@ -446,9 +446,10 @@ const RoleDetail = ({ roleId }: { roleId: string }) => {
 							onClick={() => {
 								setLoading(true);
 								setLoadError(null);
-								void Promise.all([loadRole(), fetchPermissionsCatalog()]).finally(
-									() => setLoading(false),
-								);
+								void Promise.all([
+									loadRole(),
+									fetchPermissionsCatalog(),
+								]).finally(() => setLoading(false));
 							}}
 						>
 							Try again
@@ -712,9 +713,13 @@ const RoleDetail = ({ roleId }: { roleId: string }) => {
 													</div>
 												</TableCell>
 												<TableCell className="px-3 py-3 text-sm text-slate-600">
-													{member.expiresAt
-														? new Date(member.expiresAt).toLocaleDateString()
-														: "Permanent"}
+													{member.expiresAt ? (
+														new Date(member.expiresAt).toLocaleDateString()
+													) : (
+														<span className="caalm-pill whitespace-nowrap border-slate-300 bg-white/50 text-slate-600">
+															Permanent
+														</span>
+													)}
 												</TableCell>
 												<TableCell className="py-3 text-right">
 													{canAssignRoles ? (

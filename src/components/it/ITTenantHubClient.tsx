@@ -132,7 +132,7 @@ function LinkCard({
 				<div className="flex justify-end">
 					<Link
 						href={href}
-						className="text-sm font-medium text-[#0f5384] hover:underline"
+						className="text-sm font-medium text-navy-blue hover:underline"
 					>
 						{label}
 					</Link>

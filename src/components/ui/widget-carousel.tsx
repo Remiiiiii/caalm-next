@@ -315,7 +315,7 @@ export function WidgetCarousel({
 	const items = flattenCarouselItems(children);
 
 	const chevronClass =
-		"z-20 flex h-16 w-6 sm:w-7 shrink-0 items-center justify-center rounded-lg border border-white/40 bg-white/30 text-slate-700 shadow-lg backdrop-blur transition-all duration-200 hover:bg-white/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0f5384]/40";
+		"z-20 flex h-16 w-6 sm:w-7 shrink-0 items-center justify-center rounded-lg border border-white/40 bg-white/30 text-slate-700 shadow-lg backdrop-blur transition-all duration-200 hover:bg-white/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-navy-blue/40";
 
 	return (
 		<div

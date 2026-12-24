@@ -11,10 +11,34 @@ const ALARM_SRC =
 
 export const CONTRACT_ALARM_SILENCED_KEY = "contract_alarm_silenced_until";
 
+type AlarmWindow = Window & {
+	__caalmContractAlarmAudios?: HTMLAudioElement[];
+};
+
 let audioInstance: HTMLAudioElement | null = null;
 let suppressed = false;
 let forcedPlayback = false;
 const listeners = new Set<() => void>();
+
+// Fast Refresh reloads this module and drops audioInstance, but the old
+// Audio can keep looping. Track every instance on window so mute can stop them.
+function getTrackedAudios(): HTMLAudioElement[] {
+	if (typeof window === "undefined") return [];
+	const alarmWindow = window as AlarmWindow;
+	if (!alarmWindow.__caalmContractAlarmAudios) {
+		alarmWindow.__caalmContractAlarmAudios = [];
+	}
+	return alarmWindow.__caalmContractAlarmAudios;
+}
+
+function pauseAudio(audio: HTMLAudioElement): void {
+	audio.pause();
+	audio.currentTime = 0;
+}
+
+function anyTrackedAudioPlaying(): boolean {
+	return getTrackedAudios().some((audio) => !audio.paused);
+}
 
 export type ContractAlarmSnapshot = {
 	playing: boolean;
@@ -32,6 +56,11 @@ function getSilencedUntil(): number | null {
 	if (typeof window === "undefined") return null;
 	const raw = localStorage.getItem(CONTRACT_ALARM_SILENCED_KEY);
 	if (!raw) return null;
+	// Reject junk values such as "1710000000000[object Object]" from a bad mute.
+	if (!/^\d+$/.test(raw)) {
+		localStorage.removeItem(CONTRACT_ALARM_SILENCED_KEY);
+		return null;
+	}
 	const timestamp = Number.parseInt(raw, 10);
 	if (!Number.isFinite(timestamp)) return null;
 	if (Date.now() >= timestamp) {
@@ -43,21 +72,31 @@ function getSilencedUntil(): number | null {
 
 function getAudio(): HTMLAudioElement | null {
 	if (typeof window === "undefined") return null;
+	const tracked = getTrackedAudios();
 	if (!audioInstance) {
-		audioInstance = new Audio(ALARM_SRC);
-		audioInstance.loop = true;
-		audioInstance.volume = 0.7;
+		audioInstance =
+			tracked.find((audio) => audio.src.includes("alarm-clock")) ?? null;
+		if (!audioInstance) {
+			audioInstance = new Audio(ALARM_SRC);
+			audioInstance.loop = true;
+			audioInstance.volume = 0.7;
+			tracked.push(audioInstance);
+		}
 		audioInstance.addEventListener("play", notify);
 		audioInstance.addEventListener("pause", notify);
 		audioInstance.addEventListener("ended", notify);
+	}
+	for (const extra of tracked) {
+		if (extra !== audioInstance && !extra.paused) {
+			pauseAudio(extra);
+		}
 	}
 	return audioInstance;
 }
 
 export function getContractAlarmSnapshot(): ContractAlarmSnapshot {
-	const audio = audioInstance;
 	return {
-		playing: Boolean(audio && !audio.paused),
+		playing: anyTrackedAudioPlaying(),
 		suppressed,
 		silenced: getSilencedUntil() !== null,
 	};
@@ -80,9 +119,12 @@ export function getContractAlarmSilencedUntil(): number | null {
 
 export function stopContractAlarm(): void {
 	forcedPlayback = false;
-	if (!audioInstance) return;
-	audioInstance.pause();
-	audioInstance.currentTime = 0;
+	for (const audio of getTrackedAudios()) {
+		pauseAudio(audio);
+	}
+	if (audioInstance) {
+		pauseAudio(audioInstance);
+	}
 	notify();
 }
 
@@ -110,6 +152,11 @@ export function playContractAlarm(): Promise<void> {
 	}
 
 	return playPromise.then(() => {
+		// Mute can land while play() is still starting. Pause again if so.
+		if (isContractAlarmBlocked()) {
+			stopContractAlarm();
+			return;
+		}
 		notify();
 	});
 }
@@ -128,11 +175,19 @@ export function isForcedContractAlarm(): boolean {
 	return forcedPlayback;
 }
 
+const DEFAULT_SILENCE_MS = 24 * 60 * 60 * 1000;
+
 export function silenceContractAlarm(durationMs: number): void {
+	const ms =
+		typeof durationMs === "number" &&
+		Number.isFinite(durationMs) &&
+		durationMs > 0
+			? durationMs
+			: DEFAULT_SILENCE_MS;
 	if (typeof window !== "undefined") {
 		localStorage.setItem(
 			CONTRACT_ALARM_SILENCED_KEY,
-			String(Date.now() + durationMs),
+			String(Date.now() + ms),
 		);
 	}
 	suppressed = true;
@@ -148,4 +203,7 @@ export function resetContractAlarmForTests(): void {
 	}
 	stopContractAlarm();
 	audioInstance = null;
+	if (typeof window !== "undefined") {
+		(window as AlarmWindow).__caalmContractAlarmAudios = [];
+	}
 }

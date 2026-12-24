@@ -84,7 +84,7 @@ export function DailyBriefContent({
 			<div className="relative z-20">
 				<div
 					className={cn(
-						"relative overflow-hidden rounded-lg bg-gradient-to-r from-[#0f5384] via-[#078fab] to-[#00c1cb] px-6 pt-5 text-white shadow-[0_8px_32px_0_rgba(31,38,135,0.15)]",
+						"relative overflow-hidden rounded-lg bg-gradient-to-r from-navy-blue via-[#078fab] to-[#00c1cb] px-6 pt-5 text-white shadow-[0_8px_32px_0_rgba(31,38,135,0.15)]",
 						showPriorities && "rounded-b-none",
 					)}
 				>

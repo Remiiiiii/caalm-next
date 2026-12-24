@@ -213,7 +213,7 @@ export function CalendarPinnedNoteDialog({
 								}
 								onBackToList();
 							}}
-							className="inline-flex cursor-pointer items-center gap-1 text-sm font-medium text-[#0f5384] transition-colors hover:text-[#0c4269]"
+							className="inline-flex cursor-pointer items-center gap-1 text-sm font-medium text-navy-blue transition-colors hover:text-[#0c4269]"
 						>
 							<ChevronLeft className="h-4 w-4" />
 							{isEditing ? "Cancel edit" : "All notes"}
@@ -271,7 +271,7 @@ export function CalendarPinnedNoteDialog({
 									{timeLabel ? ` · ${timeLabel}` : ""}
 								</p>
 								{pinBadgeDate ? (
-									<span className="inline-flex items-center gap-1 rounded-full border border-blue/20 bg-blue/10 px-2 py-0.5 text-xs text-[#0f5384]">
+									<span className="inline-flex items-center gap-1 rounded-full border border-blue/20 bg-blue/10 px-2 py-0.5 text-xs text-navy-blue">
 										<Calendar className="h-3 w-3" />
 										Pinned to {pinBadgeDate}
 									</span>

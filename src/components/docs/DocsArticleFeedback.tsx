@@ -103,8 +103,8 @@ export function DocsArticleFeedback({ slug }: { slug: string }) {
 								onClick={() => void send(reaction)}
 								className={cn(
 									"flex h-11 w-11 cursor-pointer items-center justify-center rounded-full border border-slate-200 bg-white text-slate-500",
-									"transition-colors duration-200 hover:border-blue-300 hover:bg-blue-50/50 hover:text-[#0f5384]",
-									"focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0f5384]/40",
+									"transition-colors duration-200 hover:border-blue-300 hover:bg-blue-50/50 hover:text-navy-blue",
+									"focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-navy-blue/40",
 									"disabled:cursor-not-allowed disabled:opacity-60",
 									"dark:border-slate-700 dark:bg-slate-950 dark:text-slate-300 dark:hover:border-sky-700 dark:hover:bg-slate-800 dark:hover:text-sky-300",
 								)}

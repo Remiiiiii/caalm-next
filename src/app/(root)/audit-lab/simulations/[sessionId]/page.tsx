@@ -20,7 +20,7 @@ export default async function AuditLabSimulationDetailPage({
 				capabilities={ctx.capabilities}
 			>
 				<p className="text-sm text-slate-600">
-					<Link href="/audit-lab/simulations" className="text-[#0f5384]">
+					<Link href="/audit-lab/simulations" className="text-navy-blue">
 						Back to simulations
 					</Link>
 				</p>
@@ -48,7 +48,7 @@ export default async function AuditLabSimulationDetailPage({
 				</div>
 			</dl>
 			<p className="mt-4">
-				<Link href="/audit-lab/interview" className="text-[#0f5384] font-medium">
+				<Link href="/audit-lab/interview" className="text-navy-blue font-medium">
 					Open Interview Builder
 				</Link>
 			</p>

@@ -30,7 +30,7 @@ export function RiskEventsBulkBar({
 				type="button"
 				disabled={exporting}
 				onClick={() => void runExport()}
-				className="inline-flex cursor-pointer items-center gap-1.5 rounded-md px-2 py-1 text-sm font-medium text-slate-700 hover:bg-white/40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0f5384]/40"
+				className="inline-flex cursor-pointer items-center gap-1.5 rounded-md px-2 py-1 text-sm font-medium text-slate-700 hover:bg-white/40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-navy-blue/40"
 			>
 				<BusyIcon busy={exporting} icon={Download} />
 				Export selected

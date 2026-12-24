@@ -170,7 +170,7 @@ export function TicketQueue({
 										onClick={(event) => event.stopPropagation()}
 										className={cn(
 											DATA_TABLE_PRIMARY_TITLE,
-											"whitespace-nowrap text-xs tracking-wide hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0f5384]/40",
+											"whitespace-nowrap text-xs tracking-wide hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-navy-blue/40",
 										)}
 									>
 										{number}
@@ -193,7 +193,7 @@ export function TicketQueue({
 												<button
 													type="button"
 													aria-label={ticket.submittedByName}
-													className="inline-flex cursor-pointer rounded-full focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0f5384]/40"
+													className="inline-flex cursor-pointer rounded-full focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-navy-blue/40"
 												>
 													<div className="flex items-center">
 														<Avatar
@@ -207,7 +207,7 @@ export function TicketQueue({
 											</TooltipTrigger>
 											<TooltipContent>{ticket.submittedByName}</TooltipContent>
 											<p className="text-xs text-slate-500">
-												<span className="font-bold text-[#0f5384]">
+												<span className="font-bold text-navy-blue">
 													{ticket.department}{" "}
 												</span>
 												- Dept.

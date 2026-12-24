@@ -95,7 +95,7 @@ function typeVisual(type: string): {
 		case "user":
 			return {
 				icon: User,
-				iconClass: "text-[#0f5384]",
+				iconClass: "text-navy-blue",
 				tileClass: "bg-blue/10",
 			};
 		case "notification":
@@ -109,7 +109,7 @@ function typeVisual(type: string): {
 		default:
 			return {
 				icon: FileText,
-				iconClass: "text-[#0f5384]",
+				iconClass: "text-navy-blue",
 				tileClass: "bg-blue/10",
 			};
 	}

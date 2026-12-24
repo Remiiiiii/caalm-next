@@ -65,7 +65,7 @@ export function FundingLinkedGifts({ contractId }: { contractId: string }) {
 									className="flex items-center justify-between rounded-lg border border-slate-200 bg-white px-4 py-3 text-sm hover:border-blue-300 hover:bg-blue-50 transition-all duration-200"
 								>
 									<span className="flex items-center gap-2 text-slate-700">
-										<Gift className="h-4 w-4 text-[#0f5384]" />
+										<Gift className="h-4 w-4 text-navy-blue" />
 										{gift.designationLabel || "Gift"}
 										{gift.receiptNumber != null ? (
 											<span className="text-slate-500 tabular-nums">

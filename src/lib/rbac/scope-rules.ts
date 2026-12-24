@@ -4,16 +4,27 @@
  */
 
 import { ID, Query } from "node-appwrite";
+import {
+	CONTRACT_DEPARTMENTS,
+	CONTRACT_JURISDICTIONS,
+} from "../../../constants";
 import type { PermissionKey } from "@/constants/permissions";
 import { createAdminClient } from "@/lib/appwrite";
 import { appwriteConfig } from "@/lib/appwrite/config";
+import { listOrgUnits } from "@/lib/org/org-units.service";
 import { type AuditActor, GovernanceError } from "@/lib/rbac/governance-http";
+import { getGroupForOrg, listGroupRoleRows } from "@/lib/rbac/groups";
 import { listAllRows } from "@/lib/rbac/paginate";
 import { permissionSatisfied } from "@/lib/rbac/permission-implications";
-import { getPermissionKeysByRole } from "@/lib/rbac/roles";
+import { getUserRoles } from "@/lib/rbac/permissions";
+import { getPermissionKeysByRole, getRole } from "@/lib/rbac/roles";
+import { isRoleVisibleToOrg } from "@/lib/rbac/role-guards";
 import {
 	CONTRACT_VISIBILITY_KEYS,
+	contractPassesRules,
+	explainMemberContractScope,
 	isEmptyScopeRule,
+	type MemberContractScope,
 	normalizeScopeRuleInput,
 	type ResolvedScopeRule,
 	type ScopeRule,
@@ -21,6 +32,7 @@ import {
 	selectApplicableRules,
 } from "@/lib/rbac/scope-rule-logic";
 import { logAuditEvent } from "@/lib/services/audit-logger";
+import { excludeSoftDeletedQuery } from "@/lib/soft-delete";
 
 type ScopeRuleRow = ScopeRule & { $id: string; orgId: string };
 
@@ -293,4 +305,251 @@ export async function resolveContractScopeRules(
 		});
 	}
 	return resolved;
+}
+
+function uniqueSorted(values: Iterable<string>): string[] {
+	const seen = new Set<string>();
+	const out: string[] = [];
+	for (const raw of values) {
+		const value = raw.trim();
+		const key = value.toLowerCase();
+		if (!value || seen.has(key)) continue;
+		seen.add(key);
+		out.push(value);
+	}
+	return out.sort((a, b) => a.localeCompare(b));
+}
+
+function roleSeesContracts(keys: readonly string[]): boolean {
+	return CONTRACT_VISIBILITY_KEYS.some((key) =>
+		permissionSatisfied(keys, key as PermissionKey),
+	);
+}
+
+/** Departments and jurisdictions the tag picker may add. */
+export async function loadScopePickerOptions(orgId: string): Promise<{
+	departments: string[];
+	jurisdictions: string[];
+}> {
+	const departments: string[] = [...CONTRACT_DEPARTMENTS];
+	const jurisdictions: string[] = [...CONTRACT_JURISDICTIONS];
+	try {
+		const units = await listOrgUnits(orgId);
+		for (const unit of units) {
+			if (unit.type === "department" && unit.name) departments.push(unit.name);
+		}
+	} catch (error) {
+		console.warn("[scope-rules] Org units unavailable:", error);
+	}
+	try {
+		const { tablesDB } = await createAdminClient();
+		const contracts = await listAllRows<{
+			$id: string;
+			department?: string | null;
+		}>(tablesDB, {
+			databaseId: databaseId(),
+			tableId: appwriteConfig.contractsCollectionId || "contracts",
+			queries: [
+				excludeSoftDeletedQuery(),
+				Query.equal("orgId", orgId),
+				Query.select(["$id", "department"]),
+			],
+		});
+		for (const row of contracts) {
+			if (row.department) departments.push(String(row.department));
+		}
+		const meta = await listAllRows<{
+			$id: string;
+			jurisdiction?: string | null;
+		}>(tablesDB, {
+			databaseId: databaseId(),
+			tableId:
+				appwriteConfig.contractsEnterpriseMetadataCollectionId ||
+				"contracts-enterprise-metadata",
+			queries: [
+				Query.equal("orgId", orgId),
+				Query.select(["$id", "jurisdiction"]),
+			],
+		});
+		for (const row of meta) {
+			if (row.jurisdiction) jurisdictions.push(String(row.jurisdiction));
+		}
+	} catch (error) {
+		console.warn("[scope-rules] Contract lists unavailable:", error);
+	}
+	return {
+		departments: uniqueSorted(departments),
+		jurisdictions: uniqueSorted(jurisdictions),
+	};
+}
+
+async function subjectSeesContracts(
+	orgId: string,
+	subjectType: ScopeSubjectType,
+	subjectId: string,
+): Promise<boolean> {
+	const roleIds =
+		subjectType === "role"
+			? [subjectId]
+			: (await listGroupRoleRows(subjectId, orgId)).map((row) => row.roleId);
+	if (roleIds.length === 0) return false;
+	const keysByRole = await getPermissionKeysByRole(roleIds);
+	return roleIds.some((roleId) => roleSeesContracts(keysByRole[roleId] ?? []));
+}
+
+/**
+ * Indicative count of org contracts this subject would see under a candidate
+ * rule. Does not write. The save path stays the source of truth.
+ */
+export async function previewScopeRule(input: {
+	orgId: string;
+	subjectType: ScopeSubjectType;
+	subjectId: string;
+	body: unknown;
+}): Promise<{ visible: number; total: number; seesContracts: boolean }> {
+	const parsed = normalizeScopeRuleInput(input.body);
+	if (!parsed.ok) throw new GovernanceError(400, parsed.error);
+
+	if (input.subjectType === "role") {
+		const role = await getRole(input.subjectId);
+		if (!role || !isRoleVisibleToOrg(role, input.orgId)) {
+			throw new GovernanceError(404, "Role not found");
+		}
+	}
+
+	const seesContracts = await subjectSeesContracts(
+		input.orgId,
+		input.subjectType,
+		input.subjectId,
+	);
+	const { tablesDB } = await createAdminClient();
+	const contracts = await listAllRows<{
+		$id: string;
+		department?: string | null;
+	}>(tablesDB, {
+		databaseId: databaseId(),
+		tableId: appwriteConfig.contractsCollectionId || "contracts",
+		queries: [
+			excludeSoftDeletedQuery(),
+			Query.equal("orgId", input.orgId),
+			Query.select(["$id", "department"]),
+		],
+	});
+	const total = contracts.length;
+	if (!seesContracts) {
+		return { visible: 0, total, seesContracts: false };
+	}
+	if (isEmptyScopeRule(parsed.value)) {
+		return { visible: total, total, seesContracts: true };
+	}
+	const resolved: ResolvedScopeRule = {
+		departments: parsed.value.departments,
+		allowedContractIds:
+			parsed.value.jurisdictions.length > 0
+				? await contractIdsByMetadata(
+						input.orgId,
+						"jurisdiction",
+						parsed.value.jurisdictions,
+					)
+				: null,
+		excludedContractIds: await contractIdsByMetadata(
+			input.orgId,
+			"confidentialityClassification",
+			parsed.value.excludedClassifications,
+		),
+	};
+	const visible = contracts.filter((row) =>
+		contractPassesRules(
+			{ $id: row.$id, department: row.department },
+			[resolved],
+		),
+	).length;
+	return { visible, total, seesContracts: true };
+}
+
+/**
+ * Effective contract scope for each group member. Used by the Members table
+ * so a row shows what that person can see, not a copy of the group rule.
+ */
+export async function loadMemberContractScopes(
+	orgId: string,
+	userIds: readonly string[],
+	thisGroupId?: string,
+): Promise<Record<string, MemberContractScope>> {
+	const ids = [...new Set(userIds.filter(Boolean))];
+	const empty: MemberContractScope = {
+		seesContracts: false,
+		restricted: false,
+		departments: [],
+		jurisdictions: [],
+		excludedClassifications: [],
+		note: "This person's roles cannot see contracts",
+	};
+	const result: Record<string, MemberContractScope> = {};
+	for (const id of ids) result[id] = empty;
+	if (ids.length === 0) return result;
+
+	let rules: ScopeRule[] = [];
+	try {
+		rules = await listScopeRulesForOrg(orgId);
+	} catch (error) {
+		console.warn("[scope-rules] Rules unavailable:", error);
+	}
+
+	const grantsByUser = await Promise.all(
+		ids.map(async (userId) => ({
+			userId,
+			grants: await getUserRoles(userId, orgId),
+		})),
+	);
+	const roleIds = [
+		...new Set(grantsByUser.flatMap((row) => row.grants.map((g) => g.roleId))),
+	];
+	const keysByRole = await getPermissionKeysByRole(roleIds);
+	const contractRoleIds = new Set(
+		roleIds.filter((roleId) =>
+			CONTRACT_VISIBILITY_KEYS.some((key) =>
+				permissionSatisfied(keysByRole[roleId] ?? [], key as PermissionKey),
+			),
+		),
+	);
+
+	const roleNameById = new Map<string, string>();
+	await Promise.all(
+		roleIds.map(async (roleId) => {
+			const role = await getRole(roleId);
+			roleNameById.set(roleId, role?.name || "role");
+		}),
+	);
+	const groupIds = [
+		...new Set(
+			grantsByUser.flatMap((row) =>
+				row.grants.flatMap((grant) => grant.viaGroupIds ?? []),
+			),
+		),
+	];
+	const groupNameById = new Map<string, string>();
+	await Promise.all(
+		groupIds.map(async (groupId) => {
+			const group = await getGroupForOrg(groupId, orgId);
+			groupNameById.set(groupId, group?.name || "group");
+		}),
+	);
+
+	for (const row of grantsByUser) {
+		result[row.userId] = explainMemberContractScope({
+			grants: row.grants.map((grant) => ({
+				roleId: grant.roleId,
+				expiresAt: grant.expiresAt ?? null,
+				direct: grant.direct ?? true,
+				viaGroupIds: grant.viaGroupIds ?? [],
+			})),
+			contractRoleIds,
+			rules,
+			roleName: (roleId) => roleNameById.get(roleId) || "role",
+			groupName: (groupId) => groupNameById.get(groupId) || "group",
+			thisGroupId,
+		});
+	}
+	return result;
 }

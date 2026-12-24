@@ -19,7 +19,7 @@ export default async function FundsSettingsPage() {
 				</Link>
 			</div>
 			<div className="mb-4 flex items-center gap-3">
-				<Landmark className="h-5 w-5 text-[#0f5384]" />
+				<Landmark className="h-5 w-5 text-navy-blue" />
 				<h1 className="h1 capitalize sidebar-gradient-text">Funds</h1>
 			</div>
 			<FundsSettingsClient />

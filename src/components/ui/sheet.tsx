@@ -80,7 +80,7 @@ const SheetContent = React.forwardRef<
 			>
 				{children}
 				{showCloseButton ? (
-					<SheetPrimitive.Close className="absolute right-4 top-4 z-20 flex h-8 w-8 cursor-pointer items-center justify-center rounded-sm text-slate-600 opacity-80 transition-colors duration-200 hover:bg-white/80 hover:text-slate-700 hover:opacity-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0f5384]/40">
+					<SheetPrimitive.Close className="absolute right-4 top-4 z-20 flex h-8 w-8 cursor-pointer items-center justify-center rounded-sm text-slate-600 opacity-80 transition-colors duration-200 hover:bg-white/80 hover:text-slate-700 hover:opacity-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-navy-blue/40">
 						<PanelRightClose className="h-4 w-4" />
 						<span className="sr-only">Hide</span>
 					</SheetPrimitive.Close>

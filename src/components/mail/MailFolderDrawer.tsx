@@ -253,7 +253,7 @@ function InlineSubfolderInput({
 					className={cn(
 						"inline-flex h-6 w-6 shrink-0 items-center justify-center rounded transition-colors",
 						hasValue && !saving
-							? "cursor-pointer text-[#0f5384] hover:bg-blue-50"
+							? "cursor-pointer text-navy-blue hover:bg-blue-50"
 							: "cursor-default text-slate-400 opacity-50",
 					)}
 				>
@@ -383,13 +383,13 @@ function FolderRow({
 					: undefined
 			}
 			className={cn(
-				"group/row flex w-full min-w-0 items-center gap-1.5 rounded-sm px-2 py-1.5 text-left text-xs font-medium transition-all duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0f5384]/40",
+				"group/row flex w-full min-w-0 items-center gap-1.5 rounded-sm px-2 py-1.5 text-left text-xs font-medium transition-all duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-navy-blue/40",
 				isDragging ? "cursor-grabbing opacity-60 shadow-sm" : "cursor-pointer",
 				collapsed && "justify-center px-1",
 				active
-					? "bg-white text-[#0f5384] shadow-sm"
+					? "bg-white text-navy-blue shadow-sm"
 					: "text-slate-600 hover:bg-white hover:text-slate-700 hover:shadow-sm",
-				dragOver && "bg-[#0f5384]/8 text-[#0f5384] shadow-sm",
+				dragOver && "bg-navy-blue/8 text-navy-blue shadow-sm",
 			)}
 		>
 			{!collapsed && hasChildren ? (
@@ -918,7 +918,7 @@ export function MailFolderDrawer({
 							onClick={onCompose}
 							aria-label="New mail"
 							className={cn(
-								"inline-flex h-8 cursor-pointer items-center justify-center rounded-md text-[#0f5384] hover:bg-white/70",
+								"inline-flex h-8 cursor-pointer items-center justify-center rounded-md text-navy-blue hover:bg-white/70",
 								open ? "w-auto gap-1.5 px-2 text-xs font-medium" : "w-8",
 							)}
 						>

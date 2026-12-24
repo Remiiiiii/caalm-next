@@ -14,8 +14,8 @@ const Checkbox = React.forwardRef<
 			"peer group h-4 w-4 shrink-0 rounded-[5px] border border-slate-300 bg-transparent ring-offset-background",
 			"focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#078FAB] focus-visible:ring-offset-2",
 			"disabled:cursor-not-allowed disabled:opacity-50",
-			"data-[state=checked]:border-[#0f5384] data-[state=checked]:bg-transparent",
-			"data-[state=indeterminate]:border-[#0f5384] data-[state=indeterminate]:bg-transparent",
+			"data-[state=checked]:border-navy-blue data-[state=checked]:bg-transparent",
+			"data-[state=indeterminate]:border-navy-blue data-[state=indeterminate]:bg-transparent",
 			className,
 		)}
 		{...props}

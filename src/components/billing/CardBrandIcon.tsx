@@ -79,7 +79,7 @@ function FallbackCardIcon({
 			aria-label={label}
 		>
 			<CreditCard
-				className={cn("h-3.5 w-3.5 text-[#0f5384]", iconClassName)}
+				className={cn("h-3.5 w-3.5 text-navy-blue", iconClassName)}
 				strokeWidth={1.75}
 			/>
 		</span>

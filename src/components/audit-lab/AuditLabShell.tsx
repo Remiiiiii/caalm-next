@@ -54,7 +54,7 @@ export function AuditLabShell({
 			<header className="shrink-0 border-b border-slate-200/70 px-4 py-4 lg:px-6">
 				<div className="flex flex-wrap items-start justify-between gap-3">
 					<div>
-						<h1 className="text-[17px] font-bold tracking-tight text-[#0f5384]">
+						<h1 className="text-[17px] font-bold tracking-tight text-navy-blue">
 							{title}
 						</h1>
 						<p className="mt-1 text-[13px] text-slate-500">{description}</p>

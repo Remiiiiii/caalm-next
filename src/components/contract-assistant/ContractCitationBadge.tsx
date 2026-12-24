@@ -30,10 +30,10 @@ export function ContractCitationBadge({
 			<HoverCardTrigger asChild>
 				<button
 					type="button"
-					className="ml-0.5 inline cursor-help border-0 bg-transparent p-0 align-baseline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0f5384]/40"
+					className="ml-0.5 inline cursor-help border-0 bg-transparent p-0 align-baseline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-navy-blue/40"
 					aria-label={`${pageLabel} citation`}
 				>
-					<sub className="text-[10px] font-medium text-blue transition-colors duration-200 hover:text-[#0f5384] hover:underline">
+					<sub className="text-[10px] font-medium text-blue transition-colors duration-200 hover:text-navy-blue hover:underline">
 						{label}
 					</sub>
 				</button>
@@ -52,7 +52,7 @@ export function ContractCitationBadge({
 				{firstPage && onJumpToPage ? (
 					<button
 						type="button"
-						className="mt-2 cursor-pointer text-xs font-medium text-[#0f5384] hover:underline"
+						className="mt-2 cursor-pointer text-xs font-medium text-navy-blue hover:underline"
 						onClick={() => onJumpToPage(firstPage)}
 					>
 						Go to page {firstPage}

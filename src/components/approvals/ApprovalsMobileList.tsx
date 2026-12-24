@@ -47,7 +47,7 @@ export default function ApprovalsMobileList({
 					className={cn(
 						"glass-card interactive-glass-card cursor-pointer transition-all duration-200 hover:border-blue-300 hover:shadow-md",
 						selectedIds.includes(item.id) &&
-							"border-l-2 border-l-[#0f5384] bg-blue/10",
+							"border-l-2 border-l-navy-blue bg-blue/10",
 					)}
 					tabIndex={0}
 					role="button"

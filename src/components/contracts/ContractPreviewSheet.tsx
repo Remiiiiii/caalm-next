@@ -965,16 +965,16 @@ export default function ContractPreviewSheet({
 												aria-current={active ? "true" : undefined}
 												className={cn(
 													"flex w-full cursor-pointer items-center gap-2 rounded-lg px-2 py-1.5 text-left text-[12.5px] transition-colors",
-													"focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0f5384]/40",
+													"focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-navy-blue/40",
 													active
-														? "bg-blue/10 font-medium text-[#0f5384]"
+														? "bg-blue/10 font-medium text-navy-blue"
 														: "text-slate-600 hover:bg-white/60 hover:text-slate-700",
 												)}
 											>
 												<Icon
 													className={cn(
 														"h-3.5 w-3.5 shrink-0",
-														active ? "text-[#0f5384]" : "text-slate-400",
+														active ? "text-navy-blue" : "text-slate-400",
 													)}
 												/>
 												<span className="min-w-0 flex-1 truncate">
@@ -1280,7 +1280,7 @@ function DocumentPane({ fileUrl, onCollapse, onOpenFull }: DocumentPaneProps) {
 				<button
 					type="button"
 					onClick={onOpenFull}
-					className="inline-flex shrink-0 cursor-pointer items-center gap-1 rounded px-1.5 py-1 text-[11px] font-medium text-[#0f5384] hover:bg-white/60"
+					className="inline-flex shrink-0 cursor-pointer items-center gap-1 rounded px-1.5 py-1 text-[11px] font-medium text-navy-blue hover:bg-white/60"
 				>
 					<ExternalLink className="h-3.5 w-3.5" aria-hidden />
 					Open full

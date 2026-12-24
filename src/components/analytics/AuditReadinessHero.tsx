@@ -116,7 +116,7 @@ export function AuditReadinessHero({
 					>
 						<div className="flex items-start gap-4 min-w-0 flex-1">
 							<div className="p-3 rounded-xl bg-blue/10 shrink-0">
-								<ClipboardCheck className="h-6 w-6 text-[#0f5384]" />
+								<ClipboardCheck className="h-6 w-6 text-navy-blue" />
 							</div>
 							<div className="min-w-0">
 								<div className="flex flex-wrap items-center gap-3 mb-2">
@@ -190,7 +190,7 @@ export function AuditReadinessHero({
 							/>
 							<div className="flex w-full min-w-0 flex-col gap-3 lg:w-72 lg:shrink-0">
 								<div className="flex items-center gap-2">
-									<CalendarRange className="h-4 w-4 shrink-0 text-[#0f5384]" />
+									<CalendarRange className="h-4 w-4 shrink-0 text-navy-blue" />
 									<div className="min-w-0">
 										<p className="text-sm font-medium sidebar-gradient-text">
 											Reporting period

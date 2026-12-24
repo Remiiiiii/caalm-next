@@ -180,7 +180,7 @@ export function FundingRetentionClient() {
 					disabled={loading}
 				>
 					<RefreshCw
-						className={cn("h-4 w-4 text-[#0f5384]", loading && "animate-spin")}
+						className={cn("h-4 w-4 text-navy-blue", loading && "animate-spin")}
 					/>
 				</Button>
 			</div>

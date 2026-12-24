@@ -17,7 +17,7 @@ export default function AssistantActionCompletedCard({
 						<Check className="h-3 w-3 text-green" strokeWidth={3} aria-hidden />
 					</div>
 					<div className="min-w-0 flex flex-col gap-0.5">
-						<span className="text-[10px] font-bold uppercase tracking-wider text-[#0f5384]">
+						<span className="text-[10px] font-bold uppercase tracking-wider text-navy-blue">
 							{action.eyebrow ?? "Action completed"}
 						</span>
 						<p className="text-sm font-semibold leading-snug text-slate-700">

@@ -137,7 +137,7 @@ export function PendingInvitationsDataTable({
 								DATA_TABLE_BODY_ROW_BASE,
 								"group bg-transparent transition-all duration-300",
 								selected &&
-									"bg-blue/10 hover:bg-blue/10 shadow-none [&>td:first-child]:relative [&>td:first-child]:before:absolute [&>td:first-child]:before:inset-y-0 [&>td:first-child]:before:left-0 [&>td:first-child]:before:w-0.5 [&>td:first-child]:before:bg-[#0f5384]",
+									"bg-blue/10 hover:bg-blue/10 shadow-none [&>td:first-child]:relative [&>td:first-child]:before:absolute [&>td:first-child]:before:inset-y-0 [&>td:first-child]:before:left-0 [&>td:first-child]:before:w-0.5 [&>td:first-child]:before:bg-navy-blue",
 								removingTokens?.has(inv.token) && "invitation-removing",
 								addingTokens?.has(inv.token) && "invitation-adding",
 							)}

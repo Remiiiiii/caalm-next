@@ -1265,7 +1265,7 @@ const DocumentViewer: React.FC<DocumentViewerProps> = ({
 							setIsClosing(true);
 							onClose();
 						}}
-						className="cursor-pointer rounded-sm p-1 text-slate-500 transition-colors duration-200 hover:bg-white/80 hover:text-slate-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0f5384]/40"
+						className="cursor-pointer rounded-sm p-1 text-slate-500 transition-colors duration-200 hover:bg-white/80 hover:text-slate-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-navy-blue/40"
 						aria-label="Close"
 					>
 						<X className="h-4 w-4" />
@@ -1347,7 +1347,7 @@ const DocumentViewer: React.FC<DocumentViewerProps> = ({
 											{/* Gemini-style structured summary (primary content) */}
 											<div className="rounded-xl border border-slate-200 bg-white p-4 text-left shadow-sm">
 												<div className="mb-3 flex items-center gap-2">
-													<Sparkles className="h-4 w-4 text-[#0f5384]" />
+													<Sparkles className="h-4 w-4 text-navy-blue" />
 													<span className="text-sm font-semibold sidebar-gradient-text">
 														Document summary
 													</span>
@@ -1409,7 +1409,7 @@ const DocumentViewer: React.FC<DocumentViewerProps> = ({
 											{suggestedQuestions.length > 0 ? (
 												<div>
 													<h4 className="mb-2 flex items-center gap-2 text-sm font-semibold sidebar-gradient-text">
-														<Sparkles className="h-4 w-4 text-[#0f5384]" />
+														<Sparkles className="h-4 w-4 text-navy-blue" />
 														Quick questions
 													</h4>
 													<div className="flex flex-wrap gap-2">

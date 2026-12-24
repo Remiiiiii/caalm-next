@@ -272,7 +272,7 @@ export function EsignPendingMetadataPane({
 													<button
 														type="button"
 														className={cn(
-															"rounded p-1 text-slate-500 transition-colors duration-200 hover:text-[#0f5384]",
+															"rounded p-1 text-slate-500 transition-colors duration-200 hover:text-navy-blue",
 															copied && "text-green",
 														)}
 														aria-label={
@@ -318,7 +318,7 @@ export function EsignPendingMetadataPane({
 						<li key={item.id} className="relative flex gap-3">
 							<span
 								className={`relative z-10 mt-1.5 h-2.5 w-2.5 shrink-0 rounded-full ring-2 ring-white ${
-									item.active ? "bg-[#0f5384]" : "bg-slate-300"
+									item.active ? "bg-navy-blue" : "bg-slate-300"
 								}`}
 								aria-hidden
 							/>

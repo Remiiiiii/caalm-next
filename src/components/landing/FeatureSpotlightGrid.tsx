@@ -51,7 +51,7 @@ const ALERT_CARDS = [
 		title: "Audit reminder — 90 days",
 		desc: "Regulatory filing window opens",
 		priority: "low",
-		priorityClass: "bg-blue/10 text-[#0f5384] border-blue/20",
+		priorityClass: "bg-blue/10 text-navy-blue border-blue/20",
 	},
 ] as const;
 
@@ -389,7 +389,7 @@ function DepartmentOwnershipTemplates({
 					</p>
 				</div>
 				<div className="shrink-0 rounded-full border border-[#00C1CB]/30 bg-[#00C1CB]/10 px-2 py-0.5 text-center">
-					<p className="text-[11px] font-bold leading-none text-[#0f5384]">
+					<p className="text-[11px] font-bold leading-none text-navy-blue">
 						{activeDept.ownedCount}
 					</p>
 					<p className="mt-0.5 text-[8px] leading-none text-slate-500">owned</p>
@@ -500,7 +500,7 @@ function CustomReportsFolder({
 							>
 								{isFront ? (
 									<>
-										<p className="truncate text-[10px] font-semibold text-[#0f5384]">
+										<p className="truncate text-[10px] font-semibold text-navy-blue">
 											{active.title}
 										</p>
 										<div className="mt-1.5 flex items-start gap-2">
@@ -528,7 +528,7 @@ function CustomReportsFolder({
 
 				{/* Folder front — covers sheet bottoms so they emerge from Files */}
 				<div className="relative z-20 h-[58px] w-[152px] overflow-hidden rounded-lg bg-[#00C1CB] shadow-[0_10px_24px_-8px_rgba(0,193,203,0.55)]">
-					<div className="absolute inset-x-0 top-0 h-2 bg-[#0f5384]/15" />
+					<div className="absolute inset-x-0 top-0 h-2 bg-navy-blue/15" />
 					<span className="absolute inset-x-0 bottom-3 text-center text-xs font-bold tracking-wide text-white">
 						Files
 					</span>
@@ -643,7 +643,7 @@ function RenewalAlertsStack({
 								{isFront ? (
 									<div className="flex items-start gap-1.5">
 										<div className="flex h-7 w-7 shrink-0 items-center justify-center rounded-md bg-[#e8f4f8]">
-											<Bell className="h-3.5 w-3.5 text-[#0f5384]" />
+											<Bell className="h-3.5 w-3.5 text-navy-blue" />
 										</div>
 										<div className="min-w-0 flex-1">
 											<p className="truncate text-[9px] font-semibold leading-tight text-slate-700">
@@ -817,13 +817,13 @@ function AskCaalmAnythingPill({
 							{displayText}
 							{!reduceMotion && (
 								<span
-									className="ml-0.5 inline-block h-4 w-0.5 bg-[#0f5384] align-middle animate-caret-blink"
+									className="ml-0.5 inline-block h-4 w-0.5 bg-navy-blue align-middle animate-caret-blink"
 									aria-hidden
 								/>
 							)}
 						</span>
 						<motion.span
-							className="inline-flex shrink-0 text-[#0f5384]"
+							className="inline-flex shrink-0 text-navy-blue"
 							animate={
 								reduceMotion
 									? undefined
@@ -1039,7 +1039,7 @@ export default function FeatureSpotlightGrid() {
 														d="M 18,50 a 32,32 0 1,1 64,0 a 32,32 0 1,1 -64,0"
 														fill="transparent"
 													/>
-													<text className="fill-[#0f5384] text-[6.5px] font-semibold tracking-[0.1em] uppercase">
+													<text className="fill-navy-blue text-[6.5px] font-semibold tracking-[0.1em] uppercase">
 														<textPath href="#caalm-partner-curve">
 															✦ CONNECTED ✦ CALENDAR EMAIL STORAGE SSO
 														</textPath>
@@ -1068,7 +1068,7 @@ export default function FeatureSpotlightGrid() {
 														className="absolute flex h-8 w-8 -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full border border-slate-200 bg-white shadow-sm"
 														style={{ left: `${x}%`, top: `${y}%` }}
 													>
-														<Icon className="h-3.5 w-3.5 text-[#0f5384]" />
+														<Icon className="h-3.5 w-3.5 text-navy-blue" />
 													</span>
 												);
 											})}

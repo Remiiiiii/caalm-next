@@ -17,19 +17,15 @@ export function setMailItemCountDragPreview(
 	const el = document.createElement("div");
 	el.textContent = safeCount === 1 ? "1 Item" : `${safeCount} Items`;
 	el.setAttribute("aria-hidden", "true");
+	el.className =
+		"bg-navy-blue text-white rounded-md px-2.5 py-1.5 text-xs font-semibold whitespace-nowrap pointer-events-none";
 	Object.assign(el.style, {
 		position: "fixed",
 		top: "-9999px",
 		left: "-9999px",
-		padding: "6px 10px",
-		borderRadius: "6px",
-		background: "#0f5384",
-		color: "#ffffff",
 		font: "600 12px Poppins, system-ui, sans-serif",
 		letterSpacing: "0.01em",
 		boxShadow: "0 2px 8px rgb(15 83 132 / 0.28)",
-		pointerEvents: "none",
-		whiteSpace: "nowrap",
 		zIndex: "99999",
 	});
 	document.body.appendChild(el);

@@ -91,7 +91,7 @@ export function TaskDetailSheet({
 			}
 		>
 			{task.createdViaAssistant ? (
-				<p className="mb-1 inline-flex items-center gap-1 text-xs font-medium text-[#0f5384]">
+				<p className="mb-1 inline-flex items-center gap-1 text-xs font-medium text-navy-blue">
 					<Sparkles className="h-3.5 w-3.5" />
 					Assistant
 					{task.requestedByName

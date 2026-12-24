@@ -25,7 +25,7 @@ function MonitoringCard({ domain }: { domain: DepartmentMonitoringDomain }) {
 	return (
 		<Link
 			href={domain.href}
-			className="block min-w-0 h-full cursor-pointer focus-visible:ring-2 focus-visible:ring-[#0f5384]/40 rounded-lg"
+			className="block min-w-0 h-full cursor-pointer focus-visible:ring-2 focus-visible:ring-navy-blue/40 rounded-lg"
 		>
 			<Card className="glass-card interactive-glass-card h-full transition-all duration-200 hover:border-blue-300">
 				<div className="glass-card-cap" />

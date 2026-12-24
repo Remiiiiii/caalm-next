@@ -644,7 +644,7 @@ export function NewSessionDialog({
 										<TooltipTrigger asChild>
 											<button
 												type="button"
-												className="inline-flex h-5 w-5 items-center justify-center rounded-full text-slate-400 transition-colors duration-200 hover:text-[#0f5384] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0f5384]/40"
+												className="inline-flex h-5 w-5 items-center justify-center rounded-full text-slate-400 transition-colors duration-200 hover:text-navy-blue focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-navy-blue/40"
 												aria-label="What is a framework?"
 											>
 												<Info className="h-3.5 w-3.5" aria-hidden />
@@ -792,7 +792,7 @@ export function NewSessionDialog({
 										</Select>
 										<button
 											type="button"
-											className="inline-flex h-7 w-7 cursor-pointer items-center justify-center rounded-md text-slate-400 transition-colors duration-200 hover:bg-black/[.04] hover:text-slate-600 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0f5384]/40"
+											className="inline-flex h-7 w-7 cursor-pointer items-center justify-center rounded-md text-slate-400 transition-colors duration-200 hover:bg-black/[.04] hover:text-slate-600 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-navy-blue/40"
 											aria-label={`Remove ${person.name || person.userId}`}
 											onClick={() => removeParticipant(person.userId)}
 										>
@@ -840,7 +840,7 @@ export function NewSessionDialog({
 													<span
 														className={cn(
 															CAALM_BADGE_BASE,
-															"bg-blue/10 text-[#0f5384] border-blue/20",
+															"bg-blue/10 text-navy-blue border-blue/20",
 														)}
 													>
 														{conflict.conflictingSimulationName}

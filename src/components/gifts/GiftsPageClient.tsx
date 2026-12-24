@@ -215,7 +215,7 @@ export function GiftsPageClient() {
 										<TableCell className={cn(rowPad, "pl-3 pr-4 text-right")}>
 											<Link
 												href={`/gifts/${gift.$id}`}
-												className="text-[#0f5384] hover:underline"
+												className="text-navy-blue hover:underline"
 											>
 												View
 											</Link>

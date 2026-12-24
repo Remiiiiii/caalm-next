@@ -40,7 +40,7 @@ export function PendingInvitationsBulkBar({
 				type="button"
 				disabled={disabled}
 				onClick={() => void runResend()}
-				className="inline-flex cursor-pointer items-center gap-1.5 rounded-md px-2 py-1 text-sm font-medium text-slate-700 hover:bg-white/40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0f5384]/40 disabled:cursor-not-allowed disabled:opacity-50"
+				className="inline-flex cursor-pointer items-center gap-1.5 rounded-md px-2 py-1 text-sm font-medium text-slate-700 hover:bg-white/40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-navy-blue/40 disabled:cursor-not-allowed disabled:opacity-50"
 			>
 				<BusyIcon busy={resending || busy} icon={Mail} />
 				Resend
@@ -49,7 +49,7 @@ export function PendingInvitationsBulkBar({
 				type="button"
 				disabled={disabled}
 				onClick={onRevoke}
-				className="inline-flex cursor-pointer items-center gap-1.5 rounded-md px-2 py-1 text-sm font-medium text-slate-700 hover:bg-white/40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0f5384]/40 disabled:cursor-not-allowed disabled:opacity-50"
+				className="inline-flex cursor-pointer items-center gap-1.5 rounded-md px-2 py-1 text-sm font-medium text-slate-700 hover:bg-white/40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-navy-blue/40 disabled:cursor-not-allowed disabled:opacity-50"
 			>
 				<BusyIcon busy={busy} icon={UserX} />
 				Revoke

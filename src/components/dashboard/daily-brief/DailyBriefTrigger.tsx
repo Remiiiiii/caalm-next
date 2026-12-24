@@ -18,7 +18,7 @@ export function DailyBriefTrigger({ division }: { division?: string }) {
 				onClick={() => setOpen(true)}
 				aria-label="Open daily briefing"
 				className="shrink-0"
-				innerClassName="bg-white px-3 py-1 text-xs font-semibold text-[#0f5384]"
+				innerClassName="bg-white px-3 py-1 text-xs font-semibold text-navy-blue"
 			>
 				<Rss className="h-3.5 w-3.5" />
 				Daily Briefing

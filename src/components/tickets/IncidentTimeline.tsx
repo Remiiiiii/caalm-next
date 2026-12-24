@@ -57,7 +57,7 @@ export function IncidentTimeline({
 						{step.externalHref ? (
 							<a
 								href={step.externalHref}
-								className="ml-1 inline-flex align-middle text-[#0f5384] hover:text-[#0c436a] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0f5384]/40"
+								className="ml-1 inline-flex align-middle text-navy-blue hover:text-[#0c436a] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-navy-blue/40"
 								target="_blank"
 								rel="noreferrer"
 								aria-label="Open GitHub issue"
@@ -73,7 +73,7 @@ export function IncidentTimeline({
 								<a
 									key={`${step.id}-${link.href}`}
 									href={link.href}
-									className="break-all text-[#0f5384] underline-offset-2 hover:underline"
+									className="break-all text-navy-blue underline-offset-2 hover:underline"
 									target="_blank"
 									rel="noreferrer"
 								>
@@ -87,7 +87,7 @@ export function IncidentTimeline({
 			{/* GitHub section is permanent on incident timelines. */}
 			<li className="incident-timeline-item incident-timeline-item-links">
 				<span className="absolute -left-[27px] top-4 z-10 rounded-full bg-white p-0.5">
-					<GitMerge className="h-4 w-4 text-[#0f5384]" />
+					<GitMerge className="h-4 w-4 text-navy-blue" />
 				</span>
 				<p className="incident-timeline-heading">GitHub</p>
 				<div className="mt-2 flex min-w-0 flex-wrap items-center gap-3 text-sm">
@@ -95,12 +95,12 @@ export function IncidentTimeline({
 						link.kind === "github-issue" ? (
 							<span
 								key={link.href}
-								className="inline-flex items-center gap-1 text-[#0f5384]"
+								className="inline-flex items-center gap-1 text-navy-blue"
 							>
 								GitHub issue
 								<a
 									href={link.href}
-									className="inline-flex text-[#0f5384] hover:text-[#0c436a] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0f5384]/40"
+									className="inline-flex text-navy-blue hover:text-[#0c436a] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-navy-blue/40"
 									target="_blank"
 									rel="noreferrer"
 									aria-label="Open GitHub issue"
@@ -112,7 +112,7 @@ export function IncidentTimeline({
 							<a
 								key={link.href}
 								href={link.href}
-								className="break-all text-[#0f5384] underline-offset-2 hover:underline"
+								className="break-all text-navy-blue underline-offset-2 hover:underline"
 								target="_blank"
 								rel="noreferrer"
 							>

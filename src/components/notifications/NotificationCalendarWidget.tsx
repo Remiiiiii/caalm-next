@@ -57,7 +57,7 @@ export function NotificationCalendarWidget({ date }: { date: Date }) {
 					// filled box, unconditionally.
 					inRange: isExpired
 						? "rounded-none border border-slate-300 bg-slate-100"
-						: "rounded-none border border-[#0f5384]/40 bg-[#0f5384]/5",
+						: "rounded-none border border-navy-blue/40 bg-navy-blue/5",
 					// modifiersClassNames land on the outer `.rdp-day` cell, not the
 					// `.rdp-day_button` that actually renders the number — and that
 					// button has its own explicit (non-inherited) color/font-weight,

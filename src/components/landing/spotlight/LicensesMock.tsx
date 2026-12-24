@@ -177,7 +177,7 @@ function GlassStat({
 					{Icon ? (
 						<span className="inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-md border border-white/50 bg-white/40 shadow-sm">
 							<Icon
-								className={cn("h-3.5 w-3.5", iconClassName ?? "text-[#0f5384]")}
+								className={cn("h-3.5 w-3.5", iconClassName ?? "text-navy-blue")}
 							/>
 						</span>
 					) : null}
@@ -278,7 +278,7 @@ export default function LicensesMock() {
 													className={cn(
 														"ml-3 flex min-w-0 flex-1 items-center gap-1.5 truncate rounded-md px-1.5 py-1 text-[10px]",
 														item.active
-															? "bg-[#0f5384]/10 font-semibold text-[#0f5384] underline decoration-[#03AFBF] underline-offset-2"
+															? "bg-navy-blue/10 font-semibold text-navy-blue underline decoration-[#03AFBF] underline-offset-2"
 															: "text-slate-600",
 													)}
 												>
@@ -355,7 +355,7 @@ export default function LicensesMock() {
 							value="89"
 							hint="Click to show all"
 							icon={FileText}
-							iconClassName="text-[#0f5384]"
+							iconClassName="text-navy-blue"
 						/>
 						<GlassStat
 							label="Active"

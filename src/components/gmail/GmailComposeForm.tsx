@@ -992,7 +992,7 @@ export default function GmailComposeForm({
 								<PopoverTrigger asChild>
 									<button
 										type="button"
-										className="min-w-0 flex-1 cursor-pointer truncate text-left text-sm text-slate-700 hover:text-[#0f5384]"
+										className="min-w-0 flex-1 cursor-pointer truncate text-left text-sm text-slate-700 hover:text-navy-blue"
 									>
 										{meetingRangeLabel}
 									</button>
@@ -1241,7 +1241,7 @@ export default function GmailComposeForm({
 								<div className="mt-[14px] overflow-hidden rounded-[10px] border border-slate-300 bg-white">
 									<div className="flex items-center gap-2 border-b border-slate-200 bg-slate-50 px-3.5 py-2.5">
 										<span
-											className="flex h-[18px] w-[18px] shrink-0 items-center justify-center rounded-full bg-[#0f5384] text-[8px] font-semibold text-white"
+											className="flex h-[18px] w-[18px] shrink-0 items-center justify-center rounded-full bg-navy-blue text-[8px] font-semibold text-white"
 											aria-hidden
 										>
 											{quotedSender.name

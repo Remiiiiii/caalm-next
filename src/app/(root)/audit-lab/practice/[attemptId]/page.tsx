@@ -54,7 +54,7 @@ export default async function AuditLabPracticeDetailPage({
 				description="Attempt not found"
 				capabilities={ctx.capabilities}
 			>
-				<Link href="/audit-lab/practice" className="text-[#0f5384] text-sm">
+				<Link href="/audit-lab/practice" className="text-navy-blue text-sm">
 					Back to practice
 				</Link>
 			</AuditLabShell>
@@ -95,7 +95,7 @@ export default async function AuditLabPracticeDetailPage({
 			capabilities={ctx.capabilities}
 		>
 			<div className="space-y-6">
-				<Link href="/audit-lab/practice" className="text-[#0f5384] text-sm">
+				<Link href="/audit-lab/practice" className="text-navy-blue text-sm">
 					← Back to practice
 				</Link>
 

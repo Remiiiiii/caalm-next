@@ -216,10 +216,10 @@ function TimeColumn({
 						className={cn(
 							"flex h-9 w-full items-center justify-center rounded-lg text-sm font-medium transition-colors duration-200",
 							muted && "cursor-not-allowed text-slate-300",
-							!muted && isSelected && "bg-[#0f5384] text-white",
+							!muted && isSelected && "bg-navy-blue text-white",
 							!muted &&
 								!isSelected &&
-								"text-slate-700 hover:bg-[#0f5384]/10 hover:text-[#0f5384]",
+								"text-slate-700 hover:bg-navy-blue/10 hover:text-navy-blue",
 						)}
 					>
 						{option}

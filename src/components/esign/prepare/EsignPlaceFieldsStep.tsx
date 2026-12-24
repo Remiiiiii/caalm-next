@@ -228,8 +228,8 @@ export function EsignPlaceFieldsStep({
 							draggable
 							className={`flex w-full cursor-grab items-center gap-3 rounded-lg border px-3 py-3 text-left transition-all duration-200 active:cursor-grabbing ${
 								active
-									? "border-[#0f5384] bg-blue-50 text-[#0f5384] shadow-sm"
-									: "border-slate-200 bg-white hover:border-[#0f5384] hover:bg-blue-50"
+									? "border-navy-blue bg-blue-50 text-navy-blue shadow-sm"
+									: "border-slate-200 bg-white hover:border-navy-blue hover:bg-blue-50"
 							}`}
 							onClick={() => onSelectType(item.type)}
 							onDragStart={(event) => {
@@ -246,7 +246,7 @@ export function EsignPlaceFieldsStep({
 								});
 							}}
 						>
-							<Icon className="h-5 w-5 text-[#0f5384]" />
+							<Icon className="h-5 w-5 text-navy-blue" />
 							<div>
 								<p className="text-sm font-medium text-slate-700">
 									{item.label}

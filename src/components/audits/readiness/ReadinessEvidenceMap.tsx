@@ -201,7 +201,7 @@ export function ReadinessEvidenceMap({
 										<TableCell
 											className={cn(
 												DATA_TABLE_CELL,
-												"whitespace-nowrap pl-4 font-semibold text-[#0f5384]",
+												"whitespace-nowrap pl-4 font-semibold text-navy-blue",
 											)}
 										>
 											{row.requirementId}

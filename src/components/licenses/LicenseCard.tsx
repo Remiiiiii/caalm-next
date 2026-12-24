@@ -192,7 +192,7 @@ export default function LicenseCard({
 
 	return (
 		<div
-			className="glass-card interactive-glass-card relative flex h-full w-full min-w-0 flex-col gap-3 p-4 sm:p-5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0f5384]/40 transition-all duration-200"
+			className="glass-card interactive-glass-card relative flex h-full w-full min-w-0 flex-col gap-3 p-4 sm:p-5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-navy-blue/40 transition-all duration-200"
 			data-equal-height-card
 			onClick={handleCardClick}
 			onKeyDown={(e) => {

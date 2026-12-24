@@ -35,9 +35,9 @@ export default function SidebarCollapseToggle({
 						aria-label={label}
 						className={cn(
 							"flex h-9 w-9 cursor-pointer items-center justify-center rounded-lg",
-							"text-slate-600 hover:text-[#0f5384] hover:bg-blue/10",
+							"text-slate-600 hover:text-navy-blue hover:bg-blue/10",
 							"transition-all duration-200 border border-transparent hover:border-blue/20",
-							"focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0f5384]/40",
+							"focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-navy-blue/40",
 							className,
 						)}
 					>

@@ -73,7 +73,7 @@ async function TaggedRecordRow({
 	if (!record) return null;
 	return (
 		<li className="flex items-start gap-2.5 rounded-md border border-slate-200 px-3 py-2.5 text-sm">
-			<Archive className="mt-0.5 h-4 w-4 shrink-0 text-[#0f5384]" aria-hidden />
+			<Archive className="mt-0.5 h-4 w-4 shrink-0 text-navy-blue" aria-hidden />
 			<div className="min-w-0 flex-1">
 				<p className="font-medium text-slate-800">{record.title}</p>
 				<p className="text-xs text-slate-500">
@@ -99,7 +99,7 @@ export default async function AuditLabEvidenceDetailPage({
 				description="Item not found"
 				capabilities={ctx.capabilities}
 			>
-				<Link href="/audit-lab/evidence" className="text-[#0f5384] text-sm">
+				<Link href="/audit-lab/evidence" className="text-navy-blue text-sm">
 					Back to matrix
 				</Link>
 			</AuditLabShell>
