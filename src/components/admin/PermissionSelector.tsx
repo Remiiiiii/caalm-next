@@ -1,6 +1,6 @@
 "use client";
 
-import { Check, Minus } from "lucide-react";
+import { Check, Lock, Minus } from "lucide-react";
 import type React from "react";
 import { useMemo, useState } from "react";
 import {
@@ -221,56 +221,67 @@ const PermissionSelector: React.FC<PermissionSelectorProps> = ({
 								value={category}
 								className="rounded-lg border border-white/35 bg-white/15 px-1 backdrop-blur-sm"
 							>
-								{/* Header row: the trigger owns the label; the Select All
-								   control and Switch sit beside it, never inside the trigger
-								   button (a button nested in a button is invalid DOM and was
-								   the source of the hydration mismatch). */}
-								<div className="flex items-center gap-2 pr-3">
-									<AccordionTrigger className="min-w-0 flex-1 px-3 py-3 text-left hover:no-underline data-[state=open]:border-b data-[state=open]:border-white/25">
-										<div className="flex min-w-0 flex-1 items-center gap-2 pr-2 sm:gap-3">
-											<span className="truncate text-sm font-semibold text-slate-700">
-												{formatCategoryLabel(category)}
-											</span>
+								{/* Header row: name stays left; Select All, switch, and the
+								   chevron sit on the right. The chevron is a second trigger
+								   so Select All is never nested inside a button. */}
+								<div className="flex items-center justify-between gap-3 pr-1">
+									<div className="min-w-0 flex-1">
+										<AccordionTrigger className="w-full px-3 py-3 text-left hover:no-underline [&>svg]:hidden data-[state=open]:border-b data-[state=open]:border-white/25">
+											<div className="flex min-w-0 items-center gap-2 sm:gap-3">
+												<span className="truncate text-sm font-semibold text-slate-700">
+													{formatCategoryLabel(category)}
+												</span>
+												<span
+													className={cn(
+														"caalm-pill border-slate-200 bg-white/50 text-slate-600",
+														partiallySelected && "ring-1 ring-blueInk/30",
+													)}
+												>
+													{selectedInGroup}/{totalInGroup}
+												</span>
+											</div>
+										</AccordionTrigger>
+									</div>
+									<div className="flex shrink-0 items-center gap-2">
+										{readOnly ? (
 											<span
-												className={cn(
-													"caalm-pill border-slate-200 bg-white/50 text-slate-600",
-													partiallySelected && "ring-1 ring-blueInk/30",
-												)}
+												className="inline-flex items-center text-slate-500"
+												title="Locked"
 											>
-												{selectedInGroup}/{totalInGroup}
+												<Lock className="h-4 w-4" aria-hidden />
+												<span className="sr-only">Locked</span>
 											</span>
-										</div>
-									</AccordionTrigger>
-									{readOnly ? (
-										<span className="shrink-0 text-xs font-medium text-slate-500">
-											Locked
-										</span>
-									) : (
-										<div className="flex shrink-0 items-center gap-2">
-											<button
-												type="button"
-												className="text-xs font-medium text-blueInk hover:underline"
-												disabled={disabled}
-												onClick={() =>
-													handleCategoryToggle(category, !allSelected)
-												}
-											>
-												{allSelected ? "Deselect All" : "Select All"}
-											</button>
-											<Switch
-												checked={allSelected}
-												disabled={disabled || totalInGroup === 0}
-												onCheckedChange={(checked) =>
-													handleCategoryToggle(category, checked)
-												}
-												aria-label={
-													allSelected
-														? `Clear all ${formatCategoryLabel(category)} permissions`
-														: `Select all ${formatCategoryLabel(category)} permissions`
-												}
-											/>
-										</div>
-									)}
+										) : (
+											<>
+												<button
+													type="button"
+													className="text-xs font-medium text-blueInk hover:underline"
+													disabled={disabled}
+													onClick={() =>
+														handleCategoryToggle(category, !allSelected)
+													}
+												>
+													{allSelected ? "Deselect All" : "Select All"}
+												</button>
+												<Switch
+													checked={allSelected}
+													disabled={disabled || totalInGroup === 0}
+													onCheckedChange={(checked) =>
+														handleCategoryToggle(category, checked)
+													}
+													aria-label={
+														allSelected
+															? `Clear all ${formatCategoryLabel(category)} permissions`
+															: `Select all ${formatCategoryLabel(category)} permissions`
+													}
+												/>
+											</>
+										)}
+										<AccordionTrigger
+											className="px-2 py-3 hover:no-underline"
+											aria-label="Expand or collapse permissions"
+										/>
+									</div>
 								</div>
 								<AccordionContent className="px-3 pb-2 pt-0">
 									<div className="divide-y divide-white/20 rounded-md border border-white/20 bg-white/10">
@@ -281,7 +292,7 @@ const PermissionSelector: React.FC<PermissionSelectorProps> = ({
 											return (
 												<div
 													key={perm.$id}
-													className="flex items-start gap-3 p-3 sm:items-center"
+													className="flex items-start justify-between gap-3 p-3 sm:items-center"
 												>
 													<div className="min-w-0 flex-1">
 														<div className="flex flex-wrap items-center gap-2">
