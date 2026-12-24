@@ -1020,7 +1020,10 @@ const DocumentViewer: React.FC<DocumentViewerProps> = ({
 									disabled={uploading}
 									className="w-full"
 								>
-									{uploading ? "Uploading..." : "Upload PDF for AI Analysis"}
+									{uploading ? (
+										<Loader2 className="h-4 w-4 animate-spin" />
+									) : null}
+									{uploading ? "Uploading…" : "Upload PDF for AI Analysis"}
 								</Button>
 								<p className="text-xs text-gray-400">
 									Your file will be processed securely and text will be

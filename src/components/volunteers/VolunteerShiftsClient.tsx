@@ -2,6 +2,7 @@
 
 import { CalendarPlus, Check, Clock, UserPlus } from "lucide-react";
 import { useCallback, useEffect, useState } from "react";
+import { PendingActionLabel } from "@/components/ui/busy-icon";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
@@ -33,6 +34,7 @@ export function VolunteerShiftsClient() {
 	const [hourMinutes, setHourMinutes] = useState("60");
 	const [hourWorkedAt, setHourWorkedAt] = useState("");
 	const [grantContractId, setGrantContractId] = useState("");
+	const [busyAction, setBusyAction] = useState<string | null>(null);
 
 	const loadShifts = useCallback(async () => {
 		setLoading(true);
@@ -105,6 +107,7 @@ export function VolunteerShiftsClient() {
 	}, [selectedId, loadBookings, loadHours]);
 
 	const createShift = async () => {
+		setBusyAction("create");
 		try {
 			const res = await fetch("/api/volunteers/shifts", {
 				method: "POST",
@@ -127,11 +130,14 @@ export function VolunteerShiftsClient() {
 				description: error instanceof Error ? error.message : "Try again",
 				variant: "destructive",
 			});
+		} finally {
+			setBusyAction(null);
 		}
 	};
 
 	const book = async () => {
 		if (!selectedId || !constituentId.trim()) return;
+		setBusyAction("book");
 		try {
 			const res = await fetch(
 				`/api/volunteers/shifts/${encodeURIComponent(selectedId)}/bookings`,
@@ -157,11 +163,14 @@ export function VolunteerShiftsClient() {
 				description: error instanceof Error ? error.message : "Try again",
 				variant: "destructive",
 			});
+		} finally {
+			setBusyAction(null);
 		}
 	};
 
 	const logHours = async () => {
 		if (!selectedId || !hourVolunteerId.trim()) return;
+		setBusyAction("hours");
 		try {
 			const res = await fetch(
 				`/api/volunteers/shifts/${encodeURIComponent(selectedId)}/hours`,
@@ -186,10 +195,13 @@ export function VolunteerShiftsClient() {
 				description: error instanceof Error ? error.message : "Try again",
 				variant: "destructive",
 			});
+		} finally {
+			setBusyAction(null);
 		}
 	};
 
 	const approveHour = async (hourId: string) => {
+		setBusyAction(`approve:${hourId}`);
 		try {
 			const res = await fetch(
 				`/api/volunteers/hours/${encodeURIComponent(hourId)}/approve`,
@@ -211,11 +223,14 @@ export function VolunteerShiftsClient() {
 				description: error instanceof Error ? error.message : "Try again",
 				variant: "destructive",
 			});
+		} finally {
+			setBusyAction(null);
 		}
 	};
 
 	const promote = async (bookingId: string) => {
 		if (!selectedId) return;
+		setBusyAction(`promote:${bookingId}`);
 		try {
 			const res = await fetch(
 				`/api/volunteers/shifts/${encodeURIComponent(selectedId)}/bookings/${encodeURIComponent(bookingId)}/promote`,
@@ -231,6 +246,8 @@ export function VolunteerShiftsClient() {
 				description: error instanceof Error ? error.message : "Try again",
 				variant: "destructive",
 			});
+		} finally {
+			setBusyAction(null);
 		}
 	};
 
@@ -295,10 +312,15 @@ export function VolunteerShiftsClient() {
 							<div className="flex justify-end">
 								<Button
 									className="primary-btn px-3 sm:px-4"
+									disabled={busyAction !== null}
 									onClick={() => void createShift()}
 								>
-									<CalendarPlus className="h-4 w-4" />
-									Create shift
+									<PendingActionLabel
+										pending={busyAction === "create"}
+										idleIcon={CalendarPlus}
+										idleLabel="Create shift"
+										pendingLabel="Creating…"
+									/>
 								</Button>
 							</div>
 						</div>
@@ -329,10 +351,15 @@ export function VolunteerShiftsClient() {
 									</div>
 									<Button
 										className="primary-btn px-3 sm:px-4"
+										disabled={busyAction !== null}
 										onClick={() => void book()}
 									>
-										<UserPlus className="h-4 w-4" />
-										Book
+										<PendingActionLabel
+											pending={busyAction === "book"}
+											idleIcon={UserPlus}
+											idleLabel="Book"
+											pendingLabel="Booking…"
+										/>
 									</Button>
 								</div>
 							) : null}
@@ -369,10 +396,15 @@ export function VolunteerShiftsClient() {
 									<div className="flex justify-end">
 										<Button
 											className="primary-btn px-3 sm:px-4"
+											disabled={busyAction !== null}
 											onClick={() => void logHours()}
 										>
-											<Clock className="h-4 w-4" />
-											Log hours
+											<PendingActionLabel
+												pending={busyAction === "hours"}
+												idleIcon={Clock}
+												idleLabel="Log hours"
+												pendingLabel="Logging…"
+											/>
 										</Button>
 									</div>
 								</div>
@@ -412,10 +444,15 @@ export function VolunteerShiftsClient() {
 											<Button
 												variant="outline"
 												className="px-3"
+												disabled={busyAction !== null}
 												onClick={() => void approveHour(h.$id)}
 											>
-												<Check className="h-4 w-4" />
-												Approve
+												<PendingActionLabel
+													pending={busyAction === `approve:${h.$id}`}
+													idleIcon={Check}
+													idleLabel="Approve"
+													pendingLabel="Approving…"
+												/>
 											</Button>
 										) : null}
 									</li>
@@ -445,9 +482,14 @@ export function VolunteerShiftsClient() {
 											<Button
 												variant="outline"
 												className="px-3"
+												disabled={busyAction !== null}
 												onClick={() => void promote(b.$id)}
 											>
-												Promote
+												<PendingActionLabel
+													pending={busyAction === `promote:${b.$id}`}
+													idleLabel="Promote"
+													pendingLabel="Promoting…"
+												/>
 											</Button>
 										) : null}
 									</li>

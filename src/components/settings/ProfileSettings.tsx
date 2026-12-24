@@ -3,6 +3,7 @@
 import { Save, User } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
 import useSWR from "swr";
+import { PendingActionLabel } from "@/components/ui/busy-icon";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -240,8 +241,12 @@ const ProfileSettings = () => {
 					disabled={disableSave}
 					className="primary-btn px-3 sm:px-4"
 				>
-					<Save className="h-4 w-4" />
-					{isSaving ? "Saving..." : "Save Changes"}
+					<PendingActionLabel
+						pending={isSaving}
+						idleIcon={Save}
+						idleLabel="Save Changes"
+						pendingLabel="Saving…"
+					/>
 				</Button>
 			</div>
 		</div>

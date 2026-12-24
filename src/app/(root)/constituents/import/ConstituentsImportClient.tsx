@@ -2,6 +2,7 @@
 
 import { Check, Loader2, Play } from "lucide-react";
 import { useMemo, useState } from "react";
+import { PendingActionLabel } from "@/components/ui/busy-icon";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Label } from "@/components/ui/label";
@@ -220,8 +221,12 @@ export function ConstituentsImportClient() {
 					disabled={!dryRunResult?.batchId || busy}
 					onClick={() => void commit()}
 				>
-					<Check className="h-4 w-4" />
-					Commit batch
+					<PendingActionLabel
+						pending={busy}
+						idleIcon={Check}
+						idleLabel="Commit batch"
+						pendingLabel="Committing…"
+					/>
 				</Button>
 			</div>
 

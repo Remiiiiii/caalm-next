@@ -3,6 +3,7 @@
 import { StickyNote } from "lucide-react";
 import { useState } from "react";
 import { AppDialog } from "@/components/ui/app-dialog";
+import { PendingActionLabel } from "@/components/ui/busy-icon";
 import { Button } from "@/components/ui/button";
 import {
 	Select,
@@ -89,8 +90,12 @@ export function AddNoteDialog({
 						disabled={saving || !body.trim()}
 						onClick={() => void submit()}
 					>
-						<StickyNote className="h-4 w-4" />
-						Add
+						<PendingActionLabel
+							pending={saving}
+							idleIcon={StickyNote}
+							idleLabel="Add"
+							pendingLabel="Adding…"
+						/>
 					</Button>
 				</>
 			}

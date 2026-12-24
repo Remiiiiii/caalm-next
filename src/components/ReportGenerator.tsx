@@ -137,6 +137,7 @@ const ReportGenerator: React.FC<ReportGeneratorProps> = ({
 			console.error("Upload error:", err);
 		}
 	};
+	const [runUploading, uploading] = useBusyAction(handleUploadReport);
 
 	const handleShareReport = async () => {
 		if (!report) return;
@@ -587,13 +588,20 @@ const ReportGenerator: React.FC<ReportGeneratorProps> = ({
 											</div>
 										</Button>
 										<Button
-											onClick={handleUploadReport}
+											onClick={() => void runUploading()}
+											disabled={uploading}
 											variant="outline"
 											className="h-[52px] border-light-300 text-light-100 hover:bg-light-300/50 shadow-drop-1 justify-start"
 										>
-											<Upload className="mr-3 h-4 w-4" />
+											<BusyIcon
+												busy={uploading}
+												icon={Upload}
+												className="mr-3 h-4 w-4"
+											/>
 											<div className="text-left">
-												<div className="font-medium">Upload to Documents</div>
+												<div className="font-medium">
+													{uploading ? "Uploading…" : "Upload to Documents"}
+												</div>
 												<div className="text-xs text-light-200">
 													Save to system
 												</div>

@@ -825,8 +825,8 @@ export default function PublicGivePage() {
 										) : (
 											<Heart className="h-4 w-4" />
 										)}
-										Donate
-										{displayAmount > 0 ? (
+										{submitting ? "Donating…" : "Donate"}
+										{displayAmount > 0 && !submitting ? (
 											<span className="tabular-nums">
 												${displayAmount.toLocaleString("en-US")}
 												{frequency === "monthly" ? "/mo" : ""}

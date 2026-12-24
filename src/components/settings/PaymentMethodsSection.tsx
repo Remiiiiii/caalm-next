@@ -14,6 +14,7 @@ import { useState } from "react";
 import CardBrandIcon from "@/components/billing/CardBrandIcon";
 import EditPaymentMethodDialog from "@/components/settings/EditPaymentMethodDialog";
 import { AppDialog } from "@/components/ui/app-dialog";
+import { PendingActionLabel } from "@/components/ui/busy-icon";
 import { Button } from "@/components/ui/button";
 import {
 	CaalmDataTable,
@@ -398,8 +399,12 @@ export default function PaymentMethodsSection({
 									onClick={onAddPaymentMethod}
 									disabled={adding || loading}
 								>
-									<Plus className="h-4 w-4" />
-									Add a backup payment method
+									<PendingActionLabel
+										pending={adding}
+										idleIcon={Plus}
+										idleLabel="Add a backup payment method"
+										pendingLabel="Adding…"
+									/>
 								</Button>
 								<TooltipProvider delayDuration={200}>
 									<Tooltip>

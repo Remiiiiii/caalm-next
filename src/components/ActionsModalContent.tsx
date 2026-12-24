@@ -159,6 +159,7 @@ export const FileDetails = ({
 		string | undefined
 	>(undefined);
 	const [activeSection, setActiveSection] = React.useState("file-info");
+	const [savingExpiry, setSavingExpiry] = React.useState(false);
 	const contentScrollRef = React.useRef<HTMLDivElement>(null);
 
 	// Sync displayExpiry when file.contractExpiryDate changes (e.g., after refresh)
@@ -619,6 +620,7 @@ export const FileDetails = ({
 			return;
 		}
 
+		setSavingExpiry(true);
 		try {
 			const normalizedDate = new Date(
 				selectedDate.getFullYear(),
@@ -672,6 +674,8 @@ export const FileDetails = ({
 					"An unexpected error occurred while updating the expiry date.",
 				variant: "destructive",
 			});
+		} finally {
+			setSavingExpiry(false);
 		}
 	};
 
@@ -1047,12 +1051,16 @@ export const FileDetails = ({
 																	e.stopPropagation();
 																	void saveExpiry();
 																}}
-																disabled={!selectedDate}
+																disabled={!selectedDate || savingExpiry}
 																className="primary-btn px-3 sm:px-4"
 																type="button"
 															>
-																<Save className="h-4 w-4" />
-																Save
+																{savingExpiry ? (
+																	<Loader2 className="h-4 w-4 animate-spin" />
+																) : (
+																	<Save className="h-4 w-4" />
+																)}
+																{savingExpiry ? "Saving…" : "Save"}
 															</ShadButton>
 															<ShadButton
 																size="sm"

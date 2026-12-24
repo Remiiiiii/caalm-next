@@ -28,6 +28,7 @@ import {
 	type FilesViewType,
 } from "@/components/FilesViewToggle";
 import { LoadError } from "@/components/LoadError";
+import { PendingActionLabel } from "@/components/ui/busy-icon";
 import { Button } from "@/components/ui/button";
 import {
 	CaalmDataTable,
@@ -359,9 +360,11 @@ const ContractCard = React.memo(
 			[contract, onViewDocument],
 		);
 
+		const [savingPursuit, setSavingPursuit] = useState(false);
 		const handleSavePursuit = useCallback(
 			async (e: React.MouseEvent) => {
 				e.stopPropagation();
+				setSavingPursuit(true);
 				try {
 					await saveAsPursuit(contract);
 				} catch (err) {
@@ -369,6 +372,8 @@ const ContractCard = React.memo(
 					window.alert(
 						err instanceof Error ? err.message : "Could not save as pursuit",
 					);
+				} finally {
+					setSavingPursuit(false);
 				}
 			},
 			[contract],
@@ -494,9 +499,15 @@ const ContractCard = React.memo(
 							size="sm"
 							className="btn-primary px-3 shrink-0 gap-1.5"
 							onClick={handleSavePursuit}
+							disabled={savingPursuit}
 						>
-							<Save className="h-3.5 w-3.5" aria-hidden />
-							Save as pursuit
+							<PendingActionLabel
+								pending={savingPursuit}
+								idleIcon={Save}
+								idleLabel="Save as pursuit"
+								pendingLabel="Saving…"
+								iconClassName="h-3.5 w-3.5"
+							/>
 						</Button>
 					</div>
 				</CardContent>

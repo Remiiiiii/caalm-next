@@ -46,6 +46,10 @@ function formatCategoryLabel(category: string): string {
 
 const sensitiveSet = new Set(SENSITIVE_PERMISSIONS);
 
+/** Shared tracks so name, description, key, and switch line up down the list. */
+const PERMISSION_ROW_GRID =
+	"grid grid-cols-[minmax(9rem,1fr)_minmax(0,2fr)_14rem_minmax(7.5rem,auto)] items-center gap-x-6 gap-y-1";
+
 function SensitivePill() {
 	return (
 		<span className="caalm-pill bg-red/10 text-redInk border-red/30">
@@ -219,14 +223,14 @@ const PermissionSelector: React.FC<PermissionSelectorProps> = ({
 							<AccordionItem
 								key={category}
 								value={category}
-								className="rounded-lg border border-white/35 bg-white/15 px-1 backdrop-blur-sm"
+								className="group rounded-lg border border-white/35 bg-white/15 px-1 backdrop-blur-sm"
 							>
 								{/* Header row: name stays left; Select All, switch, and the
 								   chevron sit on the right. The chevron is a second trigger
 								   so Select All is never nested inside a button. */}
-								<div className="flex items-center justify-between gap-3 pr-1">
+								<div className="flex items-center justify-between gap-3 pr-1 group-data-[state=open]:border-b group-data-[state=open]:border-slate-200">
 									<div className="min-w-0 flex-1">
-										<AccordionTrigger className="w-full px-3 py-3 text-left hover:no-underline [&>svg]:hidden data-[state=open]:border-b data-[state=open]:border-white/25">
+										<AccordionTrigger className="w-full px-3 py-3 text-left hover:no-underline [&>svg]:hidden">
 											<div className="flex min-w-0 items-center gap-2 sm:gap-3">
 												<span className="truncate text-sm font-semibold text-slate-700">
 													{formatCategoryLabel(category)}
@@ -255,7 +259,7 @@ const PermissionSelector: React.FC<PermissionSelectorProps> = ({
 											<>
 												<button
 													type="button"
-													className="text-xs font-medium text-blueInk hover:underline"
+													className="text-xs font-medium text-navy-blue hover:underline"
 													disabled={disabled}
 													onClick={() =>
 														handleCategoryToggle(category, !allSelected)
@@ -283,8 +287,8 @@ const PermissionSelector: React.FC<PermissionSelectorProps> = ({
 										/>
 									</div>
 								</div>
-								<AccordionContent className="px-3 pb-2 pt-0">
-									<div className="divide-y divide-white/20 rounded-md border border-white/20 bg-white/10">
+								<AccordionContent className="px-3 pb-2 pt-3">
+									<div className="divide-y divide-slate-200 rounded-md border border-slate-200 bg-white/10">
 										{perms.map((perm) => {
 											const rowId = `perm-${perm.$id}`;
 											const on = selectedPermissions.has(perm.key);
@@ -292,42 +296,40 @@ const PermissionSelector: React.FC<PermissionSelectorProps> = ({
 											return (
 												<div
 													key={perm.$id}
-													className="flex items-start justify-between gap-3 p-3 sm:items-center"
+													className={cn(PERMISSION_ROW_GRID, "p-3")}
 												>
-													<div className="min-w-0 flex-1">
-														<div className="flex flex-wrap items-center gap-2">
-															<Label
-																htmlFor={readOnly ? undefined : rowId}
-																className={cn(
-																	"text-sm font-medium text-slate-700",
-																	!readOnly && "cursor-pointer",
-																)}
-															>
-																{perm.name}
-															</Label>
-															{sensitive ? <SensitivePill /> : null}
-														</div>
-														{perm.description ? (
-															<p className="mt-0.5 text-xs text-slate-600">
-																{perm.description}
-															</p>
-														) : null}
-														<p className="mt-0.5 text-[10px] text-slate-500">
-															{perm.key}
-														</p>
+													<div className="flex min-w-0 items-center gap-2">
+														<Label
+															htmlFor={readOnly ? undefined : rowId}
+															className={cn(
+																"text-sm font-medium text-slate-700",
+																!readOnly && "cursor-pointer",
+															)}
+														>
+															{perm.name}
+														</Label>
+														{sensitive ? <SensitivePill /> : null}
 													</div>
-													{readOnly ? (
-														<GrantPill granted={on} />
-													) : (
-														<Switch
-															id={rowId}
-															checked={on}
-															disabled={disabled}
-															onCheckedChange={() => handleToggle(perm.key)}
-															className="mt-0.5 mr-2 shrink-0 sm:mt-0"
-															aria-label={`${on ? "Revoke" : "Grant"} ${perm.name}`}
-														/>
-													)}
+													<p className="min-w-0 text-left text-xs text-slate-600">
+														{perm.description || "—"}
+													</p>
+													<p className="min-w-0 pl-4 text-left text-[10px] text-slate-500">
+														{perm.key}
+													</p>
+													<div className="flex justify-end">
+														{readOnly ? (
+															<GrantPill granted={on} />
+														) : (
+															<Switch
+																id={rowId}
+																checked={on}
+																disabled={disabled}
+																onCheckedChange={() => handleToggle(perm.key)}
+																className="shrink-0"
+																aria-label={`${on ? "Revoke" : "Grant"} ${perm.name}`}
+															/>
+														)}
+													</div>
 												</div>
 											);
 										})}

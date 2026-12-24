@@ -5,6 +5,7 @@ import { Info, Plus, RefreshCw, Rss, Unplug, X } from "lucide-react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import IntegrationCard from "@/components/settings/IntegrationCard";
+import { PendingActionLabel } from "@/components/ui/busy-icon";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
@@ -557,8 +558,12 @@ export function ConnectedSourcesPanel() {
 										onClick={addFeed}
 										disabled={savingFeed}
 									>
-										<Plus className="h-4 w-4" />
-										Add feed
+										<PendingActionLabel
+											pending={savingFeed}
+											idleIcon={Plus}
+											idleLabel="Add feed"
+											pendingLabel="Adding…"
+										/>
 									</Button>
 									<Button
 										variant="outline"

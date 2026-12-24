@@ -2,6 +2,7 @@
 
 import { Check, FilePen, Trash2 } from "lucide-react";
 import { useCallback, useEffect, useState } from "react";
+import { PendingActionLabel } from "@/components/ui/busy-icon";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { useToast } from "@/hooks/use-toast";
@@ -19,6 +20,9 @@ export function NewsReviewQueue() {
 	const { toast } = useToast();
 	const [items, setItems] = useState<QueueItem[]>([]);
 	const [selected, setSelected] = useState<Set<string>>(new Set());
+	const [acting, setActing] = useState<"approve" | "draft" | "dismiss" | null>(
+		null,
+	);
 
 	const load = useCallback(async () => {
 		const response = await fetch("/api/news/review-queue");
@@ -35,20 +39,25 @@ export function NewsReviewQueue() {
 		action: "approve" | "draft" | "dismiss",
 		ids: string[],
 	) => {
-		const response = await fetch("/api/news/review-queue", {
-			method: "POST",
-			headers: { "Content-Type": "application/json" },
-			body: JSON.stringify({ ids, action }),
-		});
-		if (!response.ok) {
-			toast({
-				title: "Queue action failed",
-				variant: "destructive",
+		setActing(action);
+		try {
+			const response = await fetch("/api/news/review-queue", {
+				method: "POST",
+				headers: { "Content-Type": "application/json" },
+				body: JSON.stringify({ ids, action }),
 			});
-			return;
+			if (!response.ok) {
+				toast({
+					title: "Queue action failed",
+					variant: "destructive",
+				});
+				return;
+			}
+			setSelected(new Set());
+			await load();
+		} finally {
+			setActing(null);
 		}
-		setSelected(new Set());
-		await load();
 	};
 
 	return (
@@ -57,18 +66,28 @@ export function NewsReviewQueue() {
 				<div className="flex items-center justify-end gap-3">
 					<Button
 						className="btn-primary px-3 sm:px-4"
+						disabled={acting !== null}
 						onClick={() => act("approve", [...selected])}
 					>
-						<Check className="h-4 w-4" />
-						Approve selected
+						<PendingActionLabel
+							pending={acting === "approve"}
+							idleIcon={Check}
+							idleLabel="Approve selected"
+							pendingLabel="Approving…"
+						/>
 					</Button>
 					<Button
 						variant="outline"
 						className="px-3 sm:px-4"
+						disabled={acting !== null}
 						onClick={() => act("draft", [...selected])}
 					>
-						<FilePen className="h-4 w-4" />
-						Save as draft
+						<PendingActionLabel
+							pending={acting === "draft"}
+							idleIcon={FilePen}
+							idleLabel="Save as draft"
+							pendingLabel="Saving…"
+						/>
 					</Button>
 				</div>
 			)}
@@ -117,25 +136,40 @@ export function NewsReviewQueue() {
 							<div className="flex flex-col gap-2">
 								<Button
 									className="btn-primary px-3 sm:px-4"
+									disabled={acting !== null}
 									onClick={() => act("approve", [item.id])}
 								>
-									<Check className="h-4 w-4" />
-									Approve
+									<PendingActionLabel
+										pending={acting === "approve"}
+										idleIcon={Check}
+										idleLabel="Approve"
+										pendingLabel="Approving…"
+									/>
 								</Button>
 								<Button
 									variant="outline"
 									className="px-3 sm:px-4"
+									disabled={acting !== null}
 									onClick={() => act("draft", [item.id])}
 								>
-									<FilePen className="h-4 w-4" />
-									Draft
+									<PendingActionLabel
+										pending={acting === "draft"}
+										idleIcon={FilePen}
+										idleLabel="Draft"
+										pendingLabel="Saving…"
+									/>
 								</Button>
 								<Button
 									className="delete-btn px-3 sm:px-4"
+									disabled={acting !== null}
 									onClick={() => act("dismiss", [item.id])}
 								>
-									<Trash2 className="h-4 w-4" />
-									Dismiss
+									<PendingActionLabel
+										pending={acting === "dismiss"}
+										idleIcon={Trash2}
+										idleLabel="Dismiss"
+										pendingLabel="Dismissing…"
+									/>
 								</Button>
 							</div>
 						</div>

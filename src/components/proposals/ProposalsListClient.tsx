@@ -229,7 +229,7 @@ export function ProposalsListClient() {
 							) : (
 								<FilePlus2 className="h-4 w-4" />
 							)}
-							Open workspace
+							{saving ? "Creating…" : "Open workspace"}
 						</Button>
 					</>
 				}

@@ -1,6 +1,6 @@
 "use client";
 
-import { Clock, Eye, RotateCcw, Trash2 } from "lucide-react";
+import { Clock, Eye, Loader2, RotateCcw, Trash2 } from "lucide-react";
 import { useEffect, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { getExpiryActions } from "@/lib/expiry/action-matrix";
@@ -112,11 +112,13 @@ export default function ActionRail({
 								className="delete-btn flex-1 justify-center"
 								onClick={() => {
 									onLetExpire?.();
-									setConfirming(false);
 								}}
 								disabled={isBusy}
 							>
-								Confirm
+								{isBusy ? (
+									<Loader2 className="h-4 w-4 animate-spin" />
+								) : null}
+								{isBusy ? "Confirming…" : "Confirm"}
 							</Button>
 							<Button
 								type="button"

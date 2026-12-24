@@ -15,6 +15,7 @@ import {
 	GitBranch,
 	HardDrive,
 	ListTodo,
+	Loader2,
 	type LucideIcon,
 	Mail,
 	MessageSquare,
@@ -26,6 +27,7 @@ import {
 	UserCheck,
 	UserPlus,
 } from "lucide-react";
+import { useState } from "react";
 import useSWR from "swr";
 import Avatar from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
@@ -411,8 +413,8 @@ export function NotificationDetail({
 	notification: Notification | null;
 	timeZone: string;
 	onMarkRead: (read: boolean) => void;
-	onMarkDone: () => void;
-	onMoveToInbox: () => void;
+	onMarkDone: () => void | Promise<void>;
+	onMoveToInbox: () => void | Promise<void>;
 	onSnooze: (snoozeUntil: string) => void;
 	onNavigate: (url: string) => void;
 	onDelete: () => void;
@@ -422,6 +424,8 @@ export function NotificationDetail({
 		fetcher,
 	);
 	const { user: currentUser } = useAuth();
+	const [markingDone, setMarkingDone] = useState(false);
+	const [movingToInbox, setMovingToInbox] = useState(false);
 
 	if (!notification) {
 		return (
@@ -567,18 +571,40 @@ export function NotificationDetail({
 				{isDone ? (
 					<button
 						type="button"
-						onClick={onMoveToInbox}
-						className="inline-flex items-center gap-1.5 font-medium text-slate-700 hover:text-slate-900"
+						disabled={movingToInbox}
+						onClick={() => {
+							setMovingToInbox(true);
+							void Promise.resolve(onMoveToInbox()).finally(() =>
+								setMovingToInbox(false),
+							);
+						}}
+						className="inline-flex items-center gap-1.5 font-medium text-slate-700 hover:text-slate-900 disabled:cursor-not-allowed disabled:opacity-50"
 					>
-						<Undo2 className="h-3.5 w-3.5 text-emerald-600" /> Move to Inbox
+						{movingToInbox ? (
+							<Loader2 className="h-3.5 w-3.5 animate-spin text-emerald-600" />
+						) : (
+							<Undo2 className="h-3.5 w-3.5 text-emerald-600" />
+						)}
+						{movingToInbox ? "Moving…" : "Move to Inbox"}
 					</button>
 				) : (
 					<button
 						type="button"
-						onClick={onMarkDone}
-						className="inline-flex items-center gap-1.5 font-medium text-slate-700 hover:text-slate-900"
+						disabled={markingDone}
+						onClick={() => {
+							setMarkingDone(true);
+							void Promise.resolve(onMarkDone()).finally(() =>
+								setMarkingDone(false),
+							);
+						}}
+						className="inline-flex items-center gap-1.5 font-medium text-slate-700 hover:text-slate-900 disabled:cursor-not-allowed disabled:opacity-50"
 					>
-						<Check className="h-3.5 w-3.5 text-emerald-600" /> Mark done
+						{markingDone ? (
+							<Loader2 className="h-3.5 w-3.5 animate-spin text-emerald-600" />
+						) : (
+							<Check className="h-3.5 w-3.5 text-emerald-600" />
+						)}
+						{markingDone ? "Completing…" : "Mark done"}
 					</button>
 				)}
 

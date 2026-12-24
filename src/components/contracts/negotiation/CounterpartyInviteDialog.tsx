@@ -3,6 +3,7 @@
 import { Check, Copy, Info, Link2, Send, UserPlus, X } from "lucide-react";
 import { type KeyboardEvent, useEffect, useRef, useState } from "react";
 import { AppDialog } from "@/components/ui/app-dialog";
+import { PendingActionLabel } from "@/components/ui/busy-icon";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
@@ -183,8 +184,12 @@ export function CounterpartyInviteDialog({
 								if (url) setLink(url);
 							}}
 						>
-							<Link2 className="h-4 w-4" />
-							Create link
+							<PendingActionLabel
+								pending={busy}
+								idleIcon={Link2}
+								idleLabel="Create link"
+								pendingLabel="Creating…"
+							/>
 						</Button>
 					) : (
 						<Button
@@ -200,12 +205,23 @@ export function CounterpartyInviteDialog({
 								if (didSend) setSent(true);
 							}}
 						>
-							{sent ? (
-								<Check className="h-4 w-4" />
+							{busy ? (
+								<PendingActionLabel
+									pending
+									idleLabel="Send"
+									pendingLabel="Sending…"
+								/>
+							) : sent ? (
+								<>
+									<Check className="h-4 w-4" />
+									Sent
+								</>
 							) : (
-								<Send className="h-4 w-4" />
+								<>
+									<Send className="h-4 w-4" />
+									Send
+								</>
 							)}
-							{sent ? "Sent" : "Send"}
 						</Button>
 					)}
 				</>

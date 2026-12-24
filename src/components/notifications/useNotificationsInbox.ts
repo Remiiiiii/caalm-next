@@ -39,6 +39,7 @@ export function useNotificationsInbox() {
 	const [sort, setSort] = useState<NotificationSortKey>("newest");
 	const [selectedId, setSelectedId] = useState<string | null>(null);
 	const [selectedIds, setSelectedIds] = useState<string[]>([]);
+	const [bulkBusy, setBulkBusy] = useState(false);
 
 	const listKey = useMemo(() => {
 		const params = new URLSearchParams({ view, sort, limit: String(PAGE_SIZE) });
@@ -154,6 +155,7 @@ export function useNotificationsInbox() {
 	const bulkAction = useCallback(
 		async (ids: string[], action: BulkAction, snoozeUntil?: string | null) => {
 			if (ids.length === 0) return;
+			setBulkBusy(true);
 			try {
 				const res = await fetch("/api/notifications/bulk", {
 					method: "POST",
@@ -168,6 +170,8 @@ export function useNotificationsInbox() {
 					title: "Couldn't apply that to the selected notifications. Please try again.",
 					variant: "destructive",
 				});
+			} finally {
+				setBulkBusy(false);
 			}
 		},
 		[refresh, toast],
@@ -205,6 +209,7 @@ export function useNotificationsInbox() {
 		setSelectedIds,
 		patchOne,
 		bulkAction,
+		bulkBusy,
 		refresh,
 	};
 }

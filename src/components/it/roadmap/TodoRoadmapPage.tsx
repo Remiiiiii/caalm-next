@@ -1,6 +1,6 @@
 "use client";
 
-import { LayersPlus } from "lucide-react";
+import { LayersPlus, Loader2 } from "lucide-react";
 import { useState } from "react";
 import { useSWRConfig } from "swr";
 import { ClmRoadmapPage } from "@/components/it/roadmap/ClmRoadmapPage";
@@ -68,6 +68,9 @@ export function TodoRoadmapPage() {
 						onClick={handleGenerate}
 						disabled={submitting || !prompt.trim()}
 					>
+						{submitting ? (
+							<Loader2 className="h-4 w-4 animate-spin" />
+						) : null}
 						{submitting ? "Generating…" : "Generate section"}
 					</Button>
 				</div>

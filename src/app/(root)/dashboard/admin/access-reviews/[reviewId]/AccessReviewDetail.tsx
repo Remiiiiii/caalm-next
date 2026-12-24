@@ -3,6 +3,7 @@
 import {
 	ArrowLeft,
 	Check,
+	Loader2,
 	PackageCheck,
 	RefreshCw,
 	ShieldX,
@@ -521,7 +522,7 @@ const AccessReviewDetail = ({ reviewId }: { reviewId: string }) => {
 							className={cn(
 								"caalm-pill",
 								review.status === "open"
-									? "border-blue/30 bg-blue/10 text-blueInk"
+									? "border-blue/30 bg-blue/10 text-navy-blue"
 									: "border-slate-300 bg-white/50 text-slate-600",
 							)}
 						>
@@ -657,7 +658,7 @@ const AccessReviewDetail = ({ reviewId }: { reviewId: string }) => {
 										Nothing matches this filter.{" "}
 										<button
 											type="button"
-											className="text-blueInk underline"
+											className="text-navy-blue underline"
 											onClick={() => {
 												setSearchQuery("");
 												setRoleFilter("all");
@@ -719,7 +720,7 @@ const AccessReviewDetail = ({ reviewId }: { reviewId: string }) => {
 										{!queueExpanded && queueHidden > 0 ? (
 											<button
 												type="button"
-												className="mt-2 px-2 text-sm text-blueInk underline"
+												className="mt-2 px-2 text-sm text-navy-blue underline"
 												onClick={() => setQueueExpanded(true)}
 											>
 												+ {queueHidden} more
@@ -939,8 +940,14 @@ const AccessReviewDetail = ({ reviewId }: { reviewId: string }) => {
 															disabled={escalating}
 															onClick={() => void escalateItem(activeItem.$id)}
 														>
-															<UserRound className="h-4 w-4" />
-															Reassign to owner
+															{escalating ? (
+																<Loader2 className="h-4 w-4 animate-spin" />
+															) : (
+																<UserRound className="h-4 w-4" />
+															)}
+															{escalating
+																? "Reassigning…"
+																: "Reassign to owner"}
 														</Button>
 													</div>
 												) : null}
@@ -970,7 +977,7 @@ const AccessReviewDetail = ({ reviewId }: { reviewId: string }) => {
 										</div>
 										<button
 											type="button"
-											className="shrink-0 text-sm text-blueInk underline"
+											className="shrink-0 text-sm text-navy-blue underline"
 											onClick={() => setShowKeys((v) => !v)}
 										>
 											{showKeys

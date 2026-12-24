@@ -18,6 +18,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import {
 	CaalmDataTable,
+	CaalmDataTableSkeleton,
 	DATA_TABLE_ACTIONS_HEAD,
 	DATA_TABLE_ACTIONS_TRIGGER,
 	DATA_TABLE_BODY_ROW_BASE,
@@ -182,7 +183,14 @@ function RoleActionsMenu({
 	);
 }
 
-const RolesManagement = () => {
+const RolesManagement = ({
+	customOnly = false,
+	onChanged,
+}: {
+	/** Settings roles page only needs the custom-role table and delete flow. */
+	customOnly?: boolean;
+	onChanged?: () => void;
+} = {}) => {
 	const [roles, setRoles] = useState<RoleRow[]>([]);
 	const [loading, setIsLoading] = useState(true);
 	const [searchTerm, setSearchTerm] = useState("");
@@ -369,6 +377,131 @@ const RolesManagement = () => {
 		);
 	};
 
+	const deleteDialog = (
+			<ConfirmDialog
+				open={deleteDialogOpen}
+				onOpenChange={(open) => {
+					setDeleteDialogOpen(open);
+					if (!open) {
+						setRoleToDelete(null);
+						setReplacementRoleId("");
+					}
+				}}
+				variant="destructive"
+				icon={<AlertTriangle className="h-5 w-5" aria-hidden />}
+				confirmIcon={<Trash2 className="h-4 w-4" aria-hidden />}
+				title="Delete role"
+				description={
+					deleteMemberCount > 0
+						? `"${roleToDelete?.name}" still has ${deleteMemberCount} ${deleteMemberCount === 1 ? "member" : "members"}. Pick a role to move them to, then delete. This cannot be undone.`
+						: roleToDelete
+							? `Are you sure you want to delete "${roleToDelete.name}"? This action cannot be undone.`
+							: "Are you sure you want to delete this role? This action cannot be undone."
+				}
+				summaryRows={
+					roleToDelete
+						? [
+								{ label: "Role", value: roleToDelete.name, lead: true },
+								{ label: "Members", value: String(deleteMemberCount) },
+							]
+						: undefined
+				}
+				helperText={
+					deleteMemberCount > 0 ? (
+						<div className="space-y-2">
+							<label
+								htmlFor="replacement-role"
+								className="text-sm font-medium text-slate-700"
+							>
+								Move members to
+							</label>
+							<Select
+								value={replacementRoleId}
+								onValueChange={setReplacementRoleId}
+							>
+								<SelectTrigger
+									id="replacement-role"
+									className="border-white/40 bg-white/40"
+								>
+									<SelectValue placeholder="Choose a replacement role" />
+								</SelectTrigger>
+								<SelectContent>
+									{replacementOptions.map((r) => (
+										<SelectItem key={r.$id} value={r.$id}>
+											{r.name}
+										</SelectItem>
+									))}
+								</SelectContent>
+							</Select>
+						</div>
+					) : (
+						"This will permanently remove the role from the system."
+					)
+				}
+				confirmLabel={
+					deleteMemberCount > 0 ? "Move members and delete" : "Delete role"
+				}
+				pendingLabel="Deleting…"
+				onConfirm={async () => {
+					if (!roleToDelete) return;
+					if (deleteMemberCount > 0 && !replacementRoleId) {
+						throw new Error("Choose a role to move members to first.");
+					}
+					const response = await fetch(`/api/admin/roles/${roleToDelete.$id}`, {
+						method: "DELETE",
+						headers: {
+							"Content-Type": "application/json",
+							...(orgId?.trim() ? { "x-org-id": orgId.trim() } : {}),
+						},
+						body: JSON.stringify(
+							replacementRoleId ? { reassignToRoleId: replacementRoleId } : {},
+						),
+					});
+					const data = await response.json();
+					if (!data.success) {
+						throw new Error(data.error || "Failed to delete role");
+					}
+					toast({
+						title: "Success",
+						description: "Role deleted successfully",
+					});
+					fetchRoles();
+					onChanged?.();
+					setRoleToDelete(null);
+					setReplacementRoleId("");
+				}}
+			/>
+	);
+
+	if (customOnly) {
+		return (
+			<section className="space-y-3">
+				<div>
+					<h2 className="h5 sidebar-gradient-text">Custom Roles</h2>
+					<p className="caption text-slate-500">
+						Roles you define for your org. Use them to grant least-privilege
+						access beyond the defaults.
+					</p>
+				</div>
+				<Card className="w-full glass-card overflow-hidden">
+					<div className="glass-card-cap" />
+					<CardContent className="p-4 sm:p-6">
+						{loading ? (
+							<CaalmDataTableSkeleton columns={7} rows={4} />
+						) : (
+							renderRolesTable(customRoles, {
+								showCreated: true,
+								actionVariant: "custom",
+								emptyLabel: "No custom roles yet. Create one to get started.",
+							})
+						)}
+					</CardContent>
+				</Card>
+				{deleteDialog}
+			</section>
+		);
+	}
+
 	return (
 		<div className="page-container space-y-8 py-6">
 			<div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
@@ -477,98 +610,7 @@ const RolesManagement = () => {
 				</div>
 			)}
 
-			<ConfirmDialog
-				open={deleteDialogOpen}
-				onOpenChange={(open) => {
-					setDeleteDialogOpen(open);
-					if (!open) {
-						setRoleToDelete(null);
-						setReplacementRoleId("");
-					}
-				}}
-				variant="destructive"
-				icon={<AlertTriangle className="h-5 w-5" aria-hidden />}
-				confirmIcon={<Trash2 className="h-4 w-4" aria-hidden />}
-				title="Delete role"
-				description={
-					deleteMemberCount > 0
-						? `"${roleToDelete?.name}" still has ${deleteMemberCount} ${deleteMemberCount === 1 ? "member" : "members"}. Pick a role to move them to, then delete. This cannot be undone.`
-						: roleToDelete
-							? `Are you sure you want to delete "${roleToDelete.name}"? This action cannot be undone.`
-							: "Are you sure you want to delete this role? This action cannot be undone."
-				}
-				summaryRows={
-					roleToDelete
-						? [
-								{ label: "Role", value: roleToDelete.name, lead: true },
-								{ label: "Members", value: String(deleteMemberCount) },
-							]
-						: undefined
-				}
-				helperText={
-					deleteMemberCount > 0 ? (
-						<div className="space-y-2">
-							<label
-								htmlFor="replacement-role"
-								className="text-sm font-medium text-slate-700"
-							>
-								Move members to
-							</label>
-							<Select
-								value={replacementRoleId}
-								onValueChange={setReplacementRoleId}
-							>
-								<SelectTrigger
-									id="replacement-role"
-									className="border-white/40 bg-white/40"
-								>
-									<SelectValue placeholder="Choose a replacement role" />
-								</SelectTrigger>
-								<SelectContent>
-									{replacementOptions.map((r) => (
-										<SelectItem key={r.$id} value={r.$id}>
-											{r.name}
-										</SelectItem>
-									))}
-								</SelectContent>
-							</Select>
-						</div>
-					) : (
-						"This will permanently remove the role from the system."
-					)
-				}
-				confirmLabel={
-					deleteMemberCount > 0 ? "Move members and delete" : "Delete role"
-				}
-				pendingLabel="Deleting…"
-				onConfirm={async () => {
-					if (!roleToDelete) return;
-					if (deleteMemberCount > 0 && !replacementRoleId) {
-						throw new Error("Choose a role to move members to first.");
-					}
-					const response = await fetch(`/api/admin/roles/${roleToDelete.$id}`, {
-						method: "DELETE",
-						headers: {
-							"Content-Type": "application/json",
-							...(orgId?.trim() ? { "x-org-id": orgId.trim() } : {}),
-						},
-						body: JSON.stringify(
-							replacementRoleId ? { reassignToRoleId: replacementRoleId } : {},
-						),
-					});
-					const data = await response.json();
-					if (!data.success) {
-						throw new Error(data.error || "Failed to delete role");
-					}
-					toast({
-						title: "Success",
-						description: "Role deleted successfully",
-					});
-					fetchRoles();
-					setRoleToDelete(null);
-					setReplacementRoleId("");
-				}}
-			/>
+			{deleteDialog}
 		</div>
 	);
 };

@@ -340,7 +340,9 @@ export function NegotiationCommentThread({
 														) : (
 															<Check className="h-3 w-3" />
 														)}
-														Resolve
+														{busyAction === `resolve:${comment.$id}`
+															? "Resolving…"
+															: "Resolve"}
 													</Button>
 												</TooltipTrigger>
 												<TooltipContent
@@ -368,7 +370,9 @@ export function NegotiationCommentThread({
 														) : (
 															<Check className="h-3 w-3" />
 														)}
-														Accept redline
+														{busyAction === `accept:${comment.$id}`
+															? "Accepting…"
+															: "Accept redline"}
 													</Button>
 												</TooltipTrigger>
 												<TooltipContent
@@ -455,7 +459,7 @@ export function NegotiationCommentThread({
 						<Button
 							type="button"
 							className="primary-btn shrink-0 px-3 sm:px-4"
-							disabled={!canSubmit}
+							disabled={!canSubmit || busy}
 							onClick={() => {
 								onCreate(
 									body.trim(),
@@ -467,8 +471,12 @@ export function NegotiationCommentThread({
 								setInternal(false);
 							}}
 						>
-							<Send className="h-4 w-4" />
-							Add comment
+							{busy ? (
+								<RotateCw className="h-4 w-4 animate-spin" />
+							) : (
+								<Send className="h-4 w-4" />
+							)}
+							{busy ? "Adding…" : "Add comment"}
 						</Button>
 					</div>
 				</div>

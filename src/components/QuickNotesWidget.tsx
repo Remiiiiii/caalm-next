@@ -32,6 +32,7 @@ import {
 	type NotePinMode,
 } from "@/components/notes/NoteCalendarPinFields";
 import { AppDialog } from "@/components/ui/app-dialog";
+import { PendingActionLabel } from "@/components/ui/busy-icon";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
@@ -208,6 +209,8 @@ const QuickNotesWidget: React.FC<QuickNotesWidgetProps> = ({
 	const [editPinDate, setEditPinDate] = useState("");
 	const [editPinTime, setEditPinTime] = useState("09:00");
 	const [isClient, setIsClient] = useState(false);
+	const [creatingNote, setCreatingNote] = useState(false);
+	const [updatingNote, setUpdatingNote] = useState(false);
 
 	// Set client state on mount
 	React.useEffect(() => {
@@ -286,6 +289,7 @@ const QuickNotesWidget: React.FC<QuickNotesWidgetProps> = ({
 			return;
 		}
 
+		setCreatingNote(true);
 		try {
 			await createNote({
 				title: newNote.title.trim(),
@@ -311,6 +315,8 @@ const QuickNotesWidget: React.FC<QuickNotesWidgetProps> = ({
 				description: "Failed to create note",
 				variant: "destructive",
 			});
+		} finally {
+			setCreatingNote(false);
 		}
 	};
 
@@ -337,6 +343,7 @@ const QuickNotesWidget: React.FC<QuickNotesWidgetProps> = ({
 			return;
 		}
 
+		setUpdatingNote(true);
 		try {
 			await updateNote({
 				noteId: selectedNote.$id,
@@ -363,6 +370,8 @@ const QuickNotesWidget: React.FC<QuickNotesWidgetProps> = ({
 				description: "Failed to update note",
 				variant: "destructive",
 			});
+		} finally {
+			setUpdatingNote(false);
 		}
 	};
 
@@ -661,14 +670,19 @@ const QuickNotesWidget: React.FC<QuickNotesWidgetProps> = ({
 							type="button"
 							onClick={() => void handleCreateNote()}
 							disabled={
+								creatingNote ||
 								!stripHtml(newNote.content).trim() ||
 								(createPinMode === "calendar" &&
 									isNotePinDateTimeInPast(createPinDate, createPinTime))
 							}
 							className={cta}
 						>
-							<Save className="h-4 w-4" />
-							Save
+							<PendingActionLabel
+								pending={creatingNote}
+								idleIcon={Save}
+								idleLabel="Save"
+								pendingLabel="Saving…"
+							/>
 						</Button>
 					</>
 				}
@@ -737,14 +751,19 @@ const QuickNotesWidget: React.FC<QuickNotesWidgetProps> = ({
 							type="button"
 							onClick={() => void handleEditNote()}
 							disabled={
+								updatingNote ||
 								!stripHtml(editNote.content).trim() ||
 								(editPinMode === "calendar" &&
 									isNotePinDateTimeInPast(editPinDate, editPinTime))
 							}
 							className={cta}
 						>
-							<Save className="h-4 w-4" />
-							Update
+							<PendingActionLabel
+								pending={updatingNote}
+								idleIcon={Save}
+								idleLabel="Update"
+								pendingLabel="Updating…"
+							/>
 						</Button>
 					</>
 				}

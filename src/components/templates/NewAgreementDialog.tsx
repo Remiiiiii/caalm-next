@@ -3,6 +3,7 @@
 import { FilePlus } from "lucide-react";
 import { useState } from "react";
 import { AppDialog } from "@/components/ui/app-dialog";
+import { PendingActionLabel } from "@/components/ui/busy-icon";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -83,8 +84,12 @@ export function NewAgreementDialog({
 							})
 						}
 					>
-						<FilePlus className="h-4 w-4" />
-						Create agreement
+						<PendingActionLabel
+							pending={saving}
+							idleIcon={FilePlus}
+							idleLabel="Create agreement"
+							pendingLabel="Creating…"
+						/>
 					</Button>
 				</>
 			}

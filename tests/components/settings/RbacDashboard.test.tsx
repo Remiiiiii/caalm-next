@@ -17,6 +17,7 @@ vi.mock("@/contexts/OrganizationContext", () => ({
 
 vi.mock("@/contexts/StepUpContext", () => ({
 	useStepUp: () => ({ ensureStepUp: mockEnsureStepUp }),
+	useOptionalStepUp: () => ({ ensureStepUp: mockEnsureStepUp }),
 }));
 
 vi.mock("@/hooks/use-toast", () => ({
@@ -105,10 +106,13 @@ describe("RbacDashboard", () => {
 	it("lists default roles first and shows the selected role's members", async () => {
 		render(<RbacDashboard />);
 
-		await screen.findByText("Grant Writer");
+		await screen.findAllByText("Grant Writer");
 		expect(
 			screen.getByRole("link", { name: "compare roles" }),
 		).toHaveAttribute("href", "/dashboard/admin/roles/compare");
+		expect(
+			screen.getByRole("heading", { name: "Custom Roles" }),
+		).toBeInTheDocument();
 		const rows = screen.getAllByRole("row");
 		// header + 2 roles, default (system) role first
 		expect(within(rows[1]!).getByText("Org Admin")).toBeInTheDocument();
@@ -124,7 +128,7 @@ describe("RbacDashboard", () => {
 
 	it("saves a permission change through PUT /api/admin/roles/[id] after step-up", async () => {
 		render(<RbacDashboard />);
-		await screen.findByText("Grant Writer");
+		await screen.findAllByText("Grant Writer");
 		const rows = screen.getAllByRole("row");
 		await userEvent.click(within(rows[2]!).getByText("Grant Writer"));
 
@@ -154,7 +158,7 @@ describe("RbacDashboard", () => {
 	it("does not save when step-up is cancelled", async () => {
 		mockEnsureStepUp.mockResolvedValue(false);
 		render(<RbacDashboard />);
-		await screen.findByText("Grant Writer");
+		await screen.findAllByText("Grant Writer");
 		const rows = screen.getAllByRole("row");
 		await userEvent.click(within(rows[2]!).getByText("Grant Writer"));
 		await userEvent.click(screen.getByRole("button", { name: /contracts/i }));

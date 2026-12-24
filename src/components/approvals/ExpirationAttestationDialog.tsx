@@ -3,6 +3,7 @@
 import { FileWarning, Save } from "lucide-react";
 import { useState } from "react";
 import { AppDialog } from "@/components/ui/app-dialog";
+import { PendingActionLabel } from "@/components/ui/busy-icon";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
 import {
@@ -132,8 +133,12 @@ export function ExpirationAttestationDialog({
 						disabled={saving}
 						onClick={() => void save()}
 					>
-						<Save className="h-4 w-4" />
-						Save attestation
+						<PendingActionLabel
+							pending={saving}
+							idleIcon={Save}
+							idleLabel="Save attestation"
+							pendingLabel="Saving…"
+						/>
 					</Button>
 				</>
 			}

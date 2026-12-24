@@ -5,6 +5,7 @@ import {
 	Clock,
 	FileText,
 	Lock,
+	Loader2,
 	Send,
 	Toolbox,
 	Unlink,
@@ -1482,7 +1483,11 @@ export function TicketSubmitForm() {
 								className="primary-btn w-full px-3 sm:w-auto sm:px-4"
 								disabled={submitting}
 							>
-								<Send className="h-4 w-4" aria-hidden />
+								{submitting ? (
+									<Loader2 className="h-4 w-4 animate-spin" aria-hidden />
+								) : (
+									<Send className="h-4 w-4" aria-hidden />
+								)}
 								{submitting ? "Submitting…" : "Submit ticket"}
 							</Button>
 						</div>

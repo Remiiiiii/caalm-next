@@ -67,7 +67,7 @@ export function WizardStepIndicator({
 									state === "done" &&
 										"border-blue bg-blue text-white",
 									state === "active" &&
-										"border-blue bg-blue/10 text-blueInk",
+										"border-blue bg-blue/10 text-navy-blue",
 									state === "todo" &&
 										"border-slate-300 bg-white/50 text-slate-500",
 									!clickable && "cursor-default",

@@ -1,6 +1,7 @@
 "use client";
 
 import { Link2, Save, Shield, ToggleLeft } from "lucide-react";
+import { PendingActionLabel } from "@/components/ui/busy-icon";
 import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
 import useSWR from "swr";
@@ -211,8 +212,12 @@ export default function SystemSettingsPage() {
 									disabled={saving}
 									onClick={handleSavePlatform}
 								>
-									<Save className="h-4 w-4" />
-									Save platform settings
+									<PendingActionLabel
+										pending={saving}
+										idleIcon={Save}
+										idleLabel="Save platform settings"
+										pendingLabel="Saving…"
+									/>
 								</Button>
 							</PermissionGate>
 						</CardContent>
@@ -254,8 +259,12 @@ export default function SystemSettingsPage() {
 									disabled={saving}
 									onClick={handleSavePlatform}
 								>
-									<Save className="h-4 w-4" />
-									Save security defaults
+									<PendingActionLabel
+										pending={saving}
+										idleIcon={Save}
+										idleLabel="Save security defaults"
+										pendingLabel="Saving…"
+									/>
 								</Button>
 							</PermissionGate>
 						</CardContent>
@@ -304,8 +313,12 @@ export default function SystemSettingsPage() {
 											disabled={saving}
 											onClick={handleSaveManagerSource}
 										>
-											<Save className="h-4 w-4" />
-											Save manager source
+											<PendingActionLabel
+												pending={saving}
+												idleIcon={Save}
+												idleLabel="Save manager source"
+												pendingLabel="Saving…"
+											/>
 										</Button>
 									</div>
 								</PermissionGate>

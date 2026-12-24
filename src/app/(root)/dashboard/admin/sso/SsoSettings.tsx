@@ -12,6 +12,7 @@ import {
 } from "lucide-react";
 import Link from "next/link";
 import { useCallback, useEffect, useMemo, useState } from "react";
+import { PendingActionLabel } from "@/components/ui/busy-icon";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
@@ -479,7 +480,7 @@ const SsoSettings = () => {
 														isBlocked
 															? "border-slate-200 bg-slate-100 text-slate-400"
 															: selected
-																? "border-blue/40 bg-blue/15 text-blueInk"
+																? "border-blue/40 bg-blue/15 text-navy-blue"
 																: "border-white/50 bg-white/40 text-slate-600 hover:bg-white/60",
 													)}
 												>
@@ -525,7 +526,9 @@ const SsoSettings = () => {
 					disabled={syncing || !entitled || !scimEnabled}
 					className="shrink-0 text-slate-600 hover:text-slate-700 bg-white/20 backdrop-blur border border-white/40 hover:bg-white/30"
 				>
-					<RefreshCw className="h-4 w-4" />
+					<RefreshCw
+						className={`h-4 w-4 ${syncing ? "animate-spin" : ""}`}
+					/>
 					{syncing ? "Syncing…" : "Run directory sync now"}
 				</Button>
 				<Button
@@ -534,8 +537,12 @@ const SsoSettings = () => {
 					disabled={disabled}
 					className="primary-btn shrink-0"
 				>
-					<Save className="h-4 w-4" />
-					{saving ? "Saving…" : "Save settings"}
+					<PendingActionLabel
+						pending={saving}
+						idleIcon={Save}
+						idleLabel="Save settings"
+						pendingLabel="Saving…"
+					/>
 				</Button>
 			</div>
 

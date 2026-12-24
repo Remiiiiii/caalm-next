@@ -4,6 +4,7 @@ import {
 	CalendarCheck2,
 	ChevronsUpDown,
 	FileText,
+	Loader2,
 	Search,
 	Users,
 } from "lucide-react";
@@ -666,6 +667,9 @@ export default function AssistantPendingActionCard({
 					onClick={() => onConfirm(isMeeting ? meetingPatch : undefined)}
 					disabled={disabled}
 				>
+					{disabled ? (
+						<Loader2 className="mr-1 inline h-3.5 w-3.5 animate-spin" aria-hidden />
+					) : null}
 					Confirm
 				</button>
 			</div>

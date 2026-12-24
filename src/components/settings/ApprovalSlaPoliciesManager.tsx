@@ -2,6 +2,7 @@
 
 import { Clock, Pencil, Plus, Save, Trash2 } from "lucide-react";
 import { useCallback, useEffect, useState } from "react";
+import { PendingActionLabel } from "@/components/ui/busy-icon";
 import { Button } from "@/components/ui/button";
 import { CardContent, Card as GlassCard } from "@/components/ui/card";
 import { Checkbox } from "@/components/ui/checkbox";
@@ -48,6 +49,7 @@ export function ApprovalSlaPoliciesManager({ canEdit }: { canEdit: boolean }) {
 	const [dialogOpen, setDialogOpen] = useState(false);
 	const [editingId, setEditingId] = useState<string | null>(null);
 	const [saving, setSaving] = useState(false);
+	const [removingId, setRemovingId] = useState<string | null>(null);
 	const [draft, setDraft] = useState(emptyDraft);
 
 	const load = useCallback(async () => {
@@ -137,15 +139,20 @@ export function ApprovalSlaPoliciesManager({ canEdit }: { canEdit: boolean }) {
 
 	const remove = async (id: string) => {
 		if (!(await ensureStepUp())) return;
-		const res = await fetch(`/api/approvals/sla-policies/${id}`, {
-			method: "DELETE",
-		});
-		if (!res.ok) {
-			toast({ title: "Could not delete policy", variant: "destructive" });
-			return;
+		setRemovingId(id);
+		try {
+			const res = await fetch(`/api/approvals/sla-policies/${id}`, {
+				method: "DELETE",
+			});
+			if (!res.ok) {
+				toast({ title: "Could not delete policy", variant: "destructive" });
+				return;
+			}
+			toast({ title: "Policy deleted" });
+			await load();
+		} finally {
+			setRemovingId(null);
 		}
-		toast({ title: "Policy deleted" });
-		await load();
 	};
 
 	return (
@@ -218,10 +225,16 @@ export function ApprovalSlaPoliciesManager({ canEdit }: { canEdit: boolean }) {
 											variant="outline"
 											size="sm"
 											className="cursor-pointer text-red border-red/30"
+											disabled={removingId !== null}
 											onClick={() => void remove(policy.$id)}
 										>
-											<Trash2 className="h-3.5 w-3.5" />
-											Delete
+											<PendingActionLabel
+												pending={removingId === policy.$id}
+												idleIcon={Trash2}
+												idleLabel="Delete"
+												pendingLabel="Deleting…"
+												iconClassName="h-3.5 w-3.5"
+											/>
 										</Button>
 									</div>
 								) : null}
@@ -257,8 +270,12 @@ export function ApprovalSlaPoliciesManager({ canEdit }: { canEdit: boolean }) {
 							disabled={saving}
 							onClick={() => void save()}
 						>
-							<Save className="h-4 w-4" />
-							Save policy
+							<PendingActionLabel
+								pending={saving}
+								idleIcon={Save}
+								idleLabel="Save policy"
+								pendingLabel="Saving…"
+							/>
 						</Button>
 					</>
 				}

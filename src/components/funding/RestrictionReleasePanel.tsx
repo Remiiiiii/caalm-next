@@ -2,6 +2,7 @@
 
 import { Check, Loader2 } from "lucide-react";
 import { useCallback, useEffect, useState } from "react";
+import { PendingActionLabel } from "@/components/ui/busy-icon";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -137,8 +138,12 @@ export function RestrictionReleasePanel({ stream }: Props) {
 							disabled={saving || !amount}
 							onClick={() => void submit()}
 						>
-							<Check className="h-4 w-4" />
-							Record release
+							<PendingActionLabel
+								pending={saving}
+								idleIcon={Check}
+								idleLabel="Record release"
+								pendingLabel="Recording…"
+							/>
 						</Button>
 					</div>
 					{items.length > 0 ? (

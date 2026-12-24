@@ -1,6 +1,6 @@
 "use client";
 
-import { Bell, Check, Settings2, Trash2, X } from "lucide-react";
+import { Bell, Check, Loader2, Settings2, Trash2, X } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import DocumentViewer from "@/components/DocumentViewer";
@@ -69,6 +69,9 @@ export function NotificationsDialog({
 	const timeZone = useOrgTimezone();
 	const inbox = useNotificationsInbox();
 	const [showSettings, setShowSettings] = useState(false);
+	const [bulkKind, setBulkKind] = useState<
+		"read" | "unread" | "done" | "delete" | null
+	>(null);
 	const [mediaPreview, setMediaPreview] =
 		useState<FilePreviewDialogFile | null>(null);
 	const [mediaPreviewOpen, setMediaPreviewOpen] = useState(false);
@@ -369,37 +372,83 @@ export function NotificationsDialog({
 										size="sm"
 										variant="ghost"
 										className="h-7 px-2 text-xs"
-										onClick={() => inbox.bulkAction(inbox.selectedIds, "read")}
+										disabled={inbox.bulkBusy}
+										onClick={() => {
+											setBulkKind("read");
+											void inbox
+												.bulkAction(inbox.selectedIds, "read")
+												.finally(() => setBulkKind(null));
+										}}
 									>
-										<Check className="mr-1 h-3.5 w-3.5" /> Read
+										{inbox.bulkBusy && bulkKind === "read" ? (
+											<Loader2 className="mr-1 h-3.5 w-3.5 animate-spin" />
+										) : (
+											<Check className="mr-1 h-3.5 w-3.5" />
+										)}
+										{inbox.bulkBusy && bulkKind === "read"
+											? "Marking read…"
+											: "Read"}
 									</Button>
 									<Button
 										size="sm"
 										variant="ghost"
 										className="h-7 px-2 text-xs"
-										onClick={() =>
-											inbox.bulkAction(inbox.selectedIds, "unread")
-										}
+										disabled={inbox.bulkBusy}
+										onClick={() => {
+											setBulkKind("unread");
+											void inbox
+												.bulkAction(inbox.selectedIds, "unread")
+												.finally(() => setBulkKind(null));
+										}}
 									>
-										<Bell className="mr-1 h-3.5 w-3.5" /> Unread
+										{inbox.bulkBusy && bulkKind === "unread" ? (
+											<Loader2 className="mr-1 h-3.5 w-3.5 animate-spin" />
+										) : (
+											<Bell className="mr-1 h-3.5 w-3.5" />
+										)}
+										{inbox.bulkBusy && bulkKind === "unread"
+											? "Marking unread…"
+											: "Unread"}
 									</Button>
 									<Button
 										size="sm"
 										variant="ghost"
 										className="h-7 px-2 text-xs"
-										onClick={() => inbox.bulkAction(inbox.selectedIds, "done")}
+										disabled={inbox.bulkBusy}
+										onClick={() => {
+											setBulkKind("done");
+											void inbox
+												.bulkAction(inbox.selectedIds, "done")
+												.finally(() => setBulkKind(null));
+										}}
 									>
-										<Check className="mr-1 h-3.5 w-3.5" /> Done
+										{inbox.bulkBusy && bulkKind === "done" ? (
+											<Loader2 className="mr-1 h-3.5 w-3.5 animate-spin" />
+										) : (
+											<Check className="mr-1 h-3.5 w-3.5" />
+										)}
+										{inbox.bulkBusy && bulkKind === "done"
+											? "Completing…"
+											: "Done"}
 									</Button>
 									<Button
 										size="sm"
 										variant="ghost"
 										className="h-7 px-2 text-xs text-red-600 hover:text-red-700"
-										onClick={() =>
-											inbox.bulkAction(inbox.selectedIds, "delete")
-										}
+										disabled={inbox.bulkBusy}
+										onClick={() => {
+											setBulkKind("delete");
+											void inbox
+												.bulkAction(inbox.selectedIds, "delete")
+												.finally(() => setBulkKind(null));
+										}}
 									>
-										<Trash2 className="mr-1 h-3.5 w-3.5" /> Delete
+										{inbox.bulkBusy ? (
+											<Loader2 className="mr-1 h-3.5 w-3.5 animate-spin" />
+										) : (
+											<Trash2 className="mr-1 h-3.5 w-3.5" />
+										)}
+										{inbox.bulkBusy ? "Deleting…" : "Delete"}
 									</Button>
 									<BulkActionDivider />
 									<button
@@ -516,16 +565,20 @@ export function NotificationsDialog({
 									void inbox.patchOne(selectedNotification.$id, { read })
 								}
 								onMarkDone={() =>
-									selectedNotification &&
-									void inbox.patchOne(
-										selectedNotification.$id,
-										{ done: true },
-										"Marked done",
-									)
+									selectedNotification
+										? inbox.patchOne(
+												selectedNotification.$id,
+												{ done: true },
+												"Marked done",
+											)
+										: undefined
 								}
 								onMoveToInbox={() =>
-									selectedNotification &&
-									void inbox.patchOne(selectedNotification.$id, { done: false })
+									selectedNotification
+										? inbox.patchOne(selectedNotification.$id, {
+												done: false,
+											})
+										: undefined
 								}
 								onSnooze={(snoozeUntil) =>
 									selectedNotification &&

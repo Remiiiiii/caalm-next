@@ -248,7 +248,7 @@ export default function ApprovalWorkflowActions({
 									) : (
 										<UserRoundCheck className="h-4 w-4" />
 									)}
-									Claim this step
+									{pending ? "Claiming…" : "Claim this step"}
 								</Button>
 							) : null}
 						</div>
@@ -279,7 +279,7 @@ export default function ApprovalWorkflowActions({
 						onClick={() => void run(onResubmit)}
 					>
 						{pending ? <Loader2 className="h-4 w-4 animate-spin" /> : null}
-						Resubmit for review
+						{pending ? "Resubmitting…" : "Resubmit for review"}
 					</Button>
 				</div>
 			) : null}
@@ -559,8 +559,12 @@ export default function ApprovalWorkflowActions({
 												disabled={pending}
 												onClick={() => submitReassign([workflow.viewerUserId])}
 											>
-												<UserRoundArrowLeft className="h-4 w-4" />
-												Assign me
+												{pending ? (
+													<Loader2 className="h-4 w-4 animate-spin" />
+												) : (
+													<UserRoundArrowLeft className="h-4 w-4" />
+												)}
+												{pending ? "Assigning…" : "Assign me"}
 											</Button>
 										) : null}
 										<Button
@@ -587,11 +591,13 @@ export default function ApprovalWorkflowActions({
 											) : (
 												<UserPlus className="h-4 w-4" />
 											)}
-											{selectedUserId === ALL_ELIGIBLE
-												? confirmBulk
-													? `Confirm assign all ${selectableCandidates.length}`
-													: "Assign to all eligible"
-												: "Assign to selected"}
+											{pending
+												? "Assigning…"
+												: selectedUserId === ALL_ELIGIBLE
+													? confirmBulk
+														? `Confirm assign all ${selectableCandidates.length}`
+														: "Assign to all eligible"
+													: "Assign to selected"}
 										</Button>
 									</div>
 									{confirmBulk && selectedUserId === ALL_ELIGIBLE ? (

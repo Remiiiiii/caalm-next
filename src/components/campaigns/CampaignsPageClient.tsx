@@ -1,6 +1,7 @@
 "use client";
 
 import { Megaphone, Plus } from "lucide-react";
+import { PendingActionLabel } from "@/components/ui/busy-icon";
 import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
 import { Button } from "@/components/ui/button";
@@ -95,8 +96,12 @@ export function CampaignsPageClient() {
 								disabled={creating}
 								onClick={() => void createCampaign()}
 							>
-								<Plus className="h-4 w-4" />
-								Add campaign
+								<PendingActionLabel
+									pending={creating}
+									idleIcon={Plus}
+									idleLabel="Add campaign"
+									pendingLabel="Adding…"
+								/>
 							</Button>
 						</div>
 					</CardContent>

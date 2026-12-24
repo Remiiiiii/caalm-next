@@ -269,8 +269,16 @@ export default function LicenseForm({
 						onClick={form.handleSubmit(onSubmit)}
 						disabled={isSubmitting}
 					>
-						{isSubmitting && <Loader2 className="h-4 w-4 mr-2 animate-spin" />}
-						{license ? "Update" : "Create"}
+						{isSubmitting ? (
+							<Loader2 className="h-4 w-4 animate-spin" />
+						) : null}
+						{isSubmitting
+							? license
+								? "Updating…"
+								: "Creating…"
+							: license
+								? "Update"
+								: "Create"}
 					</Button>
 				</>
 			}

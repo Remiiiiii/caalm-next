@@ -4,6 +4,7 @@ import { RefreshCw, Save } from "lucide-react";
 import { useState } from "react";
 import { RenewalObligationsChecklist } from "@/components/contracts/RenewalObligationsChecklist";
 import { AppDialog } from "@/components/ui/app-dialog";
+import { PendingActionLabel } from "@/components/ui/busy-icon";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -98,8 +99,12 @@ export function ContractRenewalDialog({
 						disabled={saving}
 						onClick={() => void save()}
 					>
-						<Save className="h-4 w-4" />
-						Renew and restart approval
+						<PendingActionLabel
+							pending={saving}
+							idleIcon={Save}
+							idleLabel="Renew and restart approval"
+							pendingLabel="Renewing…"
+						/>
 					</Button>
 				</>
 			}

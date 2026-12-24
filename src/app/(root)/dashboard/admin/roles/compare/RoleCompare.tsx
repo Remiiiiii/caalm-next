@@ -314,7 +314,7 @@ const RoleCompare = () => {
 				variant="ghost"
 				size="sm"
 				className="mb-4 shrink-0 border border-white/40 bg-white/20 text-slate-600 backdrop-blur transition-all duration-300 hover:bg-white/30 hover:text-slate-700"
-				onClick={() => router.push("/dashboard/admin/roles")}
+				onClick={() => router.push("/settings/roles")}
 			>
 				<ArrowLeft className="h-4 w-4" />
 				Back

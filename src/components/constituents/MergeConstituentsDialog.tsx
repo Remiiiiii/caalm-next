@@ -3,6 +3,7 @@
 import { GitMerge } from "lucide-react";
 import { useEffect, useState } from "react";
 import { AppDialog } from "@/components/ui/app-dialog";
+import { PendingActionLabel } from "@/components/ui/busy-icon";
 import { Button } from "@/components/ui/button";
 import { SearchField } from "@/components/ui/search-field";
 import {
@@ -124,8 +125,12 @@ export function MergeConstituentsDialog({
 						disabled={saving || !preview}
 						onClick={() => void commit()}
 					>
-						<GitMerge className="h-4 w-4" />
-						Merge
+						<PendingActionLabel
+							pending={saving}
+							idleIcon={GitMerge}
+							idleLabel="Merge"
+							pendingLabel="Merging…"
+						/>
 					</Button>
 				</>
 			}

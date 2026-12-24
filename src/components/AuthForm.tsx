@@ -543,7 +543,13 @@ const AuthForm = ({ type }: { type: FormType }) => {
 
 					{/* Button Content */}
 					<span className="relative z-10 flex items-center justify-center">
-						{type === "sign-in" ? "Continue with email" : "Sign Up"}
+						{isLoading
+							? type === "sign-in"
+								? "Signing in…"
+								: "Signing up…"
+							: type === "sign-in"
+								? "Continue with email"
+								: "Sign Up"}
 						{isLoading && (
 							<Image
 								src="/assets/icons/loader.svg"

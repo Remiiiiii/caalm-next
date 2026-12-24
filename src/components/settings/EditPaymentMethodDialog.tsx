@@ -4,6 +4,7 @@ import { ChevronDown, ChevronUp, CreditCard, Save } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
 import type { PaymentMethodRow } from "@/components/settings/PaymentMethodsSection";
 import { AppDialog } from "@/components/ui/app-dialog";
+import { PendingActionLabel } from "@/components/ui/busy-icon";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -120,8 +121,12 @@ export default function EditPaymentMethodDialog({
 						className="btn-primary px-3 sm:px-4"
 						disabled={saving || !expMonth || !expYear}
 					>
-						<Save className="h-4 w-4" aria-hidden />
-						{saving ? "Updating…" : "Update"}
+						<PendingActionLabel
+							pending={saving}
+							idleIcon={Save}
+							idleLabel="Update"
+							pendingLabel="Updating…"
+						/>
 					</Button>
 				</>
 			}

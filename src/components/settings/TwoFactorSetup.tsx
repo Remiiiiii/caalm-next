@@ -5,6 +5,7 @@ import {
 	Eye,
 	EyeOff,
 	QrCode,
+	Loader2,
 	RefreshCw,
 	Shield,
 	Smartphone,
@@ -17,6 +18,7 @@ import { useToast } from "@/hooks/use-toast";
 
 const TwoFactorSetup = () => {
 	const [isLoading, setIsLoading] = useState(false);
+	const [verifying, setVerifying] = useState(false);
 	const [qrCode, setQrCode] = useState("");
 	const [secret, setSecret] = useState("JBSWY3DPEHPK3PXP"); // Demo secret
 	const [verificationCode, setVerificationCode] = useState("");
@@ -64,7 +66,7 @@ const TwoFactorSetup = () => {
 		}
 
 		try {
-			setIsLoading(true);
+			setVerifying(true);
 
 			// Simulate verification (in real implementation, this would verify with Appwrite)
 			await new Promise((resolve) => setTimeout(resolve, 1000));
@@ -84,7 +86,7 @@ const TwoFactorSetup = () => {
 				variant: "destructive",
 			});
 		} finally {
-			setIsLoading(false);
+			setVerifying(false);
 		}
 	};
 
@@ -275,9 +277,12 @@ const TwoFactorSetup = () => {
 						<Button
 							onClick={verifyTwoFactor}
 							className="w-full bg-blue-500 hover:bg-blue-600"
-							disabled={verificationCode.length !== 6}
+							disabled={verificationCode.length !== 6 || verifying}
 						>
-							Verify & Enable 2FA
+							{verifying ? (
+								<Loader2 className="h-4 w-4 animate-spin" />
+							) : null}
+							{verifying ? "Verifying…" : "Verify & Enable 2FA"}
 						</Button>
 						<Button
 							onClick={regenerateQR}

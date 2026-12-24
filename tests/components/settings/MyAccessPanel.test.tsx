@@ -173,7 +173,7 @@ describe("MyAccessPanel - Roles Display", () => {
 
 		const manageButton = screen.getByRole("link", { name: /manage roles/i });
 		expect(manageButton).toBeInTheDocument();
-		expect(manageButton).toHaveAttribute("href", "/dashboard/admin/roles");
+		expect(manageButton).toHaveAttribute("href", "/settings/roles");
 	});
 });
 

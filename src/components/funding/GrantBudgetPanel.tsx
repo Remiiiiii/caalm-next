@@ -2,6 +2,7 @@
 
 import { Plus } from "lucide-react";
 import { useCallback, useEffect, useState } from "react";
+import { PendingActionLabel } from "@/components/ui/busy-icon";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -174,8 +175,12 @@ export function GrantBudgetPanel({ stream }: { stream: RetentionStream }) {
 					disabled={saving || !amount || !periodStart || !periodEnd}
 					onClick={addLine}
 				>
-					<Plus className="h-4 w-4" />
-					Add budget line
+					<PendingActionLabel
+						pending={saving}
+						idleIcon={Plus}
+						idleLabel="Add budget line"
+						pendingLabel="Adding…"
+					/>
 				</Button>
 			</div>
 		</div>

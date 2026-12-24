@@ -24,6 +24,7 @@ import Image from "next/image";
 import { Fragment, type ReactNode, useEffect, useState } from "react";
 import { CapEvidenceStrip } from "@/components/audit-upload/CapEvidenceStrip";
 import Avatar from "@/components/ui/avatar";
+import { PendingActionLabel } from "@/components/ui/busy-icon";
 import { Button } from "@/components/ui/button";
 import {
 	DATA_TABLE_BODY_ROW_CLICKABLE,
@@ -1310,8 +1311,13 @@ export function AuditFindingCard({
 													aria-label="Start corrective action"
 													onClick={onStartCap}
 												>
-													<Play className="h-3.5 w-3.5" />
-													Start
+													<PendingActionLabel
+														pending={busy}
+														idleIcon={Play}
+														idleLabel="Start"
+														pendingLabel="Starting…"
+														iconClassName="h-3.5 w-3.5"
+													/>
 												</Button>
 											</div>
 										) : null}
@@ -1331,7 +1337,11 @@ export function AuditFindingCard({
 												disabled={busy}
 												onClick={onCreateCap}
 											>
-												Create corrective action
+												<PendingActionLabel
+													pending={busy}
+													idleLabel="Create corrective action"
+													pendingLabel="Creating…"
+												/>
 											</Button>
 										) : null}
 									</div>

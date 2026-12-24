@@ -114,7 +114,7 @@ export function CampaignDetailClient({
 							) : (
 								<Check className="h-4 w-4" />
 							)}
-							Save cost
+							{saving ? "Saving…" : "Save cost"}
 						</Button>
 					</div>
 				</div>

@@ -3,6 +3,7 @@
 import { agingLabel } from "@/components/approvals/ApprovalsAttentionStrip";
 import FormattedDateTime from "@/components/FormattedDateTime";
 import { Badge } from "@/components/ui/badge";
+import { PendingActionLabel } from "@/components/ui/busy-icon";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Checkbox } from "@/components/ui/checkbox";
@@ -150,7 +151,11 @@ export default function ApprovalsMobileList({
 												disabled={busyId === item.id}
 												onClick={() => onQuickApprove(item)}
 											>
-												Approve
+												<PendingActionLabel
+													pending={busyId === item.id}
+													idleLabel="Approve"
+													pendingLabel="Approving…"
+												/>
 											</Button>
 										)}
 								</div>

@@ -40,9 +40,11 @@ export function getOrgLogoUrl(
 
 	const endpoint =
 		appwriteConfig.endpointUrl || process.env.NEXT_PUBLIC_APPWRITE_ENDPOINT;
+	// Literal env first: the browser cannot read process.env[key], and the
+	// config fallback is a test bucket id that 404s for real logo files.
 	const bucketId =
-		appwriteConfig.organizationLogosBucketId ||
-		process.env.NEXT_PUBLIC_APPWRITE_ORGANIZATION_LOGOS_BUCKET;
+		process.env.NEXT_PUBLIC_APPWRITE_ORGANIZATION_LOGOS_BUCKET ||
+		appwriteConfig.organizationLogosBucketId;
 	const projectId =
 		appwriteConfig.projectId || process.env.NEXT_PUBLIC_APPWRITE_PROJECT;
 

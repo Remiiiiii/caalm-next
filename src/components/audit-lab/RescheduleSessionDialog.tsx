@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { PendingActionLabel } from "@/components/ui/busy-icon";
 import { Button } from "@/components/ui/button";
 import {
 	Dialog,
@@ -79,7 +80,11 @@ export function RescheduleSessionDialog({
 							}
 						}}
 					>
-						Save new time
+						<PendingActionLabel
+							pending={busy}
+							idleLabel="Save new time"
+							pendingLabel="Saving…"
+						/>
 					</Button>
 				</DialogFooter>
 			</DialogContent>

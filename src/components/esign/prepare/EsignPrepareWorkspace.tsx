@@ -2,6 +2,7 @@
 
 import { ArrowLeft, Send, StepForward } from "lucide-react";
 import { useCallback, useEffect, useMemo, useState } from "react";
+import { PendingActionLabel } from "@/components/ui/busy-icon";
 import { Button } from "@/components/ui/button";
 import { LoadingSpinner } from "@/components/ui/loading";
 import { useAuth } from "@/contexts/AuthContext";
@@ -451,8 +452,12 @@ export function EsignPrepareWorkspace({
 										onClick={() => void continueStep()}
 										disabled={saving || (step > 0 && !pdfReady)}
 									>
-										<StepForward className="h-4 w-4" />
-										{saving ? "Saving..." : "Continue"}
+										<PendingActionLabel
+											pending={saving}
+											idleIcon={StepForward}
+											idleLabel="Continue"
+											pendingLabel="Saving…"
+										/>
 									</Button>
 								) : (
 									<Button
@@ -460,8 +465,12 @@ export function EsignPrepareWorkspace({
 										onClick={() => void send()}
 										disabled={saving}
 									>
-										<Send className="h-4 w-4" />
-										{saving ? "Sending..." : "Send"}
+										<PendingActionLabel
+											pending={saving}
+											idleIcon={Send}
+											idleLabel="Send"
+											pendingLabel="Sending…"
+										/>
 									</Button>
 								)}
 							</div>

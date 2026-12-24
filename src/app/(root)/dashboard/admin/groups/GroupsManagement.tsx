@@ -14,6 +14,7 @@ import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { PermissionGate } from "@/components/PermissionGate";
 import { AppDialog } from "@/components/ui/app-dialog";
+import { PendingActionLabel } from "@/components/ui/busy-icon";
 import { Button } from "@/components/ui/button";
 import {
 	CaalmDataTable,
@@ -273,7 +274,7 @@ const GroupsManagement = () => {
 													className={cn(
 														"caalm-pill",
 														isScim
-															? "border-blue/30 bg-blue/10 text-blueInk"
+															? "border-blue/30 bg-blue/10 text-navy-blue"
 															: "border-slate-200 bg-slate-100 text-slate-600",
 													)}
 												>
@@ -389,8 +390,12 @@ const GroupsManagement = () => {
 							onClick={createGroup}
 							className="primary-btn px-3 sm:px-4"
 						>
-							<Plus className="h-4 w-4" />
-							{creating ? "Creating…" : "Create group"}
+							<PendingActionLabel
+								pending={creating}
+								idleIcon={Plus}
+								idleLabel="Create group"
+								pendingLabel="Creating…"
+							/>
 						</Button>
 					</>
 				}
@@ -522,7 +527,11 @@ const GroupsManagement = () => {
 							}}
 							className="primary-btn px-3 sm:px-4"
 						>
-							{renaming ? "Saving…" : "Save name"}
+							<PendingActionLabel
+								pending={renaming}
+								idleLabel="Save name"
+								pendingLabel="Saving…"
+							/>
 						</Button>
 					</>
 				}

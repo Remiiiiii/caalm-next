@@ -4,6 +4,7 @@ import { Plus } from "lucide-react";
 import { useCallback, useEffect, useState } from "react";
 import { FinanceScopeHelp } from "@/components/funding/FinanceScopeHelp";
 import { FundsCsvImportCard } from "@/components/settings/FundsCsvImportCard";
+import { PendingActionLabel } from "@/components/ui/busy-icon";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
@@ -144,8 +145,12 @@ export function FundsSettingsClient() {
 							disabled={saving || !code.trim() || !name.trim()}
 							onClick={addFund}
 						>
-							<Plus className="h-4 w-4" />
-							Add fund
+							<PendingActionLabel
+								pending={saving}
+								idleIcon={Plus}
+								idleLabel="Add fund"
+								pendingLabel="Adding…"
+							/>
 						</Button>
 					</div>
 				</CardContent>
