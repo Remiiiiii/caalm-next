@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import { PERMISSIONS } from "@/constants/permissions";
 import {
 	buildRoleComparison,
+	buildRoleCompareExportTable,
 	cloneRoleName,
 	explainEffectivePermissions,
 	summarizePermissionEdit,
@@ -68,6 +69,44 @@ describe("buildRoleComparison", () => {
 		expect(sign?.granted).toEqual({ a: false, b: false });
 		expect(sign?.grantedByNone).toBe(true);
 		expect(sign?.differs).toBe(false);
+	});
+});
+
+describe("buildRoleCompareExportTable", () => {
+	it("writes Granted or Not granted for each selected role", () => {
+		const table = buildRoleCompareExportTable(
+			[
+				{ id: "a", name: "Alpha", permissionKeys: ["contracts.view"] },
+				{ id: "b", name: "Beta", permissionKeys: [] },
+			],
+			buildRoleComparison(
+				[
+					{ id: "a", name: "Alpha", permissionKeys: ["contracts.view"] },
+					{ id: "b", name: "Beta", permissionKeys: [] },
+				],
+				[
+					{
+						key: "contracts.view",
+						name: "View contracts",
+						category: "contracts",
+					},
+				],
+			),
+		);
+		expect(table.header).toEqual([
+			"Permission",
+			"Key",
+			"Category",
+			"Alpha",
+			"Beta",
+		]);
+		expect(table.body[0]).toEqual([
+			"View contracts",
+			"contracts.view",
+			"contracts",
+			"Granted",
+			"Not granted",
+		]);
 	});
 });
 

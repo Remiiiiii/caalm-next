@@ -201,6 +201,12 @@ describe("RoleCompare", () => {
 		expect(screen.queryByText("Sign contracts")).toBeNull();
 		expect(screen.getAllByText("Granted").length).toBeGreaterThan(0);
 		expect(screen.getAllByText("Not granted").length).toBeGreaterThan(0);
+		expect(
+			screen.getByRole("tab", { name: "Export PDF" }),
+		).toBeInTheDocument();
+		expect(
+			screen.getByRole("tab", { name: "Export CSV" }),
+		).toBeInTheDocument();
 	});
 
 	it("shows a permission none of the selected roles grant when All is on", async () => {

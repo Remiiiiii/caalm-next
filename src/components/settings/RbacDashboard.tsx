@@ -338,7 +338,15 @@ const RbacDashboard = () => {
 					<div className="grid grid-cols-[minmax(0,5fr)_minmax(0,7fr)] items-start gap-6">
 						<div className="min-w-0 space-y-3">
 							<div>
-								<h2 className="h5 sidebar-gradient-text">Roles</h2>
+								<div className="flex items-baseline gap-2">
+									<h2 className="h5 sidebar-gradient-text">Roles</h2>
+									<Link
+										href="/dashboard/admin/roles/compare"
+										className="caption text-navy-blue hover:underline"
+									>
+										compare roles
+									</Link>
+								</div>
 								<p className="caption text-slate-500">
 									Select a role to see its members and permissions
 								</p>
