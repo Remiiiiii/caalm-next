@@ -629,7 +629,7 @@ describe("Enterprise gate and SSO helpers", () => {
 			);
 		});
 		const client = createSsoReadyClient({
-			apiKey: "ssoready_sk_test",
+			apiKey: "ssoready_sk_example",
 			baseUrl: "https://sso.example.com/",
 			fetchImpl: fetchImpl as unknown as typeof fetch,
 		});
@@ -644,7 +644,7 @@ describe("Enterprise gate and SSO helpers", () => {
 		expect(url).toContain("https://sso.example.com/v1/scim/users");
 		expect(url).toContain("organizationExternalId=org-a");
 		expect((init.headers as Record<string, string>).Authorization).toBe(
-			"Bearer ssoready_sk_test",
+			"Bearer ssoready_sk_example",
 		);
 	});
 
