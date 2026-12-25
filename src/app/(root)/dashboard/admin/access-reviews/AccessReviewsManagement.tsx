@@ -401,7 +401,7 @@ const AccessReviewsManagement = () => {
 				description="Snapshot everyone who currently holds the selected permissions."
 				size="wide"
 				pending={creating}
-				footerClassName="-mx-4 -mb-4 justify-between gap-4 border-t border-[#e8edf3] bg-[#f9fbff] px-[26px] py-[14px] sm:-mx-6 sm:-mb-6"
+				footerClassName="-mx-4 -mb-4 justify-between gap-4 border-t border-slate-200 bg-white/50 px-[26px] py-[14px] sm:-mx-6 sm:-mb-6"
 				footer={
 					<>
 						<p className="flex min-w-0 flex-1 items-start gap-1 text-[10.5px] leading-snug text-slate-400">

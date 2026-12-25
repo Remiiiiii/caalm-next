@@ -940,7 +940,7 @@ export function DonationPageShareCard({
 							<div className="rounded-lg border border-slate-200 bg-white p-4 text-sm text-slate-600">
 								<p>
 									No Gmail or Outlook Mail connected. Use your device mail app,
-									or connect mail under Settings → Billing & Integrations.
+									or connect mail under Settings → Integrations.
 								</p>
 								<div className="mt-3 flex justify-end">
 									<Button

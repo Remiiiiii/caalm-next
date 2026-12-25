@@ -435,11 +435,16 @@ const AnalyticsPageClient = ({ userId }: AnalyticsPageClientProps) => {
 							</p>
 							{analyticsLoading ? (
 								<div className="space-y-6">
-									<div className="flex w-full bg-white/20 backdrop-blur border border-white/40 rounded-lg p-1">
+									<div
+										className="segmented-toggle grid w-full"
+										style={{
+											gridTemplateColumns: "repeat(5, minmax(0, 1fr))",
+										}}
+									>
 										{[...Array(5)].map((_, i) => (
 											<div
 												key={i}
-												className="flex-1 h-10 bg-white/20 rounded-md animate-pulse mx-1"
+												className="h-full rounded-full bg-white/60 animate-pulse"
 											></div>
 										))}
 									</div>

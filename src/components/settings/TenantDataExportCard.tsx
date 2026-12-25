@@ -4,7 +4,6 @@ import { Download } from "lucide-react";
 import { useState } from "react";
 import { BusyIcon } from "@/components/ui/busy-icon";
 import { Button } from "@/components/ui/button";
-import { CardContent, Card as GlassCard } from "@/components/ui/card";
 import { useStepUp } from "@/contexts/StepUpContext";
 import { useToast } from "@/hooks/use-toast";
 
@@ -71,39 +70,36 @@ export function TenantDataExportCard({
 	};
 
 	return (
-		<GlassCard className="glass-card">
-			<div className="glass-card-cap" />
-			<CardContent className="p-4 sm:p-6 space-y-4">
-				<div className="space-y-2">
-					<p className="text-sm font-medium sidebar-gradient-text">
-						Tenant data export
-					</p>
-					<p className="text-sm text-slate-600">
-						Download a machine-readable JSON copy of this organization&apos;s
-						database rows: contracts, licenses, tickets, users, and other
-						org-scoped records. File attachments are metadata only in this
-						version; binaries are not included. Very large exports may fail; if
-						that happens, contact support.
-					</p>
+		<div className="min-w-0 space-y-4 rounded-xl border border-slate-300/80 bg-white/75 p-4 sm:p-5">
+			<div className="space-y-2">
+				<p className="text-sm font-medium sidebar-gradient-text">
+					Tenant data export
+				</p>
+				<p className="text-sm text-slate-600">
+					Download a machine-readable JSON copy of this organization&apos;s
+					database rows: contracts, licenses, tickets, users, and other
+					org-scoped records. File attachments are metadata only in this
+					version; binaries are not included. Very large exports may fail; if
+					that happens, contact support.
+				</p>
+			</div>
+			{canEdit ? (
+				<div className="flex justify-end">
+					<Button
+						type="button"
+						className="primary-btn px-3 sm:px-4 cursor-pointer"
+						disabled={exporting}
+						onClick={handleExport}
+					>
+						<BusyIcon busy={exporting} icon={Download} />
+						{exporting ? "Exporting…" : "Download export"}
+					</Button>
 				</div>
-				{canEdit ? (
-					<div className="flex justify-end">
-						<Button
-							type="button"
-							className="primary-btn px-3 sm:px-4 cursor-pointer"
-							disabled={exporting}
-							onClick={handleExport}
-						>
-							<BusyIcon busy={exporting} icon={Download} />
-							{exporting ? "Exporting…" : "Download export"}
-						</Button>
-					</div>
-				) : (
-					<p className="text-sm text-slate-500">
-						You need permission to edit organization settings to run an export.
-					</p>
-				)}
-			</CardContent>
-		</GlassCard>
+			) : (
+				<p className="text-sm text-slate-500">
+					You need permission to edit organization settings to run an export.
+				</p>
+			)}
+		</div>
 	);
 }

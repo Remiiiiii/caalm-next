@@ -9,7 +9,7 @@ export default async function SettingsSystemPage() {
 	if (!user) redirect("/sign-in");
 
 	const permissions = await getUserPermissions(user.$id);
-	if (!permissions.includes(PERMISSIONS.SETTINGS.EDIT)) {
+	if (!permissions.includes(PERMISSIONS.PLATFORM.SYSTEM_SETTINGS)) {
 		redirect("/dashboard");
 	}
 

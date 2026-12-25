@@ -4,16 +4,17 @@ import {
 	ArrowLeft,
 	ArrowRight,
 	Briefcase,
+	Check,
 	Copy,
 	Eye,
 	FilePlus,
 	FileSearch,
 	FolderOpen,
 	Info,
-	Trash2,
 	Monitor,
 	PenLine,
 	Save,
+	Trash2,
 	Users,
 } from "lucide-react";
 import { useRouter } from "next/navigation";
@@ -103,7 +104,10 @@ function CreateRoleSkeleton({ label }: { label: string }) {
 					</div>
 					<div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
 						{Array.from({ length: 6 }).map((_, i) => (
-							<Skeleton key={`tpl-sk-${i}`} className="h-28 w-full rounded-xl" />
+							<Skeleton
+								key={`tpl-sk-${i}`}
+								className="h-28 w-full rounded-xl"
+							/>
 						))}
 					</div>
 				</GlassCardSkeleton>
@@ -142,6 +146,7 @@ const CreateRole = ({
 		isClone ? null : "blank",
 	);
 	const [clonedFromName, setClonedFromName] = useState<string | null>(null);
+	const [cloneBannerVisible, setCloneBannerVisible] = useState(false);
 	const [clonedCount, setClonedCount] = useState(0);
 	const [cloneLoading, setCloneLoading] = useState(isClone);
 	const [cloneError, setCloneError] = useState(false);
@@ -354,6 +359,7 @@ const CreateRole = ({
 			);
 			setClonedFromName(source.name);
 			setClonedCount(keys.length);
+			setCloneBannerVisible(true);
 			setFormData({
 				name: cloneRoleName(source.name),
 				description: source.description || "",
@@ -395,21 +401,24 @@ const CreateRole = ({
 	const saveDraft = async () => {
 		try {
 			setSavingDraft(true);
-			const response = await fetch(`/api/admin/roles/drafts${adminQuery(orgId)}`, {
-				method: "POST",
-				headers: {
-					"Content-Type": "application/json",
-					...(orgId?.trim() ? { "x-org-id": orgId.trim() } : {}),
+			const response = await fetch(
+				`/api/admin/roles/drafts${adminQuery(orgId)}`,
+				{
+					method: "POST",
+					headers: {
+						"Content-Type": "application/json",
+						...(orgId?.trim() ? { "x-org-id": orgId.trim() } : {}),
+					},
+					body: JSON.stringify({
+						draftId: currentDraftId,
+						name: formData.name,
+						description: formData.description,
+						permissionKeys: Array.from(selectedPermissions),
+						templateId,
+						cloneFromRoleId: cloneFromRoleId || "",
+					}),
 				},
-				body: JSON.stringify({
-					draftId: currentDraftId,
-					name: formData.name,
-					description: formData.description,
-					permissionKeys: Array.from(selectedPermissions),
-					templateId,
-					cloneFromRoleId: cloneFromRoleId || "",
-				}),
-			});
+			);
 			const data = await response.json();
 			if (!data.success || !data.data?.$id) {
 				throw new Error(data.error || "Could not save this role draft");
@@ -667,7 +676,7 @@ const CreateRole = ({
 	}
 
 	return (
-		<div className="w-full px-4 sm:px-6 lg:px-8 xl:px-12 py-6">
+		<div className="w-full px-4 sm:px-6 lg:px-8 xl:px-12 py-6 pb-28">
 			<Button
 				variant="ghost"
 				size="sm"
@@ -692,22 +701,35 @@ const CreateRole = ({
 				</div>
 			</div>
 
-			{isClone && clonedFromName ? (
-				<div className="mt-4 flex items-start gap-2 rounded-lg border border-blue/30 bg-blue/10 p-3 text-sm text-slate-700">
-					<Copy className="mt-0.5 h-4 w-4 shrink-0 text-navy-blue" aria-hidden />
+			{isClone && clonedFromName && cloneBannerVisible ? (
+				<div className="mt-4 flex flex-wrap items-center gap-2 rounded-lg border border-blue/30 bg-blue/10 p-3 text-sm text-slate-700">
+					<Copy className="h-4 w-4 shrink-0 text-navy-blue" aria-hidden />
 					<p>
-						Cloned from &ldquo;{clonedFromName}&rdquo; with {clonedCount}{" "}
-						{clonedCount === 1 ? "permission" : "permissions"}. Saving creates a
-						new custom role and leaves &ldquo;{clonedFromName}&rdquo; unchanged.
+						Based on <span className="font-semibold">{clonedFromName}</span>{" "}
+						(cloned). {clonedCount}{" "}
+						{clonedCount === 1 ? "permission was" : "permissions were"}{" "}
+						pre-selected below. Saving creates a new custom role and leaves{" "}
+						{clonedFromName} unchanged.
 					</p>
+					<button
+						type="button"
+						className="text-sm font-medium text-navy-blue hover:underline"
+						onClick={() => {
+							setCloneBannerVisible(false);
+							setDirty(true);
+						}}
+					>
+						Clear template
+					</button>
 				</div>
 			) : null}
 
-			{selectedTemplate ? (
+			{selectedTemplate && selectedTemplate.id !== "blank" ? (
 				<div className="mt-4 flex flex-wrap items-center gap-2 rounded-lg border border-blue/30 bg-blue/10 p-3 text-sm text-slate-700">
 					<p>
-						Based on <span className="font-semibold">{selectedTemplate.name}</span>
-						. {selectedTemplate.permissionKeys.length}{" "}
+						Based on{" "}
+						<span className="font-semibold">{selectedTemplate.name}</span>.{" "}
+						{selectedTemplate.permissionKeys.length}{" "}
 						{selectedTemplate.permissionKeys.length === 1
 							? "permission was"
 							: "permissions were"}{" "}
@@ -798,9 +820,7 @@ const CreateRole = ({
 									tabIndex={0}
 									aria-label={`Drafts — ${drafts.length === 0 ? "No drafts saved" : `${drafts.length} draft${drafts.length === 1 ? "" : "s"}`}`}
 									className={cn(
-										"group mb-[18px] flex cursor-pointer items-center gap-3.5 rounded-xl border-[1.5px] border-slate-200 bg-white/80 px-4 py-3.5 transition-[border-color,background-color,box-shadow] duration-200",
-										"hover:border-[#078fab] hover:bg-[#078fab]/[.04] hover:shadow-[0_2px_12px_rgba(7,143,171,0.10)]",
-										"focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#078fab]",
+										"glass-card interactive-glass-card group mb-[18px] flex items-center gap-3.5 px-4 py-3.5",
 									)}
 									onClick={() => {
 										void fetchDrafts();
@@ -890,63 +910,69 @@ const CreateRole = ({
 											"max-h-[32rem] overflow-y-hidden hover:overflow-y-auto focus-within:overflow-y-auto",
 									)}
 								>
-								<div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
-									{ROLE_TEMPLATES.map((template) => {
-										const IconComponent = TEMPLATE_ICONS[template.id];
-										const selected = templateId === template.id;
-										return (
-											<div
-												key={template.id}
-												role="button"
-												tabIndex={0}
-												aria-pressed={selected}
-												aria-label={`${template.name} — ${template.permissionKeys.length} permissions`}
-												className={cn(
-													"group flex flex-col rounded-xl border-[1.5px] border-slate-200 bg-white/80 px-3.5 pb-3 pt-3.5 transition-[border-color,background-color,box-shadow] duration-200",
-													"cursor-pointer hover:border-[#078fab] hover:bg-[#078fab]/[.04] hover:shadow-[0_2px_12px_rgba(7,143,171,0.10)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#078fab]",
-													selected &&
-														"border-[#078fab] bg-[#078fab]/[.04] shadow-[0_2px_12px_rgba(7,143,171,0.10)]",
-												)}
-												onClick={() => requestTemplate(template.id)}
-												onKeyDown={(e) => {
-													if (e.key === "Enter" || e.key === " ") {
-														e.preventDefault();
-														requestTemplate(template.id);
-													}
-												}}
-											>
+									<div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
+										{ROLE_TEMPLATES.map((template) => {
+											const IconComponent = TEMPLATE_ICONS[template.id];
+											const selected = templateId === template.id;
+											return (
 												<div
+													key={template.id}
+													role="button"
+													tabIndex={0}
+													aria-pressed={selected}
+													aria-label={`${template.name} — ${template.permissionKeys.length} permissions`}
 													className={cn(
-														TYPE_SELECT_ICON_TILE,
-														"mb-2.5 h-8 w-8 rounded-lg",
+														"glass-card interactive-glass-card group flex flex-col px-3.5 pb-3 pt-3.5",
+														selected && "border-navy-blue bg-blue/10",
 													)}
+													onClick={() => requestTemplate(template.id)}
+													onKeyDown={(e) => {
+														if (e.key === "Enter" || e.key === " ") {
+															e.preventDefault();
+															requestTemplate(template.id);
+														}
+													}}
 												>
-													<IconComponent
-														className="h-4 w-4 text-navy-blue"
-														aria-hidden
-													/>
-												</div>
-												<h3 className="mb-[5px] text-[13.5px] font-bold leading-tight text-navy-blue">
-													{template.name}
-												</h3>
-												<p className="flex-1 text-[11.5px] leading-normal text-slate-500">
-													{template.description}
-												</p>
-												<div className="mt-2.5 flex items-center justify-between border-t border-slate-100 pt-2">
-													<span className="text-[11px] font-semibold text-slate-400">
-														{template.permissionKeys.length} permissions
-													</span>
-													<span
-														className="flex h-5 w-5 items-center justify-center rounded-[5px] bg-[#078fab]/[.08] text-[#078fab] transition-[transform,background-color] duration-200 group-hover:translate-x-0.5 group-hover:bg-[#078fab]/[.16]"
-														aria-hidden
+													<div className="glass-card-cap" />
+													<div
+														className={cn(
+															TYPE_SELECT_ICON_TILE,
+															"mb-2.5 h-8 w-8 rounded-lg",
+														)}
 													>
-														<ArrowRight className="h-2.5 w-2.5" />
-													</span>
+														<IconComponent
+															className="h-4 w-4 text-navy-blue"
+															aria-hidden
+														/>
+													</div>
+													<h3 className="mb-[5px] text-[13.5px] font-bold leading-tight text-navy-blue">
+														{template.name}
+													</h3>
+													<p className="flex-1 text-[11.5px] leading-normal text-slate-500">
+														{template.description}
+													</p>
+													<div className="mt-2.5 flex items-center justify-between border-t border-slate-100 pt-2">
+														<span className="text-[11px] font-semibold text-slate-400">
+															{template.permissionKeys.length} permissions
+														</span>
+														{selected ? (
+															<span className="caalm-pill border-blue/30 bg-blue/10 text-navy-blue">
+																<Check className="h-3 w-3" aria-hidden />
+																Selected
+															</span>
+														) : (
+															<span
+																className="flex h-5 w-5 items-center justify-center rounded-[5px] bg-blue/10 text-navy-blue"
+																aria-hidden
+															>
+																<ArrowRight className="h-2.5 w-2.5" />
+															</span>
+														)}
+													</div>
 												</div>
-											</div>
-										);
-									})}
-								</div>
+											);
+										})}
+									</div>
 								</div>
 							</div>
 
@@ -965,7 +991,7 @@ const CreateRole = ({
 								<h2 className="h5 sidebar-gradient-text">Permissions</h2>
 								<p className="mt-1 text-sm text-slate-600">
 									Permissions control what actions users assigned to a role can
-									perform within the system. Only toggled items will be granted.
+									perform within the system. Only checked items will be granted.
 								</p>
 							</div>
 							<div className="max-h-[70vh] overflow-y-auto pr-2">
@@ -976,32 +1002,30 @@ const CreateRole = ({
 									disabled={saving}
 								/>
 							</div>
-							<div className="mt-4 flex items-center justify-between gap-3 rounded-[10px] border border-slate-100 bg-slate-50/90 px-3.5 py-3">
-								<div className="min-w-0 flex-1">
-									<p className="text-xs font-bold text-slate-700">
-										{summaryPhrase}
-									</p>
-									<p className="text-[11px] text-slate-400">
-										Create this role to grant the selected permissions.
-									</p>
-								</div>
-								<Button
-									type="button"
-									onClick={() => void handleSave()}
-									disabled={saving || !formData.name.trim()}
-									className="btn-primary shrink-0 gap-1.5"
-								>
-									<PendingActionLabel
-										pending={saving}
-										idleIcon={Save}
-										idleLabel="Create role"
-										pendingLabel="Creating…"
-										iconClassName="h-[13px] w-[13px]"
-									/>
-								</Button>
-							</div>
 						</CardContent>
 					</Card>
+				</div>
+				<div className="sticky-action-bar">
+					<div className="min-w-0 flex-1">
+						<p className="text-xs font-bold text-slate-700">{summaryPhrase}</p>
+						<p className="text-[11px] text-slate-500">
+							Create this role to grant the selected permissions.
+						</p>
+					</div>
+					<Button
+						type="button"
+						onClick={() => void handleSave()}
+						disabled={saving || !formData.name.trim()}
+						className="btn-primary shrink-0 gap-1.5"
+					>
+						<PendingActionLabel
+							pending={saving}
+							idleIcon={Save}
+							idleLabel="Create role"
+							pendingLabel="Creating…"
+							iconClassName="h-[13px] w-[13px]"
+						/>
+					</Button>
 				</div>
 			</PermissionGate>
 

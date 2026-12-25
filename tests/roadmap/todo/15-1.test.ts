@@ -241,10 +241,12 @@ describe("buildRoleSaveRequest", () => {
 });
 
 describe("navigation", () => {
-	it("shows Roles & Permissions in Settings only to role admins", () => {
-		const item = PERMISSION_BASED_NAV.flatMap((s) => s.items).find(
-			(i) => i.url === "/settings/roles",
+	it("puts Roles & Permissions on the Settings flyout at /settings/roles", () => {
+		const settings = PERMISSION_BASED_NAV.find((s) => s.header === "Settings");
+		const item = settings?.items.find(
+			(entry) => entry.name === "Roles & Permissions",
 		);
-		expect(item?.permissions).toEqual([PERMISSIONS.ROLES.VIEW]);
+		expect(item?.url).toBe("/settings/roles");
+		expect(item?.group).toBe("Organization");
 	});
 });

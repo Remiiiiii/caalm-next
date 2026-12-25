@@ -107,9 +107,10 @@ describe("RbacDashboard", () => {
 		render(<RbacDashboard />);
 
 		await screen.findAllByText("Grant Writer");
-		expect(
-			screen.getByRole("link", { name: "compare roles" }),
-		).toHaveAttribute("href", "/dashboard/admin/roles/compare");
+		expect(screen.getByRole("link", { name: "compare roles" })).toHaveAttribute(
+			"href",
+			"/dashboard/admin/roles/compare",
+		);
 		expect(
 			screen.getByRole("heading", { name: "Custom Roles" }),
 		).toBeInTheDocument();
@@ -137,7 +138,7 @@ describe("RbacDashboard", () => {
 		});
 		expect(save).toBeDisabled();
 
-		await userEvent.click(screen.getByRole("button", { name: /contracts/i }));
+		await userEvent.click(screen.getByRole("button", { name: /^contracts/i }));
 		await userEvent.click(await screen.findByLabelText(/edit contracts/i));
 		expect(save).toBeEnabled();
 
@@ -161,7 +162,7 @@ describe("RbacDashboard", () => {
 		await screen.findAllByText("Grant Writer");
 		const rows = screen.getAllByRole("row");
 		await userEvent.click(within(rows[2]!).getByText("Grant Writer"));
-		await userEvent.click(screen.getByRole("button", { name: /contracts/i }));
+		await userEvent.click(screen.getByRole("button", { name: /^contracts/i }));
 		await userEvent.click(await screen.findByLabelText(/edit contracts/i));
 		await userEvent.click(
 			screen.getByRole("button", { name: /save permissions/i }),

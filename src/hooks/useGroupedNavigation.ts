@@ -146,7 +146,6 @@ export function useGroupedNavigation() {
 			"Files",
 			"Team",
 			"Reports & Analytics",
-			"My Roles & Permissions",
 			"Settings",
 		] as const;
 

@@ -16,6 +16,8 @@ export interface NavigationItem {
 	requiresElevated?: boolean; // If true, shows lock icon when permission is missing
 	viewerReadOnly?: boolean; // If true, Viewer role sees this as read-only
 	viewerFullAccess?: boolean; // If true, Viewer gets full read access (for audits)
+	/** Optional Settings flyout group label (You, Organization, Billing, Platform). */
+	group?: string;
 }
 
 export interface NavigationSection {
@@ -28,9 +30,9 @@ export interface NavigationSection {
  * Visibility is driven only by catalog keys (plus implications).
  *
  * Default-role smoke expectations (from seed packs):
- * - Viewer: calendar, own contracts/licenses, audits, docs (read), my access
+ * - Viewer: calendar, own contracts/licenses, audits, docs (read), my settings, my access
  * - Dept Manager: department-scoped contracts/licenses, approvals, team view — not org-wide "All" lists
- * - Org Admin: org settings/billing; not System Settings (platform.system_settings)
+ * - Org Admin: org settings/billing/security; not System Settings (platform.system_settings)
  * - Super Admin: System Settings via platform.system_settings
  */
 export const PERMISSION_BASED_NAV: NavigationSection[] = [
@@ -149,6 +151,18 @@ export const PERMISSION_BASED_NAV: NavigationSection[] = [
 				url: "/funding/obligations/import",
 				permissions: [PERMISSIONS.FUNDING.MANAGE],
 			},
+			{
+				name: "Funds",
+				icon: "/assets/icons/dollar-circle.svg",
+				url: "/settings/funds",
+				permissions: [PERMISSIONS.FUNDING.MANAGE],
+			},
+			{
+				name: "990 worksheet mapping",
+				icon: "/assets/icons/dollar-circle.svg",
+				url: "/settings/form-990",
+				permissions: [PERMISSIONS.FUNDING.MANAGE],
+			},
 		],
 	},
 	{
@@ -248,6 +262,16 @@ export const PERMISSION_BASED_NAV: NavigationSection[] = [
 				icon: "/assets/icons/import-campaign.svg",
 				url: "/campaigns/import",
 				permissions: [PERMISSIONS.GIFTS.CREATE],
+			},
+			{
+				name: "Donation page",
+				icon: "/assets/icons/dollar-circle.svg",
+				url: "/settings/donation-page",
+				permissions: [
+					PERMISSIONS.DONATIONS.CONFIG_VIEW,
+					PERMISSIONS.DONATIONS.CONFIG_EDIT,
+				],
+				viewerReadOnly: true,
 			},
 		],
 	},
@@ -418,26 +442,65 @@ export const PERMISSION_BASED_NAV: NavigationSection[] = [
 		],
 	},
 	{
-		header: "My Roles & Permissions",
-		items: [
-			{
-				name: "View My Access",
-				icon: "/assets/icons/users.svg",
-				url: "/settings/permissions",
-				permissions: [], // Everyone can view their own permissions
-			},
-		],
-	},
-	{
 		header: "Settings",
 		items: [
 			{
 				name: "My Settings",
 				icon: "/assets/icons/settings.svg",
 				url: "/settings",
-				// Platform break-glass only (Super Admin); Org Admin pack excludes PLATFORM keys
-				permissions: [PERMISSIONS.PLATFORM.SYSTEM_SETTINGS],
+				permissions: [], // Every signed-in user can open their own profile
+				group: "You",
+			},
+			{
+				name: "View My Access",
+				icon: "/assets/icons/users.svg",
+				url: "/settings/permissions",
+				permissions: [], // Everyone can view their own permissions
+				group: "You",
+			},
+			{
+				name: "Organization Settings",
+				icon: "/assets/icons/settings.svg",
+				url: "/settings/organization",
+				permissions: [PERMISSIONS.SETTINGS.VIEW, PERMISSIONS.SETTINGS.EDIT],
+				viewerReadOnly: true,
+				group: "Organization",
+			},
+			{
+				name: "Roles & Permissions",
+				icon: "/assets/icons/settings.svg",
+				url: "/settings/roles",
+				permissions: [PERMISSIONS.ROLES.VIEW],
 				requiresElevated: true,
+				group: "Organization",
+			},
+			{
+				name: "Security",
+				icon: "/assets/icons/settings.svg",
+				url: "/settings/security",
+				permissions: [
+					PERMISSIONS.SETTINGS.EDIT,
+					PERMISSIONS.SSO.MANAGE,
+					PERMISSIONS.ACCESS_REVIEWS.MANAGE,
+				],
+				requiresElevated: true,
+				group: "Organization",
+			},
+			{
+				name: "Billing",
+				icon: "/assets/icons/settings.svg",
+				url: "/settings/billing",
+				permissions: [PERMISSIONS.SETTINGS.BILLING],
+				requiresElevated: true,
+				group: "Billing",
+			},
+			{
+				name: "Integrations",
+				icon: "/assets/icons/settings.svg",
+				url: "/settings/billing?tab=integrations",
+				permissions: [PERMISSIONS.SETTINGS.INTEGRATIONS],
+				requiresElevated: true,
+				group: "Billing",
 			},
 			{
 				name: "System Settings",
@@ -446,52 +509,7 @@ export const PERMISSION_BASED_NAV: NavigationSection[] = [
 				// Platform break-glass only (Super Admin); Org Admin pack excludes PLATFORM keys
 				permissions: [PERMISSIONS.PLATFORM.SYSTEM_SETTINGS],
 				requiresElevated: true,
-			},
-			{
-				name: "Organization Settings",
-				icon: "/assets/icons/settings.svg",
-				url: "/settings/organization",
-				permissions: [PERMISSIONS.SETTINGS.VIEW, PERMISSIONS.SETTINGS.EDIT],
-				viewerReadOnly: true,
-			},
-			{
-				name: "Roles & Permissions",
-				icon: "/assets/icons/users.svg",
-				url: "/settings/roles",
-				permissions: [PERMISSIONS.ROLES.VIEW],
-				requiresElevated: true,
-			},
-			{
-				name: "Funds",
-				icon: "/assets/icons/dollar-circle.svg",
-				url: "/settings/funds",
-				permissions: [PERMISSIONS.FUNDING.MANAGE],
-			},
-			{
-				name: "990 worksheet mapping",
-				icon: "/assets/icons/dollar-circle.svg",
-				url: "/settings/form-990",
-				permissions: [PERMISSIONS.FUNDING.MANAGE],
-			},
-			{
-				name: "Donation page",
-				icon: "/assets/icons/dollar-circle.svg",
-				url: "/settings/donation-page",
-				permissions: [
-					PERMISSIONS.DONATIONS.CONFIG_VIEW,
-					PERMISSIONS.DONATIONS.CONFIG_EDIT,
-				],
-				viewerReadOnly: true,
-			},
-			{
-				name: "Billing & Integrations",
-				icon: "/assets/icons/settings.svg",
-				url: "/settings/billing",
-				permissions: [
-					PERMISSIONS.SETTINGS.BILLING,
-					PERMISSIONS.SETTINGS.INTEGRATIONS,
-				],
-				requiresElevated: true,
+				group: "Platform",
 			},
 		],
 	},

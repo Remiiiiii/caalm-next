@@ -220,9 +220,14 @@ export const TabsSkeleton = ({ count = 5 }: { count?: number }) => {
 	const tabs = [1, 2, 3, 4, 5].slice(0, count);
 
 	return (
-		<div className="flex w-full bg-white/20 backdrop-blur border border-white/40 rounded-lg p-1">
+		<div
+			className="segmented-toggle grid w-full"
+			style={{
+				gridTemplateColumns: `repeat(${tabs.length}, minmax(0, 1fr))`,
+			}}
+		>
 			{tabs.map((i) => (
-				<Skeleton key={i} className="flex-1 h-10 rounded-md mx-1" />
+				<Skeleton key={i} className="h-full rounded-full" />
 			))}
 		</div>
 	);

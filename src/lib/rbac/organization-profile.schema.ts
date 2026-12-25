@@ -143,6 +143,7 @@ export const updateOrgSchema = z.object({
 			phone: orgPhoneField.optional(),
 			email: orgEmailField.optional(),
 			managerUserId_source: z.enum(["manual", "scim"]).optional(),
+			require2fa: z.boolean().optional(),
 			/** Org-wide department compliance target % (dashboard widget). */
 			departmentComplianceTarget: z
 				.number()

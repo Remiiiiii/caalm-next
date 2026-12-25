@@ -585,6 +585,12 @@ export default function BillingIntegrationsPage() {
 	}
 
 	const defaultTab = canBilling ? "billing" : "integrations";
+	const activeTab = tab || defaultTab;
+	const pageTitle = activeTab === "integrations" ? "Integrations" : "Billing";
+	const pageHint =
+		activeTab === "integrations"
+			? "Connect mail, calendar, and other apps"
+			: "Manage your subscription, usage, and payment methods";
 
 	return (
 		<div
@@ -594,20 +600,18 @@ export default function BillingIntegrationsPage() {
 			<div className="mb-6 flex items-center gap-4 justify-start self-start w-full">
 				<div>
 					<h1
-						aria-label="Billing & Integrations"
+						aria-label={pageTitle}
 						className="h1 capitalize sidebar-gradient-text"
 					>
-						Billing & Integrations
+						{pageTitle}
 					</h1>
 
-					<p className="mt-1 text-sm text-slate-600">
-						Manage your subscription, usage, and connected apps
-					</p>
+					<p className="mt-1 text-sm text-slate-600">{pageHint}</p>
 				</div>
 			</div>
 
 			<Tabs
-				value={tab || defaultTab}
+				value={activeTab}
 				onValueChange={(value) => {
 					setTab(value);
 
