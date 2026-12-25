@@ -35,7 +35,7 @@ export default function AssistantSegmentedTabs({
 						value === tab.id
 							? "bg-white text-slate-700 shadow-sm"
 							: "text-slate-600 hover:text-slate-700",
-						"focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0f5384]/40",
+						"focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-navy-blue/40",
 					)}
 				>
 					{tab.label}

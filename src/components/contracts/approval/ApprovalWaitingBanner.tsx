@@ -101,7 +101,7 @@ export default function ApprovalWaitingBanner({
 			role="status"
 		>
 			<p className="flex items-center gap-2 text-sm font-semibold text-slate-700">
-				<Clock3 className="h-4 w-4 shrink-0 text-[#0f5384]" aria-hidden />
+				<Clock3 className="h-4 w-4 shrink-0 text-navy-blue" aria-hidden />
 				{copy.title}
 			</p>
 			<p className="mt-1 ml-6 text-xs leading-relaxed text-slate-600">

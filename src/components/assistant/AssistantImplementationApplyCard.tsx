@@ -21,7 +21,7 @@ export default function AssistantImplementationApplyCard({
 	return (
 		<div className="mt-3 overflow-hidden rounded-xl border border-slate-200/80 bg-white/80">
 			<div className="border-b border-slate-200/80 px-3 py-2">
-				<p className="text-sm font-semibold text-[#0f5384]">
+				<p className="text-sm font-semibold text-navy-blue">
 					Start corrective action (Open → In progress)
 				</p>
 			</div>
@@ -52,7 +52,7 @@ export default function AssistantImplementationApplyCard({
 				</button>
 				<button
 					type="button"
-					className="inline-flex cursor-pointer items-center gap-1.5 text-xs font-semibold text-[#0f5384] hover:underline disabled:cursor-not-allowed disabled:opacity-50"
+					className="inline-flex cursor-pointer items-center gap-1.5 text-xs font-semibold text-navy-blue hover:underline disabled:cursor-not-allowed disabled:opacity-50"
 					disabled={busy}
 					onClick={onApply}
 				>

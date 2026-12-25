@@ -27,7 +27,7 @@ function statusPillClass(status: string): string {
 			return "bg-green/10 text-green border-green/20";
 		case "trialing":
 		case "pilot":
-			return "bg-blue/10 text-[#0f5384] border-blue/20";
+			return "bg-blue/10 text-navy-blue border-blue/20";
 		case "past_due":
 			return "bg-orange/10 text-orange border-orange/20";
 		case "canceled":

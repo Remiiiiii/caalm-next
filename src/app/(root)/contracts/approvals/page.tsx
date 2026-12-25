@@ -24,7 +24,7 @@ export default async function ContractsApprovalsPage() {
 	let contractDocuments: UIFileDoc[] = [];
 
 	try {
-		const { databases, tablesDB } = await createAdminClient();
+		const { tablesDB } = await createAdminClient();
 		const contractsResult = await tablesDB.listRows({
 			databaseId: appwriteConfig.databaseId!,
 			tableId: appwriteConfig.contractsCollectionId!,
@@ -48,10 +48,10 @@ export default async function ContractsApprovalsPage() {
 				const fileId = contract.fileId as string | undefined;
 				if (fileId && isValidDocumentId(fileId)) {
 					try {
-						fileData = (await databases.getDocument({
+						fileData = (await tablesDB.getRow({
 							databaseId: appwriteConfig.databaseId!,
-							collectionId: appwriteConfig.filesCollectionId!,
-							documentId: fileId,
+							tableId: appwriteConfig.filesCollectionId!,
+							rowId: fileId,
 						})) as unknown as Record<string, unknown>;
 					} catch {
 						fileData = null;

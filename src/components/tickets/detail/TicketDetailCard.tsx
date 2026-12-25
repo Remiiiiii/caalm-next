@@ -96,7 +96,7 @@ export function TicketDetailCard({
 								href={ticket.githubIssueUrl}
 								target="_blank"
 								rel="noreferrer"
-								className="inline-flex items-center gap-1 font-medium text-[#078FAB] hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0f5384]/40"
+								className="inline-flex items-center gap-1 font-medium text-[#078FAB] hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-navy-blue/40"
 							>
 								#{ticket.githubIssueNumber} synced
 								<ExternalLink className="h-3 w-3" aria-hidden />
@@ -163,7 +163,7 @@ export function TicketDetailCard({
 						<Link
 							href={ticket.problemPageUrl}
 							target="_blank"
-							className="break-all text-[#0f5384] hover:underline"
+							className="break-all text-navy-blue hover:underline"
 						>
 							{ticket.problemPageUrl}
 						</Link>

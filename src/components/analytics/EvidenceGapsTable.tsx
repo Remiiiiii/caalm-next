@@ -150,7 +150,7 @@ export function EvidenceGapsTable({
 										{row.moduleLink ? (
 											<Link
 												href={row.moduleLink}
-												className="inline-flex items-center text-xs text-[#0f5384] hover:underline cursor-pointer"
+												className="inline-flex items-center text-xs text-navy-blue hover:underline cursor-pointer"
 											>
 												View
 												<ArrowRight className="h-3 w-3 ml-1" />

@@ -4,6 +4,7 @@
  */
 
 import { isITPlaceholderNavUrl } from "@/lib/it/placeholder-routes";
+import { permissionSatisfied } from "@/lib/rbac/permission-implications";
 import type { PermissionKey } from "./permissions";
 import { PERMISSIONS } from "./permissions";
 
@@ -60,7 +61,8 @@ export type ITNavIconKey =
 	| "eye"
 	| "newspaper"
 	| "circlePlus"
-	| "inbox";
+	| "inbox"
+	| "messageSquareWarning";
 
 export interface ITSidebarItem {
 	name: string;
@@ -131,6 +133,12 @@ export const IT_NAVIGATION: ITSidebarSection[] = [
 				icon: "history",
 				url: "/dashboard/it/issuehistory",
 				permission: PERMISSIONS.TICKETS.VIEW,
+			},
+			{
+				name: "Ask CAALM feedback",
+				icon: "messageSquareWarning",
+				url: "/dashboard/it/assistant-feedback",
+				permission: PERMISSIONS.AUDIT.VIEW,
 			},
 		],
 	},
@@ -307,6 +315,12 @@ export const IT_NAVIGATION: ITSidebarSection[] = [
 				permission: PERMISSIONS.IT.VIEW_ROADMAP,
 			},
 			{
+				name: "Todo Roadmap",
+				icon: "clipboardCheck",
+				url: "/dashboard/it/development/todo-roadmap",
+				permission: PERMISSIONS.IT.VIEW_ROADMAP,
+			},
+			{
 				name: "PR log - (Cursor Cloud Agent)",
 				icon: "gitPullRequest",
 				url: "/dashboard/it/development/pr-log",
@@ -442,7 +456,7 @@ export const IT_NAVIGATION: ITSidebarSection[] = [
 				name: "Roles",
 				icon: "userCog",
 				url: "/dashboard/it/team/roles",
-				permission: PERMISSIONS.USERS.ASSIGN_ROLES,
+				permission: PERMISSIONS.ROLES.VIEW,
 			},
 			{
 				name: "Departments",
@@ -543,7 +557,7 @@ export function filterITNavigationByPermissions(
 						return false;
 					}
 					if (!item.permission) return true;
-					return userPermissions.includes(item.permission);
+					return permissionSatisfied(userPermissions, item.permission);
 				})
 				.map((item) => {
 					if (!item.subItems) return item;
@@ -554,7 +568,7 @@ export function filterITNavigationByPermissions(
 								return false;
 							}
 							if (!subItem.permission) return true;
-							return userPermissions.includes(subItem.permission);
+							return permissionSatisfied(userPermissions, subItem.permission);
 						}),
 					};
 				}),

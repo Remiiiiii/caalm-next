@@ -31,7 +31,7 @@ export function ChartToneSwitch({
 			className={cn(
 				"relative inline-flex h-8 w-16 shrink-0 cursor-pointer items-center rounded-full",
 				"border border-slate-200 bg-[#e8eaed] p-1",
-				"focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0f5384]/40",
+				"focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-navy-blue/40",
 				className,
 			)}
 		>

@@ -37,7 +37,7 @@ export default function AssistantMessageActions({
 	};
 
 	const iconBtn =
-		"h-7 w-7 cursor-pointer rounded-md text-slate-400 transition-colors duration-200 hover:bg-slate-100 hover:text-slate-600 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0f5384]/40";
+		"h-7 w-7 cursor-pointer rounded-md text-slate-400 transition-colors duration-200 hover:bg-slate-100 hover:text-slate-600 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-navy-blue/40";
 
 	return (
 		<div className="mt-3 border-t border-slate-200/80 pt-2.5">
@@ -74,7 +74,7 @@ export default function AssistantMessageActions({
 						type="button"
 						variant="ghost"
 						size="icon"
-						className={cn(iconBtn, rating === "up" && "text-[#0f5384]")}
+						className={cn(iconBtn, rating === "up" && "text-navy-blue")}
 						aria-label="Thumbs up"
 						aria-pressed={rating === "up"}
 						onClick={() => {
@@ -108,7 +108,7 @@ export default function AssistantMessageActions({
 				<button
 					type="button"
 					onClick={() => onLeaveFeedback(messageId)}
-					className="mt-2 cursor-pointer text-xs font-medium text-slate-500 underline-offset-2 transition-colors duration-200 hover:text-[#0f5384] hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0f5384]/40"
+					className="mt-2 cursor-pointer text-xs font-medium text-slate-500 underline-offset-2 transition-colors duration-200 hover:text-navy-blue hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-navy-blue/40"
 				>
 					Leave feedback
 				</button>

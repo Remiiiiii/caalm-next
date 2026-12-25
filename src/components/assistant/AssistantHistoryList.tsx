@@ -44,7 +44,7 @@ function GroupHeader({ label }: { label: string }) {
 	return (
 		<div className="flex items-center gap-3 px-1">
 			<div className="h-px flex-1 bg-slate-300" aria-hidden />
-			<span className="shrink-0 text-[11px] font-semibold uppercase tracking-wide text-[#0f5384]">
+			<span className="shrink-0 text-[11px] font-semibold uppercase tracking-wide text-navy-blue">
 				{label}
 			</span>
 			<div className="h-px flex-1 bg-slate-300" aria-hidden />
@@ -70,7 +70,7 @@ function HistoryRow({
 				className={cn(
 					"group flex w-full cursor-pointer items-start gap-3 rounded-lg border border-transparent px-2 py-2.5 text-left transition-[background-color,box-shadow,border-color] duration-150",
 					"hover:border-blue-300 hover:bg-[#078fab]/[.04] hover:shadow-[0_2px_10px_rgba(7,143,171,0.10)]",
-					"focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0f5384]/40",
+					"focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-navy-blue/40",
 					isActive && "bg-[#078fab]/[.06]",
 				)}
 			>
@@ -219,7 +219,7 @@ export default function AssistantHistoryList({
 									}
 									className={cn(
 										"mt-1 flex w-full cursor-pointer items-center justify-center gap-2 rounded-md border-[0.25px] border-slate-300 bg-white px-3 py-2 text-sm text-slate-700 transition-colors duration-200",
-										"hover:bg-slate-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0f5384]/40",
+										"hover:bg-slate-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-navy-blue/40",
 										"disabled:pointer-events-none disabled:opacity-60",
 									)}
 								>

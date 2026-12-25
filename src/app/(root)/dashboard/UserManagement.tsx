@@ -44,6 +44,7 @@ import {
 	type UserActionKind,
 	UserManagementActionDialogs,
 } from "@/components/users/UserManagementActionDialogs";
+import { EffectivePermissionsDialog } from "@/components/users/EffectivePermissionsDialog";
 import { UserManagementRowActions } from "@/components/users/UserManagementRowActions";
 import {
 	UserManagementBulkBar,
@@ -71,6 +72,7 @@ import { useRealtime } from "@/hooks/useRealtime";
 import { type UserManagementUser, useUsers } from "@/hooks/useUsers";
 import { appwriteConfig } from "@/lib/appwrite/config";
 import { isSameUserIdentity } from "@/lib/impersonation/policy";
+import { permissionSatisfied } from "@/lib/rbac/permission-implications";
 import {
 	formatUserDateTimeLabel,
 	hasAssignedRole,
@@ -130,6 +132,9 @@ const UserManagement = () => {
 		permissions.includes(PERMISSIONS.USERS.ASSIGN_ROLES) && !readOnly;
 	const canImpersonate =
 		permissions.includes(PERMISSIONS.USERS.IMPERSONATE) && !isImpersonating;
+	const canViewRoles = permissionSatisfied(permissions, PERMISSIONS.ROLES.VIEW);
+	const [permissionsUser, setPermissionsUser] =
+		useState<UserManagementUser | null>(null);
 
 	const [searchTerm, setSearchTerm] = useState("");
 	const [selectedRoles, setSelectedRoles] = useState<string[]>([]);
@@ -533,7 +538,7 @@ const UserManagement = () => {
 					<ChevronsUpDown
 						className={cn(
 							"ml-1.5 h-3.5 w-3.5",
-							isActive ? "text-[#0f5384] opacity-100" : "opacity-40",
+							isActive ? "text-navy-blue opacity-100" : "opacity-40",
 						)}
 					/>
 				</Button>
@@ -790,7 +795,7 @@ const UserManagement = () => {
 											className={cn(
 												DATA_TABLE_BODY_ROW_BASE,
 												selectedIds.has(user.$id) &&
-													"bg-blue/10 [&>td:first-child]:relative [&>td:first-child]:before:absolute [&>td:first-child]:before:inset-y-0 [&>td:first-child]:before:left-0 [&>td:first-child]:before:w-0.5 [&>td:first-child]:before:bg-[#0f5384]",
+													"bg-blue/10 [&>td:first-child]:relative [&>td:first-child]:before:absolute [&>td:first-child]:before:inset-y-0 [&>td:first-child]:before:left-0 [&>td:first-child]:before:w-0.5 [&>td:first-child]:before:bg-navy-blue",
 											)}
 										>
 											{canSelectUsers ? (
@@ -904,6 +909,9 @@ const UserManagement = () => {
 														canAssignRoles={canAssignRoles}
 														canImpersonate={canImpersonate}
 														onAction={openAction}
+														onViewPermissions={
+															canViewRoles ? setPermissionsUser : undefined
+														}
 													/>
 												</div>
 											</TableCell>
@@ -944,6 +952,15 @@ const UserManagement = () => {
 				</Card>
 			)}
 
+			<EffectivePermissionsDialog
+				open={permissionsUser !== null}
+				onOpenChange={(open) => {
+					if (!open) setPermissionsUser(null);
+				}}
+				userId={permissionsUser?.$id ?? null}
+				userName={permissionsUser?.fullName || "This person"}
+				orgId={orgId}
+			/>
 			<UserManagementActionDialogs
 				user={actionUser}
 				action={actionKind}

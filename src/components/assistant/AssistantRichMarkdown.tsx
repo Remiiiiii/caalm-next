@@ -88,7 +88,7 @@ function PasteableQuoteBlock({ text }: { text: string }) {
 			<div className="flex justify-end">
 				<button
 					type="button"
-					className="inline-flex cursor-pointer items-center gap-1.5 rounded-md px-1.5 py-1 text-xs font-medium text-[#0f5384] hover:bg-[#0f5384]/5"
+					className="inline-flex cursor-pointer items-center gap-1.5 rounded-md px-1.5 py-1 text-xs font-medium text-navy-blue hover:bg-navy-blue/5"
 					aria-label="Copy response"
 					onClick={() => {
 						void navigator.clipboard.writeText(copyValue);
@@ -176,7 +176,7 @@ export default function AssistantRichMarkdown({
 											? onOpenHref(soleLink.href)
 											: window.open(soleLink.href, "_self")
 									}
-									className="inline-flex cursor-pointer items-center gap-1.5 rounded-lg border border-[#0f5384]/20 bg-[#0f5384]/5 px-3 py-1.5 text-xs font-semibold text-[#0f5384] transition-colors hover:bg-[#0f5384]/10"
+									className="inline-flex cursor-pointer items-center gap-1.5 rounded-lg border border-navy-blue/20 bg-navy-blue/5 px-3 py-1.5 text-xs font-semibold text-navy-blue transition-colors hover:bg-navy-blue/10"
 								>
 									{soleLink.label}
 									<ExternalLink className="h-3.5 w-3.5 shrink-0" aria-hidden />

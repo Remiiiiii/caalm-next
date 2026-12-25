@@ -1,5 +1,6 @@
 import { GoogleGenerativeAI } from "@google/generative-ai";
 import { parsePdfText } from "@/lib/files/parse-pdf";
+import { recordThirdPartyUsage } from "@/lib/metering/third-party-usage.server";
 import {
 	EXTRACTABLE_LICENSE_FIELDS,
 	LICENSE_EXTRACTION_METHOD,
@@ -45,11 +46,21 @@ function isRetryableGeminiError(error: unknown): boolean {
 	return /503|429|unavailable|rate limit|overloaded/i.test(message);
 }
 
-async function generateJsonWithRetry(prompt: string): Promise<string> {
+async function generateJsonWithRetry(
+	prompt: string,
+	orgId?: string,
+): Promise<string> {
 	let lastError: unknown;
 	for (let attempt = 1; attempt <= GEMINI_RETRY_ATTEMPTS; attempt++) {
 		try {
 			const result = await extractionModel.generateContent(prompt);
+			if (result.response.usageMetadata?.totalTokenCount) {
+				void recordThirdPartyUsage(
+					orgId || "default_organization",
+					"google_gemini",
+					result.response.usageMetadata.totalTokenCount,
+				);
+			}
 			return result.response.text() ?? "{}";
 		} catch (error) {
 			lastError = error;
@@ -134,6 +145,7 @@ Rules:
 - issuingAuthority: the government agency or issuer (not the licensee organization).
 - autoRenew: true/false only when clearly stated.
 - Put narrative license scope into "description"; put inspection notes into "notes".
+- aiSummary: a short 1-2 sentence plain-English summary of what this license/permit is and its key terms (issuer, holder, scope, expiry), written so someone reading a notification with no other context understands it at a glance.
 
 DOCUMENT TEXT:
 ${documentText.slice(0, 28000)}${documentText.length > 28000 ? "\n... (truncated)" : ""}`;
@@ -175,8 +187,14 @@ export async function extractLicenseFromDocument(options: {
 	buffer: Buffer;
 	fileName: string;
 	fileType?: string;
+	orgId?: string;
 }): Promise<LicenseDocumentExtractionResult> {
-	const { buffer, fileName, fileType = "application/octet-stream" } = options;
+	const {
+		buffer,
+		fileName,
+		fileType = "application/octet-stream",
+		orgId,
+	} = options;
 
 	const text = await extractTextFromBuffer(buffer, fileType, fileName);
 	const textLength = text.length;
@@ -211,7 +229,7 @@ export async function extractLicenseFromDocument(options: {
 	const prompt = buildExtractionPrompt(text);
 
 	try {
-		const raw = await generateJsonWithRetry(prompt);
+		const raw = await generateJsonWithRetry(prompt, orgId);
 		const geminiParsed = parseLicenseExtractionJson(raw);
 		const merged = mergeLicenseExtractions(kvFields, geminiParsed);
 		return toApiPayload(merged, {

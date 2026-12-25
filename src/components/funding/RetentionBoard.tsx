@@ -193,7 +193,7 @@ export function RetentionBoard({
 				</span>
 				<button
 					type="button"
-					className="inline-flex cursor-pointer items-center gap-1 rounded-md px-1.5 py-0.5 font-medium text-slate-700 transition-colors duration-200 hover:bg-white hover:text-[#0f5384] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0f5384]/40"
+					className="inline-flex cursor-pointer items-center gap-1 rounded-md px-1.5 py-0.5 font-medium text-slate-700 transition-colors duration-200 hover:bg-white hover:text-navy-blue focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-navy-blue/40"
 					onClick={() =>
 						setSortDir((prev) => (prev === "desc" ? "asc" : "desc"))
 					}
@@ -239,9 +239,9 @@ export function RetentionBoard({
 									className={cn(
 										"flex w-full cursor-pointer items-start justify-between gap-4 border-l-4 px-4 py-4 text-left transition-all duration-200 sm:px-6",
 										"hover:bg-blue-50",
-										"focus-visible:ring-2 focus-visible:ring-[#0f5384]/40",
+										"focus-visible:ring-2 focus-visible:ring-navy-blue/40",
 										selected
-											? "border-l-[#0f5384] bg-blue-50"
+											? "border-l-navy-blue bg-blue-50"
 											: "border-l-transparent",
 										expired && "opacity-50",
 									)}

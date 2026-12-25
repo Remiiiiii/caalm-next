@@ -2,6 +2,7 @@
 
 import { ImagePlus, Trash2, Upload } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
+import { PendingActionLabel } from "@/components/ui/busy-icon";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
 import { useStepUp } from "@/contexts/StepUpContext";
@@ -185,8 +186,12 @@ export function OrganizationLogoUploader({
 								disabled={uploading}
 								onClick={() => fileInputRef.current?.click()}
 							>
-								<Upload className="h-4 w-4" />
-								{logoUrl ? "Replace logo" : "Upload logo"}
+								<PendingActionLabel
+									pending={uploading}
+									idleIcon={Upload}
+									idleLabel={logoUrl ? "Replace logo" : "Upload logo"}
+									pendingLabel={logoUrl ? "Replacing…" : "Uploading…"}
+								/>
 							</Button>
 							{logoUrl ? (
 								<Button
@@ -195,8 +200,12 @@ export function OrganizationLogoUploader({
 									disabled={uploading}
 									onClick={handleRemove}
 								>
-									<Trash2 className="h-4 w-4" />
-									Remove
+									<PendingActionLabel
+										pending={uploading}
+										idleIcon={Trash2}
+										idleLabel="Remove"
+										pendingLabel="Removing…"
+									/>
 								</Button>
 							) : null}
 						</div>

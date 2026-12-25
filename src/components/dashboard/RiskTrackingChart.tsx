@@ -208,13 +208,13 @@ export function RiskTrackingChart({
 						aria-expanded={expanded}
 						aria-controls="risk-tracking-panel"
 						onClick={() => setExpanded((open) => !open)}
-						className="flex cursor-pointer items-center gap-2 justify-self-start rounded-md text-left outline-none transition-all duration-200 focus-visible:ring-2 focus-visible:ring-[#0f5384]/40"
+						className="flex cursor-pointer items-center gap-2 justify-self-start rounded-md text-left outline-none transition-all duration-200 focus-visible:ring-2 focus-visible:ring-navy-blue/40"
 					>
 						<p className="text-[11px] font-bold tracking-[0.08em] uppercase text-slate-700">
 							{title}
 						</p>
 						<ChevronDown
-							className={`h-4 w-4 shrink-0 text-[#0f5384] transition-transform duration-200 ${
+							className={`h-4 w-4 shrink-0 text-navy-blue transition-transform duration-200 ${
 								expanded ? "" : "-rotate-90"
 							}`}
 							aria-hidden

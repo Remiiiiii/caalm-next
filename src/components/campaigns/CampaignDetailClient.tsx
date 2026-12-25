@@ -4,7 +4,7 @@ import { Check, Loader2 } from "lucide-react";
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { formatCampaignRoi } from "@/lib/development";
+import { formatCampaignRoi } from "@/lib/development/metrics";
 
 type Props = {
 	campaignId: string;
@@ -114,7 +114,7 @@ export function CampaignDetailClient({
 							) : (
 								<Check className="h-4 w-4" />
 							)}
-							Save cost
+							{saving ? "Saving…" : "Save cost"}
 						</Button>
 					</div>
 				</div>

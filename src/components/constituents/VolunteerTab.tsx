@@ -2,7 +2,7 @@
 
 import { Download, FileText, Save } from "lucide-react";
 import { useCallback, useEffect, useState } from "react";
-import { BusyIcon } from "@/components/ui/busy-icon";
+import { BusyIcon, PendingActionLabel } from "@/components/ui/busy-icon";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -188,8 +188,12 @@ export function VolunteerTab({
 						disabled={saving}
 						onClick={() => void save()}
 					>
-						<Save className="h-4 w-4" />
-						Save volunteer profile
+						<PendingActionLabel
+							pending={saving}
+							idleIcon={Save}
+							idleLabel="Save volunteer profile"
+							pendingLabel="Saving…"
+						/>
 					</Button>
 				</div>
 			) : null}

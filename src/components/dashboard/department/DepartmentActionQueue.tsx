@@ -24,15 +24,15 @@ const PRIORITY_STYLES: Record<DepartmentActionPriority, string> = {
 function ActionIcon({ type }: { type: DepartmentActionItem["type"] }) {
 	switch (type) {
 		case "approval":
-			return <Calendar className="h-4 w-4 text-[#0f5384]" />;
+			return <Calendar className="h-4 w-4 text-navy-blue" />;
 		case "contract_expiry":
 			return <AlertTriangle className="h-4 w-4 text-orange" />;
 		case "contract_review":
-			return <ClipboardList className="h-4 w-4 text-[#0f5384]" />;
+			return <ClipboardList className="h-4 w-4 text-navy-blue" />;
 		case "license":
 			return <CircleAlert className="h-4 w-4 text-orange" />;
 		default:
-			return <FileText className="h-4 w-4 text-[#0f5384]" />;
+			return <FileText className="h-4 w-4 text-navy-blue" />;
 	}
 }
 
@@ -80,7 +80,7 @@ export function DepartmentActionQueue({
 						</p>
 						<Link
 							href="/contracts/approvals"
-							className="text-sm text-[#0f5384] hover:underline mt-3 cursor-pointer"
+							className="text-sm text-navy-blue hover:underline mt-3 cursor-pointer"
 						>
 							Open approvals
 						</Link>
@@ -91,7 +91,7 @@ export function DepartmentActionQueue({
 							<li key={item.id}>
 								<Link
 									href={item.href}
-									className="flex items-start gap-3 rounded-lg border border-slate-200 bg-white/70 px-3 py-3 hover:bg-blue-50 hover:border-blue-300 transition-all duration-200 cursor-pointer focus-visible:ring-2 focus-visible:ring-[#0f5384]/40"
+									className="flex items-start gap-3 rounded-lg border border-slate-200 bg-white/70 px-3 py-3 hover:bg-blue-50 hover:border-blue-300 transition-all duration-200 cursor-pointer focus-visible:ring-2 focus-visible:ring-navy-blue/40"
 								>
 									<span className="mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-slate-50">
 										<ActionIcon type={item.type} />

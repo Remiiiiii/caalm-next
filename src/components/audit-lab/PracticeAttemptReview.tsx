@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { PendingActionLabel } from "@/components/ui/busy-icon";
 import { Button } from "@/components/ui/button";
 import { useToast } from "@/hooks/use-toast";
 import { redactPii } from "@/lib/audit-lab/voice/pii";
@@ -134,7 +135,11 @@ export function PracticeAttemptReview({
 							disabled={busy}
 							onClick={() => void deleteRecording()}
 						>
-							Delete recording
+							<PendingActionLabel
+								pending={busy}
+								idleLabel="Delete recording"
+								pendingLabel="Deleting…"
+							/>
 						</Button>
 					) : null}
 				</div>

@@ -9,7 +9,7 @@ import { cn } from "@/lib/utils";
 
 const STATUS_CLASS: Record<TicketStatus, string> = {
 	OPEN: "bg-blue/10 text-blue border-blue/20",
-	ASSIGNED: "bg-blue/10 text-[#0f5384] border-blue/20",
+	ASSIGNED: "bg-blue/10 text-navy-blue border-blue/20",
 	IN_PROGRESS: "bg-orange/10 text-orange border-orange/20",
 	PR_OPEN: "bg-green/10 text-green border-green/20",
 	IN_REVIEW: "bg-green/10 text-green border-green/20",

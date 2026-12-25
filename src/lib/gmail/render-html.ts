@@ -14,7 +14,8 @@ export function wrapEmailHtmlDocument(html: string): string {
 <meta name="viewport" content="width=device-width, initial-scale=1" />
 <base target="_blank" rel="noopener noreferrer" />
 <style>
-  html, body { margin: 0; padding: 0; background: #fff; }
+  html, body { margin: 0; padding: 0; background: transparent; }
+  body { padding: 2px 0; }
   img, table { max-width: 100% !important; }
   img { height: auto !important; }
   a { word-break: break-word; }

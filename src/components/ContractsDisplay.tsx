@@ -28,6 +28,7 @@ import {
 	type FilesViewType,
 } from "@/components/FilesViewToggle";
 import { LoadError } from "@/components/LoadError";
+import { PendingActionLabel } from "@/components/ui/busy-icon";
 import { Button } from "@/components/ui/button";
 import {
 	CaalmDataTable,
@@ -359,9 +360,11 @@ const ContractCard = React.memo(
 			[contract, onViewDocument],
 		);
 
+		const [savingPursuit, setSavingPursuit] = useState(false);
 		const handleSavePursuit = useCallback(
 			async (e: React.MouseEvent) => {
 				e.stopPropagation();
+				setSavingPursuit(true);
 				try {
 					await saveAsPursuit(contract);
 				} catch (err) {
@@ -369,6 +372,8 @@ const ContractCard = React.memo(
 					window.alert(
 						err instanceof Error ? err.message : "Could not save as pursuit",
 					);
+				} finally {
+					setSavingPursuit(false);
 				}
 			},
 			[contract],
@@ -435,7 +440,7 @@ const ContractCard = React.memo(
 					{/* Title */}
 					<div className="min-w-0">
 						<h3
-							className="text-sm font-bold text-[#0f5384] leading-snug line-clamp-2"
+							className="text-sm font-bold text-navy-blue leading-snug line-clamp-2"
 							title={contract.title || ""}
 						>
 							{contract.title}
@@ -468,7 +473,7 @@ const ContractCard = React.memo(
 							<button
 								type="button"
 								onClick={handleViewDetails}
-								className="inline-flex items-center gap-1.5 text-xs font-medium text-[#078fab] hover:text-[#0f5384] transition-colors cursor-pointer"
+								className="inline-flex items-center gap-1.5 text-xs font-medium text-[#078fab] hover:text-navy-blue transition-colors cursor-pointer"
 							>
 								View details
 							</button>
@@ -482,7 +487,7 @@ const ContractCard = React.memo(
 										target="_blank"
 										rel="noopener noreferrer"
 										onClick={(e) => e.stopPropagation()}
-										className="inline-flex items-center gap-1 text-xs font-medium text-[#078fab] hover:text-[#0f5384] transition-colors"
+										className="inline-flex items-center gap-1 text-xs font-medium text-[#078fab] hover:text-navy-blue transition-colors"
 									>
 										SAM.gov
 										<ExternalLink className="h-3 w-3 shrink-0" aria-hidden />
@@ -494,9 +499,15 @@ const ContractCard = React.memo(
 							size="sm"
 							className="btn-primary px-3 shrink-0 gap-1.5"
 							onClick={handleSavePursuit}
+							disabled={savingPursuit}
 						>
-							<Save className="h-3.5 w-3.5" aria-hidden />
-							Save as pursuit
+							<PendingActionLabel
+								pending={savingPursuit}
+								idleIcon={Save}
+								idleLabel="Save as pursuit"
+								pendingLabel="Saving…"
+								iconClassName="h-3.5 w-3.5"
+							/>
 						</Button>
 					</div>
 				</CardContent>
@@ -887,7 +898,7 @@ export default function ContractsDisplay() {
 					<CardHeader className="pb-3 pt-6 px-4 sm:px-6">
 						<div className="flex items-center justify-between gap-3">
 							<CardTitle className="flex items-center gap-2 text-xl font-semibold sidebar-gradient-text">
-								<Search className="h-5 w-5 text-[#0f5384]" />
+								<Search className="h-5 w-5 text-navy-blue" />
 								Search contracts
 							</CardTitle>
 							{activeFilterChips.length > 0 && (
@@ -1228,7 +1239,7 @@ export default function ContractsDisplay() {
 					<div className="flex pt-2 pb-1 gap-3 justify-between flex-wrap items-center">
 						<div className="flex items-center gap-3 flex-wrap min-w-0">
 							<p
-								className="text-sm font-semibold text-[#0f5384]"
+								className="text-sm font-semibold text-navy-blue"
 								aria-live="polite"
 							>
 								{totalRecords.toLocaleString()} contracts found
@@ -1271,7 +1282,7 @@ export default function ContractsDisplay() {
 												<p
 													className={cn(
 														"text-sm font-medium",
-														active ? "text-[#0f5384]" : "text-slate-700",
+														active ? "text-navy-blue" : "text-slate-700",
 													)}
 												>
 													{field.label}
@@ -1286,9 +1297,9 @@ export default function ContractsDisplay() {
 														}
 														className={cn(
 															"inline-flex h-7 w-7 cursor-pointer items-center justify-center rounded-md transition-colors duration-200",
-															"focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0f5384]/40",
+															"focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-navy-blue/40",
 															active && sortDirection === "asc"
-																? "bg-white text-[#0f5384] shadow-sm"
+																? "bg-white text-navy-blue shadow-sm"
 																: "text-slate-400 hover:text-slate-700",
 														)}
 													>
@@ -1309,9 +1320,9 @@ export default function ContractsDisplay() {
 														}
 														className={cn(
 															"inline-flex h-7 w-7 cursor-pointer items-center justify-center rounded-md transition-colors duration-200",
-															"focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0f5384]/40",
+															"focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-navy-blue/40",
 															active && sortDirection === "desc"
-																? "bg-white text-[#0f5384] shadow-sm"
+																? "bg-white text-navy-blue shadow-sm"
 																: "text-slate-400 hover:text-slate-700",
 														)}
 													>

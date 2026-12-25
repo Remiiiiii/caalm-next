@@ -15,7 +15,7 @@ interface StatCardIconProps {
 }
 
 const TONE_ICON: Record<StatCardIconTone, string> = {
-	default: "text-[#0f5384]",
+	default: "text-navy-blue",
 	warning: "text-orange",
 	danger: "text-red",
 	success: "text-green",

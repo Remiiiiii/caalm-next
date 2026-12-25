@@ -1,6 +1,10 @@
 "use client";
 
 import type { LucideIcon } from "lucide-react";
+import {
+	SegmentedToggle,
+	type SegmentedToggleTab,
+} from "@/components/ui/segmented-toggle";
 import { cn } from "@/lib/utils";
 
 export type RoundedUnderlineTab = {
@@ -14,21 +18,16 @@ export interface RoundedUnderlineTabsProps {
 	tabs: RoundedUnderlineTab[];
 	value: string;
 	onValueChange: (value: string) => void;
-	/** `bar` = one rounded row. `chips` = separate rounded pills. */
+	/** `bar` = segmented toggle. `chips` = separate rounded pills. */
 	variant?: "bar" | "chips";
 	"aria-label"?: string;
 	className?: string;
 	listClassName?: string;
 }
 
-const tabButtonClassName = {
-	bar: "flex-1 rounded-sm data-[state=active]:bg-white/30 data-[state=active]:text-navy data-[state=active]:shadow-none",
-	chips:
-		"rounded-md border border-white/40 bg-white/20 px-3 py-1.5 backdrop-blur hover:bg-white/30 data-[state=active]:bg-white/30",
-} as const;
-
 /**
- * Rounded tab row. Used on /my-contracts, /contracts, and settings tabs.
+ * Tab row used on /my-contracts, /contracts, and settings tabs.
+ * `bar` is a thin adapter over SegmentedToggle.
  */
 export default function RoundedUnderlineTabs({
 	tabs,
@@ -39,58 +38,76 @@ export default function RoundedUnderlineTabs({
 	className,
 	listClassName,
 }: RoundedUnderlineTabsProps) {
-	return (
-		<nav className={cn(className)} aria-label={ariaLabel}>
-			<div
-				role="tablist"
-				className={cn(
-					variant === "bar"
-						? "flex h-auto min-h-10 w-full rounded-md border border-white/40 bg-white/20 p-1 backdrop-blur"
-						: "flex flex-wrap gap-2",
-					listClassName,
-				)}
-			>
-				{tabs.map((tab) => {
-					const selected = value === tab.value;
-					return (
-						<button
-							key={tab.value}
-							type="button"
-							role="tab"
-							aria-selected={selected}
-							data-state={selected ? "active" : undefined}
-							tabIndex={selected ? 0 : -1}
-							onClick={() => onValueChange(tab.value)}
-							className={cn(
-								"inline-flex cursor-pointer items-center justify-center gap-1.5 px-2 py-1.5 text-sm font-medium text-slate-700 shadow-none transition-colors duration-200",
-								"focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0f5384]/40",
-								tabButtonClassName[variant],
-							)}
-						>
-							{tab.icon ? (
-								<tab.icon
-									className={cn(
-										"h-4 w-4 shrink-0",
-										selected ? "text-[#0f5384]" : "text-slate-500",
-									)}
-									aria-hidden
-								/>
-							) : null}
-							<span
+	if (variant === "chips") {
+		return (
+			<nav className={cn(className)} aria-label={ariaLabel}>
+				<div
+					role="tablist"
+					className={cn("flex flex-wrap gap-2", listClassName)}
+				>
+					{tabs.map((tab) => {
+						const selected = value === tab.value;
+						return (
+							<button
+								key={tab.value}
+								type="button"
+								role="tab"
+								aria-selected={selected}
+								data-state={selected ? "active" : undefined}
+								tabIndex={selected ? 0 : -1}
+								onClick={() => onValueChange(tab.value)}
 								className={cn(
-									"font-medium",
-									selected && "sidebar-gradient-text",
+									"inline-flex cursor-pointer items-center justify-center gap-1.5 rounded-md border border-white/40 bg-white/20 px-3 py-1.5 text-sm font-medium text-slate-700 shadow-none backdrop-blur transition-colors duration-200 hover:bg-white/30",
+									"focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-navy-blue/40",
+									"data-[state=active]:bg-white/30",
 								)}
 							>
-								{tab.label}
-							</span>
-							{typeof tab.count === "number" ? (
-								<span className="tabular-nums text-slate-500">{tab.count}</span>
-							) : null}
-						</button>
-					);
-				})}
-			</div>
-		</nav>
+								{tab.icon ? (
+									<tab.icon
+										className={cn(
+											"h-4 w-4 shrink-0",
+											selected ? "text-navy-blue" : "text-slate-500",
+										)}
+										aria-hidden
+									/>
+								) : null}
+								<span
+									className={cn(
+										"font-medium",
+										selected && "sidebar-gradient-text",
+									)}
+								>
+									{tab.label}
+								</span>
+								{typeof tab.count === "number" ? (
+									<span className="tabular-nums text-slate-500">
+										{tab.count}
+									</span>
+								) : null}
+							</button>
+						);
+					})}
+				</div>
+			</nav>
+		);
+	}
+
+	const segmentedTabs: Array<SegmentedToggleTab<string>> = tabs.map((tab) => ({
+		value: tab.value,
+		label: tab.label,
+		icon: tab.icon,
+		count: tab.count,
+	}));
+
+	return (
+		<div className={cn(className)}>
+			<SegmentedToggle
+				value={value}
+				onChange={onValueChange}
+				tabs={segmentedTabs}
+				ariaLabel={ariaLabel}
+				className={cn("w-full max-w-full", listClassName)}
+			/>
+		</div>
 	);
 }

@@ -59,6 +59,9 @@ describe("navigation permissions (issue #36)", () => {
 		expect(names).not.toContain("Uploads");
 		expect(names).not.toContain("Assign Tasks");
 		expect(names).not.toContain("System Settings");
+		expect(names).toContain("My Settings");
+		expect(names).toContain("View My Access");
+		expect(names).not.toContain("Roles & Permissions");
 		expect(names).not.toContain("Government Contracts");
 		expect(names).not.toContain("Create Contract");
 	});
@@ -70,6 +73,7 @@ describe("navigation permissions (issue #36)", () => {
 		expect(names).toContain("Department Licenses");
 		expect(names).toContain("My Contracts");
 		expect(names).not.toContain("System Settings");
+		expect(names).toContain("My Settings");
 		expect(names).not.toContain("C Suite");
 		expect(names).not.toContain("Government Contracts");
 		expect(names).not.toContain("Create Contract");
@@ -80,10 +84,36 @@ describe("navigation permissions (issue #36)", () => {
 			getOrganizationAdminPermissionKeys() as PermissionKey[];
 		const names = visibleNames(orgAdminKeys);
 		expect(names).not.toContain("System Settings");
+		expect(names).toContain("My Settings");
 		expect(names).toContain("Organization Settings");
-		expect(names).toContain("Billing & Integrations");
+		expect(names).toContain("Security");
+		expect(names).toContain("Billing");
+		expect(names).toContain("Integrations");
+		expect(names).toContain("Roles & Permissions");
+		expect(names).not.toContain("Billing & Integrations");
 		expect(names).toContain("All Contracts");
 		expect(names).toContain("Create Contract");
+		const settings = PERMISSION_BASED_NAV.find((s) => s.header === "Settings");
+		expect(settings?.items.map((item) => item.name)).toEqual([
+			"My Settings",
+			"View My Access",
+			"Organization Settings",
+			"Roles & Permissions",
+			"Security",
+			"Billing",
+			"Integrations",
+			"System Settings",
+		]);
+		expect(
+			PERMISSION_BASED_NAV.find((s) => s.header === "Contracts")?.items.map(
+				(item) => item.name,
+			),
+		).toEqual(expect.arrayContaining(["Funds", "990 worksheet mapping"]));
+		expect(
+			PERMISSION_BASED_NAV.find((s) => s.header === "Constituents")?.items.map(
+				(item) => item.name,
+			),
+		).toEqual(expect.arrayContaining(["Donation page"]));
 	});
 
 	it("Super Admin sees System Settings", () => {

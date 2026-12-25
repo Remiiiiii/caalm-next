@@ -19,7 +19,7 @@ const DropdownMenuRadioGroup = DropdownMenuPrimitive.RadioGroup;
 
 /** Translucent glass panel for menus — never add a card-cap bar on dropdowns */
 const GLASS_DROPDOWN_PANEL =
-	"z-50 min-w-[8rem] overflow-hidden rounded-md border border-white/30 bg-white/10 p-1 text-slate-700 shadow-md backdrop-blur data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0 data-[state=closed]:zoom-out-95 data-[state=open]:zoom-in-95 data-[side=bottom]:slide-in-from-top-2 data-[side=left]:slide-in-from-right-2 data-[side=right]:slide-in-from-left-2 data-[side=top]:slide-in-from-bottom-2";
+	"z-50 min-w-[8rem] overflow-hidden rounded-md border border-white/30 bg-white/50 p-1 text-slate-700 shadow-md backdrop-blur data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0 data-[state=closed]:zoom-out-95 data-[state=open]:zoom-in-95 data-[side=bottom]:slide-in-from-top-2 data-[side=left]:slide-in-from-right-2 data-[side=right]:slide-in-from-left-2 data-[side=top]:slide-in-from-bottom-2";
 
 const DropdownMenuSubTrigger = React.forwardRef<
 	React.ElementRef<typeof DropdownMenuPrimitive.SubTrigger>,
@@ -207,7 +207,7 @@ const APP_DROPDOWN_TONE_CLASSES: Record<
 			"font-normal text-red group-data-[highlighted]:font-semibold group-focus:font-semibold",
 	},
 	info: {
-		iconWrap: "bg-blue/15 text-[#0f5384]",
+		iconWrap: "bg-blue/15 text-navy-blue",
 		label: DROPDOWN_ITEM_LABEL_CLASS,
 	},
 	success: {
@@ -224,14 +224,16 @@ const AppDropdownMenuContent = React.forwardRef<
 	React.ElementRef<typeof DropdownMenuPrimitive.Content>,
 	React.ComponentPropsWithoutRef<typeof DropdownMenuPrimitive.Content> & {
 		contentClassName?: string;
+		/** Account menu only: grey glass-card cap. Other dropdowns stay cap-free. */
+		showCap?: boolean;
 	}
->(({ className, contentClassName, children, ...props }, ref) => (
+>(({ className, contentClassName, showCap = false, children, ...props }, ref) => (
 	<DropdownMenuContent
 		ref={ref}
-		className={cn("min-w-[12rem] p-0", className)}
+		className={cn("min-w-[12rem] p-0", showCap && "relative", className)}
 		{...props}
 	>
-		{/* No card-cap on dropdowns — glass panel only */}
+		{showCap ? <div className="glass-card-cap" /> : null}
 		<div className={cn("p-1", contentClassName)}>{children}</div>
 	</DropdownMenuContent>
 ));

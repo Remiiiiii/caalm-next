@@ -3,6 +3,7 @@
 import { Save } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
+import { PendingActionLabel } from "@/components/ui/busy-icon";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
@@ -13,7 +14,7 @@ import {
 	SelectTrigger,
 	SelectValue,
 } from "@/components/ui/select";
-import { GIFT_METHODS } from "@/lib/gifts";
+import { GIFT_METHODS } from "@/lib/gifts/types";
 
 type DesignationOption = { $id: string; label: string; fundCode: string };
 
@@ -76,8 +77,12 @@ export function CreateGiftPageClient() {
 					disabled={saving}
 					onClick={() => void submit()}
 				>
-					<Save className="h-4 w-4" />
-					Save draft
+					<PendingActionLabel
+						pending={saving}
+						idleIcon={Save}
+						idleLabel="Save draft"
+						pendingLabel="Saving…"
+					/>
 				</Button>
 			</div>
 			<Card className="glass-card max-w-2xl">

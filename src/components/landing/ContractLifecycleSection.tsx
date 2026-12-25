@@ -74,9 +74,9 @@ function DraftVisual() {
 				initial={{ opacity: 0, y: 8 }}
 				animate={{ opacity: 1, y: 0 }}
 				transition={{ delay: 0.75, duration: 0.45 }}
-				className="rounded-lg border border-dashed border-[#0f5384]/30 bg-white/70 px-3 py-2 text-xs text-slate-600"
+				className="rounded-lg border border-dashed border-navy-blue/30 bg-white/70 px-3 py-2 text-xs text-slate-600"
 			>
-				<span className="font-semibold text-[#0f5384]">+ Clause added:</span>{" "}
+				<span className="font-semibold text-navy-blue">+ Clause added:</span>{" "}
 				Data processing addendum
 			</motion.div>
 		</div>
@@ -319,7 +319,7 @@ export default function ContractLifecycleSection() {
 										setUserPicked(true);
 									}}
 									className={cn(
-										"group relative w-full cursor-pointer overflow-hidden rounded-2xl border px-4 py-3.5 text-left transition-all duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0f5384]/40",
+										"group relative w-full cursor-pointer overflow-hidden rounded-2xl border px-4 py-3.5 text-left transition-all duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-navy-blue/40",
 										isActive
 											? "border-[#00C1CB]/40 bg-white/80 shadow-[0_10px_30px_rgba(15,83,132,0.12)]"
 											: "border-slate-200 bg-white/40 hover:border-blue-300 hover:bg-white/70",
@@ -330,14 +330,14 @@ export default function ContractLifecycleSection() {
 											className={cn(
 												"flex size-9 shrink-0 items-center justify-center rounded-xl border transition-colors duration-200",
 												isActive
-													? "border-transparent bg-gradient-to-br from-[#00C1CB] to-[#0f5384] text-white"
-													: "border-slate-200 bg-white text-[#0f5384]",
+													? "border-transparent bg-gradient-to-br from-[#00C1CB] to-navy-blue text-white"
+													: "border-slate-200 bg-white text-navy-blue",
 											)}
 										>
 											<stage.icon className="h-4 w-4" />
 										</span>
 										<div className="min-w-0">
-											<p className="text-xs font-semibold uppercase tracking-wider text-[#0f5384]">
+											<p className="text-xs font-semibold uppercase tracking-wider text-navy-blue">
 												{String(i + 1).padStart(2, "0")} · {stage.label}
 											</p>
 											<h3 className="mt-0.5 text-base font-semibold text-slate-700">
@@ -353,7 +353,7 @@ export default function ContractLifecycleSection() {
 									{isActive && !reduceMotion && !userPicked ? (
 										<motion.span
 											key={`progress-${stage.id}`}
-											className="absolute bottom-0 left-0 h-[3px] bg-gradient-to-r from-[#00C1CB] to-[#0f5384]"
+											className="absolute bottom-0 left-0 h-[3px] bg-gradient-to-r from-[#00C1CB] to-navy-blue"
 											initial={{ width: "0%" }}
 											animate={{ width: "100%" }}
 											transition={{

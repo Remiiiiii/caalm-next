@@ -14,10 +14,11 @@ import {
 import { useCallback, useMemo, useState } from "react";
 import useSWR from "swr";
 import { PermissionGate } from "@/components/PermissionGate";
+import { BusyIcon, PendingActionLabel } from "@/components/ui/busy-icon";
 import { Button } from "@/components/ui/button";
-import { CardContent, Card as GlassCard } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { LoadingSpinner } from "@/components/ui/loading";
 import {
 	Select,
 	SelectContent,
@@ -318,322 +319,346 @@ export function OrgStructureManager({
 	}, [ccCode, ccName, orgId, mutateCosts, toast]);
 
 	if (isLoading) {
-		return <p className="text-sm text-slate-600">Loading org structure…</p>;
+		return (
+			<div className="flex min-h-[16rem] items-center justify-center">
+				<LoadingSpinner size="sm" label="Loading org structure…" />
+			</div>
+		);
 	}
 
 	return (
 		<div className="space-y-6">
-			<GlassCard className="glass-card">
-				<div className="glass-card-cap" />
-				<CardContent className="p-4 sm:p-6 bg-slate-50 space-y-4">
-					<div className="flex flex-row items-start justify-between gap-3">
-						<div className="flex items-start gap-3">
-							<Network className="h-5 w-5 text-[#0f5384] mt-0.5" />
-							<div>
-								<p className="text-sm font-medium sidebar-gradient-text">
-									Org structure
-								</p>
-								<p className="text-xs text-slate-600 mt-1">
-									Departments are parent groups. Divisions are programs under
-									them. See{" "}
-									<a
-										href="/docs/reference/organization-settings"
-										className="text-[#0f5384] underline cursor-pointer"
-									>
-										organization settings docs
-									</a>{" "}
-									for how to use this tab.
-								</p>
-							</div>
-						</div>
-						<PermissionGate permission={PERMISSIONS.SETTINGS.EDIT}>
-							<Button
-								type="button"
-								variant="outline"
-								className="primary-btn px-3 sm:px-4 cursor-pointer"
-								disabled={busy}
-								onClick={seedDefaults}
-							>
-								<RefreshCw className="h-4 w-4" />
-								Seed defaults
-							</Button>
-						</PermissionGate>
-					</div>
-
-					{departments.length === 0 ? (
-						<p className="text-sm text-slate-600" role="status">
-							No org units yet. Seed defaults or add a department.
-						</p>
-					) : (
-						<ul className="space-y-3">
-							{departments.map((dept) => {
-								const children = childrenByParent.get(dept.$id) || [];
-								const hasChildren = children.length > 0;
-								const isOpen = hasChildren && !collapsedById[dept.$id];
-
-								return (
-									<li
-										key={dept.$id}
-										className="rounded-md border border-slate-200 bg-white p-3"
-									>
-										<div className="flex items-center justify-between gap-2">
-											<div className="flex items-center gap-2 min-w-0">
-												{hasChildren ? (
-													<button
-														type="button"
-														className="shrink-0 rounded p-0.5 text-slate-500 hover:bg-slate-100 hover:text-slate-700 cursor-pointer transition-colors duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0f5384]/40"
-														aria-expanded={isOpen}
-														aria-label={
-															isOpen
-																? `Collapse ${dept.name}`
-																: `Expand ${dept.name}`
-														}
-														onClick={() => toggleDept(dept.$id)}
-													>
-														{isOpen ? (
-															<ChevronDown className="h-4 w-4" />
-														) : (
-															<ChevronRight className="h-4 w-4" />
-														)}
-													</button>
-												) : (
-													<span className="inline-block w-5 shrink-0" />
-												)}
-												<Building2 className="h-4 w-4 text-[#0f5384] shrink-0" />
-												<div className="min-w-0">
-													<p className="text-sm font-medium text-slate-700 truncate">
-														{dept.name}
-													</p>
-												</div>
-											</div>
-											{canEdit ? (
-												dept.active ? (
-													<Button
-														type="button"
-														variant="ghost"
-														size="sm"
-														className="cursor-pointer"
-														disabled={busy}
-														onClick={() => archiveUnit(dept.$id)}
-														aria-label={`Archive ${dept.name}`}
-														title="Archive: hide from pickers. Blocked if users still use this unit as primary."
-													>
-														<Archive className="h-4 w-4" />
-													</Button>
-												) : (
-													<Button
-														type="button"
-														variant="ghost"
-														size="sm"
-														className="cursor-pointer text-[#0f5384]"
-														disabled={busy}
-														onClick={() => restoreUnit(dept.$id)}
-														aria-label={`Restore ${dept.name}`}
-														title="Restore: show again in invite and user pickers."
-													>
-														<ArchiveRestore className="h-4 w-4" />
-													</Button>
-												)
-											) : null}
-										</div>
-										{isOpen ? (
-											<ul className="mt-2 ml-7 border-t border-slate-200">
-												{children.map((child) => {
-													return (
-														<li
-															key={child.$id}
-															className="flex items-center justify-between gap-2 border-b border-slate-200 py-2 text-sm text-slate-700 last:border-b-0"
-														>
-															<span className="truncate pl-1">
-																{child.name}
-															</span>
-															{canEdit ? (
-																child.active ? (
-																	<Button
-																		type="button"
-																		variant="ghost"
-																		size="sm"
-																		className="cursor-pointer"
-																		disabled={busy}
-																		onClick={() => archiveUnit(child.$id)}
-																		aria-label={`Archive ${child.name}`}
-																		title="Archive: hide from pickers. Blocked if users still use this unit as primary."
-																	>
-																		<Archive className="h-3.5 w-3.5" />
-																	</Button>
-																) : (
-																	<Button
-																		type="button"
-																		variant="ghost"
-																		size="sm"
-																		className="cursor-pointer text-[#0f5384]"
-																		disabled={busy}
-																		onClick={() => restoreUnit(child.$id)}
-																		aria-label={`Restore ${child.name}`}
-																		title="Restore: show again in invite and user pickers."
-																	>
-																		<ArchiveRestore className="h-3.5 w-3.5" />
-																	</Button>
-																)
-															) : null}
-														</li>
-													);
-												})}
-											</ul>
-										) : null}
-									</li>
-								);
-							})}
-						</ul>
-					)}
-
-					{canEdit ? (
-						<div className="grid grid-cols-1 lg:grid-cols-2 gap-4 pt-2 border-t border-slate-200">
-							<div className="space-y-2">
-								<Label htmlFor="new-dept">Add department</Label>
-								<div className="flex gap-2">
-									<Input
-										id="new-dept"
-										value={deptName}
-										onChange={(e) => setDeptName(e.target.value)}
-										placeholder="e.g. Facilities"
-										className={fieldBorder}
-									/>
-									<Button
-										type="button"
-										className="primary-btn px-3 cursor-pointer shrink-0"
-										disabled={busy || !deptName.trim()}
-										onClick={addDepartment}
-									>
-										<Plus className="h-4 w-4" />
-										Add
-									</Button>
-								</div>
-								<p className="text-xs text-slate-500">
-									{activeDepartmentCount}/{maxDepartments} active departments
-								</p>
-							</div>
-							<div className="space-y-2">
-								<Label htmlFor="new-div">Add division under department</Label>
-								<Select value={parentDeptId} onValueChange={setParentDeptId}>
-									<SelectTrigger
-										id="new-div-parent"
-										className={`${fieldBorder} cursor-pointer`}
-									>
-										<SelectValue placeholder="Parent department" />
-									</SelectTrigger>
-									<SelectContent>
-										{departments
-											.filter((d) => d.active)
-											.map((d) => (
-												<SelectItem key={d.$id} value={d.$id}>
-													{d.name}
-												</SelectItem>
-											))}
-									</SelectContent>
-								</Select>
-								<div className="flex gap-2">
-									<Input
-										id="new-div"
-										value={divName}
-										onChange={(e) => setDivName(e.target.value)}
-										placeholder="e.g. North Clinic"
-										className={fieldBorder}
-									/>
-									<Button
-										type="button"
-										className="primary-btn px-3 cursor-pointer shrink-0"
-										disabled={busy || !divName.trim() || !parentDeptId}
-										onClick={addDivision}
-									>
-										<Plus className="h-4 w-4" />
-										Add
-									</Button>
-								</div>
-							</div>
-						</div>
-					) : null}
-				</CardContent>
-			</GlassCard>
-
-			<GlassCard className="glass-card">
-				<div className="glass-card-cap" />
-				<CardContent className="p-4 sm:p-6 bg-slate-50 space-y-4">
+			<div className="min-w-0 space-y-4 rounded-xl border border-slate-300/80 bg-white/75 p-4 sm:p-5">
+				<div className="flex flex-row items-start justify-between gap-3">
 					<div className="flex items-start gap-3">
-						<Wallet className="h-5 w-5 text-[#0f5384] mt-0.5" />
+						<Network className="h-5 w-5 text-navy-blue mt-0.5" />
 						<div>
 							<p className="text-sm font-medium sidebar-gradient-text">
-								Cost centers
+								Org structure
 							</p>
 							<p className="text-xs text-slate-600 mt-1">
-								Finance codes separate from the people org chart.
+								Departments are parent groups. Divisions are programs under
+								them. See{" "}
+								<a
+									href="/docs/reference/organization-settings"
+									className="text-navy-blue underline cursor-pointer"
+								>
+									organization settings docs
+								</a>{" "}
+								for how to use this tab.
 							</p>
 						</div>
 					</div>
-					<ul className="grid grid-cols-2 gap-2">
-						{costCenters.map((cc) => (
-							<li
-								key={cc.$id}
-								className="rounded-md border border-slate-200 bg-white px-3 py-2 text-sm flex items-center justify-between gap-2"
-							>
-								<div className="min-w-0">
-									<span className="font-medium text-slate-700">{cc.name}</span>
-								</div>
-								{canEdit && !cc.active ? (
-									<Button
-										type="button"
-										variant="ghost"
-										size="sm"
-										className="cursor-pointer text-[#0f5384] shrink-0"
-										disabled={busy}
-										onClick={() => restoreCostCenter(cc.$id)}
-										aria-label={`Restore ${cc.name}`}
-										title="Restore cost center"
-									>
-										<ArchiveRestore className="h-3.5 w-3.5" />
-									</Button>
-								) : null}
-							</li>
-						))}
-						{costCenters.length === 0 ? (
-							<li className="text-sm text-slate-600">No cost centers yet.</li>
-						) : null}
+					<PermissionGate permission={PERMISSIONS.SETTINGS.EDIT}>
+						<Button
+							type="button"
+							variant="outline"
+							className="primary-btn px-3 sm:px-4 cursor-pointer"
+							disabled={busy}
+							onClick={seedDefaults}
+						>
+							<PendingActionLabel
+								pending={busy}
+								idleIcon={RefreshCw}
+								idleLabel="Seed defaults"
+								pendingLabel="Seeding…"
+							/>
+						</Button>
+					</PermissionGate>
+				</div>
+
+				{departments.length === 0 ? (
+					<p className="text-sm text-slate-600" role="status">
+						No org units yet. Seed defaults or add a department.
+					</p>
+				) : (
+					<ul className="space-y-3">
+						{departments.map((dept) => {
+							const children = childrenByParent.get(dept.$id) || [];
+							const hasChildren = children.length > 0;
+							const isOpen = hasChildren && !collapsedById[dept.$id];
+
+							return (
+								<li
+									key={dept.$id}
+									className="rounded-md border border-slate-200 bg-white p-3"
+								>
+									<div className="flex items-center justify-between gap-2">
+										<div className="flex items-center gap-2 min-w-0">
+											{hasChildren ? (
+												<button
+													type="button"
+													className="shrink-0 rounded p-0.5 text-slate-500 hover:bg-slate-100 hover:text-slate-700 cursor-pointer transition-colors duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-navy-blue/40"
+													aria-expanded={isOpen}
+													aria-label={
+														isOpen
+															? `Collapse ${dept.name}`
+															: `Expand ${dept.name}`
+													}
+													onClick={() => toggleDept(dept.$id)}
+												>
+													{isOpen ? (
+														<ChevronDown className="h-4 w-4" />
+													) : (
+														<ChevronRight className="h-4 w-4" />
+													)}
+												</button>
+											) : (
+												<span className="inline-block w-5 shrink-0" />
+											)}
+											<Building2 className="h-4 w-4 text-navy-blue shrink-0" />
+											<div className="min-w-0">
+												<p className="text-sm font-medium text-slate-700 truncate">
+													{dept.name}
+												</p>
+											</div>
+										</div>
+										{canEdit ? (
+											dept.active ? (
+												<Button
+													type="button"
+													variant="ghost"
+													size="sm"
+													className="cursor-pointer"
+													disabled={busy}
+													onClick={() => archiveUnit(dept.$id)}
+													aria-label={`Archive ${dept.name}`}
+													title="Archive: hide from pickers. Blocked if users still use this unit as primary."
+												>
+													<BusyIcon busy={busy} icon={Archive} />
+												</Button>
+											) : (
+												<Button
+													type="button"
+													variant="ghost"
+													size="sm"
+													className="cursor-pointer text-navy-blue"
+													disabled={busy}
+													onClick={() => restoreUnit(dept.$id)}
+													aria-label={`Restore ${dept.name}`}
+													title="Restore: show again in invite and user pickers."
+												>
+													<BusyIcon busy={busy} icon={ArchiveRestore} />
+												</Button>
+											)
+										) : null}
+									</div>
+									{isOpen ? (
+										<ul className="mt-2 ml-7 border-t border-slate-200">
+											{children.map((child) => {
+												return (
+													<li
+														key={child.$id}
+														className="flex items-center justify-between gap-2 border-b border-slate-200 py-2 text-sm text-slate-700 last:border-b-0"
+													>
+														<span className="truncate pl-1">{child.name}</span>
+														{canEdit ? (
+															child.active ? (
+																<Button
+																	type="button"
+																	variant="ghost"
+																	size="sm"
+																	className="cursor-pointer"
+																	disabled={busy}
+																	onClick={() => archiveUnit(child.$id)}
+																	aria-label={`Archive ${child.name}`}
+																	title="Archive: hide from pickers. Blocked if users still use this unit as primary."
+																>
+																	<BusyIcon
+																		busy={busy}
+																		icon={Archive}
+																		className="h-3.5 w-3.5"
+																	/>
+																</Button>
+															) : (
+																<Button
+																	type="button"
+																	variant="ghost"
+																	size="sm"
+																	className="cursor-pointer text-navy-blue"
+																	disabled={busy}
+																	onClick={() => restoreUnit(child.$id)}
+																	aria-label={`Restore ${child.name}`}
+																	title="Restore: show again in invite and user pickers."
+																>
+																	<BusyIcon
+																		busy={busy}
+																		icon={ArchiveRestore}
+																		className="h-3.5 w-3.5"
+																	/>
+																</Button>
+															)
+														) : null}
+													</li>
+												);
+											})}
+										</ul>
+									) : null}
+								</li>
+							);
+						})}
 					</ul>
-					{canEdit ? (
-						<div className="grid grid-cols-3 gap-2">
-							<div className="space-y-1">
-								<Label htmlFor="cc-code">Code</Label>
+				)}
+
+				{canEdit ? (
+					<div className="grid grid-cols-1 lg:grid-cols-2 gap-4 pt-2 border-t border-slate-200">
+						<div className="space-y-2">
+							<Label htmlFor="new-dept">Add department</Label>
+							<div className="flex gap-2">
 								<Input
-									id="cc-code"
-									value={ccCode}
-									onChange={(e) => setCcCode(e.target.value)}
+									id="new-dept"
+									value={deptName}
+									onChange={(e) => setDeptName(e.target.value)}
+									placeholder="e.g. Facilities"
 									className={fieldBorder}
 								/>
-							</div>
-							<div className="space-y-1 sm:col-span-1">
-								<Label htmlFor="cc-name">Name</Label>
-								<Input
-									id="cc-name"
-									value={ccName}
-									onChange={(e) => setCcName(e.target.value)}
-									className={fieldBorder}
-								/>
-							</div>
-							<div className="flex items-end">
 								<Button
 									type="button"
-									className="primary-btn px-3 sm:px-4 cursor-pointer w-full"
-									disabled={busy || !ccCode.trim() || !ccName.trim()}
-									onClick={addCostCenter}
+									className="primary-btn px-3 cursor-pointer shrink-0"
+									disabled={busy || !deptName.trim()}
+									onClick={addDepartment}
 								>
-									<Plus className="h-4 w-4" />
-									Add cost center
+									<PendingActionLabel
+										pending={busy}
+										idleIcon={Plus}
+										idleLabel="Add"
+										pendingLabel="Adding…"
+									/>
+								</Button>
+							</div>
+							<p className="text-xs text-slate-500">
+								{activeDepartmentCount}/{maxDepartments} active departments
+							</p>
+						</div>
+						<div className="space-y-2">
+							<Label htmlFor="new-div">Add division under department</Label>
+							<Select value={parentDeptId} onValueChange={setParentDeptId}>
+								<SelectTrigger
+									id="new-div-parent"
+									className={`${fieldBorder} cursor-pointer`}
+								>
+									<SelectValue placeholder="Parent department" />
+								</SelectTrigger>
+								<SelectContent>
+									{departments
+										.filter((d) => d.active)
+										.map((d) => (
+											<SelectItem key={d.$id} value={d.$id}>
+												{d.name}
+											</SelectItem>
+										))}
+								</SelectContent>
+							</Select>
+							<div className="flex gap-2">
+								<Input
+									id="new-div"
+									value={divName}
+									onChange={(e) => setDivName(e.target.value)}
+									placeholder="e.g. North Clinic"
+									className={fieldBorder}
+								/>
+								<Button
+									type="button"
+									className="primary-btn px-3 cursor-pointer shrink-0"
+									disabled={busy || !divName.trim() || !parentDeptId}
+									onClick={addDivision}
+								>
+									<PendingActionLabel
+										pending={busy}
+										idleIcon={Plus}
+										idleLabel="Add"
+										pendingLabel="Adding…"
+									/>
 								</Button>
 							</div>
 						</div>
+					</div>
+				) : null}
+			</div>
+
+			<div className="min-w-0 space-y-4 rounded-xl border border-slate-300/80 bg-white/75 p-4 sm:p-5">
+				<div className="flex items-start gap-3">
+					<Wallet className="h-5 w-5 text-navy-blue mt-0.5" />
+					<div>
+						<p className="text-sm font-medium sidebar-gradient-text">
+							Cost centers
+						</p>
+						<p className="text-xs text-slate-600 mt-1">
+							Finance codes separate from the people org chart.
+						</p>
+					</div>
+				</div>
+				<ul className="grid grid-cols-2 gap-2">
+					{costCenters.map((cc) => (
+						<li
+							key={cc.$id}
+							className="rounded-md border border-slate-200 bg-white px-3 py-2 text-sm flex items-center justify-between gap-2"
+						>
+							<div className="min-w-0">
+								<span className="font-medium text-slate-700">{cc.name}</span>
+							</div>
+							{canEdit && !cc.active ? (
+								<Button
+									type="button"
+									variant="ghost"
+									size="sm"
+									className="cursor-pointer text-navy-blue shrink-0"
+									disabled={busy}
+									onClick={() => restoreCostCenter(cc.$id)}
+									aria-label={`Restore ${cc.name}`}
+									title="Restore cost center"
+								>
+									<BusyIcon
+										busy={busy}
+										icon={ArchiveRestore}
+										className="h-3.5 w-3.5"
+									/>
+								</Button>
+							) : null}
+						</li>
+					))}
+					{costCenters.length === 0 ? (
+						<li className="text-sm text-slate-600">No cost centers yet.</li>
 					) : null}
-				</CardContent>
-			</GlassCard>
+				</ul>
+				{canEdit ? (
+					<div className="grid grid-cols-3 gap-2">
+						<div className="space-y-1">
+							<Label htmlFor="cc-code">Code</Label>
+							<Input
+								id="cc-code"
+								value={ccCode}
+								onChange={(e) => setCcCode(e.target.value)}
+								className={fieldBorder}
+							/>
+						</div>
+						<div className="space-y-1 sm:col-span-1">
+							<Label htmlFor="cc-name">Name</Label>
+							<Input
+								id="cc-name"
+								value={ccName}
+								onChange={(e) => setCcName(e.target.value)}
+								className={fieldBorder}
+							/>
+						</div>
+						<div className="flex items-end">
+							<Button
+								type="button"
+								className="primary-btn px-3 sm:px-4 cursor-pointer w-full"
+								disabled={busy || !ccCode.trim() || !ccName.trim()}
+								onClick={addCostCenter}
+							>
+								<PendingActionLabel
+									pending={busy}
+									idleIcon={Plus}
+									idleLabel="Add cost center"
+									pendingLabel="Adding…"
+								/>
+							</Button>
+						</div>
+					</div>
+				) : null}
+			</div>
 		</div>
 	);
 }

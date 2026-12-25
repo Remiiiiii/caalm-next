@@ -17,6 +17,7 @@ import {
 	createSubmitProgressTicker,
 	SubmitProgressIndicator,
 } from "@/components/tickets/SubmitProgressIndicator";
+import { PendingActionLabel } from "@/components/ui/busy-icon";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -225,7 +226,7 @@ export default function ReportIssueFab() {
 					{sent ? (
 						<div className="p-6 text-center">
 							<div className="mx-auto mb-3 flex h-9 w-9 items-center justify-center rounded-full bg-blue/10">
-								<Send className="h-4 w-4 text-[#0f5384]" aria-hidden />
+								<Send className="h-4 w-4 text-navy-blue" aria-hidden />
 							</div>
 							<p className="text-sm font-medium text-slate-700">
 								Ticket logged
@@ -243,7 +244,7 @@ export default function ReportIssueFab() {
 								<button
 									type="button"
 									onClick={() => setOpen(false)}
-									className="cursor-pointer rounded p-1 text-slate-500 transition-colors duration-200 hover:text-slate-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0f5384]/40"
+									className="cursor-pointer rounded p-1 text-slate-500 transition-colors duration-200 hover:text-slate-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-navy-blue/40"
 									aria-label="Close"
 								>
 									<X className="h-4 w-4" aria-hidden />
@@ -271,7 +272,7 @@ export default function ReportIssueFab() {
 												className={cn(
 													"cursor-pointer rounded-lg border px-3 py-2 text-left transition-all duration-200",
 													selected
-														? "border-[#0f5384] bg-blue/5"
+														? "border-navy-blue bg-blue/5"
 														: "border-slate-200 hover:border-blue-300",
 												)}
 											>
@@ -332,7 +333,7 @@ export default function ReportIssueFab() {
 										<SelectTrigger
 											id="report-issue-category"
 											className={cn(
-												"cursor-pointer border-slate-200 bg-white text-sm shadow-sm focus-visible:border-[#078FAB] focus-visible:ring-[#078FAB]",
+												"cursor-pointer border-slate-200 bg-white text-sm focus-visible:border-[#078FAB] focus-visible:ring-[#078FAB]",
 												!category && "text-slate-500",
 											)}
 										>
@@ -371,7 +372,7 @@ export default function ReportIssueFab() {
 							<div className="flex items-center justify-between gap-2 px-4 pb-4">
 								<Link
 									href={fullFormHref}
-									className="flex cursor-pointer items-center gap-1 text-xs text-slate-600 transition-colors duration-200 hover:text-slate-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0f5384]/40"
+									className="flex cursor-pointer items-center gap-1 text-xs text-slate-600 transition-colors duration-200 hover:text-slate-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-navy-blue/40"
 									onClick={() => setOpen(false)}
 								>
 									Full form <ArrowRight className="h-3 w-3" aria-hidden />
@@ -389,8 +390,12 @@ export default function ReportIssueFab() {
 										</>
 									) : (
 										<>
-											<Send className="h-4 w-4" aria-hidden />
-											{submitting ? "Submitting…" : "Submit"}
+											<PendingActionLabel
+												pending={submitting}
+												idleIcon={Send}
+												idleLabel="Submit"
+												pendingLabel="Submitting…"
+											/>
 										</>
 									)}
 								</Button>
@@ -407,7 +412,7 @@ export default function ReportIssueFab() {
 				onClick={() => setOpen((value) => !value)}
 				aria-label="Report an issue"
 				className="pointer-events-auto h-10 shrink-0 shadow-xl hover:shadow-2xl"
-				innerClassName="h-full bg-white px-3 text-sm font-medium text-[#0f5384]"
+				innerClassName="h-full bg-white px-3 text-sm font-medium text-navy-blue"
 			>
 				{open ? (
 					<X className="h-4 w-4 shrink-0" aria-hidden />
@@ -416,7 +421,7 @@ export default function ReportIssueFab() {
 						className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full outline-2 -outline-offset-1 outline-[#D6E8F5] bg-[#F1F9FF]"
 						aria-hidden
 					>
-						<Flag className="h-3.5 w-3.5 text-[#0f5384]" />
+						<Flag className="h-3.5 w-3.5 text-navy-blue" />
 					</span>
 				)}
 				{open ? "Close" : "Report issue"}

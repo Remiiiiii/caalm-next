@@ -58,7 +58,7 @@ Patterns from:
 
 - `cursor-pointer` on clickable cards/buttons
 - `transition-all duration-200`
-- Focus: `focus-visible:ring-2 focus-visible:ring-[#0f5384]/40`
+- Focus: `focus-visible:ring-2 focus-visible:ring-navy-blue/40`
 - No `scale-*` on cards
 - Lucide icons only
 

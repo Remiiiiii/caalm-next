@@ -163,3 +163,43 @@ describe("docs navigation", () => {
 		expect(findMissingNpoShippedDocFiles()).toEqual([]);
 	});
 });
+
+describe("Ask CAALM troubleshooting docs", () => {
+	const askItems = flattenDocsNav().filter((item) =>
+		item.slug.startsWith("ask-caalm/"),
+	);
+	const knownSlugs = new Set(flattenDocsNav().map((item) => item.slug));
+
+	it("lists the overview and six articles", () => {
+		expect(askItems.map((item) => item.slug)).toEqual([
+			"ask-caalm/troubleshooting",
+			"ask-caalm/error-messages",
+			"ask-caalm/wrong-answers",
+			"ask-caalm/missing-actions",
+			"ask-caalm/cant-find-records",
+			"ask-caalm/forgets-context",
+			"ask-caalm/report-bad-answer",
+		]);
+	});
+
+	it("loads every article with its frontmatter", () => {
+		for (const item of askItems) {
+			const page = getDocsPage(item.slug);
+			expect(page, item.slug).not.toBeNull();
+			expect(page?.frontmatter.section).toBe("ask-caalm");
+			expect(page?.frontmatter.description.length).toBeGreaterThan(0);
+		}
+	});
+
+	it("only links to docs pages that exist", () => {
+		for (const item of askItems) {
+			const page = getDocsPage(item.slug);
+			const links = [
+				...(page?.markdown ?? "").matchAll(/\]\(\/docs\/([^)#]+)\)/g),
+			].map((m) => m[1]);
+			for (const slug of links) {
+				expect(knownSlugs.has(slug), `${item.slug} → ${slug}`).toBe(true);
+			}
+		}
+	});
+});

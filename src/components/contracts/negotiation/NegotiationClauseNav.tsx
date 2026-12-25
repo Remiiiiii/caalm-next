@@ -29,8 +29,8 @@ export function NegotiationClauseNav({
 							className={cn(
 								"w-full cursor-pointer border-b border-slate-100 px-1 py-1.5 text-left text-xs transition-colors",
 								entry.id === activeClauseId
-									? "font-semibold text-[#0f5384]"
-									: "text-slate-600 hover:text-[#0f5384]",
+									? "font-semibold text-navy-blue"
+									: "text-slate-600 hover:text-navy-blue",
 							)}
 						>
 							{entry.index}. {entry.title}

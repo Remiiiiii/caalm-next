@@ -1,4 +1,6 @@
 import { type NextRequest, NextResponse } from "next/server";
+import { PERMISSIONS } from "@/constants/permissions";
+import { requirePermission } from "@/lib/rbac/middleware";
 import { createSAMApiService } from "@/lib/sam-api";
 import {
 	formatDateForSAM,
@@ -13,6 +15,11 @@ import {
  * Protects the API key on server-side and provides clean interface to client
  */
 export async function POST(request: NextRequest) {
+	const denied = await requirePermission(request, {
+		permission: PERMISSIONS.CONTRACTS.VIEW,
+	});
+	if (denied) return denied;
+
 	try {
 		// Parse request body
 		const searchFilters = await request.json();
@@ -192,7 +199,12 @@ function addMonths({ date, months }: { date: Date; months: number }): string {
 /**
  * Handle GET requests for API documentation
  */
-export async function GET() {
+export async function GET(request: NextRequest) {
+	const denied = await requirePermission(request, {
+		permission: PERMISSIONS.CONTRACTS.VIEW,
+	});
+	if (denied) return denied;
+
 	return NextResponse.json({
 		message: "SAM.gov Opportunities API",
 		description:

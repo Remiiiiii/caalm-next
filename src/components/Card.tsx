@@ -101,7 +101,7 @@ function RoleAvatarStack({
 									role="listitem"
 									aria-label={person.name}
 									className={cn(
-										"relative inline-flex h-7 w-7 cursor-default items-center justify-center overflow-hidden rounded-full border-2 border-white text-[10px] font-semibold text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0f5384]/40",
+										"relative inline-flex h-7 w-7 cursor-default items-center justify-center overflow-hidden rounded-full border-2 border-white text-[10px] font-semibold text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-navy-blue/40",
 										index > 0 && "-ml-[7px]",
 									)}
 									style={
@@ -134,7 +134,7 @@ function RoleAvatarStack({
 									.slice(3)
 									.map((p) => p.name)
 									.join(", ")}`}
-								className="-ml-[7px] inline-flex h-7 w-7 cursor-default items-center justify-center rounded-full border-2 border-white bg-slate-100 text-[10px] font-semibold text-slate-600 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0f5384]/40"
+								className="-ml-[7px] inline-flex h-7 w-7 cursor-default items-center justify-center rounded-full border-2 border-white bg-slate-100 text-[10px] font-semibold text-slate-600 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-navy-blue/40"
 								onClick={(e) => e.stopPropagation()}
 							>
 								+{more}
@@ -620,7 +620,7 @@ const Card = ({
 
 	return (
 		<div
-			className="glass-card interactive-glass-card relative grid h-full w-full min-w-0 cursor-pointer grid-rows-[auto_auto_1fr_auto] gap-0 p-4 transition-all duration-200 hover:border-[#0f5384]/35 hover:shadow-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0f5384]/40 sm:p-5"
+			className="glass-card interactive-glass-card relative grid h-full w-full min-w-0 cursor-pointer grid-rows-[auto_auto_1fr_auto] gap-0 p-4 transition-all duration-200 hover:border-navy-blue/35 hover:shadow-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-navy-blue/40 sm:p-5"
 			data-equal-height-card
 			onClick={handleCardClick}
 			onKeyDown={(e) => {

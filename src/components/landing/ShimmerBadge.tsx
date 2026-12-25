@@ -93,7 +93,7 @@ export default function ShimmerBadge({
 				hovered && "badge-border-light border-0 p-px shadow-md",
 			),
 		as === "button" &&
-			"cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0f5384]/40 disabled:cursor-not-allowed disabled:opacity-50",
+			"cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-navy-blue/40 disabled:cursor-not-allowed disabled:opacity-50",
 		className,
 	);
 

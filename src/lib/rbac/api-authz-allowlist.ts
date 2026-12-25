@@ -29,6 +29,12 @@ export const API_AUTHZ_ALLOWLIST: readonly ApiAuthzAllowEntry[] = [
 		reason: "Marketing waitlist signup; no authenticated session",
 	},
 	{
+		path: "docs/feedback",
+		class: "public",
+		reason:
+			"Docs 'Did this answer your question?' reactions; docs are public. Accepts only a known slug and one of three reactions; proxy rate limit applies",
+	},
+	{
 		path: "demo-request",
 		class: "public",
 		reason: "Public demo lead form; email OTP is the gate before scheduling",
@@ -37,6 +43,24 @@ export const API_AUTHZ_ALLOWLIST: readonly ApiAuthzAllowEntry[] = [
 		path: "demo-request/verify",
 		class: "public",
 		reason: "Public demo email OTP confirm; sets a short-lived verified cookie",
+	},
+	{
+		path: "auth/session",
+		class: "token",
+		reason:
+			"Validates the caller's own session cookie and returns only that caller's id, email and name; the proxy calls it before a session is known",
+	},
+	{
+		path: "auth/sso/start",
+		class: "public",
+		reason:
+			"Enterprise SSO entry: maps a work email domain to its org's SSOReady connection and returns the identity provider URL; reveals nothing beyond whether SSO exists for the domain",
+	},
+	{
+		path: "auth/sso/callback",
+		class: "oauth",
+		reason:
+			"SAML return from SSOReady: the one-time access code is redeemed server-side with the SSOReady API key; signs in only existing, active members of the matched Enterprise org",
 	},
 	{
 		path: "billing/webhooks",
@@ -264,6 +288,12 @@ export const API_AUTHZ_ALLOWLIST: readonly ApiAuthzAllowEntry[] = [
 		class: "token",
 		reason:
 			"Voice-agent worker shared secret (x-voice-agent-secret); no user session",
+	},
+	{
+		path: "users/inactivity-email-resubscribe/[token]",
+		class: "token",
+		reason:
+			"Public 'Keep Me Subscribed' click-through from the inactivity sunset email via HMAC token (mirrors preferences/[token]); no user session",
 	},
 ] as const;
 

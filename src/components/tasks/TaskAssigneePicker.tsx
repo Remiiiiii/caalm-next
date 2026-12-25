@@ -65,7 +65,7 @@ export function TaskAssigneePicker({
 					onClick={(e) => e.stopPropagation()}
 					className={cn(
 						"cursor-pointer rounded-md px-1 py-0.5",
-						"focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0f5384]/40",
+						"focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-navy-blue/40",
 						disabled && "cursor-not-allowed opacity-50",
 					)}
 					aria-label={name ? `Assignee ${name}` : "Assign task"}

@@ -71,7 +71,7 @@ const STEP_TITLES = ["Upload File", "Analysis", "Review"];
 const SEVERITY_BADGE = {
 	critical: "bg-red/10 text-red border-red/20",
 	high: "bg-orange/10 text-orange border-orange/20",
-	medium: "bg-[#e1f3ff] text-[#0f5384] border-[#a0c4db]",
+	medium: "bg-[#e1f3ff] text-navy-blue border-[#a0c4db]",
 	low: "bg-green/10 text-green border-green/20",
 	informational: "bg-slate-100 text-slate-600 border-slate-200",
 } as const;
@@ -314,14 +314,14 @@ export default function AuditUploadForm({
 						</div>
 						<div className="mb-3 flex items-start justify-between gap-3">
 							<div className="flex min-w-0 items-start gap-[11px]">
-								<div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-[10px] border border-[#0f5384]/15 bg-white">
+								<div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-[10px] border border-navy-blue/15 bg-white">
 									<Upload
-										className="h-[18px] w-[18px] text-[#0f5384]"
+										className="h-[18px] w-[18px] text-navy-blue"
 										aria-hidden
 									/>
 								</div>
 								<div className="min-w-0">
-									<h2 className="text-[17px] font-bold leading-tight tracking-tight text-[#0f5384]">
+									<h2 className="text-[17px] font-bold leading-tight tracking-tight text-navy-blue">
 										Upload Audit
 									</h2>
 									<p className="mt-0.5 text-xs text-slate-500">
@@ -368,7 +368,7 @@ export default function AuditUploadForm({
 					{currentStep === 1 ? (
 						<div>
 							<div className="mb-3.5 flex items-center gap-3">
-								<h3 className="text-[13.5px] font-bold text-[#0f5384]">
+								<h3 className="text-[13.5px] font-bold text-navy-blue">
 									1. Upload Audit File
 								</h3>
 								<AnimatePresence
@@ -463,8 +463,8 @@ export default function AuditUploadForm({
 									</>
 								) : (
 									<>
-										<div className="flex h-[52px] w-[52px] items-center justify-center rounded-[14px] border border-[#0f5384]/[.12] bg-[#0f5384]/[.06]">
-											<Upload className="h-6 w-6 text-[#0f5384]/70" aria-hidden />
+										<div className="flex h-[52px] w-[52px] items-center justify-center rounded-[14px] border border-navy-blue/[.12] bg-navy-blue/[.06]">
+											<Upload className="h-6 w-6 text-navy-blue/70" aria-hidden />
 										</div>
 										<p className="text-[13.5px] font-semibold text-slate-600">
 											{isDragActive ? (

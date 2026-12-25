@@ -330,16 +330,16 @@ export function DocumentFillSplitView({
 									className={cn(
 										"relative flex h-10 w-10 shrink-0 cursor-pointer items-center justify-center transition-colors duration-200",
 										current
-											? "text-[#0f5384]"
-											: "text-slate-500 hover:text-[#0f5384]",
-										"focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0f5384]/40",
+											? "text-navy-blue"
+											: "text-slate-500 hover:text-navy-blue",
+										"focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-navy-blue/40",
 									)}
 									aria-current={current ? "true" : undefined}
 									aria-label={GROUP_LABEL[row.group]}
 									onClick={() => setSection(row.group)}
 								>
 									{current && (
-										<span className="absolute -left-1 hidden h-6 w-0.5 rounded-full bg-[#0f5384] lg:block" />
+										<span className="absolute -left-1 hidden h-6 w-0.5 rounded-full bg-navy-blue lg:block" />
 									)}
 									<Icon className="h-4 w-4" />
 									{required.length > 0 && (
@@ -359,16 +359,16 @@ export function DocumentFillSplitView({
 							className={cn(
 								"relative flex h-10 w-10 shrink-0 cursor-pointer items-center justify-center transition-colors duration-200",
 								section === "added"
-									? "text-[#0f5384]"
-									: "text-slate-500 hover:text-[#0f5384]",
-								"focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0f5384]/40",
+									? "text-navy-blue"
+									: "text-slate-500 hover:text-navy-blue",
+								"focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-navy-blue/40",
 							)}
 							aria-current={section === "added" ? "true" : undefined}
 							aria-label="Added language"
 							onClick={() => setSection("added")}
 						>
 							{section === "added" && (
-								<span className="absolute -left-1 hidden h-6 w-0.5 rounded-full bg-[#0f5384] lg:block" />
+								<span className="absolute -left-1 hidden h-6 w-0.5 rounded-full bg-navy-blue lg:block" />
 							)}
 							<FilePlus className="h-4 w-4" />
 						</button>
@@ -449,7 +449,7 @@ export function DocumentFillSplitView({
 											/>
 											<button
 												type="button"
-												className="mb-1 cursor-pointer rounded p-1 text-slate-400 transition-colors duration-200 hover:text-red focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0f5384]/40"
+												className="mb-1 cursor-pointer rounded p-1 text-slate-400 transition-colors duration-200 hover:text-red focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-navy-blue/40"
 												aria-label="Remove paragraph"
 												onClick={() => onRemoveBlock(block.id)}
 											>
@@ -552,7 +552,7 @@ function FillControl({
 		else onPatchToken(field.token, next);
 	};
 	const span = field.dataType === "longtext" ? "md:col-span-2" : "";
-	const labelClass = cn("text-slate-700", active && "text-[#0f5384]");
+	const labelClass = cn("text-slate-700", active && "text-navy-blue");
 
 	const focusProps = {
 		onFocus: (_event: FocusEvent) => onFocus(),

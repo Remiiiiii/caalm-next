@@ -14,6 +14,7 @@ import type React from "react";
 import { useCallback, useEffect, useState } from "react";
 import { AppDialog } from "@/components/ui/app-dialog";
 import { Badge } from "@/components/ui/badge";
+import { PendingActionLabel } from "@/components/ui/busy-icon";
 import { Button } from "@/components/ui/button";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { Checkbox } from "@/components/ui/checkbox";
@@ -387,7 +388,7 @@ export const EscalationRulesManager: React.FC<EscalationRulesManagerProps> = ({
 					<div className="-mx-6 bg-slate-50 px-6 py-4 pb-1">
 						{loading ? (
 							<div className="flex items-center justify-center py-16">
-								<div className="h-6 w-6 animate-spin rounded-full border-2 border-[#0f5384] border-t-transparent" />
+								<div className="h-6 w-6 animate-spin rounded-full border-2 border-navy-blue border-t-transparent" />
 							</div>
 						) : rules.length === 0 ? (
 							<div className="flex flex-col items-center py-4 text-center">
@@ -430,17 +431,17 @@ export const EscalationRulesManager: React.FC<EscalationRulesManagerProps> = ({
 											</div>
 											<div className="space-y-1 text-sm text-slate-600">
 												<div className="flex items-center gap-2">
-													<AlertTriangle className="h-4 w-4 text-[#0f5384]" />
+													<AlertTriangle className="h-4 w-4 text-navy-blue" />
 													<span>
 														Trigger: {TRIGGER_EVENT_LABELS[rule.triggerEvent]}
 													</span>
 												</div>
 												<div className="flex items-center gap-2">
-													<Clock className="h-4 w-4 text-[#0f5384]" />
+													<Clock className="h-4 w-4 text-navy-blue" />
 													<span>Delay: {formatDelay(rule.delayMinutes)}</span>
 												</div>
 												<div className="flex items-center gap-2">
-													<Bell className="h-4 w-4 text-[#0f5384]" />
+													<Bell className="h-4 w-4 text-navy-blue" />
 													<span>
 														Channels:{" "}
 														{rule.escalationChannels
@@ -449,7 +450,7 @@ export const EscalationRulesManager: React.FC<EscalationRulesManagerProps> = ({
 													</span>
 												</div>
 												<div className="flex items-center gap-2">
-													<Users className="h-4 w-4 text-[#0f5384]" />
+													<Users className="h-4 w-4 text-navy-blue" />
 													<span>
 														Escalate to: {rule.escalateToUserIds.length} user
 														{rule.escalateToUserIds.length !== 1 ? "s" : ""}
@@ -542,12 +543,12 @@ export const EscalationRulesManager: React.FC<EscalationRulesManagerProps> = ({
 							className="btn-primary"
 							disabled={isSaving}
 						>
-							<LayersPlus className="h-4 w-4" />
-							{isSaving
-								? "Saving…"
-								: ruleToEdit
-									? "Update rule"
-									: "Create rule"}
+							<PendingActionLabel
+								pending={isSaving}
+								idleIcon={LayersPlus}
+								idleLabel={ruleToEdit ? "Update rule" : "Create rule"}
+								pendingLabel="Saving…"
+							/>
 						</Button>
 					</>
 				}

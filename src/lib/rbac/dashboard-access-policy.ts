@@ -80,7 +80,23 @@ export const DASHBOARD_ROUTE_POLICY: DashboardPolicyEntry[] = [
 	},
 	{
 		pathPrefix: "/dashboard/admin/roles",
-		anyOf: [PERMISSIONS.USERS.ASSIGN_ROLES],
+		anyOf: [PERMISSIONS.ROLES.VIEW],
+	},
+	{
+		pathPrefix: "/dashboard/admin/groups",
+		anyOf: [PERMISSIONS.ROLES.VIEW],
+	},
+	{
+		pathPrefix: "/dashboard/admin/access-reviews",
+		anyOf: [PERMISSIONS.ACCESS_REVIEWS.MANAGE],
+	},
+	{
+		pathPrefix: "/dashboard/admin/sso",
+		anyOf: [PERMISSIONS.SSO.MANAGE],
+	},
+	{
+		pathPrefix: "/dashboard/admin/users",
+		anyOf: [PERMISSIONS.ROLES.VIEW],
 	},
 	{
 		pathPrefix: "/dashboard/admin/rate-limits",
@@ -91,6 +107,7 @@ export const DASHBOARD_ROUTE_POLICY: DashboardPolicyEntry[] = [
 		anyOf: [
 			PERMISSIONS.SETTINGS.VIEW,
 			PERMISSIONS.USERS.ASSIGN_ROLES,
+			PERMISSIONS.ROLES.VIEW,
 			PERMISSIONS.PLATFORM.SYSTEM_SETTINGS,
 		],
 	},

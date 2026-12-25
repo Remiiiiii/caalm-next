@@ -1,5 +1,6 @@
 import { FileText, Save } from "lucide-react";
 import { useEffect, useState } from "react";
+import { PendingActionLabel } from "@/components/ui/busy-icon";
 import { Button } from "@/components/ui/button";
 import { AppDialog } from "@/components/ui/app-dialog";
 import { Input } from "@/components/ui/input";
@@ -133,8 +134,12 @@ export function ClauseEditorDialog({
 						disabled={saving || !title.trim() || !body.trim()}
 						onClick={() => void handleSubmit()}
 					>
-						<Save className="h-4 w-4" />
-						{saving ? "Saving..." : "Save"}
+						<PendingActionLabel
+							pending={saving}
+							idleIcon={Save}
+							idleLabel="Save"
+							pendingLabel="Saving…"
+						/>
 					</Button>
 				</>
 			}

@@ -68,8 +68,8 @@ export default function SidebarCollapsedRail({
 										"sidebar-rail-icon flex h-10 w-10 items-center justify-center rounded-xl cursor-pointer",
 										"transition-all duration-200 border border-transparent",
 										"hover:bg-blue/10 hover:border-blue/20",
-										"focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0f5384]/40",
-										active && "bg-blue/10 border-[#0f5384]/30 shadow-sm",
+										"focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-navy-blue/40",
+										active && "bg-blue/10 border-navy-blue/30 shadow-sm",
 									)}
 								>
 									{section.iconNode ? (

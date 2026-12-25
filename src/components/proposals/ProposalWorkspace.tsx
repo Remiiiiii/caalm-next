@@ -351,7 +351,7 @@ export function ProposalWorkspace({ proposalId }: { proposalId: string }) {
 				</p>
 				<Link
 					href="/contracts/proposals"
-					className="mt-2 inline-block text-sm text-[#0f5384] hover:underline"
+					className="mt-2 inline-block text-sm text-navy-blue hover:underline"
 				>
 					Back to proposals
 				</Link>
@@ -365,7 +365,7 @@ export function ProposalWorkspace({ proposalId }: { proposalId: string }) {
 				<h1 className="h1 capitalize sidebar-gradient-text">{proposal.title}</h1>
 			</div>
 			<p className="mb-4 max-w-4xl text-sm text-slate-600">
-				<Link href="/contracts/proposals" className="text-[#0f5384] hover:underline">
+				<Link href="/contracts/proposals" className="text-navy-blue hover:underline">
 					All proposals
 				</Link>
 				{proposal.solicitationRef ? ` · Notice ${proposal.solicitationRef}` : ""}
@@ -386,7 +386,7 @@ export function ProposalWorkspace({ proposalId }: { proposalId: string }) {
 						) : (
 							<Sparkles className="h-4 w-4" />
 						)}
-						Shred solicitation
+						{busy === "shred" ? "Shredding…" : "Shred solicitation"}
 					</Button>
 				) : null}
 				{canEdit ? (
@@ -396,7 +396,10 @@ export function ProposalWorkspace({ proposalId }: { proposalId: string }) {
 						disabled={busy !== null || requirements.length === 0 || allCertified}
 						onClick={() => void certifyAll()}
 					>
-						Certify all rows
+						{busy === "certify" ? (
+							<Loader2 className="h-4 w-4 animate-spin" />
+						) : null}
+						{busy === "certify" ? "Certifying…" : "Certify all rows"}
 					</Button>
 				) : null}
 				{canGenerate ? (
@@ -416,7 +419,7 @@ export function ProposalWorkspace({ proposalId }: { proposalId: string }) {
 						) : (
 							<Sparkles className="h-4 w-4" />
 						)}
-						Generate draft
+						{busy === "draft" ? "Generating…" : "Generate draft"}
 					</Button>
 				) : null}
 				{canExport ? (
@@ -564,7 +567,7 @@ export function ProposalWorkspace({ proposalId }: { proposalId: string }) {
 													className={cn(
 														"w-full rounded-md px-2 py-1.5 text-left text-sm",
 														section.$id === activeSectionId
-															? "bg-white shadow-sm text-[#0f5384]"
+															? "bg-white shadow-sm text-navy-blue"
 															: "text-slate-600 hover:bg-white/60",
 													)}
 													onClick={() => {
@@ -596,7 +599,7 @@ export function ProposalWorkspace({ proposalId }: { proposalId: string }) {
 													{busy === "section" ? (
 														<Loader2 className="h-4 w-4 animate-spin" />
 													) : null}
-													Save section
+													{busy === "section" ? "Saving…" : "Save section"}
 												</Button>
 											) : null}
 										</div>
@@ -692,7 +695,7 @@ export function ProposalWorkspace({ proposalId }: { proposalId: string }) {
 									{busy === "library" ? (
 										<Loader2 className="h-4 w-4 animate-spin" />
 									) : null}
-									Add to library
+									{busy === "library" ? "Adding…" : "Add to library"}
 								</Button>
 							</div>
 						) : null}

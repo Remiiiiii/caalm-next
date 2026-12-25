@@ -1,6 +1,6 @@
 "use client";
 
-import { Check } from "lucide-react";
+import { Check, Loader2 } from "lucide-react";
 import type { PricingPlan } from "@/lib/pricing";
 import { cn } from "@/lib/utils";
 
@@ -157,7 +157,14 @@ export default function PlanUpgradeSection({
 											)
 										}
 									>
-										{ctaLabel}
+										{busy ? (
+											<span className="inline-flex items-center gap-2">
+												<Loader2 className="h-4 w-4 animate-spin" />
+												{ctaLabel}
+											</span>
+										) : (
+											ctaLabel
+										)}
 									</button>
 								)}
 

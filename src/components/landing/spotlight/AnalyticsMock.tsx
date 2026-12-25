@@ -191,7 +191,7 @@ const DOMAIN_CARDS = [
 
 const DEPT_BARS = [
 	{ name: "Finance", rate: 96, color: "bg-green" },
-	{ name: "Legal", rate: 91, color: "bg-[#0f5384]" },
+	{ name: "Legal", rate: 91, color: "bg-navy-blue" },
 	{ name: "Operations", rate: 84, color: "bg-[#00C1CB]" },
 	{ name: "HR", rate: 78, color: "bg-orange" },
 ] as const;
@@ -340,7 +340,7 @@ export default function AnalyticsMock() {
 													className={cn(
 														"ml-3 flex min-w-0 flex-1 items-center gap-1.5 truncate rounded-md px-1.5 py-1 text-[10px]",
 														item.active
-															? "bg-[#0f5384]/10 font-semibold text-[#0f5384] underline decoration-[#03AFBF] underline-offset-2"
+															? "bg-navy-blue/10 font-semibold text-navy-blue underline decoration-[#03AFBF] underline-offset-2"
 															: "text-slate-600",
 													)}
 												>
@@ -412,7 +412,7 @@ export default function AnalyticsMock() {
 							<div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
 								<div className="flex items-start gap-2.5 min-w-0">
 									<div className="rounded-lg bg-blue/10 p-2 shrink-0">
-										<ClipboardCheck className="h-4 w-4 text-[#0f5384]" />
+										<ClipboardCheck className="h-4 w-4 text-navy-blue" />
 									</div>
 									<div className="min-w-0">
 										<div className="flex flex-wrap items-center gap-2 mb-1">
@@ -469,7 +469,7 @@ export default function AnalyticsMock() {
 								<div className="px-2.5 sm:px-3 pb-2.5 sm:pb-3 pt-4 sm:pt-5 text-left">
 									<div className="flex items-center gap-1.5">
 										<span className="inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-md border border-white/50 bg-white/40 shadow-sm">
-											<stat.icon className="h-3.5 w-3.5 text-[#0f5384]" />
+											<stat.icon className="h-3.5 w-3.5 text-navy-blue" />
 										</span>
 										<p className="text-[10px] sm:text-xs font-semibold sidebar-gradient-text">
 											{stat.title}
@@ -491,7 +491,7 @@ export default function AnalyticsMock() {
 								className={cn(
 									"inline-flex flex-1 min-w-0 items-center justify-center gap-1 rounded-md px-1.5 py-1.5 text-[9px] sm:text-[10px]",
 									tab.active
-										? "bg-white text-[#0f5384] shadow-sm"
+										? "bg-white text-navy-blue shadow-sm"
 										: "text-slate-600",
 								)}
 							>

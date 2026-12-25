@@ -178,7 +178,7 @@ export function WizardDraftsList({
 					<Button
 						type="button"
 						variant="ghost"
-						className="h-10 shrink-0 cursor-pointer px-3 text-sm text-[#0f5384] hover:bg-transparent hover:text-[#0f5384] sm:px-4"
+						className="h-10 shrink-0 cursor-pointer px-3 text-sm text-navy-blue hover:bg-transparent hover:text-navy-blue sm:px-4"
 						onClick={() => {
 							if (selectMode) exitSelectMode();
 							else setSelectMode(true);
@@ -192,7 +192,7 @@ export function WizardDraftsList({
 			<div className="min-h-0 flex-1 overflow-y-auto bg-slate-50">
 				{loading ? (
 					<div className="flex items-center justify-center gap-2 px-6 py-10 text-sm text-slate-600">
-						<Loader2 className="h-4 w-4 animate-spin text-[#0f5384]" />
+						<Loader2 className="h-4 w-4 animate-spin text-navy-blue" />
 						Loading drafts...
 					</div>
 				) : visibleDrafts.length === 0 ? (
@@ -234,7 +234,7 @@ export function WizardDraftsList({
 									<button
 										type="button"
 										disabled={isResuming}
-										className="flex min-w-0 flex-1 cursor-pointer items-center gap-3 text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0f5384]/40 disabled:cursor-wait disabled:opacity-70"
+										className="flex min-w-0 flex-1 cursor-pointer items-center gap-3 text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-navy-blue/40 disabled:cursor-wait disabled:opacity-70"
 										onClick={() => {
 											if (selectMode) {
 												toggleSelected(draft.$id, !isSelected);
@@ -249,7 +249,7 @@ export function WizardDraftsList({
 										}}
 									>
 										<span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-blue/10">
-											<FileText className="h-4 w-4 text-[#0f5384]" />
+											<FileText className="h-4 w-4 text-navy-blue" />
 										</span>
 										<span className="min-w-0 flex-1">
 											<span className="block truncate text-sm font-medium text-slate-700">

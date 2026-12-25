@@ -11,7 +11,7 @@ export default async function DonationPageSettingsPage() {
 	return (
 		<div className="w-full px-4 sm:px-6 lg:px-8 xl:px-12">
 			<div className="mb-4 flex items-center gap-4">
-				<Link href="/settings/organization">
+				<Link href="/settings">
 					<Button variant="outline" size="sm">
 						<ArrowLeft className="h-4 w-4" />
 						Settings
@@ -19,7 +19,7 @@ export default async function DonationPageSettingsPage() {
 				</Link>
 			</div>
 			<div className="mb-4 flex items-center gap-3">
-				<HeartHandshake className="h-5 w-5 text-[#0f5384]" />
+				<HeartHandshake className="h-5 w-5 text-navy-blue" />
 				<h1 className="h1 capitalize sidebar-gradient-text">
 					Donation page settings
 				</h1>

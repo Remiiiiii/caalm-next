@@ -44,6 +44,8 @@ interface DocumentViewerProps {
 	isOpen: boolean;
 	onClose: () => void;
 	assistantMode?: "document" | "contract";
+	/** Extra classes on the fixed overlay (e.g. higher z-index above dialogs). */
+	overlayClassName?: string;
 	file: {
 		id: string;
 		name: string;
@@ -112,6 +114,7 @@ const DocumentViewer: React.FC<DocumentViewerProps> = ({
 	onClose,
 	file,
 	assistantMode = "document",
+	overlayClassName,
 }) => {
 	const [chatMessages, setChatMessages] = useState<ChatMessage[]>([]);
 	const [newMessage, setNewMessage] = useState("");
@@ -142,6 +145,21 @@ const DocumentViewer: React.FC<DocumentViewerProps> = ({
 	const fileInputRef = useRef<HTMLInputElement>(null);
 	const chatEndRef = useRef<HTMLDivElement>(null);
 	const contractAnalyzedRef = useRef(false);
+
+	// Close on Escape without dismissing dialogs underneath (e.g. notifications).
+	useEffect(() => {
+		if (!isOpen) return;
+		const onKey = (e: KeyboardEvent) => {
+			if (e.key !== "Escape") return;
+			e.preventDefault();
+			e.stopPropagation();
+			if (isClosing) return;
+			setIsClosing(true);
+			onClose();
+		};
+		window.addEventListener("keydown", onKey, true);
+		return () => window.removeEventListener("keydown", onKey, true);
+	}, [isOpen, isClosing, onClose]);
 
 	// Use SWR hook for document data
 	const {
@@ -1002,7 +1020,10 @@ const DocumentViewer: React.FC<DocumentViewerProps> = ({
 									disabled={uploading}
 									className="w-full"
 								>
-									{uploading ? "Uploading..." : "Upload PDF for AI Analysis"}
+									{uploading ? (
+										<Loader2 className="h-4 w-4 animate-spin" />
+									) : null}
+									{uploading ? "Uploading…" : "Upload PDF for AI Analysis"}
 								</Button>
 								<p className="text-xs text-gray-400">
 									Your file will be processed securely and text will be
@@ -1196,7 +1217,7 @@ const DocumentViewer: React.FC<DocumentViewerProps> = ({
 
 	return (
 		<div
-			className={`fixed inset-0 z-50 flex items-center justify-center p-4 ${MODAL_OVERLAY}`}
+			className={`fixed inset-0 flex items-center justify-center p-4 ${MODAL_OVERLAY} ${overlayClassName || "z-50"}`}
 			style={{
 				pointerEvents: "auto",
 			}}
@@ -1247,7 +1268,7 @@ const DocumentViewer: React.FC<DocumentViewerProps> = ({
 							setIsClosing(true);
 							onClose();
 						}}
-						className="cursor-pointer rounded-sm p-1 text-slate-500 transition-colors duration-200 hover:bg-white/80 hover:text-slate-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0f5384]/40"
+						className="cursor-pointer rounded-sm p-1 text-slate-500 transition-colors duration-200 hover:bg-white/80 hover:text-slate-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-navy-blue/40"
 						aria-label="Close"
 					>
 						<X className="h-4 w-4" />
@@ -1329,7 +1350,7 @@ const DocumentViewer: React.FC<DocumentViewerProps> = ({
 											{/* Gemini-style structured summary (primary content) */}
 											<div className="rounded-xl border border-slate-200 bg-white p-4 text-left shadow-sm">
 												<div className="mb-3 flex items-center gap-2">
-													<Sparkles className="h-4 w-4 text-[#0f5384]" />
+													<Sparkles className="h-4 w-4 text-navy-blue" />
 													<span className="text-sm font-semibold sidebar-gradient-text">
 														Document summary
 													</span>
@@ -1391,7 +1412,7 @@ const DocumentViewer: React.FC<DocumentViewerProps> = ({
 											{suggestedQuestions.length > 0 ? (
 												<div>
 													<h4 className="mb-2 flex items-center gap-2 text-sm font-semibold sidebar-gradient-text">
-														<Sparkles className="h-4 w-4 text-[#0f5384]" />
+														<Sparkles className="h-4 w-4 text-navy-blue" />
 														Quick questions
 													</h4>
 													<div className="flex flex-wrap gap-2">

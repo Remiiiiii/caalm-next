@@ -1,4 +1,5 @@
 import type { NextRequest } from "next/server";
+import { PERMISSIONS } from "@/constants/permissions";
 import {
 	errorResponse,
 	generateRequestId,
@@ -8,12 +9,18 @@ import {
 } from "@/lib/api/contracts/utils/response.util";
 import { createAdminClient } from "@/lib/appwrite";
 import { appwriteConfig } from "@/lib/appwrite/config";
+import { requirePermissionWithContext } from "@/lib/rbac/middleware";
 import { CACHE_KEYS } from "@/lib/services/cache-keys";
 import CacheManager from "@/lib/services/cache-manager";
 import { constructFileUrl } from "@/lib/utils";
 
 export async function GET(request: NextRequest) {
 	const requestId = generateRequestId();
+	const { denied, context } = await requirePermissionWithContext(request, {
+		permission: PERMISSIONS.CONTRACTS.VIEW,
+	});
+	if (denied) return denied;
+
 	try {
 		const { searchParams } = new URL(request.url);
 		const contractId = searchParams.get("contractId");
@@ -23,7 +30,8 @@ export async function GET(request: NextRequest) {
 		}
 
 		// Cache key for specific contract (v2 includes contractOwnerId for avatar stacks)
-		const cacheKey = `${CACHE_KEYS.contracts.details(contractId)}:v2`;
+		// v3 adds orgId so the tenant check below works on cached entries
+		const cacheKey = `${CACHE_KEYS.contracts.details(contractId)}:v3`;
 
 		// Fetch contract details with caching (5 minutes TTL)
 		const contractData = await CacheManager.withCache(
@@ -74,6 +82,7 @@ export async function GET(request: NextRequest) {
 				}
 
 				return {
+					orgId: (contract.orgId as string | undefined) || null,
 					contractId: contract.$id,
 					contractName: contract.contractName || "Unnamed Contract",
 					description: contract.description || "",
@@ -94,7 +103,11 @@ export async function GET(request: NextRequest) {
 			},
 		);
 
-		if (!contractData) {
+		// Contracts from another org look missing so ids do not leak across tenants
+		if (
+			!contractData ||
+			(contractData.orgId && contractData.orgId !== context.orgId)
+		) {
 			return notFoundResponse("Contract", requestId);
 		}
 

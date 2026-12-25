@@ -2,12 +2,14 @@
 
 import { Bell, Save } from "lucide-react";
 import { useEffect, useState } from "react";
+import { PendingActionLabel } from "@/components/ui/busy-icon";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
 import { Switch } from "@/components/ui/switch";
 import { useAuth } from "@/contexts/AuthContext";
 import { useToast } from "@/hooks/use-toast";
 import {
+	EXPIRY_ALERT_MODAL_PREF_EVENT,
 	isExpiryAlertModalEnabled,
 	setExpiryAlertModalEnabled,
 } from "@/lib/expiry/expiry-alert-pref";
@@ -27,8 +29,16 @@ const NotificationSettings = () => {
 	const { toast } = useToast();
 	const { user } = useAuth();
 
+	// Same browser key as /dashboard/superadmin — stay in sync if that switch flips.
 	useEffect(() => {
-		setExpiryAlertModal(isExpiryAlertModalEnabled());
+		const syncPref = () => setExpiryAlertModal(isExpiryAlertModalEnabled());
+		syncPref();
+		window.addEventListener(EXPIRY_ALERT_MODAL_PREF_EVENT, syncPref);
+		window.addEventListener("storage", syncPref);
+		return () => {
+			window.removeEventListener(EXPIRY_ALERT_MODAL_PREF_EVENT, syncPref);
+			window.removeEventListener("storage", syncPref);
+		};
 	}, []);
 
 	useEffect(() => {
@@ -95,6 +105,9 @@ const NotificationSettings = () => {
 					frequency: notifications.weeklyReports ? "weekly" : "instant",
 				}),
 			});
+
+			// Commit expiry modal preference so the superadmin dashboard switch matches.
+			setExpiryAlertModalEnabled(expiryAlertModal);
 
 			toast({
 				title: "Settings Saved",
@@ -186,15 +199,6 @@ const NotificationSettings = () => {
 						checked={expiryAlertModal}
 						onCheckedChange={(checked) => {
 							setExpiryAlertModal(checked);
-							setExpiryAlertModalEnabled(checked);
-							toast({
-								title: checked
-									? "Expiry alert modal on"
-									: "Expiry alert modal off",
-								description: checked
-									? "The renewal queue can open automatically again."
-									: "The modal will not auto-open on this browser.",
-							});
 						}}
 					/>
 				</div>
@@ -205,8 +209,12 @@ const NotificationSettings = () => {
 				disabled={isLoading}
 				className="w-full bg-blue-500 hover:bg-blue-600"
 			>
-				<Save className="h-4 w-4" />
-				{isLoading ? "Saving..." : "Save Preferences"}
+				<PendingActionLabel
+					pending={isLoading}
+					idleIcon={Save}
+					idleLabel="Save Preferences"
+					pendingLabel="Saving…"
+				/>
 			</Button>
 		</div>
 	);

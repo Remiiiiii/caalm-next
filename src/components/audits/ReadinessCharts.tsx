@@ -132,7 +132,7 @@ export function ReadinessCharts({
 										{
 											pct: scored ? domain.readinessPercent : 0,
 											className:
-												scored && rag !== "red" ? RAG_BG[rag] : "bg-[#0f5384]",
+												scored && rag !== "red" ? RAG_BG[rag] : "bg-navy-blue",
 										},
 									]}
 								/>

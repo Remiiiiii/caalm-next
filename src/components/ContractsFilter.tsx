@@ -302,7 +302,7 @@ function FilterCheckRow({
 			role="menuitemcheckbox"
 			aria-checked={checked}
 			tabIndex={0}
-			className="flex w-full cursor-pointer items-center gap-2 rounded-sm px-2 py-1.5 text-left text-sm text-slate-700 hover:bg-blue-50 transition-colors duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0f5384]/40"
+			className="flex w-full cursor-pointer items-center gap-2 rounded-sm px-2 py-1.5 text-left text-sm text-slate-700 hover:bg-blue-50 transition-colors duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-navy-blue/40"
 			onPointerDown={(event) => {
 				event.preventDefault();
 				event.stopPropagation();
@@ -393,11 +393,11 @@ function DatePickButton({
 		<button
 			type="button"
 			onClick={onClick}
-			className={`inline-flex h-8 cursor-pointer items-center gap-1.5 rounded-md border-[0.25px] border-slate-300 bg-white px-2 text-left text-sm text-slate-700 hover:border-blue-300 focus-visible:border-[#078FAB] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0f5384]/40 ${
+			className={`inline-flex h-8 cursor-pointer items-center gap-1.5 rounded-md border-[0.25px] border-slate-300 bg-white px-2 text-left text-sm text-slate-700 hover:border-blue-300 focus-visible:border-[#078FAB] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-navy-blue/40 ${
 				active ? "border-blue-300" : ""
 			}`}
 		>
-			<CalendarClock className="h-3.5 w-3.5 shrink-0 text-[#0f5384]" />
+			<CalendarClock className="h-3.5 w-3.5 shrink-0 text-navy-blue" />
 			<span className="truncate">{label}</span>
 		</button>
 	);

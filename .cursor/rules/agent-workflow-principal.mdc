@@ -13,7 +13,7 @@ Rule map: `docs/internal/cursor-rules-read-order.md`. Full playbook: `docs/inter
 1. `graft ask "<task>" --source` — top hit is the edit target unless the task is exhaustive search (`graft grep`).
 2. Follow **this** rule’s checklist. Then open only the **scoped** rules that match the work (API → `api-route-authz.mdc`; UI → `global-style-guide.mdc` — **CAALM palette first**, even when the spec includes or omits CSS; security → `security-rbac.mdc`; schema → `caalm-demo-database-sync.mdc`; Appwrite IDs → `appwrite-collection-ids.mdc`; product copy → `writing.mdc`).
 3. `@`-reference canonical files; do not paste large blobs into chat.
-4. MCP: prefer **Appwrite** for DB schema/data, **GitHub** for PR/CI. For live CAALM page checks in Cursor, use the **in-IDE Browser Tab** (`cursor-ide-browser`): `browser_navigate` with `position: "active"` so the pane is visible. Cookies persist per workspace after one sign-in in that tab. Do **not** attach Cursor Playwright MCP to Claude's Chrome on port 9222. Claude Code keeps that Chrome (`scripts/start-chrome-debug.ps1`). Use `pnpm test:e2e` for automated Playwright tests, not for in-IDE inspection.
+4. MCP: prefer **Appwrite** for DB schema/data, **GitHub** for PR/CI. For live CAALM page checks in Cursor, use the **in-IDE Browser Tab** (`cursor-ide-browser`) only after the user agrees (`ask-before-playwright.mdc`). Do **not** open that pane on your own. If they agree, `browser_navigate` with `position: "active"` so the pane is visible. Cookies persist per workspace after one sign-in in that tab. Do **not** attach Cursor Playwright MCP to Claude's Chrome on port 9222. Claude Code keeps that Chrome (`scripts/start-chrome-debug.ps1`). Use `pnpm test:e2e` for automated Playwright tests, not for in-IDE inspection.
 
 ## Do not add rule sprawl
 
@@ -34,7 +34,7 @@ Rule map: `docs/internal/cursor-rules-read-order.md`. Full playbook: `docs/inter
 
 1. `pnpm run test:api-authz` when API routes or permissions change.
 2. Targeted `pnpm test:unit` for touched modules.
-3. Playwright smoke on changed user journeys when UI/routing changes (`pnpm test:e2e` or Playwright MCP locally).
+3. Browser or Playwright smoke on changed user journeys only after the user agrees (`ask-before-playwright.mdc`). Do not start Playwright MCP, `pnpm test:e2e`, or Cursor's in-IDE browser on your own.
 4. Fix CI failures with `fix-ci` / team-kit mindset — do not disable gates.
 
 ## Scope discipline
@@ -51,4 +51,4 @@ Rule map: `docs/internal/cursor-rules-read-order.md`. Full playbook: `docs/inter
 
 ## Prompt templates
 
-On Plan mode or “make a plan”: follow `.cursor/rules/plan-prompt-templates.mdc` (auto-pick A–J when clear; else ask A–K with K = Other). Fill brackets **in memory only** — never rewrite `.cursor/prompt-templates/*.md`.
+On Plan mode: follow `.cursor/rules/preplan.mdc` before creating a plan, along with `.cursor/rules/plan-prompt-templates.mdc`. On “make a plan”: follow `.cursor/rules/plan-prompt-templates.mdc` (auto-pick A–J when clear; else ask A–K with K = Other). Fill brackets **in memory only** — never rewrite `.cursor/prompt-templates/*.md`.

@@ -13,6 +13,7 @@ import {
 	type TicketEventType,
 } from "./ticket.types";
 import { appendTicketEvent } from "./ticket-events.repository";
+import { notifyTicketSubmitterOnCompletion } from "./ticket-notification.service";
 
 export type GitHubWebhookEvent = {
 	action?: string;
@@ -307,5 +308,10 @@ async function markTicketResolved(
 		eventType: "ARCHIVED",
 		actor: "system",
 	});
+	try {
+		await notifyTicketSubmitterOnCompletion({ ticket: updated });
+	} catch (error) {
+		console.warn("[tickets] notify submitter on auto-resolve failed", error);
+	}
 	return { handled: true, ticketId: updated.$id };
 }

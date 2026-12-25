@@ -248,7 +248,7 @@ export default function CalendarSettings({
 			<div className="flex items-center justify-between gap-3">
 				<div className="flex items-center gap-2 min-w-0">
 					<div className="w-7 h-7 bg-blue-100 rounded-lg flex items-center justify-center shrink-0">
-						<Calendar className="h-4 w-4 text-[#0f5384]" />
+						<Calendar className="h-4 w-4 text-navy-blue" />
 					</div>
 					<div className="min-w-0">
 						<h3 className="text-sm font-medium text-slate-700">

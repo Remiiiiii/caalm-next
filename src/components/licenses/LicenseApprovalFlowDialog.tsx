@@ -252,11 +252,11 @@ export default function LicenseApprovalFlowDialog({
 													: `View ${documentLabel}`
 											}
 										>
-											<FileText className="h-4 w-4 shrink-0 text-[#0f5384]" />
+											<FileText className="h-4 w-4 shrink-0 text-navy-blue" />
 											<span className="min-w-0 flex-1 truncate font-medium text-slate-700">
 												{documentLabel}
 											</span>
-											<span className="inline-flex shrink-0 items-center gap-1 text-[11px] text-[#0f5384]">
+											<span className="inline-flex shrink-0 items-center gap-1 text-[11px] text-navy-blue">
 												<Eye className="h-3.5 w-3.5" />
 												{documentSplit ? "Hide document" : "View document"}
 											</span>
@@ -364,7 +364,7 @@ export default function LicenseApprovalFlowDialog({
 										</p>
 										<button
 											type="button"
-											className="inline-flex h-8 w-8 cursor-pointer items-center justify-center rounded-md text-[#0f5384] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0f5384]/40"
+											className="inline-flex h-8 w-8 cursor-pointer items-center justify-center rounded-md text-navy-blue focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-navy-blue/40"
 											onClick={() => setDocumentSplit(false)}
 											aria-label="Collapse document view"
 										>

@@ -214,7 +214,7 @@ export default function AuditsMock() {
 													className={cn(
 														"ml-3 flex min-w-0 flex-1 items-center gap-1.5 truncate rounded-md px-1.5 py-1 text-[10px]",
 														item.active
-															? "bg-[#0f5384]/10 font-semibold text-[#0f5384] underline decoration-[#03AFBF] underline-offset-2"
+															? "bg-navy-blue/10 font-semibold text-navy-blue underline decoration-[#03AFBF] underline-offset-2"
 															: "text-slate-600",
 													)}
 												>
@@ -261,7 +261,7 @@ export default function AuditsMock() {
 							<div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
 								<div className="min-w-0">
 									<div className="flex items-start gap-2">
-										<CheckCircle2 className="h-6 w-6 text-[#0f5384] shrink-0" />
+										<CheckCircle2 className="h-6 w-6 text-navy-blue shrink-0" />
 										<p className="text-xs font-medium sidebar-gradient-text pt-1">
 											Organization compliance posture
 										</p>
@@ -320,7 +320,7 @@ export default function AuditsMock() {
 					</div>
 
 					<div className="mb-3 flex items-start gap-2 rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 text-[10px] sm:text-xs text-slate-600">
-						<ClipboardCheck className="h-3.5 w-3.5 text-[#0f5384] shrink-0 mt-0.5" />
+						<ClipboardCheck className="h-3.5 w-3.5 text-navy-blue shrink-0 mt-0.5" />
 						<span>
 							Contracts and licenses pull live data from your organization.
 							Regulatory, document, and governance metrics reflect standard

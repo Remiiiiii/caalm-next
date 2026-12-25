@@ -70,7 +70,7 @@ function TimelineStepNumber({
 				className={cn(
 					"relative flex size-10 items-center justify-center rounded-full text-base font-bold transition-colors duration-300",
 					isActive
-						? "bg-[#0f5384] text-white"
+						? "bg-navy-blue text-white"
 						: "border-2 border-slate-200 bg-slate-50 text-slate-400 shadow-sm",
 				)}
 			>
@@ -127,10 +127,10 @@ function HowItWorksStepCard({
 			>
 				<div className="flex items-start gap-3">
 					<div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-[#00C1CB]/15 via-[#0E638F]/10 to-[#162768]/10 border border-slate-200">
-						<item.icon className="h-4 w-4 text-[#0f5384]" />
+						<item.icon className="h-4 w-4 text-navy-blue" />
 					</div>
 					<div className="min-w-0 flex-1">
-						<p className="text-[10px] font-semibold uppercase tracking-wider text-[#0f5384]">
+						<p className="text-[10px] font-semibold uppercase tracking-wider text-navy-blue">
 							Step {item.step}
 						</p>
 						<h3 className="mt-0.5 text-sm font-semibold sidebar-gradient-text leading-snug">
@@ -380,10 +380,10 @@ export default function HowItWorks() {
 									>
 										<div className="flex items-start gap-4">
 											<div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-gradient-to-br from-[#00C1CB]/15 via-[#0E638F]/10 to-[#162768]/10 border border-slate-200">
-												<item.icon className="h-6 w-6 text-[#0f5384]" />
+												<item.icon className="h-6 w-6 text-navy-blue" />
 											</div>
 											<div>
-												<p className="text-xs font-semibold uppercase tracking-wider text-[#0f5384]">
+												<p className="text-xs font-semibold uppercase tracking-wider text-navy-blue">
 													Step {item.step}
 												</p>
 												<h3 className="mt-1 text-lg font-semibold sidebar-gradient-text">
@@ -413,9 +413,9 @@ export default function HowItWorks() {
 									viewport={viewportOnce}
 									className="relative"
 								>
-									<div className="absolute -left-6 top-5 h-3 w-3 rounded-full bg-[#0f5384] ring-4 ring-white" />
+									<div className="absolute -left-6 top-5 h-3 w-3 rounded-full bg-navy-blue ring-4 ring-white" />
 									<LandingFrostedCard contentClassName="p-4">
-										<p className="text-xs font-semibold uppercase tracking-wider text-[#0f5384]">
+										<p className="text-xs font-semibold uppercase tracking-wider text-navy-blue">
 											Step {item.step}
 										</p>
 										<h3 className="mt-1 text-base font-semibold sidebar-gradient-text">

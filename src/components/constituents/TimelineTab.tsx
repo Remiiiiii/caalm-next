@@ -86,7 +86,7 @@ export function TimelineTab({
 				<p className="text-sm text-slate-600">Loading timeline…</p>
 			) : empty ? (
 				<div className="flex flex-col items-center justify-center py-12 text-center">
-					<Clock className="h-8 w-8 text-[#0f5384]" />
+					<Clock className="h-8 w-8 text-navy-blue" />
 					<p className="mt-3 text-sm font-medium text-slate-700">
 						No timeline yet
 					</p>
@@ -102,7 +102,7 @@ export function TimelineTab({
 							href={row.href}
 							className="flex items-start gap-3 rounded-lg border border-slate-200 bg-white p-4 hover:bg-blue-50 hover:border-blue-300 transition-all duration-200"
 						>
-							<FileText className="mt-0.5 h-4 w-4 text-[#0f5384]" />
+							<FileText className="mt-0.5 h-4 w-4 text-navy-blue" />
 							<div>
 								<p className="text-sm font-medium text-slate-700">{row.name}</p>
 								<span className="inline-block mt-2 px-2 py-0.5 text-xs rounded-full border bg-blue/10 text-blue border-blue/20">

@@ -57,10 +57,10 @@ function CaptionMenu({
 					type="button"
 					aria-label={ariaLabel}
 					aria-expanded={open}
-					className="inline-flex items-center gap-1 rounded-md px-1.5 py-1 text-sm font-semibold sidebar-gradient-text transition-colors duration-200 hover:bg-[#0f5384]/10"
+					className="inline-flex items-center gap-1 rounded-md px-1.5 py-1 text-sm font-semibold sidebar-gradient-text transition-colors duration-200 hover:bg-navy-blue/10"
 				>
 					<span>{label}</span>
-					<Chevron className="h-3.5 w-3.5 shrink-0 text-[#0f5384]" />
+					<Chevron className="h-3.5 w-3.5 shrink-0 text-navy-blue" />
 				</button>
 			</PopoverTrigger>
 			<PopoverContent
@@ -159,8 +159,8 @@ export function CaalmCalendarPanel({
 									className={cn(
 										"rounded-lg px-3 py-1.5 text-left text-sm font-medium transition-colors duration-200",
 										isActive
-											? "bg-[#0f5384] text-white"
-											: "text-slate-700 hover:bg-[#0f5384]/10 hover:text-[#0f5384]",
+											? "bg-navy-blue text-white"
+											: "text-slate-700 hover:bg-navy-blue/10 hover:text-navy-blue",
 									)}
 								>
 									{format(new Date(2026, monthIndex, 1), "MMMM")}
@@ -193,8 +193,8 @@ export function CaalmCalendarPanel({
 									className={cn(
 										"rounded-lg px-3 py-1.5 text-left text-sm font-medium transition-colors duration-200",
 										isActive
-											? "bg-[#0f5384] text-white"
-											: "text-slate-700 hover:bg-[#0f5384]/10 hover:text-[#0f5384]",
+											? "bg-navy-blue text-white"
+											: "text-slate-700 hover:bg-navy-blue/10 hover:text-navy-blue",
 									)}
 								>
 									{year}

@@ -56,8 +56,12 @@ export default function ApprovalDecisionControls({
 					title={workflow.decisionBlockReason}
 					onClick={() => void onDecide("rejected")}
 				>
-					<XCircle className="h-4 w-4" />
-					Reject
+					{busy ? (
+						<Loader2 className="h-4 w-4 animate-spin" />
+					) : (
+						<XCircle className="h-4 w-4" />
+					)}
+					{busy ? "Rejecting…" : "Reject"}
 				</Button>
 			) : null}
 			<Button
@@ -67,8 +71,12 @@ export default function ApprovalDecisionControls({
 				title={workflow.decisionBlockReason}
 				onClick={() => void onDecide("changes_requested")}
 			>
-				<MessageSquareWarning className="h-4 w-4" />
-				Request changes
+				{busy ? (
+					<Loader2 className="h-4 w-4 animate-spin" />
+				) : (
+					<MessageSquareWarning className="h-4 w-4" />
+				)}
+				{busy ? "Requesting…" : "Request changes"}
 			</Button>
 			<Button
 				type="button"
@@ -82,7 +90,7 @@ export default function ApprovalDecisionControls({
 				) : (
 					<CheckCircle2 className="h-4 w-4" />
 				)}
-				{busy ? "Processing…" : "Approve"}
+				{busy ? "Approving…" : "Approve"}
 			</Button>
 		</div>
 	);

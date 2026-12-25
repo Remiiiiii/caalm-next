@@ -90,6 +90,7 @@ export async function POST(request: NextRequest, context: RouteContext) {
 					subject: `[CAALM] Review requested: ${contractName}`,
 					text,
 					html,
+					orgId,
 				}),
 			),
 		);

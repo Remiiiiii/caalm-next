@@ -1,18 +1,23 @@
 export const STEP_UP_REQUIRED_CODE = "STEP_UP_REQUIRED";
 export const STEP_UP_TTL_MS = 5 * 60 * 1000;
 
+/** "sso": confirm through the company sign-in. "email": confirm with an emailed code. */
+export type StepUpMethod = "sso" | "email";
+
 export async function fetchStepUpStatus(): Promise<{
 	verified: boolean;
 	expiresAt: string | null;
+	method: StepUpMethod;
 }> {
 	const res = await fetch("/api/auth/step-up/status", { cache: "no-store" });
 	if (!res.ok) {
-		return { verified: false, expiresAt: null };
+		return { verified: false, expiresAt: null, method: "email" };
 	}
 	const body = await res.json().catch(() => ({}));
 	return {
 		verified: Boolean(body.verified),
 		expiresAt: typeof body.expiresAt === "string" ? body.expiresAt : null,
+		method: body.method === "sso" ? "sso" : "email",
 	};
 }
 

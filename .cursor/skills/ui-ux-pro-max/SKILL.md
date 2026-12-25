@@ -15,13 +15,15 @@ Comprehensive design guide for web and mobile applications. Contains 67 styles, 
 When this skill runs inside **caalm-next** (or any CAALM product UI):
 
 - **Palette first:** CAALM tokens win over spec/mockup CSS. Specs own layout, copy, and behavior — whether they include CSS or leave it out. Map onto `glass-card`, `btn-primary`, `sidebar-gradient-text`, and CAALM pills. Do not paste mockup whites or one-off hex. Source: `.cursor/rules/global-style-guide.mdc` → "Specs vs CAALM palette".
+- **Text color (no black):** the darkest text color allowed in CAALM is `text-slate-700`. Never use `text-black`, `text-slate-800/900/950`, `text-gray-800/900/950`, `text-zinc-800/900/950`, `text-neutral-800/900/950`, `text-stone-800/900/950`, `#000`, or inherited near-black `--foreground`. This overrides the generic `slate-900` contrast row later in this file.
 - **Cards:** every card / page shell / table panel uses `glass-card` + `<div className="glass-card-cap" />`. Never solid white shells (`bg-white` + `border-slate-*` + `shadow-sm`). Clickable: also `interactive-glass-card`.
 - **Dropdowns:** translucent glass (`bg-white/10` + blur) **without** card-cap. Nested submenus match. Divider above Delete. Scrollable lists use `DropdownScrollArea` (no native Windows scrollbar arrows).
 - **Spinners:** branded page-load spinner (`LoadingSpinner` `md` / `lg` / `fullScreen`) only for route / auth / full page loads. Cards and glass panels use `size="sm"` or skeletons.
 - **Tables:** use Assign Tasks chrome — `@/components/ui/caalm-data-table` (`CaalmDataTable`, `DATA_TABLE_*`, `SortableDataTableHead`). Reference: `TasksDataTable.tsx` (`/team/tasks`).
-- **Buttons:** primary actions `btn-primary`; delete actions `delete-btn` — both with Lucide icon + label.
+- **Buttons:** primary actions `btn-primary`; delete actions `delete-btn` — both with Lucide icon + label. Dialog, sheet, and form Cancel uses `variant="ghost"` + `DIALOG_CANCEL_BTN_CLASS` from `@/components/ui/dialog-cancel`. Never a bare ghost, outline, or primary Cancel.
 - **Avatars:** uploaded profile photo when available (with outer ring), else initials (`@/components/ui/avatar`).
 - **Badges:** CAALM pill (`rounded-full` + border + tint) — no dots inside; no truncated status labels. Table cell and sheet must share the same component.
+- **Date and time fields:** `CaalmDatePicker`, `NoteTimePicker`, and native date/time inputs match `Input` / `.glass-form-control` (glass fill, `h-10`, `border-[0.25px] border-slate-300`). No solid `bg-white` outline triggers.
 - Source of truth: `.cursor/rules/global-style-guide.mdc` and `design-system/caalm/MASTER.md`.
 
 These override generic skill recommendations that suggest opaque white cards, default shadcn badges, or outline-only primary buttons.

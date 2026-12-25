@@ -135,7 +135,7 @@ export function ITHubOverviewCards({ orgId }: { orgId: string }) {
 									<li key={ticket.id} className="text-sm text-slate-700">
 										<Link
 											href={`/tickets/${ticket.id}`}
-											className="hover:text-[#0f5384]"
+											className="hover:text-navy-blue"
 										>
 											{ticket.ticketNumber || ticket.id} · {ticket.title}
 										</Link>
@@ -156,12 +156,12 @@ export function ITHubOverviewCards({ orgId }: { orgId: string }) {
 						</p>
 						<ul className="space-y-2 text-sm text-slate-700">
 							<li className="flex items-center gap-2">
-								<Shield className="h-4 w-4 text-[#0f5384]" />
+								<Shield className="h-4 w-4 text-navy-blue" />
 								HubSpot:{" "}
 								{snapshot.integrations.hubspotStatus || "Not connected"}
 							</li>
 							<li className="flex items-center gap-2">
-								<Building2 className="h-4 w-4 text-[#0f5384]" />
+								<Building2 className="h-4 w-4 text-navy-blue" />
 								Deletion:{" "}
 								{snapshot.deletionScheduledAt
 									? snapshot.deletionScheduledAt

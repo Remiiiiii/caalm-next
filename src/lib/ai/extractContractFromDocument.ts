@@ -1,5 +1,6 @@
 import { GoogleGenerativeAI } from "@google/generative-ai";
 import { parsePdfText } from "@/lib/files/parse-pdf";
+import { recordThirdPartyUsage } from "@/lib/metering/third-party-usage.server";
 import {
 	CONTRACT_EXTRACTION_METHOD,
 	type ContractExtractionMethod,
@@ -101,6 +102,7 @@ Rules:
 - assignToDepartment: best-fit among IT, Finance, Administration, Legal, Operations, Sales, Marketing, Executive, Engineering.
 - Booleans (hipaaRequired, auditRightsGranted, backgroundCheckRequired, insuranceRequired, autoRenew, indemnificationIncluded): true/false only when clearly stated.
 - Put long narrative clauses into the matching text fields (keyObligations, regulatoryRequirements, etc.).
+- aiSummary: a short 1-2 sentence plain-English summary of what this contract is and its key terms (parties, purpose, amount, term), written so someone reading a notification with no other context understands it at a glance.
 
 DOCUMENT TEXT:
 ${documentText.slice(0, 28000)}${documentText.length > 28000 ? "\n... (truncated)" : ""}`;
@@ -145,6 +147,7 @@ export async function extractContractFromDocument(options: {
 	fileType?: string;
 	contractTypeId?: string | null;
 	contractTypeLabel?: string | null;
+	orgId?: string;
 }): Promise<ContractDocumentExtractionResult> {
 	const {
 		buffer,
@@ -152,6 +155,7 @@ export async function extractContractFromDocument(options: {
 		fileType = "application/octet-stream",
 		contractTypeId,
 		contractTypeLabel,
+		orgId,
 	} = options;
 
 	const text = await extractTextFromBuffer(buffer, fileType, fileName);
@@ -172,6 +176,13 @@ export async function extractContractFromDocument(options: {
 
 	const prompt = buildExtractionPrompt(text, contractTypeId, contractTypeLabel);
 	const result = await extractionModel.generateContent(prompt);
+	if (result.response.usageMetadata?.totalTokenCount) {
+		void recordThirdPartyUsage(
+			orgId || "default_organization",
+			"google_gemini",
+			result.response.usageMetadata.totalTokenCount,
+		);
+	}
 	const raw = result.response.text() ?? "{}";
 	const parsed = parseContractExtractionJson(raw);
 

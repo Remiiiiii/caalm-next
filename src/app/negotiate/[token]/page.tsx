@@ -1,6 +1,14 @@
 "use client";
 
-import { Download, Eye, Lock, Mail, Printer, ShieldCheck } from "lucide-react";
+import {
+	Download,
+	Eye,
+	Loader2,
+	Lock,
+	Mail,
+	Printer,
+	ShieldCheck,
+} from "lucide-react";
 import { useParams } from "next/navigation";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { NegotiationCommentThread } from "@/components/contracts/negotiation/NegotiationCommentThread";
@@ -319,7 +327,7 @@ export default function CounterpartyNegotiatePage() {
 						<CardContent className="p-4 sm:p-6">
 							<div className="mb-4">
 								<div className="flex items-center gap-3">
-									<Lock className="h-5 w-5 shrink-0 text-[#0f5384]" />
+									<Lock className="h-5 w-5 shrink-0 text-navy-blue" />
 									<p className="text-sm font-semibold sidebar-gradient-text">
 										Verify your email to view this draft
 									</p>
@@ -375,8 +383,12 @@ export default function CounterpartyNegotiatePage() {
 											disabled={gateBusy}
 											onClick={() => void requestOtp()}
 										>
-											<Mail className="h-4 w-4" />
-											Send verification code
+											{gateBusy ? (
+												<Loader2 className="h-4 w-4 animate-spin" />
+											) : (
+												<Mail className="h-4 w-4" />
+											)}
+											{gateBusy ? "Sending…" : "Send verification code"}
 										</Button>
 									</div>
 								</div>
@@ -407,12 +419,16 @@ export default function CounterpartyNegotiatePage() {
 											disabled={gateBusy}
 											onClick={() => void confirmOtp()}
 										>
-											<ShieldCheck className="h-4 w-4" />
-											Verify and open draft
+											{gateBusy ? (
+												<Loader2 className="h-4 w-4 animate-spin" />
+											) : (
+												<ShieldCheck className="h-4 w-4" />
+											)}
+											{gateBusy ? "Verifying…" : "Verify and open draft"}
 										</Button>
 										<button
 											type="button"
-											className="cursor-pointer text-xs text-slate-600 underline-offset-2 hover:text-[#0f5384] hover:underline"
+											className="cursor-pointer text-xs text-slate-600 underline-offset-2 hover:text-navy-blue hover:underline"
 											disabled={gateBusy}
 											onClick={() => {
 												setGateStep("email");
@@ -494,7 +510,7 @@ export default function CounterpartyNegotiatePage() {
 						aria-hidden
 					/>
 					<p>
-						<span className="font-semibold text-[#0f5384]">
+						<span className="font-semibold text-navy-blue">
 							{statusCopy.label}
 						</span>
 						<span className="text-slate-600"> — {statusCopy.detail}</span>

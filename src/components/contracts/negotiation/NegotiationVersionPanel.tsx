@@ -41,7 +41,7 @@ export function NegotiationVersionPanel({
 		<aside className="flex max-h-[32vh] min-h-0 w-full shrink-0 flex-col border-r border-slate-200 bg-white/70 xl:max-h-none xl:w-[230px]">
 			<div className="shrink-0 border-b border-slate-200 px-4 py-3">
 				<div className="flex items-center gap-2">
-					<GitCompare className="h-4 w-4 text-[#0f5384]" />
+					<GitCompare className="h-4 w-4 text-navy-blue" />
 					<p className="text-sm font-medium sidebar-gradient-text">Versions</p>
 				</div>
 				{sectionLabel ? (

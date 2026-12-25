@@ -121,7 +121,7 @@ export default function TestimonialsCarousel() {
 								className={cn(
 									"h-2 rounded-full transition-all duration-200 cursor-pointer",
 									current === i
-										? "bg-[#0f5384] w-5"
+										? "bg-navy-blue w-5"
 										: "bg-slate-300 hover:bg-slate-400 w-2",
 								)}
 							/>

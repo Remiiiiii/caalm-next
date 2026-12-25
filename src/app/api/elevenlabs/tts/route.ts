@@ -1,6 +1,14 @@
 import { type NextRequest, NextResponse } from "next/server";
+import { PERMISSIONS } from "@/constants/permissions";
+import { recordThirdPartyUsage } from "@/lib/metering/third-party-usage.server";
+import { requirePermission } from "@/lib/rbac/middleware";
 
 export async function POST(request: NextRequest) {
+	const denied = await requirePermission(request, {
+		permission: PERMISSIONS.AI.CHAT,
+	});
+	if (denied) return denied;
+
 	try {
 		const body = await request.json();
 		const { text } = body;
@@ -187,6 +195,11 @@ export async function POST(request: NextRequest) {
 		}
 
 		const audioBuffer = await response.arrayBuffer();
+		void recordThirdPartyUsage(
+			"default_organization",
+			"elevenlabs",
+			text.length,
+		);
 		return new NextResponse(audioBuffer, {
 			headers: {
 				"Content-Type": "audio/mpeg",

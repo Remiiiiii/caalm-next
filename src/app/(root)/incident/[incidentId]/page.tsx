@@ -48,7 +48,7 @@ export default async function IncidentDetailPage({
 			<div className="incident-detail-shell">
 				<Link
 					href="/dashboard/it/issuehistory"
-					className="inline-flex items-center gap-2 text-sm text-slate-600 transition-colors duration-200 hover:text-[#0f5384] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0f5384]/40"
+					className="inline-flex items-center gap-2 text-sm text-slate-600 transition-colors duration-200 hover:text-navy-blue focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-navy-blue/40"
 				>
 					<ArrowLeft className="h-4 w-4" />
 					Back to overview

@@ -3,6 +3,7 @@
 import { CheckCircle2, ClipboardCheck } from "lucide-react";
 import { useState } from "react";
 import { AppDialog } from "@/components/ui/app-dialog";
+import { PendingActionLabel } from "@/components/ui/busy-icon";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
@@ -95,8 +96,12 @@ export function ExpirationAttestationReviewDialog({
 						disabled={saving}
 						onClick={() => void accept()}
 					>
-						<CheckCircle2 className="h-4 w-4" />
-						Accept explanation
+						<PendingActionLabel
+							pending={saving}
+							idleIcon={CheckCircle2}
+							idleLabel="Accept explanation"
+							pendingLabel="Accepting…"
+						/>
 					</Button>
 				</>
 			}

@@ -10,9 +10,13 @@ import {
 	useRef,
 	useState,
 } from "react";
+import { SsoStepUpDialog } from "@/components/auth/SsoStepUpDialog";
 import { StepUpOtpDialog } from "@/components/auth/StepUpOtpDialog";
 import { useAuth } from "@/contexts/AuthContext";
-import { fetchStepUpStatus } from "@/lib/auth/step-up-client";
+import {
+	fetchStepUpStatus,
+	type StepUpMethod,
+} from "@/lib/auth/step-up-client";
 import type { StepUpPrompt } from "@/lib/auth/step-up-prompt";
 
 interface StepUpContextValue {
@@ -25,6 +29,7 @@ export function StepUpProvider({ children }: { children: ReactNode }) {
 	const { user } = useAuth();
 	const [open, setOpen] = useState(false);
 	const [prompt, setPrompt] = useState<StepUpPrompt | undefined>();
+	const [method, setMethod] = useState<StepUpMethod>("email");
 	const resolverRef = useRef<((value: boolean) => void) | null>(null);
 
 	const ensureStepUp = useCallback(
@@ -36,6 +41,7 @@ export function StepUpProvider({ children }: { children: ReactNode }) {
 
 			return new Promise<boolean>((resolve) => {
 				resolverRef.current = resolve;
+				setMethod(status.method);
 				setPrompt(nextPrompt);
 				setOpen(true);
 			});
@@ -62,7 +68,15 @@ export function StepUpProvider({ children }: { children: ReactNode }) {
 	return (
 		<StepUpContext.Provider value={value}>
 			{children}
-			{user?.email ? (
+			{user?.email && method === "sso" ? (
+				<SsoStepUpDialog
+					open={open}
+					prompt={prompt}
+					icon={prompt?.icon}
+					onVerified={handleVerified}
+					onCancel={handleCancel}
+				/>
+			) : user?.email ? (
 				<StepUpOtpDialog
 					open={open}
 					email={user.email}

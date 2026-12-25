@@ -17,7 +17,7 @@ import {
 import { DIALOG_BACK_BTN_CLASS } from "@/components/ui/dialog-back";
 import { cn } from "@/lib/utils";
 
-export type AppDialogSize = "confirm" | "form";
+export type AppDialogSize = "confirm" | "form" | "wide";
 
 export function AppDialog({
 	open,
@@ -25,7 +25,6 @@ export function AppDialog({
 	icon,
 	title,
 	description,
-	descriptionId,
 	variant = "default",
 	size = "confirm",
 	pending = false,
@@ -36,13 +35,14 @@ export function AppDialog({
 	footer,
 	footerClassName,
 	className,
+	titleClassName,
+	descriptionClassName,
 }: {
 	open: boolean;
 	onOpenChange: (open: boolean) => void;
 	icon: ReactNode;
 	title: string;
 	description?: ReactNode;
-	descriptionId?: string;
 	variant?: "default" | "destructive";
 	size?: AppDialogSize;
 	pending?: boolean;
@@ -55,17 +55,32 @@ export function AppDialog({
 	footer?: ReactNode;
 	footerClassName?: string;
 	className?: string;
+	/** Replaces the default title classes when a dialog needs its own heading size. */
+	titleClassName?: string;
+	/** Replaces the default description classes. */
+	descriptionClassName?: string;
 }) {
 	const isDestructive = variant === "destructive";
-	const maxWidth = size === "form" ? "max-w-[520px]" : "max-w-[460px]";
+	const maxWidth =
+		size === "wide"
+			? "max-w-[1000px]"
+			: size === "form"
+				? "max-w-[520px]"
+				: "max-w-[460px]";
 
 	const handleOpenChange = (next: boolean) => {
 		if (pending && !next) return;
 		onOpenChange(next);
 	};
 
-	const descriptionClassName =
+	const resolvedDescriptionClassName =
+		descriptionClassName ??
 		"mt-1 pl-11 text-[13px] leading-[1.55] text-slate-500";
+	const resolvedTitleClassName =
+		titleClassName ??
+		(isDestructive
+			? "text-[15.5px] font-bold leading-tight tracking-tight text-red"
+			: "text-[15.5px] font-bold leading-tight tracking-tight text-navy-blue");
 
 	const closeButton = (
 		<button
@@ -73,7 +88,7 @@ export function AppDialog({
 			className={cn(
 				"flex h-7 w-7 shrink-0 cursor-pointer items-center justify-center rounded-md text-slate-500 transition-colors duration-200",
 				"hover:bg-black/[.05] hover:text-slate-700",
-				"focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0f5384]/40",
+				"focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-navy-blue/40",
 				"disabled:pointer-events-none disabled:opacity-50",
 			)}
 			aria-label="Close"
@@ -112,27 +127,24 @@ export function AppDialog({
 						"flex h-[34px] w-[34px] shrink-0 items-center justify-center rounded-[9px] border bg-white",
 						isDestructive
 							? "border-red/20 text-red"
-							: "border-[#0f5384]/15 text-[#0f5384]",
+							: "border-navy-blue/15 text-navy-blue",
 					)}
 					aria-hidden="true"
 				>
 					{icon}
 				</div>
 				{isDestructive ? (
-					<AlertDialogTitle className="text-[15.5px] font-bold leading-tight tracking-tight text-red">
+					<AlertDialogTitle className={resolvedTitleClassName}>
 						{title}
 					</AlertDialogTitle>
 				) : (
-					<DialogTitle className="text-[15.5px] font-bold leading-tight tracking-tight text-[#0f5384]">
-						{title}
-					</DialogTitle>
+					<DialogTitle className={resolvedTitleClassName}>{title}</DialogTitle>
 				)}
 			</div>
 			{description ? (
 				isDestructive ? (
 					<AlertDialogDescription
-						id={descriptionId}
-						className={descriptionClassName}
+						className={resolvedDescriptionClassName}
 						asChild={typeof description !== "string"}
 					>
 						{typeof description === "string" ? (
@@ -143,8 +155,7 @@ export function AppDialog({
 					</AlertDialogDescription>
 				) : (
 					<DialogDescription
-						id={descriptionId}
-						className={descriptionClassName}
+						className={resolvedDescriptionClassName}
 						asChild={typeof description !== "string"}
 					>
 						{typeof description === "string" ? (

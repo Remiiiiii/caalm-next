@@ -64,7 +64,7 @@ export function RenewalObligationsChecklist({
 			<div className="flex items-start justify-between gap-3">
 				<div>
 					<p className="flex items-center gap-2 text-sm font-medium sidebar-gradient-text">
-						<ListChecks className="h-4 w-4 text-[#0f5384]" aria-hidden />
+						<ListChecks className="h-4 w-4 text-navy-blue" aria-hidden />
 						Renewal obligations
 					</p>
 					<p className="mt-1 text-xs text-slate-600">
@@ -74,7 +74,7 @@ export function RenewalObligationsChecklist({
 				</div>
 				<Link
 					href={streamHref}
-					className="inline-flex shrink-0 items-center gap-1 text-xs font-medium text-[#0f5384] hover:underline"
+					className="inline-flex shrink-0 items-center gap-1 text-xs font-medium text-navy-blue hover:underline"
 				>
 					Manage
 					<ExternalLink className="h-3 w-3" aria-hidden />

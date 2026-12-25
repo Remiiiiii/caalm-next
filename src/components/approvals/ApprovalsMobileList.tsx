@@ -3,6 +3,7 @@
 import { agingLabel } from "@/components/approvals/ApprovalsAttentionStrip";
 import FormattedDateTime from "@/components/FormattedDateTime";
 import { Badge } from "@/components/ui/badge";
+import { PendingActionLabel } from "@/components/ui/busy-icon";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Checkbox } from "@/components/ui/checkbox";
@@ -47,7 +48,7 @@ export default function ApprovalsMobileList({
 					className={cn(
 						"glass-card interactive-glass-card cursor-pointer transition-all duration-200 hover:border-blue-300 hover:shadow-md",
 						selectedIds.includes(item.id) &&
-							"border-l-2 border-l-[#0f5384] bg-blue/10",
+							"border-l-2 border-l-navy-blue bg-blue/10",
 					)}
 					tabIndex={0}
 					role="button"
@@ -150,7 +151,11 @@ export default function ApprovalsMobileList({
 												disabled={busyId === item.id}
 												onClick={() => onQuickApprove(item)}
 											>
-												Approve
+												<PendingActionLabel
+													pending={busyId === item.id}
+													idleLabel="Approve"
+													pendingLabel="Approving…"
+												/>
 											</Button>
 										)}
 								</div>

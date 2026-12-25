@@ -158,7 +158,7 @@ export function AuditUploadProgressCard({
 									className={cn(
 										"min-w-0 flex-1 text-sm",
 										isActive
-											? "font-semibold text-[#0f5384]"
+											? "font-semibold text-navy-blue"
 											: step.state === "done"
 												? "font-medium text-slate-600"
 												: "text-slate-500",

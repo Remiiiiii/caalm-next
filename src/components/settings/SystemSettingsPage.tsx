@@ -1,6 +1,7 @@
 "use client";
 
 import { Link2, Save, Shield, ToggleLeft } from "lucide-react";
+import { PendingActionLabel } from "@/components/ui/busy-icon";
 import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
 import useSWR from "swr";
@@ -182,7 +183,7 @@ export default function SystemSettingsPage() {
 						<div className="glass-card-cap" />
 						<CardContent className="p-4 sm:p-6 bg-slate-50 space-y-4">
 							<div className="flex items-center gap-2 mb-2">
-								<ToggleLeft className="h-4 w-4 text-[#0f5384]" />
+								<ToggleLeft className="h-4 w-4 text-navy-blue" />
 								<p className="text-sm font-medium sidebar-gradient-text">
 									Feature flags
 								</p>
@@ -211,8 +212,12 @@ export default function SystemSettingsPage() {
 									disabled={saving}
 									onClick={handleSavePlatform}
 								>
-									<Save className="h-4 w-4" />
-									Save platform settings
+									<PendingActionLabel
+										pending={saving}
+										idleIcon={Save}
+										idleLabel="Save platform settings"
+										pendingLabel="Saving…"
+									/>
 								</Button>
 							</PermissionGate>
 						</CardContent>
@@ -224,7 +229,7 @@ export default function SystemSettingsPage() {
 						<div className="glass-card-cap" />
 						<CardContent className="p-4 sm:p-6 bg-slate-50 space-y-4">
 							<div className="flex items-center gap-2 mb-2">
-								<Shield className="h-4 w-4 text-[#0f5384]" />
+								<Shield className="h-4 w-4 text-navy-blue" />
 								<p className="text-sm font-medium sidebar-gradient-text">
 									Security defaults
 								</p>
@@ -254,8 +259,12 @@ export default function SystemSettingsPage() {
 									disabled={saving}
 									onClick={handleSavePlatform}
 								>
-									<Save className="h-4 w-4" />
-									Save security defaults
+									<PendingActionLabel
+										pending={saving}
+										idleIcon={Save}
+										idleLabel="Save security defaults"
+										pendingLabel="Saving…"
+									/>
 								</Button>
 							</PermissionGate>
 						</CardContent>
@@ -267,7 +276,7 @@ export default function SystemSettingsPage() {
 						<div className="glass-card-cap" />
 						<CardContent className="p-4 sm:p-6 bg-slate-50 space-y-4">
 							<div className="flex items-center gap-2 mb-2">
-								<Link2 className="h-4 w-4 text-[#0f5384]" />
+								<Link2 className="h-4 w-4 text-navy-blue" />
 								<p className="text-sm font-medium sidebar-gradient-text">
 									Integrations overview
 								</p>
@@ -304,8 +313,12 @@ export default function SystemSettingsPage() {
 											disabled={saving}
 											onClick={handleSaveManagerSource}
 										>
-											<Save className="h-4 w-4" />
-											Save manager source
+											<PendingActionLabel
+												pending={saving}
+												idleIcon={Save}
+												idleLabel="Save manager source"
+												pendingLabel="Saving…"
+											/>
 										</Button>
 									</div>
 								</PermissionGate>

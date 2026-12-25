@@ -130,8 +130,8 @@ function DocxPreviewTile({
 				type="button"
 				className={cn(
 					"group relative w-full cursor-pointer overflow-hidden bg-slate-100 transition-all duration-200",
-					"focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0f5384]/40",
-					selected && "ring-2 ring-[#0f5384]/40",
+					"focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-navy-blue/40",
+					selected && "ring-2 ring-navy-blue/40",
 				)}
 				style={{ aspectRatio: "8.5 / 11" }}
 				onClick={onPreview}
@@ -141,7 +141,7 @@ function DocxPreviewTile({
 				)}
 				{failed ? (
 					<div className="absolute inset-0 flex flex-col items-center justify-center gap-2 bg-slate-50">
-						<FallbackIcon className="h-8 w-8 text-[#0f5384]" />
+						<FallbackIcon className="h-8 w-8 text-navy-blue" />
 						<span className="px-2 text-center text-xs font-medium text-slate-700">
 							{title}
 						</span>
@@ -202,8 +202,8 @@ function BlueprintTile({
 				type="button"
 				className={cn(
 					"group relative w-full cursor-pointer overflow-hidden bg-slate-100 transition-all duration-200",
-					"focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0f5384]/40",
-					selected && "ring-2 ring-[#0f5384]/40",
+					"focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-navy-blue/40",
+					selected && "ring-2 ring-navy-blue/40",
 				)}
 				style={{ aspectRatio: "8.5 / 11" }}
 				onClick={onPreview}
@@ -213,7 +213,7 @@ function BlueprintTile({
 				)}
 				{failed ? (
 					<div className="absolute inset-0 flex flex-col items-center justify-center gap-2 bg-slate-50">
-						<FileText className="h-8 w-8 text-[#0f5384]" />
+						<FileText className="h-8 w-8 text-navy-blue" />
 						<span className="px-2 text-center text-xs font-medium text-slate-700">
 							{blueprint.label}
 						</span>
@@ -309,7 +309,7 @@ function TemplateTile({
 						className="flex aspect-[8.5/11] w-full cursor-pointer flex-col items-center justify-center gap-2 bg-slate-100"
 						onClick={onPreview}
 					>
-						<FileStack className="h-8 w-8 text-[#0f5384]" />
+						<FileStack className="h-8 w-8 text-navy-blue" />
 						<span className="px-2 text-center text-xs text-slate-600">
 							Preview unavailable
 						</span>

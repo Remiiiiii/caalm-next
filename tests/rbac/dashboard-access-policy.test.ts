@@ -37,6 +37,11 @@ describe("dashboard-access-policy", () => {
 	it("matches longest dashboard prefix for nested admin routes", () => {
 		const entry = getPolicyEntryForPath("/dashboard/admin/roles/new");
 		expect(entry?.pathPrefix).toBe("/dashboard/admin/roles");
+		const users = getPolicyEntryForPath(
+			"/dashboard/admin/users/u1/effective-permissions",
+		);
+		expect(users?.pathPrefix).toBe("/dashboard/admin/users");
+		expect(users?.anyOf).toEqual([PERMISSIONS.ROLES.VIEW]);
 	});
 
 	it("resolves superadmin shell", () => {

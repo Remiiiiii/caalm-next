@@ -38,7 +38,7 @@ export const appwriteConfig = {
 		process.env.NEXT_PUBLIC_APPWRITE_ENDPOINT ||
 		(process.env.CI || process.env.NODE_ENV === "test"
 			? "https://cloud.appwrite.io/v1"
-			: "https://fra.cloud.appwrite.io/v1"),
+			: "https://nyc.cloud.appwrite.io/v1"),
 
 	projectId: getTestFallback(
 		"NEXT_PUBLIC_APPWRITE_PROJECT",
@@ -71,6 +71,12 @@ export const appwriteConfig = {
 	contractsEnterpriseMetadataCollectionId: getTestFallback(
 		"NEXT_PUBLIC_APPWRITE_CONTRACTS_ENTERPRISE_METADATA_COLLECTION",
 		"test-contracts-enterprise-metadata",
+	),
+
+	/** AI-generated contract/license document summaries, captured once at upload. */
+	documentAiSummariesCollectionId: getTestFallback(
+		"NEXT_PUBLIC_APPWRITE_DOCUMENT_AI_SUMMARIES_COLLECTION",
+		"test-document-ai-summaries",
 	),
 
 	contractExtensionsCollectionId: getTestFallback(
@@ -118,6 +124,12 @@ export const appwriteConfig = {
 	licenseDraftsCollectionId: getTestFallback(
 		"NEXT_PUBLIC_APPWRITE_LICENSE_DRAFTS_COLLECTION",
 		"test-license-drafts",
+	),
+
+	/** Unfinished custom roles (name: Role Drafts) */
+	roleDraftsCollectionId: getTestFallback(
+		"NEXT_PUBLIC_APPWRITE_ROLE_DRAFTS_COLLECTION",
+		"test-role-drafts",
 	),
 
 	/** Org clause library (name: clauses) */
@@ -244,6 +256,7 @@ export const appwriteConfig = {
 	organizationLogosBucketId: getTestFallback(
 		"NEXT_PUBLIC_APPWRITE_ORGANIZATION_LOGOS_BUCKET",
 		"test-organization-logos-bucket",
+		process.env.NEXT_PUBLIC_APPWRITE_ORGANIZATION_LOGOS_BUCKET,
 	),
 
 	/** Audit readiness public-site crawl screenshots (name: screenshots) */
@@ -356,6 +369,30 @@ export const appwriteConfig = {
 		"69c4b201001f4e8c2108",
 	),
 
+	/** Audit Lab live-session roster (name: review_session_participants) */
+	reviewSessionParticipantsCollectionId: getTestFallback(
+		"NEXT_PUBLIC_APPWRITE_REVIEW_SESSION_PARTICIPANTS_COLLECTION",
+		"69c4b201001f4e8c2109",
+	),
+
+	/** Audit Lab per-turn transcript rows (name: review_transcript_turns) */
+	reviewTranscriptTurnsCollectionId: getTestFallback(
+		"NEXT_PUBLIC_APPWRITE_REVIEW_TRANSCRIPT_TURNS_COLLECTION",
+		"69c4b201001f4e8c210a",
+	),
+
+	/** Audit Lab evidence files/records, independent of which requirement they support (name: audit_lab_evidence_items) */
+	auditLabEvidenceItemsCollectionId: getTestFallback(
+		"NEXT_PUBLIC_APPWRITE_AUDIT_LAB_EVIDENCE_ITEMS_COLLECTION",
+		"69c4b201001f4e8c210b",
+	),
+
+	/** Audit Lab evidence-item-to-requirement joins (name: audit_lab_evidence_links) */
+	auditLabEvidenceLinksCollectionId: getTestFallback(
+		"NEXT_PUBLIC_APPWRITE_AUDIT_LAB_EVIDENCE_LINKS_COLLECTION",
+		"69c4b201001f4e8c210c",
+	),
+
 	/** Audit report files (name: caalm-audit-documents) */
 	auditDocumentsBucketId: getTestFallback(
 		"NEXT_PUBLIC_APPWRITE_AUDIT_DOCUMENTS_BUCKET",
@@ -384,6 +421,42 @@ export const appwriteConfig = {
 	proposalContentLibraryCollectionId: getTestFallback(
 		"NEXT_PUBLIC_APPWRITE_PROPOSAL_CONTENT_LIBRARY_COLLECTION",
 		"69f8f1a0001d4e8c2b23",
+	),
+
+	/** RBAC user groups (name: rbac_groups) */
+	rbacGroupsCollectionId: getTestFallback(
+		"NEXT_PUBLIC_APPWRITE_RBAC_GROUPS_COLLECTION",
+		"rbacgroups",
+	),
+	/** RBAC group membership, optional expiry (name: rbac_group_members) */
+	rbacGroupMembersCollectionId: getTestFallback(
+		"NEXT_PUBLIC_APPWRITE_RBAC_GROUP_MEMBERS_COLLECTION",
+		"rbacgroupmembers",
+	),
+	/** Roles granted to an RBAC group (name: rbac_group_roles) */
+	rbacGroupRolesCollectionId: getTestFallback(
+		"NEXT_PUBLIC_APPWRITE_RBAC_GROUP_ROLES_COLLECTION",
+		"rbacgrouproles",
+	),
+	/** Contract visibility rules on roles and groups (name: rbac_scope_rules) */
+	rbacScopeRulesCollectionId: getTestFallback(
+		"NEXT_PUBLIC_APPWRITE_RBAC_SCOPE_RULES_COLLECTION",
+		"rbacscoperules",
+	),
+	/** Access review campaigns (name: access_reviews) */
+	accessReviewsCollectionId: getTestFallback(
+		"NEXT_PUBLIC_APPWRITE_ACCESS_REVIEWS_COLLECTION",
+		"accessreviews",
+	),
+	/** One row per user and role under review (name: access_review_items) */
+	accessReviewItemsCollectionId: getTestFallback(
+		"NEXT_PUBLIC_APPWRITE_ACCESS_REVIEW_ITEMS_COLLECTION",
+		"accessreviewitems",
+	),
+	/** Enterprise SSO and SCIM settings per org (name: sso_connections) */
+	ssoConnectionsCollectionId: getTestFallback(
+		"NEXT_PUBLIC_APPWRITE_SSO_CONNECTIONS_COLLECTION",
+		"ssoconnections",
 	),
 
 	secretKey: getTestFallback("NEXT_APPWRITE_API_KEY", "test-api-key-for-ci"),
@@ -415,6 +488,12 @@ export const appwriteConfig = {
 	outlookMailIntegrationsCollectionId: getTestFallback(
 		"NEXT_PUBLIC_APPWRITE_OUTLOOK_MAIL_INTEGRATIONS_COLLECTION",
 		"69f4a101001f4e8c2a03",
+	),
+
+	/** CAALM-side deleted mailbox rows (name: mail_deleted_items); purged after 30 days */
+	mailDeletedItemsCollectionId: getTestFallback(
+		"NEXT_PUBLIC_APPWRITE_MAIL_DELETED_ITEMS_COLLECTION",
+		"69f8e401001f4e8c2d10",
 	),
 
 	googleClientId: process.env.GOOGLE_CLIENT_ID,
@@ -870,6 +949,12 @@ export const appwriteConfig = {
 		"test-signature-envelopes",
 	),
 
+	/** Third-party API usage/credit events (name: third_party_usage_events) */
+	thirdPartyUsageEventsCollectionId: getTestFallback(
+		"NEXT_PUBLIC_APPWRITE_THIRD_PARTY_USAGE_EVENTS_COLLECTION",
+		"test-third-party-usage-events",
+	),
+
 	// Imagine Art API (AI Image Generation)
 	imagineArtApiKey: process.env.IMAGINE_ART_API_KEY,
 
@@ -893,6 +978,15 @@ export const isAppwriteConfigured = (): boolean => {
 	);
 };
 
+function looksLikeCiPlaceholder(value: string | undefined): boolean {
+	if (!value) return true;
+	return (
+		value === "test-project-id" ||
+		value === "test-api-key-for-ci" ||
+		value.startsWith("test-")
+	);
+}
+
 /**
  * Check if using test/CI Appwrite configuration values
  */
@@ -901,11 +995,23 @@ export const isTestAppwriteConfig = (): boolean => {
 		return false;
 	}
 
-	// Check if project ID or secret key are test values
 	return (
-		appwriteConfig.projectId === "test-project-id" ||
-		appwriteConfig.secretKey === "test-api-key-for-ci" ||
-		(appwriteConfig.projectId?.startsWith("test-") ?? false) ||
-		(appwriteConfig.secretKey?.startsWith("test-") ?? false)
+		looksLikeCiPlaceholder(appwriteConfig.projectId) ||
+		looksLikeCiPlaceholder(appwriteConfig.secretKey)
 	);
+};
+
+/** Safe diagnostics when CI is stuck on placeholder Appwrite secrets (no secret values). */
+export const describeTestAppwriteConfig = (): string => {
+	const project = appwriteConfig.projectId || "";
+	const key = appwriteConfig.secretKey || "";
+	return [
+		`projectLen=${project.length}`,
+		`projectPrefix=${project.slice(0, 12) || "(empty)"}`,
+		`projectIsPlaceholder=${looksLikeCiPlaceholder(project)}`,
+		`keyLen=${key.length}`,
+		`keyPrefix=${key.slice(0, 12) || "(empty)"}`,
+		`keyIsPlaceholder=${looksLikeCiPlaceholder(key)}`,
+		`endpoint=${appwriteConfig.endpointUrl || "(empty)"}`,
+	].join(" ");
 };

@@ -1,5 +1,10 @@
 import { type NextRequest, NextResponse } from "next/server";
-import { getOrgIdFromRequest } from "@/lib/rbac/middleware";
+import { PERMISSIONS } from "@/constants/permissions";
+import { authorize } from "@/lib/rbac/authorize";
+import {
+	isCallerUserId,
+	requirePermissionWithContext,
+} from "@/lib/rbac/middleware";
 import { getUserRoles } from "@/lib/rbac/permissions";
 import { CACHE_KEYS } from "@/lib/services/cache-keys";
 import CacheManager from "@/lib/services/cache-manager";
@@ -14,10 +19,26 @@ export async function GET(
 	request: NextRequest,
 	{ params }: { params: Promise<{ userId: string }> },
 ) {
+	// Any org member may read their own role; reading someone else's needs users.view
+	const { denied, context } = await requirePermissionWithContext(request, {});
+	if (denied) return denied;
+
 	try {
 		const { userId } = await params;
-		const orgId =
-			(await getOrgIdFromRequest(request)) || "default_organization";
+		const orgId = context.orgId || "default_organization";
+		if (!isCallerUserId(context, userId)) {
+			const canView = await authorize({
+				userId: context.userId,
+				orgId: context.orgId,
+				permission: PERMISSIONS.USERS.VIEW,
+			});
+			if (!canView.allowed) {
+				return NextResponse.json(
+					{ success: false, error: "Insufficient permissions" },
+					{ status: 403 },
+				);
+			}
+		}
 
 		// Cache key for user role
 		const cacheKey = CACHE_KEYS.users.roleByUserId(userId, orgId);

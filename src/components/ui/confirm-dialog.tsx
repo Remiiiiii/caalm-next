@@ -129,7 +129,6 @@ export function ConfirmDialog({
 	const [error, setError] = useState<string | null>(null);
 	const inFlightRef = useRef(false);
 	const statusId = useId();
-	const descriptionId = useId();
 	const resolvedTone: StepUpTone =
 		tone ?? (variant === "destructive" ? "danger" : "brand");
 	const isDanger = resolvedTone === "danger";
@@ -206,7 +205,6 @@ export function ConfirmDialog({
 			icon={icon}
 			title={title}
 			description={description}
-			descriptionId={descriptionId}
 			variant={isDanger ? "destructive" : "default"}
 			size="form"
 			pending={busy}
@@ -282,9 +280,9 @@ export function ConfirmDialog({
 					) : null}
 
 					{underSummary ? (
-						<p className="text-center text-[11px] text-slate-500">
+						<div className="text-center text-[11px] text-slate-500">
 							{underSummary}
-						</p>
+						</div>
 					) : null}
 
 					<div

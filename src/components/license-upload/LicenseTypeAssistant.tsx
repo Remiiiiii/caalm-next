@@ -28,7 +28,7 @@ import {
 import { cn } from "@/lib/utils";
 
 const TYPE_SELECT_ICON_TILE =
-	"flex shrink-0 items-center justify-center rounded-[9px] border border-[#0f5384]/[.12] bg-[#0f5384]/[.07]";
+	"flex shrink-0 items-center justify-center rounded-[9px] border border-navy-blue/[.12] bg-navy-blue/[.07]";
 const QUIZ_OPTION_CLASS =
 	"group flex w-full cursor-pointer items-center gap-3 rounded-[10px] border-[1.5px] border-slate-200 bg-white/85 px-3.5 py-[11px] text-left transition-[border-color,background-color,box-shadow] duration-150 hover:border-[#078fab] hover:bg-[#078fab]/[.04] hover:shadow-[0_2px_10px_rgba(7,143,171,0.10)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#078fab]";
 const QUIZ_ARROW_CHIP_CLASS =
@@ -205,13 +205,13 @@ export default function LicenseTypeAssistant({
 						className={cn(TYPE_SELECT_ICON_TILE, "h-[34px] w-[34px] bg-white")}
 					>
 						<CircleHelp
-							className="h-[17px] w-[17px] text-[#0f5384]"
+							className="h-[17px] w-[17px] text-navy-blue"
 							aria-hidden
 						/>
 					</div>
 					<h2
 						id="license-quiz-title"
-						className="text-[17px] font-bold leading-tight tracking-tight text-[#0f5384]"
+						className="text-[17px] font-bold leading-tight tracking-tight text-navy-blue"
 					>
 						CAALM License Type Assistant
 					</h2>
@@ -406,12 +406,12 @@ export default function LicenseTypeAssistant({
 														)}
 													>
 														<CircleHelp
-															className="h-4 w-4 text-[#0f5384]"
+															className="h-4 w-4 text-navy-blue"
 															aria-hidden
 														/>
 													</div>
 													<div className="min-w-0 flex-1">
-														<p className="text-sm font-bold text-[#0f5384]">
+														<p className="text-sm font-bold text-navy-blue">
 															{config.label}
 														</p>
 														<p className="text-xs leading-snug text-slate-500">

@@ -2,6 +2,7 @@
 
 import { Check } from "lucide-react";
 import { useEffect, useState } from "react";
+import { PendingActionLabel } from "@/components/ui/busy-icon";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
 import {
@@ -88,8 +89,12 @@ export function GrantFundSelector({
 					disabled={saving || !fundId}
 					onClick={save}
 				>
-					<Check className="h-4 w-4" />
-					Save fund
+					<PendingActionLabel
+						pending={saving}
+						idleIcon={Check}
+						idleLabel="Save fund"
+						pendingLabel="Saving…"
+					/>
 				</Button>
 			</div>
 		</div>

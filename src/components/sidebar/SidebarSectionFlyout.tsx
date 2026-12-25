@@ -69,15 +69,15 @@ function ItemIcon({
 
 	if (sectionHeader === "Dashboard" || sectionHeader === "Workspaces") {
 		if (item.name === "Super Admin")
-			return <Crown className="h-4 w-4 text-[#0f5384] shrink-0" />;
+			return <Crown className="h-4 w-4 text-navy-blue shrink-0" />;
 		if (item.name === "Organization Admin")
 			return <Building2 className="h-4 w-4 text-blue-500 shrink-0" />;
 		if (item.name === "Department Manager")
-			return <Building className="h-4 w-4 text-[#0f5384] shrink-0" />;
+			return <Building className="h-4 w-4 text-navy-blue shrink-0" />;
 		if (item.name === "Viewer")
 			return <Eye className="h-4 w-4 text-gray-500 shrink-0" />;
 		if (item.name === "IT")
-			return <Server className="h-4 w-4 text-[#0f5384] shrink-0" />;
+			return <Server className="h-4 w-4 text-navy-blue shrink-0" />;
 	}
 
 	if (item.name === "Audit Readiness") {
@@ -163,7 +163,7 @@ export default function SidebarSectionFlyout({
 									className={cn(
 										"flex items-center gap-2 rounded-md px-2 py-1.5 cursor-pointer transition-all duration-200",
 										"hover:bg-blue-50 hover:border-blue-300 border border-transparent",
-										"focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0f5384]/40",
+										"focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-navy-blue/40",
 										active && "bg-blue/10 border-blue/20",
 										isViewer && item.viewerReadOnly && "opacity-75",
 									)}
@@ -195,11 +195,6 @@ export default function SidebarSectionFlyout({
 												</TooltipContent>
 											</Tooltip>
 										</TooltipProvider>
-									)}
-									{isViewer && item.viewerReadOnly && (
-										<span className="text-[10px] text-gray-500">
-											(read-only)
-										</span>
 									)}
 								</Link>
 							</li>

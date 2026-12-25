@@ -98,6 +98,9 @@ const ArticleList: React.FC<ArticleListProps> = ({ onEdit, onRefresh }) => {
 	const [deleteDialogOpen, setDeleteDialogOpen] = useState(false);
 	const [articleToDelete, setArticleToDelete] = useState<string | null>(null);
 	const [deleting, setDeleting] = useState(false);
+	const [bulkBusy, setBulkBusy] = useState<"publish" | "unpublish" | "delete" | null>(
+		null,
+	);
 
 	const { toast } = useToast();
 
@@ -127,6 +130,7 @@ const ArticleList: React.FC<ArticleListProps> = ({ onEdit, onRefresh }) => {
 
 		const articleIds = Array.from(selectedArticles);
 		setDeleting(true);
+		setBulkBusy("delete");
 		try {
 			const response = await fetch("/api/internal-news/bulk", {
 				method: "POST",
@@ -159,6 +163,7 @@ const ArticleList: React.FC<ArticleListProps> = ({ onEdit, onRefresh }) => {
 			});
 		} finally {
 			setDeleting(false);
+			setBulkBusy(null);
 		}
 	};
 
@@ -166,6 +171,7 @@ const ArticleList: React.FC<ArticleListProps> = ({ onEdit, onRefresh }) => {
 		if (selectedArticles.size === 0) return;
 
 		const articleIds = Array.from(selectedArticles);
+		setBulkBusy(publish ? "publish" : "unpublish");
 		try {
 			const response = await fetch("/api/internal-news/bulk", {
 				method: "POST",
@@ -198,6 +204,8 @@ const ArticleList: React.FC<ArticleListProps> = ({ onEdit, onRefresh }) => {
 				description: error.message || "Failed to update articles",
 				variant: "destructive",
 			});
+		} finally {
+			setBulkBusy(null);
 		}
 	};
 
@@ -442,22 +450,41 @@ const ArticleList: React.FC<ArticleListProps> = ({ onEdit, onRefresh }) => {
 								<Button
 									variant="outline"
 									size="sm"
+									disabled={bulkBusy !== null}
 									onClick={() => handleBulkPublish(true)}
 								>
-									<Eye className="mr-2 h-4 w-4" />
-									Publish
+									{bulkBusy === "publish" ? (
+										<Loader2 className="mr-2 h-4 w-4 animate-spin" />
+									) : (
+										<Eye className="mr-2 h-4 w-4" />
+									)}
+									{bulkBusy === "publish" ? "Publishing…" : "Publish"}
 								</Button>
 								<Button
 									variant="outline"
 									size="sm"
+									disabled={bulkBusy !== null}
 									onClick={() => handleBulkPublish(false)}
 								>
-									<EyeOff className="mr-2 h-4 w-4" />
-									Unpublish
+									{bulkBusy === "unpublish" ? (
+										<Loader2 className="mr-2 h-4 w-4 animate-spin" />
+									) : (
+										<EyeOff className="mr-2 h-4 w-4" />
+									)}
+									{bulkBusy === "unpublish" ? "Unpublishing…" : "Unpublish"}
 								</Button>
-								<Button variant="outline" size="sm" onClick={handleBulkDelete}>
-									<Trash2 className="mr-2 h-4 w-4" />
-									Delete
+								<Button
+									variant="outline"
+									size="sm"
+									disabled={bulkBusy !== null}
+									onClick={handleBulkDelete}
+								>
+									{bulkBusy === "delete" ? (
+										<Loader2 className="mr-2 h-4 w-4 animate-spin" />
+									) : (
+										<Trash2 className="mr-2 h-4 w-4" />
+									)}
+									{bulkBusy === "delete" ? "Deleting…" : "Delete"}
 								</Button>
 							</div>
 						</div>

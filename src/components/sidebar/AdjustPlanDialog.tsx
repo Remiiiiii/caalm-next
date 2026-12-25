@@ -98,7 +98,7 @@ export default function AdjustPlanDialog({
 					Need more for your business?{" "}
 					<Link
 						href="/contact"
-						className="cursor-pointer font-medium text-[#0f5384] underline underline-offset-2"
+						className="cursor-pointer font-medium text-navy-blue underline underline-offset-2"
 					>
 						Learn more about our Enterprise plans
 					</Link>
@@ -174,7 +174,7 @@ export default function AdjustPlanDialog({
 								Changing plans requires billing permission.{" "}
 								<Link
 									href="/contact"
-									className="cursor-pointer font-medium text-[#0f5384] underline-offset-2 hover:underline"
+									className="cursor-pointer font-medium text-navy-blue underline-offset-2 hover:underline"
 								>
 									Contact us
 								</Link>{" "}

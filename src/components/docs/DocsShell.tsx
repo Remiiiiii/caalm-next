@@ -67,7 +67,7 @@ export function DocsHeader() {
 					</Link>
 					<Link
 						href="/try"
-						className="inline-flex h-9 items-center rounded-lg bg-[#0f5384] px-3 text-sm font-medium text-white transition-opacity duration-200 hover:opacity-90"
+						className="inline-flex h-9 items-center rounded-lg bg-navy-blue px-3 text-sm font-medium text-white transition-opacity duration-200 hover:opacity-90"
 					>
 						Try demo
 					</Link>

@@ -12,8 +12,10 @@ import {
 	FolderOpen,
 	PanelRightClose,
 	PanelRightOpen,
+	Save,
 	Scale,
 	Shield,
+	Tags,
 	Users,
 } from "lucide-react";
 import dynamic from "next/dynamic";
@@ -26,11 +28,18 @@ import {
 	useRef,
 	useState,
 } from "react";
+import {
+	EvidenceRequirementTagger,
+	type EvidenceTaggerHandle,
+} from "@/components/audits/readiness/EvidenceRequirementTagger";
 import ManagerAvatars from "@/components/ManagerAvatars";
 import Thumbnail from "@/components/Thumbnail";
+import { PendingActionLabel } from "@/components/ui/busy-icon";
 import { Button } from "@/components/ui/button";
+import { useToast } from "@/hooks/use-toast";
 import type { AppUser } from "@/lib/actions/user.actions";
 import { fetchUserNamesByIds } from "@/lib/actions/user.actions";
+import { toUserFacingErrorMessage } from "@/lib/errors/user-facing";
 import {
 	daysToExpiry,
 	fileTypeGlyphLabel,
@@ -102,6 +111,7 @@ type SectionId =
 	| "organization"
 	| "compliance"
 	| "insurance"
+	| "audit-evidence"
 	| "approval"
 	| "performance";
 
@@ -192,6 +202,12 @@ const CLUSTERS: Cluster[] = [
 				navLabel: "Insurance",
 				title: "Insurance & legal",
 				icon: Scale,
+			},
+			{
+				id: "audit-evidence",
+				navLabel: "Audit evidence",
+				title: "Audit evidence",
+				icon: Tags,
 			},
 		],
 	},
@@ -374,6 +390,7 @@ export default function ContractPreviewSheet({
 	backLabel,
 	onBack,
 }: ContractPreviewSheetProps) {
+	const { toast } = useToast();
 	const [activeSection, setActiveSection] = useState<SectionId>("file-info");
 	const [ownerName, setOwnerName] = useState<string | null>(null);
 	const [assignedManagerUsers, setAssignedManagerUsers] = useState<AppUser[]>(
@@ -387,6 +404,9 @@ export default function ContractPreviewSheet({
 	);
 	const [documentPaneCollapsed, setDocumentPaneCollapsed] = useState(false);
 	const [fullViewerOpen, setFullViewerOpen] = useState(false);
+	const [tagsDirty, setTagsDirty] = useState(false);
+	const [savingTags, setSavingTags] = useState(false);
+	const taggerRef = useRef<EvidenceTaggerHandle>(null);
 
 	const metadataPaneRef = useRef<HTMLDivElement>(null);
 	const sectionRefs = useRef<Map<string, HTMLElement>>(new Map());
@@ -723,6 +743,7 @@ export default function ContractPreviewSheet({
 				type: "boolean",
 			},
 		],
+		"audit-evidence": [],
 		approval: [
 			{ label: "Approval workflow", value: workflowSummary, fullWidth: true },
 			{ label: "Current approval stage", value: file.currentApprovalStage },
@@ -785,12 +806,35 @@ export default function ContractPreviewSheet({
 	};
 
 	const sectionPopulatedCount = (id: SectionId): number => {
+		if (id === "audit-evidence") return 1;
 		const fields = sectionFields[id];
 		const extra = id === "organization" ? organizationExtra : undefined;
 		return (
 			fields.filter((f) => !isEmptyValue(f.value)).length +
 			(extra?.populated ? 1 : 0)
 		);
+	};
+
+	const saveEvidenceTags = async () => {
+		setSavingTags(true);
+		try {
+			await taggerRef.current?.save();
+			toast({
+				title: "Evidence tags saved",
+				description: "Audit evidence requirements were updated.",
+			});
+		} catch (error) {
+			toast({
+				title: "Could not save evidence tags",
+				description: toUserFacingErrorMessage(
+					error,
+					"Something went wrong. Please try again.",
+				),
+				variant: "destructive",
+			});
+		} finally {
+			setSavingTags(false);
+		}
 	};
 
 	return (
@@ -922,16 +966,16 @@ export default function ContractPreviewSheet({
 												aria-current={active ? "true" : undefined}
 												className={cn(
 													"flex w-full cursor-pointer items-center gap-2 rounded-lg px-2 py-1.5 text-left text-[12.5px] transition-colors",
-													"focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0f5384]/40",
+													"focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-navy-blue/40",
 													active
-														? "bg-blue/10 font-medium text-[#0f5384]"
+														? "bg-blue/10 font-medium text-navy-blue"
 														: "text-slate-600 hover:bg-white/60 hover:text-slate-700",
 												)}
 											>
 												<Icon
 													className={cn(
 														"h-3.5 w-3.5 shrink-0",
-														active ? "text-[#0f5384]" : "text-slate-400",
+														active ? "text-navy-blue" : "text-slate-400",
 													)}
 												/>
 												<span className="min-w-0 flex-1 truncate">
@@ -981,15 +1025,57 @@ export default function ContractPreviewSheet({
 					tabIndex={0}
 					className="review-hover-scroll relative min-h-0 flex-1 space-y-4 bg-transparent px-5 py-5"
 				>
-					{ALL_SECTIONS.map((def) => (
-						<Section
-							key={def.id}
-							def={def}
-							registerRef={registerSectionRef}
-							fields={sectionFields[def.id]}
-							extra={def.id === "organization" ? organizationExtra : undefined}
-						/>
-					))}
+					{ALL_SECTIONS.map((def) =>
+						def.id === "audit-evidence" ? (
+							<section
+								key={def.id}
+								id={def.id}
+								ref={(el) => registerSectionRef(def.id, el)}
+								data-preview-section={def.id}
+								className="scroll-mt-4 space-y-4 overflow-hidden rounded-lg border border-slate-200/80 bg-white/55 p-4"
+							>
+								<div className="flex items-baseline justify-between gap-2 border-b border-slate-200/70 pb-2">
+									<h2 className="text-[13px] font-bold text-slate-700">
+										{def.title}
+									</h2>
+								</div>
+								<EvidenceRequirementTagger
+									ref={taggerRef}
+									kind="contract"
+									recordId={String(file.contractId || file.$id)}
+									enabled
+									onDirtyChange={setTagsDirty}
+								/>
+								{tagsDirty ? (
+									<div className="flex justify-end">
+										<Button
+											type="button"
+											className="btn-primary px-3 sm:px-4"
+											disabled={savingTags}
+											onClick={() => void saveEvidenceTags()}
+										>
+											<PendingActionLabel
+												pending={savingTags}
+												idleIcon={Save}
+												idleLabel="Save evidence tags"
+												pendingLabel="Saving…"
+											/>
+										</Button>
+									</div>
+								) : null}
+							</section>
+						) : (
+							<Section
+								key={def.id}
+								def={def}
+								registerRef={registerSectionRef}
+								fields={sectionFields[def.id]}
+								extra={
+									def.id === "organization" ? organizationExtra : undefined
+								}
+							/>
+						),
+					)}
 				</div>
 
 				{/* 3c — document pane */}
@@ -1199,7 +1285,7 @@ function DocumentPane({ fileUrl, onCollapse, onOpenFull }: DocumentPaneProps) {
 				<button
 					type="button"
 					onClick={onOpenFull}
-					className="inline-flex shrink-0 cursor-pointer items-center gap-1 rounded px-1.5 py-1 text-[11px] font-medium text-[#0f5384] hover:bg-white/60"
+					className="inline-flex shrink-0 cursor-pointer items-center gap-1 rounded px-1.5 py-1 text-[11px] font-medium text-navy-blue hover:bg-white/60"
 				>
 					<ExternalLink className="h-3.5 w-3.5" aria-hidden />
 					Open full

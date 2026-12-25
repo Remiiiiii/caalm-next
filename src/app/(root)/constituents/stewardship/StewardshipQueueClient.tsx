@@ -144,7 +144,7 @@ export function StewardshipQueueClient() {
 				<Card className="glass-card">
 					<div className="glass-card-cap" />
 					<CardContent className="p-4 sm:p-6 flex flex-col items-center py-12 text-center">
-						<HeartHandshake className="h-8 w-8 text-[#0f5384]" />
+						<HeartHandshake className="h-8 w-8 text-navy-blue" />
 						<p className="mt-3 text-sm font-medium text-slate-700">
 							No at-risk constituents in the queue
 						</p>
@@ -218,7 +218,9 @@ export function StewardshipQueueClient() {
 									) : (
 										<Check className="h-4 w-4" />
 									)}
-									Mark contacted
+									{contactingId === row.constituentId
+										? "Marking…"
+										: "Mark contacted"}
 								</Button>
 							</div>
 						</div>

@@ -1,4 +1,6 @@
 import { type NextRequest, NextResponse } from "next/server";
+import { PERMISSIONS } from "@/constants/permissions";
+import { requirePermission } from "@/lib/rbac/middleware";
 import { getRole } from "@/lib/rbac/roles";
 import { CACHE_KEYS } from "@/lib/services/cache-keys";
 import CacheManager from "@/lib/services/cache-manager";
@@ -11,6 +13,11 @@ export async function GET(
 	request: NextRequest,
 	{ params }: { params: Promise<{ userId: string }> },
 ) {
+	const denied = await requirePermission(request, {
+		permission: PERMISSIONS.USERS.VIEW,
+	});
+	if (denied) return denied;
+
 	try {
 		const { userId } = await params;
 		const { searchParams } = new URL(request.url);

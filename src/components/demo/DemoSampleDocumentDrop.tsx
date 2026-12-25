@@ -119,7 +119,7 @@ export function DemoSampleDocumentDrop({
 	return (
 		<div
 			className={cn(
-				"rounded-xl border border-dashed border-[#0f5384]/35 bg-blue-50/60 p-4",
+				"rounded-xl border border-dashed border-navy-blue/35 bg-blue-50/60 p-4",
 				className,
 			)}
 		>
@@ -145,14 +145,14 @@ export function DemoSampleDocumentDrop({
 						file && !disabled
 							? "cursor-grab active:cursor-grabbing"
 							: "cursor-not-allowed opacity-70",
-						dragging && "ring-2 ring-[#0f5384]/25",
+						dragging && "ring-2 ring-navy-blue/25",
 					)}
 				>
 					<GripVertical
 						className="h-5 w-5 shrink-0 text-slate-400"
 						aria-hidden
 					/>
-					<FileText className="h-8 w-8 shrink-0 text-[#0f5384]" aria-hidden />
+					<FileText className="h-8 w-8 shrink-0 text-navy-blue" aria-hidden />
 					<div className="min-w-0 flex-1">
 						<p className="truncate text-sm font-medium text-slate-700">
 							{sample.label}

@@ -210,7 +210,7 @@ export default function ApprovalWorkflowActions({
 					<div className="grid grid-cols-[minmax(0,1.2fr)_minmax(0,1fr)_auto] items-center">
 						<div className="min-w-0 px-5 py-4">
 							<p className="flex items-center gap-2 text-sm font-semibold text-slate-700">
-								<UserRoundX className="h-4 w-4 text-[#0f5384]" />
+								<UserRoundX className="h-4 w-4 text-navy-blue" />
 								You're not assigned to this step
 							</p>
 							<p className="mt-1 ml-6 text-xs leading-relaxed text-slate-600">
@@ -248,7 +248,7 @@ export default function ApprovalWorkflowActions({
 									) : (
 										<UserRoundCheck className="h-4 w-4" />
 									)}
-									Claim this step
+									{pending ? "Claiming…" : "Claim this step"}
 								</Button>
 							) : null}
 						</div>
@@ -279,7 +279,7 @@ export default function ApprovalWorkflowActions({
 						onClick={() => void run(onResubmit)}
 					>
 						{pending ? <Loader2 className="h-4 w-4 animate-spin" /> : null}
-						Resubmit for review
+						{pending ? "Resubmitting…" : "Resubmit for review"}
 					</Button>
 				</div>
 			) : null}
@@ -288,7 +288,7 @@ export default function ApprovalWorkflowActions({
 				<div className="overflow-hidden rounded-xl border border-slate-200 bg-white p-4 shadow-sm">
 					<button
 						type="button"
-						className="flex w-full cursor-pointer items-start justify-between gap-3 rounded-md text-left transition-colors duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0f5384]/40"
+						className="flex w-full cursor-pointer items-start justify-between gap-3 rounded-md text-left transition-colors duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-navy-blue/40"
 						aria-expanded={adminPanelOpen}
 						onClick={() => setAdminPanelOpen((open) => !open)}
 					>
@@ -391,7 +391,7 @@ export default function ApprovalWorkflowActions({
 															disabled={pending}
 															onClick={() => setSelectedUserId(person.userId)}
 															className={cn(
-																"flex w-full cursor-pointer items-center gap-3 px-3 py-3 text-left transition-colors duration-200 hover:bg-slate-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[#0f5384]/40",
+																"flex w-full cursor-pointer items-center gap-3 px-3 py-3 text-left transition-colors duration-200 hover:bg-slate-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-navy-blue/40",
 																isSelected && "bg-blue-50/80 hover:bg-blue-50",
 															)}
 														>
@@ -399,13 +399,13 @@ export default function ApprovalWorkflowActions({
 																className={cn(
 																	"flex h-4 w-4 shrink-0 items-center justify-center rounded-full border-2",
 																	isSelected
-																		? "border-[#0f5384]"
+																		? "border-navy-blue"
 																		: "border-slate-300",
 																)}
 																aria-hidden
 															>
 																{isSelected ? (
-																	<span className="h-2 w-2 rounded-full bg-[#0f5384]" />
+																	<span className="h-2 w-2 rounded-full bg-navy-blue" />
 																) : null}
 															</span>
 															<CandidateAvatar
@@ -450,7 +450,7 @@ export default function ApprovalWorkflowActions({
 														disabled={pending}
 														onClick={() => setSelectedUserId(ALL_ELIGIBLE)}
 														className={cn(
-															"flex w-full cursor-pointer items-center gap-3 px-3 py-3 text-left transition-colors duration-200 hover:bg-slate-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[#0f5384]/40",
+															"flex w-full cursor-pointer items-center gap-3 px-3 py-3 text-left transition-colors duration-200 hover:bg-slate-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-navy-blue/40",
 															selectedUserId === ALL_ELIGIBLE &&
 																"bg-blue-50/80 hover:bg-blue-50",
 														)}
@@ -459,13 +459,13 @@ export default function ApprovalWorkflowActions({
 															className={cn(
 																"flex h-4 w-4 shrink-0 items-center justify-center rounded-full border-2",
 																selectedUserId === ALL_ELIGIBLE
-																	? "border-[#0f5384]"
+																	? "border-navy-blue"
 																	: "border-slate-300",
 															)}
 															aria-hidden
 														>
 															{selectedUserId === ALL_ELIGIBLE ? (
-																<span className="h-2 w-2 rounded-full bg-[#0f5384]" />
+																<span className="h-2 w-2 rounded-full bg-navy-blue" />
 															) : null}
 														</span>
 														<span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-slate-100 text-slate-500">
@@ -559,8 +559,12 @@ export default function ApprovalWorkflowActions({
 												disabled={pending}
 												onClick={() => submitReassign([workflow.viewerUserId])}
 											>
-												<UserRoundArrowLeft className="h-4 w-4" />
-												Assign me
+												{pending ? (
+													<Loader2 className="h-4 w-4 animate-spin" />
+												) : (
+													<UserRoundArrowLeft className="h-4 w-4" />
+												)}
+												{pending ? "Assigning…" : "Assign me"}
 											</Button>
 										) : null}
 										<Button
@@ -587,11 +591,13 @@ export default function ApprovalWorkflowActions({
 											) : (
 												<UserPlus className="h-4 w-4" />
 											)}
-											{selectedUserId === ALL_ELIGIBLE
-												? confirmBulk
-													? `Confirm assign all ${selectableCandidates.length}`
-													: "Assign to all eligible"
-												: "Assign to selected"}
+											{pending
+												? "Assigning…"
+												: selectedUserId === ALL_ELIGIBLE
+													? confirmBulk
+														? `Confirm assign all ${selectableCandidates.length}`
+														: "Assign to all eligible"
+													: "Assign to selected"}
 										</Button>
 									</div>
 									{confirmBulk && selectedUserId === ALL_ELIGIBLE ? (

@@ -94,7 +94,7 @@ export function ApprovalReviewDialog({
 							) : (
 								<MessageSquare className="h-4 w-4" />
 							)}
-							Request Changes
+							{isProcessingApproval ? "Requesting…" : "Request Changes"}
 						</Button>
 						<Button
 							type="button"
@@ -109,7 +109,7 @@ export function ApprovalReviewDialog({
 							) : (
 								<Ban className="h-4 w-4" />
 							)}
-							Deny
+							{isProcessingApproval ? "Denying…" : "Deny"}
 						</Button>
 						<Button
 							type="button"
@@ -124,7 +124,7 @@ export function ApprovalReviewDialog({
 							) : (
 								<ThumbsUp className="h-4 w-4" />
 							)}
-							Approve
+							{isProcessingApproval ? "Approving…" : "Approve"}
 						</Button>
 					</>
 				) : undefined

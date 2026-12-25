@@ -1,11 +1,18 @@
 import { type NextRequest, NextResponse } from "next/server";
+import { PERMISSIONS } from "@/constants/permissions";
 import { analyzeContractDocument } from "@/lib/ai/contract-assistant";
 import {
 	type AIAnalysisRequest,
 	contractAnalyzer,
 } from "@/lib/ai-contract-analyzer";
+import { requirePermission } from "@/lib/rbac/middleware";
 
 export async function POST(request: NextRequest) {
+	const denied = await requirePermission(request, {
+		permission: PERMISSIONS.AI.DOCUMENT_ANALYSIS,
+	});
+	if (denied) return denied;
+
 	let body: AIAnalysisRequest | null = null;
 
 	try {
@@ -109,7 +116,12 @@ export async function POST(request: NextRequest) {
 	}
 }
 
-export async function GET() {
+export async function GET(request: NextRequest) {
+	const denied = await requirePermission(request, {
+		permission: PERMISSIONS.AI.DOCUMENT_ANALYSIS,
+	});
+	if (denied) return denied;
+
 	return NextResponse.json(
 		{
 			message: "Contract Analysis API",

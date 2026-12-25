@@ -1,5 +1,7 @@
 import { type NextRequest, NextResponse } from "next/server";
 import { getCurrentUser, sendEmailOTP } from "@/lib/actions/user.actions";
+import { resolveSsoRequirement } from "@/lib/sso/enforcement";
+import { SSO_STEP_UP_EMAIL_REFUSED } from "@/lib/sso/step-up";
 
 export async function POST(_request: NextRequest) {
 	try {
@@ -8,6 +10,14 @@ export async function POST(_request: NextRequest) {
 			return NextResponse.json(
 				{ error: "Authentication required" },
 				{ status: 401 },
+			);
+		}
+
+		// SSO-required accounts confirm through their identity provider instead
+		if ((await resolveSsoRequirement(user.email)).required) {
+			return NextResponse.json(
+				{ error: SSO_STEP_UP_EMAIL_REFUSED, code: "SSO_STEP_UP" },
+				{ status: 403 },
 			);
 		}
 

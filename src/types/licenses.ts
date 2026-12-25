@@ -66,6 +66,9 @@ export interface License {
 	currencyCode?: string;
 	autoRenew?: boolean;
 	renewalNoticeDays?: number;
+	/** AI-written renewal prep note, generated once the license enters its notice window. */
+	renewalPrepNote?: string;
+	renewalPrepGeneratedAt?: string;
 
 	// Optional - Organization/Assignment
 	assignedDepartments?: string[];
@@ -134,6 +137,8 @@ export interface RenewalRecord {
 }
 
 export interface LicenseMetadataPayload {
+	/** AI-generated summary from upload extraction, persisted to document_ai_summaries (not a Licenses column). */
+	aiSummary?: string;
 	// Required fields
 	licenseName?: string;
 	licenseNumber?: string;

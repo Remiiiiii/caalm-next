@@ -95,7 +95,7 @@ function MeterRow({ label, used, limit, icon, formatValue }: UsageMeter) {
 		>
 			<div className="mb-1.5 flex items-center justify-between gap-2">
 				<div className="flex items-center gap-2 text-sm font-medium text-slate-700">
-					<span className="text-[#0f5384]">{icon}</span>
+					<span className="text-navy-blue">{icon}</span>
 					{label}
 				</div>
 				<span
@@ -113,7 +113,7 @@ function MeterRow({ label, used, limit, icon, formatValue }: UsageMeter) {
 						"h-full rounded-full transition-all duration-300",
 						state === "over" && "bg-red",
 						state === "warn" && "bg-orange",
-						state === "normal" && "bg-[#0f5384]",
+						state === "normal" && "bg-navy-blue",
 					)}
 					style={{ width: `${used === null ? 0 : pct}%` }}
 				/>

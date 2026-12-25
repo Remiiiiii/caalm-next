@@ -80,7 +80,7 @@ function FactRow({
 		<div className="grid grid-cols-[1rem_1fr] items-start gap-x-2">
 			<Icon size={16} className="mt-0.5 shrink-0 text-cyan-600" />
 			<div>
-				<span className="text-sm font-medium text-gray-900">{label}</span>
+				<span className="text-sm font-medium text-slate-700">{label}</span>
 				<div className="mt-0.5">{children}</div>
 			</div>
 		</div>
@@ -651,7 +651,7 @@ ${contractDetails.attachments
 							>
 								<div className="flex items-center justify-between">
 									<CardTitle className="flex items-center gap-2 text-lg font-semibold sidebar-gradient-text">
-										<Lightbulb className="h-5 w-5 text-[#0f5384]" />
+										<Lightbulb className="h-5 w-5 text-navy-blue" />
 										Smart Summary
 									</CardTitle>
 									{showSmartSummary ? (
@@ -693,7 +693,7 @@ ${contractDetails.attachments
 							>
 								<div className="flex items-center justify-between">
 									<CardTitle className="flex items-center gap-2 text-lg font-semibold sidebar-gradient-text">
-										<FileText className="h-5 w-5 text-[#0f5384]" />
+										<FileText className="h-5 w-5 text-navy-blue" />
 										Full Description
 									</CardTitle>
 									{showMainDescription ? (
@@ -843,10 +843,10 @@ ${contractDetails.attachments
 											<div className="flex items-start gap-4">
 												<div className="w-3 h-3 border-2 border-cyan-500 rounded-full mt-1 flex-shrink-0"></div>
 												<div className="flex-1">
-													<div className="text-sm font-medium text-gray-900">
+													<div className="text-sm font-medium text-slate-700">
 														POST DATE
 													</div>
-													<div className="text-lg font-semibold text-gray-900">
+													<div className="text-lg font-semibold text-slate-700">
 														{contract.postedDate
 															? new Date(
 																	contract.postedDate,
@@ -866,10 +866,10 @@ ${contractDetails.attachments
 												<div className="w-3 h-3 border-2 border-cyan-500 rounded-full mt-1 flex-shrink-0"></div>
 
 												<div className="flex-1">
-													<div className="text-sm font-medium text-gray-900">
+													<div className="text-sm font-medium text-slate-700">
 														DUE DATE
 													</div>
-													<div className="text-lg font-semibold text-gray-900">
+													<div className="text-lg font-semibold text-slate-700">
 														{contract.responseDeadLine
 															? new Date(
 																	contract.responseDeadLine,
@@ -913,7 +913,7 @@ ${contractDetails.attachments
 														<div className="flex items-center gap-3">
 															{getFileIcon(attachment.title)}
 															<div>
-																<div className="text-sm font-medium text-gray-900">
+																<div className="text-sm font-medium text-slate-700">
 																	{attachment.title}
 																</div>
 																{attachment.type && (
@@ -973,7 +973,7 @@ ${contractDetails.attachments
 										type="button"
 										variant="ghost"
 										size="icon"
-										className="h-8 w-8 shrink-0 cursor-pointer text-slate-600 hover:bg-white/50 hover:text-slate-700 focus-visible:ring-2 focus-visible:ring-[#0f5384]/40"
+										className="h-8 w-8 shrink-0 cursor-pointer text-slate-600 hover:bg-white/50 hover:text-slate-700 focus-visible:ring-2 focus-visible:ring-navy-blue/40"
 										aria-label="Close assistant"
 										onClick={() => setShowAiPanel(false)}
 									>
@@ -984,7 +984,7 @@ ${contractDetails.attachments
 									<>
 										<div className="flex items-start justify-between gap-2 px-4 pb-2">
 											<div className="min-w-0">
-												<p className="truncate text-sm font-semibold text-slate-800">
+												<p className="truncate text-sm font-semibold text-slate-700">
 													{contract.title}
 												</p>
 												<p className="text-xs text-slate-500">
@@ -1022,7 +1022,7 @@ ${contractDetails.attachments
 													className={cn(
 														"rounded-full px-4 py-1 text-xs font-semibold transition-colors",
 														activeTab === "analysis"
-															? "bg-white shadow-sm text-[#0f5384]"
+															? "bg-white shadow-sm text-navy-blue"
 															: "text-slate-500 hover:text-slate-700",
 													)}
 												>
@@ -1034,7 +1034,7 @@ ${contractDetails.attachments
 													className={cn(
 														"rounded-full px-4 py-1 text-xs font-semibold transition-colors",
 														activeTab === "ask"
-															? "bg-white shadow-sm text-[#0f5384]"
+															? "bg-white shadow-sm text-navy-blue"
 															: "text-slate-500 hover:text-slate-700",
 													)}
 												>
@@ -1072,7 +1072,9 @@ ${contractDetails.attachments
 													{isCreatingProposal ? (
 														<Loader2 className="h-3.5 w-3.5 animate-spin" />
 													) : null}
-													Generate proposal
+													{isCreatingProposal
+														? "Generating…"
+														: "Generate proposal"}
 												</Button>
 											</div>
 										</div>
@@ -1085,7 +1087,7 @@ ${contractDetails.attachments
 								<div className="flex min-h-0 flex-1 flex-col items-center justify-center gap-3 p-6 text-center">
 									{isAnalyzing ? (
 										<>
-											<Loader2 className="h-5 w-5 animate-spin text-[#0f5384]" />
+											<Loader2 className="h-5 w-5 animate-spin text-navy-blue" />
 											<p className="text-sm text-slate-500">
 												Analyzing this contract…
 											</p>

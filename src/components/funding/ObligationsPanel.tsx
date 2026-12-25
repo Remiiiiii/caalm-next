@@ -12,6 +12,7 @@ import {
 	User,
 } from "lucide-react";
 import { useState } from "react";
+import { PendingActionLabel } from "@/components/ui/busy-icon";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Input } from "@/components/ui/input";
@@ -444,7 +445,7 @@ function ObligationRow({
 							aria-label={`Status for ${obligation.title}`}
 							className={cn(
 								"h-auto w-auto shrink-0 gap-1 rounded-md border px-2 py-0.5 text-xs shadow-none",
-								"hover:opacity-90 focus:ring-0 focus:ring-offset-0 focus-visible:ring-2 focus-visible:ring-[#0f5384]/40",
+								"hover:opacity-90 focus:ring-0 focus:ring-offset-0 focus-visible:ring-2 focus-visible:ring-navy-blue/40",
 								"[&_svg]:h-3 [&_svg]:w-3 [&_svg]:text-slate-500 [&_svg]:opacity-100",
 								obligationStatusBadgeClass(obligation.status),
 							)}
@@ -499,7 +500,7 @@ function ObligationRow({
 						href={safeLinkHref}
 						target="_blank"
 						rel="noopener noreferrer"
-						className="inline-flex items-center gap-1.5 text-sm text-[#0f5384] hover:underline"
+						className="inline-flex items-center gap-1.5 text-sm text-navy-blue hover:underline"
 					>
 						<ExternalLink className="h-3.5 w-3.5" aria-hidden />
 						Open link
@@ -514,8 +515,12 @@ function ObligationRow({
 							disabled={busy}
 							onClick={onMarkDone}
 						>
-							<Check className="h-4 w-4" />
-							Mark done
+							{busy ? (
+								<Loader2 className="h-4 w-4 animate-spin" />
+							) : (
+								<Check className="h-4 w-4" />
+							)}
+							{busy ? "Completing…" : "Mark done"}
 						</Button>
 					) : null}
 					<Button
@@ -525,8 +530,12 @@ function ObligationRow({
 						onClick={onDelete}
 						aria-label={`Delete ${obligation.title}`}
 					>
-						<Trash2 className="h-4 w-4" />
-						Delete
+						<PendingActionLabel
+							pending={busy}
+							idleIcon={Trash2}
+							idleLabel="Delete"
+							pendingLabel="Deleting…"
+						/>
 					</Button>
 				</div>
 			</div>

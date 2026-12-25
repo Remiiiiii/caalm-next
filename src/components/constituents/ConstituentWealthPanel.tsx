@@ -2,6 +2,7 @@
 
 import { FileUp, Upload } from "lucide-react";
 import { useCallback, useState } from "react";
+import { PendingActionLabel } from "@/components/ui/busy-icon";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
@@ -123,7 +124,7 @@ export function ConstituentWealthPanel({
 			<div className="glass-card-cap" />
 			<CardContent className="p-4 sm:p-6 space-y-4">
 				<div className="flex items-center gap-3">
-					<FileUp className="w-5 h-5 text-[#0f5384]" />
+					<FileUp className="w-5 h-5 text-navy-blue" />
 					<p className="text-sm font-medium sidebar-gradient-text">
 						Constituent wealth
 					</p>
@@ -180,8 +181,12 @@ export function ConstituentWealthPanel({
 						disabled={submitting || !csvText}
 						onClick={submitImport}
 					>
-						<Upload className="h-4 w-4" />
-						Import screen
+						<PendingActionLabel
+							pending={submitting}
+							idleIcon={Upload}
+							idleLabel="Import screen"
+							pendingLabel="Importing…"
+						/>
 					</Button>
 				</div>
 				{status ? <p className="text-sm text-slate-600">{status}</p> : null}

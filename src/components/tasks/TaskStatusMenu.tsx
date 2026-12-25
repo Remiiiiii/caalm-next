@@ -36,7 +36,7 @@ export function TaskStatusMenu({
 						CAALM_BADGE_BASE,
 						TASK_STATUS_BADGE[value],
 						"cursor-pointer transition-all duration-200 hover:shadow-sm",
-						"focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0f5384]/40",
+						"focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-navy-blue/40",
 						disabled && "cursor-not-allowed opacity-50",
 					)}
 				>

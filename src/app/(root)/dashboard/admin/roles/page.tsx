@@ -1,9 +1,5 @@
-export const dynamic = "force-dynamic";
+import { redirect } from "next/navigation";
 
-import { requireDashboardPathAccess } from "@/lib/rbac/page-guards";
-import RolesManagement from "./RolesManagement";
-
-export default async function RolesManagementPage() {
-	await requireDashboardPathAccess("/dashboard/admin/roles");
-	return <RolesManagement />;
+export default function RolesManagementPage() {
+	redirect("/settings/roles");
 }

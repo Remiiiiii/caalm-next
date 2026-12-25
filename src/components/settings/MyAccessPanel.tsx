@@ -28,6 +28,7 @@ import { PERMISSION_DEFINITIONS, PERMISSIONS } from "@/constants/permissions";
 import { useOrganization } from "@/contexts/OrganizationContext";
 import { usePermissions } from "@/hooks/usePermissions";
 import { useUserRoles } from "@/hooks/useUserRoles";
+import { permissionSatisfied } from "@/lib/rbac/permission-implications";
 
 function formatCategoryLabel(category: string): string {
 	return category.replace(/_/g, " ").replace(/\b\w/g, (c) => c.toUpperCase());
@@ -51,7 +52,10 @@ export default function MyAccessPanel() {
 		Record<string, boolean>
 	>({});
 
-	const canManageRoles = permissions.includes(PERMISSIONS.USERS.ASSIGN_ROLES);
+	const canManageRoles = permissionSatisfied(
+		permissions,
+		PERMISSIONS.ROLES.VIEW,
+	);
 
 	const grouped = useMemo(() => {
 		const permissionSet = new Set(permissions);
@@ -170,7 +174,7 @@ export default function MyAccessPanel() {
 									Organization
 								</p>
 								<div className="flex items-center pt-2">
-									<Building2 className="h-5 w-5 text-[#0f5384] mr-2" />
+									<Building2 className="h-5 w-5 text-navy-blue mr-2" />
 									<p className="text-base font-semibold text-slate-700 truncate">
 										{formatOrganizationLabel(orgId)}
 									</p>
@@ -188,7 +192,7 @@ export default function MyAccessPanel() {
 				<CardContent className="p-4 sm:p-6">
 					<div className="flex flex-col gap-4 lg:flex-row lg:items-center">
 						<div className="flex items-center gap-3 shrink-0">
-							<Shield className="h-5 w-5 text-[#0f5384]" />
+							<Shield className="h-5 w-5 text-navy-blue" />
 							<div>
 								<h2 className="text-lg font-semibold sidebar-gradient-text">
 									Your Roles
@@ -234,7 +238,7 @@ export default function MyAccessPanel() {
 										className="flex items-center gap-2 rounded-lg border-2 border-slate-200 bg-linear-to-br from-blue-50 to-indigo-50 px-4 py-2 shadow-sm transition-all duration-200 hover:border-blue-300 hover:shadow-md"
 									>
 										<div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-linear-to-br from-blue-100 to-indigo-200">
-											<Shield className="h-4 w-4 text-[#0f5384]" />
+											<Shield className="h-4 w-4 text-navy-blue" />
 										</div>
 										<span className="text-sm font-semibold text-slate-700">
 											{role.roleName || "Role"}
@@ -270,7 +274,7 @@ export default function MyAccessPanel() {
 									asChild
 									className="primary-btn px-3 sm:px-4 cursor-pointer"
 								>
-									<Link href="/dashboard/admin/roles">
+									<Link href="/settings/roles">
 										Manage roles
 										<ChevronRight className="h-4 w-4" />
 									</Link>
@@ -311,7 +315,7 @@ export default function MyAccessPanel() {
 											[category]: !(prev[category] ?? true),
 										}))
 									}
-									className="flex w-full cursor-pointer items-center justify-between rounded-md text-left transition-all duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0f5384]/40"
+									className="flex w-full cursor-pointer items-center justify-between rounded-md text-left transition-all duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-navy-blue/40"
 								>
 									<span className="text-lg font-semibold sidebar-gradient-text">
 										{formatCategoryLabel(category)}
@@ -321,7 +325,7 @@ export default function MyAccessPanel() {
 											{grantedCount} of {items.length}
 										</span>
 										<ChevronDown
-											className={`h-5 w-5 shrink-0 text-[#0f5384] transition-transform duration-200 ${
+											className={`h-5 w-5 shrink-0 text-navy-blue transition-transform duration-200 ${
 												collapsed ? "-rotate-90" : ""
 											}`}
 											aria-hidden

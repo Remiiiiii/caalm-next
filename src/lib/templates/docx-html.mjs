@@ -50,7 +50,7 @@ export const DOCX_PREVIEW_CSS = `
   font-weight: 700;
 }
 .docx-title {
-  color: #0f5384;
+  color: var(--color-navy-blue, #0f5384);
   font-size: 1.05rem;
   font-weight: 700;
   letter-spacing: 0.02em;
@@ -58,7 +58,7 @@ export const DOCX_PREVIEW_CSS = `
   text-align: center;
 }
 .docx-title strong { color: inherit; font-weight: 700; }
-.docx-heading { color: #0f5384; font-weight: 700; margin: 1rem 0 0.5rem; }
+.docx-heading { color: var(--color-navy-blue, #0f5384); font-weight: 700; margin: 1rem 0 0.5rem; }
 .docx-heading strong { color: inherit; }
 .docx-token { color: #8a2a00; }
 .docx-rule {

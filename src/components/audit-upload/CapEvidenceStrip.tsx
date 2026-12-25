@@ -262,7 +262,7 @@ function UploadProgressTile({
 					style={{ width: `${job.percent}%` }}
 				/>
 			</div>
-			<span className="text-[11px] font-semibold tabular-nums text-[#0f5384]">
+			<span className="text-[11px] font-semibold tabular-nums text-navy-blue">
 				{job.percent}%
 			</span>
 		</div>
@@ -297,14 +297,14 @@ function OverflowTile({
 				onClick={() => onViewAll?.()}
 			>
 				<span className="flex flex-col items-center gap-0.5">
-					<span className="text-sm font-semibold tabular-nums text-[#0f5384]">
+					<span className="text-sm font-semibold tabular-nums text-navy-blue">
 						+{overflowCount}
 					</span>
 					<span className="text-[10px] font-medium text-slate-500">more</span>
 				</span>
 			</button>
 			<div className="min-w-0 px-0.5 text-center">
-				<p className="truncate text-[11px] font-semibold leading-tight text-[#0f5384]">
+				<p className="truncate text-[11px] font-semibold leading-tight text-navy-blue">
 					View all
 				</p>
 				<p className="truncate text-[10px] font-medium text-slate-500">
@@ -605,7 +605,7 @@ export const CapEvidenceStrip = forwardRef<
 				>
 					<div className="flex items-center justify-between border-b border-slate-200 px-4 py-3">
 						<div className="min-w-0">
-							<DialogTitle className="truncate text-sm font-semibold text-[#0f5384]">
+							<DialogTitle className="truncate text-sm font-semibold text-navy-blue">
 								{preview?.fileName ?? "Attachment"}
 							</DialogTitle>
 							<DialogDescription className="sr-only">

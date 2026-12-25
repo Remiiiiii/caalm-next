@@ -116,7 +116,6 @@ import {
 } from "lucide-react";
 import { usePathname, useRouter } from "next/navigation";
 import { ShareInput } from "@/components/ActionsModalContent";
-import ContractPreviewSheet from "@/components/contracts/ContractPreviewSheet";
 import { SendForSignatureDialog } from "@/components/esign/SendForSignatureDialog";
 import { TransferOwnershipDialog } from "@/components/ownership/TransferOwnershipDialog";
 import { PERMISSIONS } from "@/constants/permissions";
@@ -389,7 +388,7 @@ const ActionDropdown = ({
 							{selectedManagers.length === 0 ? (
 								<div className="mr-auto flex shrink-0 items-center gap-1.5 text-xs text-slate-500">
 									<Info
-										className="h-3.5 w-3.5 shrink-0 text-[#0f5384]"
+										className="h-3.5 w-3.5 shrink-0 text-navy-blue"
 										aria-hidden
 									/>
 									<span>Select at least one manager to continue</span>
@@ -428,7 +427,7 @@ const ActionDropdown = ({
 								) : (
 									<UserRoundCheck className="h-4 w-4" />
 								)}
-								Assign Contract
+								{isLoading ? "Assigning…" : "Assign Contract"}
 							</Button>
 						</>
 					}
@@ -480,7 +479,7 @@ const ActionDropdown = ({
 													className={`text-xs font-medium cursor-pointer transition-colors ${
 														isSelected
 															? "text-slate-700"
-															: "text-slate-700 group-hover:text-[#0f5384]"
+															: "text-slate-700 group-hover:text-navy-blue"
 													}`}
 												>
 													{formatDepartmentName(dept as ContractDepartment)}
@@ -664,7 +663,7 @@ const ActionDropdown = ({
 								) : (
 									<FolderPen className="h-4 w-4" />
 								)}
-								Rename
+								{isLoading ? "Renaming…" : "Rename"}
 							</Button>
 						</>
 					}
@@ -714,21 +713,9 @@ const ActionDropdown = ({
 				</AppDialog>
 			);
 		}
-		// Details dialog
+		// Details opens the dedicated page — no dialog shell.
 		if (value === "details") {
-			return (
-				<AppDialog
-					open={isModalOpen}
-					onOpenChange={handleModalOpenChange}
-					size="form"
-					className="max-h-[90vh] w-[calc(100%-1.5rem)] sm:w-full max-w-[1180px] shadow-xl"
-					icon={<Info className="h-5 w-5" />}
-					title={file.contractName || file.name || "Details"}
-					description="Contract and file details"
-				>
-					<ContractPreviewSheet file={file} />
-				</AppDialog>
-			);
+			return null;
 		}
 		// Share dialog
 		if (value === "share") {
@@ -771,7 +758,7 @@ const ActionDropdown = ({
 								) : (
 									<Share2 className="h-4 w-4" />
 								)}
-								Share
+								{isLoading ? "Sharing…" : "Share"}
 							</Button>
 						</>
 					}
@@ -1180,8 +1167,13 @@ const ActionDropdown = ({
 										if (id) router.push(`/esign/prepare/contract/${id}`);
 										return;
 									}
+									if (actionItem.value === "details") {
+										const id = file.contractId || file.$id;
+										if (id) router.push(`/contracts/${id}/details`);
+										return;
+									}
 									if (
-										["assign", "rename", "delete", "share", "details"].includes(
+										["assign", "rename", "delete", "share"].includes(
 											actionItem.value,
 										)
 									) {

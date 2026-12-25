@@ -1,11 +1,11 @@
 "use client";
 
 import Image from "next/image";
+import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useState } from "react";
 import Card from "@/components/Card";
-import ContractPreviewSheet from "@/components/ContractPreviewSheet";
 import { useContractsView } from "@/components/ContractsViewContext";
-import EqualHeightGrid from "@/components/EqualHeightGrid";
+import EqualHeightGrid from "./EqualHeightGrid";
 import { PageIndex } from "@/components/ui/page-index";
 import type { UIFileDoc } from "@/types/files";
 import ContractsTableView from "./ContractsTableView";
@@ -35,7 +35,8 @@ export default function ContractsView({
 	user,
 	onRefresh,
 }: ContractsViewProps) {
-	const { view, previewFile, setPreviewFile } = useContractsView();
+	const router = useRouter();
+	const { view } = useContractsView();
 	const [currentPage, setCurrentPage] = useState(1);
 	const itemsPerPage = 12;
 
@@ -61,6 +62,10 @@ export default function ContractsView({
 		() => files.slice(startIndex, endIndex),
 		[files, startIndex, endIndex],
 	);
+
+	const openDetails = (file: UIFileDoc) => {
+		router.push(`/contracts/${file.contractId || file.$id}/details`);
+	};
 
 	if (view === "card" && files.length === 0) {
 		return (
@@ -111,7 +116,7 @@ export default function ContractsView({
 									expirationDate={file.contractExpiryDate}
 									userRole={user?.role as "executive" | "admin" | "manager"}
 									onRefresh={onRefresh}
-									onPreview={() => setPreviewFile(file)}
+									onPreview={() => openDetails(file)}
 								/>
 							</div>
 						))}
@@ -130,14 +135,6 @@ export default function ContractsView({
 					/>
 				</>
 			)}
-			<ContractPreviewSheet
-				file={previewFile}
-				open={Boolean(previewFile)}
-				onOpenChange={(open) => {
-					if (!open) setPreviewFile(null);
-				}}
-				onUpdated={onRefresh}
-			/>
 		</>
 	);
 }

@@ -2,6 +2,7 @@
 
 import { Shield } from "lucide-react";
 import { useState } from "react";
+import { PendingActionLabel } from "@/components/ui/busy-icon";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Label } from "@/components/ui/label";
@@ -149,8 +150,12 @@ export function ConstituentConsentPanel({
 						disabled={saving}
 						onClick={() => void save()}
 					>
-						<Shield className="h-4 w-4" />
-						Save consent
+						<PendingActionLabel
+							pending={saving}
+							idleIcon={Shield}
+							idleLabel="Save consent"
+							pendingLabel="Saving…"
+						/>
 					</Button>
 				</div>
 			</CardContent>

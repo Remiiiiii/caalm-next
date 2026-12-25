@@ -55,7 +55,7 @@ export default function EntityPreviewSheetShell({
 					<SheetHeader className="glass-dialog-wizard-header mt-4 space-y-3 px-5 py-4 text-left">
 						<div className="flex items-start gap-3 pr-10">
 							<SheetHeaderIcon>
-								<Icon className="h-5 w-5 text-[#0f5384]" />
+								<Icon className="h-5 w-5 text-navy-blue" />
 							</SheetHeaderIcon>
 							<div className="min-w-0 flex-1">
 								<SheetTitle className="truncate text-lg font-semibold leading-snug sidebar-gradient-text">

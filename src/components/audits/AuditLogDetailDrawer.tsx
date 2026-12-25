@@ -270,7 +270,7 @@ export function AuditLogDetailDrawer({
 				<section className={cn(previewSectionClass, "overflow-hidden p-0")}>
 					<div className={previewSectionHeaderClass}>
 						<div className="flex items-center gap-2">
-							<FileText className="h-3.5 w-3.5 text-[#0f5384]" />
+							<FileText className="h-3.5 w-3.5 text-navy-blue" />
 							<h3 className="text-xs font-semibold uppercase tracking-wide text-slate-600">
 								Reason
 							</h3>
@@ -302,7 +302,7 @@ export function AuditLogDetailDrawer({
 				<section className={cn(previewSectionClass, "overflow-hidden p-0")}>
 					<div className={previewSectionHeaderClass}>
 						<div className="flex items-center gap-2">
-							<ListTree className="h-3.5 w-3.5 text-[#0f5384]" />
+							<ListTree className="h-3.5 w-3.5 text-navy-blue" />
 							<h3 className="text-xs font-semibold uppercase tracking-wide text-slate-600">
 								Field changes
 							</h3>
@@ -344,7 +344,7 @@ export function AuditLogDetailDrawer({
 				<section className={cn(previewSectionClass, "overflow-hidden p-0")}>
 					<div className={previewSectionHeaderClass}>
 						<div className="flex items-center gap-2">
-							<FileText className="h-3.5 w-3.5 text-[#0f5384]" />
+							<FileText className="h-3.5 w-3.5 text-navy-blue" />
 							<h3 className="text-xs font-semibold uppercase tracking-wide text-slate-600">
 								User agent
 							</h3>

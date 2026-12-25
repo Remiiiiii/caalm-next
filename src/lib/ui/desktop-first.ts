@@ -19,6 +19,7 @@ export const COMPANION_PATH_PREFIXES = [
 export const DESKTOP_OVERRIDE_PREFIXES = [
 	"/dashboard/it",
 	"/dashboard/admin/roles",
+	"/dashboard/admin/users",
 	"/dashboard/admin/rate-limits",
 	"/dashboard/user-management",
 ] as const;

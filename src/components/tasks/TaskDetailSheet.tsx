@@ -1,8 +1,8 @@
 "use client";
 
 import { format } from "date-fns";
-import { ClipboardList, Copy, Sparkles, Trash2 } from "lucide-react";
-import type { ReactNode } from "react";
+import { ClipboardList, Copy, Loader2, Sparkles, Trash2 } from "lucide-react";
+import { type ReactNode, useState } from "react";
 import EntityPreviewSheetShell from "@/components/preview/EntityPreviewSheetShell";
 import { Button } from "@/components/ui/button";
 import type { TaskListItem, TaskPriority, TaskStatus } from "@/types/tasks";
@@ -50,9 +50,10 @@ export function TaskDetailSheet({
 	onPriorityChange: (id: string, priority: TaskPriority) => void;
 	onAssigneeChange: (id: string, assigneeId: string | null) => void;
 	onDueChange: (id: string, dueDate: string) => void;
-	onDuplicate: (task: TaskListItem) => void;
-	onDelete: (id: string) => void;
+	onDuplicate: (task: TaskListItem) => void | Promise<void>;
+	onDelete: (id: string) => void | Promise<void>;
 }) {
+	const [pending, setPending] = useState<"duplicate" | "delete" | null>(null);
 	if (!task) return null;
 
 	return (
@@ -68,30 +69,56 @@ export function TaskDetailSheet({
 						<Button
 							type="button"
 							className="btn-primary cursor-pointer gap-1.5 px-3 sm:px-4"
-							onClick={() => onDuplicate(task)}
+							disabled={pending !== null}
+							onClick={() => {
+								void (async () => {
+									setPending("duplicate");
+									try {
+										await onDuplicate(task);
+									} finally {
+										setPending(null);
+									}
+								})();
+							}}
 						>
-							<Copy className="h-4 w-4" />
-							Duplicate
+							{pending === "duplicate" ? (
+								<Loader2 className="h-4 w-4 animate-spin" />
+							) : (
+								<Copy className="h-4 w-4" />
+							)}
+							{pending === "duplicate" ? "Duplicating…" : "Duplicate"}
 						</Button>
 					) : null}
 					{canEdit ? (
 						<Button
 							type="button"
 							className="delete-btn cursor-pointer gap-1.5 px-3 sm:px-4"
+							disabled={pending !== null}
 							onClick={() => {
-								onDelete(task.$id);
-								onOpenChange(false);
+								void (async () => {
+									setPending("delete");
+									try {
+										await onDelete(task.$id);
+										onOpenChange(false);
+									} finally {
+										setPending(null);
+									}
+								})();
 							}}
 						>
-							<Trash2 className="h-4 w-4" />
-							Delete
+							{pending === "delete" ? (
+								<Loader2 className="h-4 w-4 animate-spin" />
+							) : (
+								<Trash2 className="h-4 w-4" />
+							)}
+							{pending === "delete" ? "Deleting…" : "Delete"}
 						</Button>
 					) : null}
 				</div>
 			}
 		>
 			{task.createdViaAssistant ? (
-				<p className="mb-1 inline-flex items-center gap-1 text-xs font-medium text-[#0f5384]">
+				<p className="mb-1 inline-flex items-center gap-1 text-xs font-medium text-navy-blue">
 					<Sparkles className="h-3.5 w-3.5" />
 					Assistant
 					{task.requestedByName

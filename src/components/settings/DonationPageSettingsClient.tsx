@@ -152,7 +152,7 @@ function SortableDesignationRow({
 			{canEdit ? (
 				<button
 					type="button"
-					className="cursor-grab rounded-md p-1 text-slate-400 transition-colors hover:bg-slate-100 hover:text-[#0f5384] active:cursor-grabbing focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0f5384]/40"
+					className="cursor-grab rounded-md p-1 text-slate-400 transition-colors hover:bg-slate-100 hover:text-navy-blue active:cursor-grabbing focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-navy-blue/40"
 					aria-label="Drag to reorder designation"
 					title="Drag to reorder"
 					{...attributes}
@@ -261,7 +261,7 @@ function DonationLivePreview({
 							className={cn(
 								"relative z-10 cursor-pointer rounded-full py-1.5 text-sm font-medium transition-colors",
 								frequency === "one_time"
-									? "text-[#0f5384]"
+									? "text-navy-blue"
 									: "text-slate-500 hover:text-slate-700",
 							)}
 						>
@@ -275,7 +275,7 @@ function DonationLivePreview({
 							className={cn(
 								"relative z-10 cursor-pointer rounded-full py-1.5 text-sm font-medium transition-colors",
 								frequency === "monthly"
-									? "text-[#0f5384]"
+									? "text-navy-blue"
 									: "text-slate-500 hover:text-slate-700",
 							)}
 						>
@@ -304,7 +304,7 @@ function DonationLivePreview({
 								className={cn(
 									"cursor-pointer rounded-xl border px-1 py-2.5 text-sm font-semibold tabular-nums transition-all duration-200",
 									selected
-										? "border-[#0f5384] bg-[#0f5384] text-white shadow-sm"
+										? "border-navy-blue bg-navy-blue text-white shadow-sm"
 										: "border-slate-200 bg-white text-slate-700 hover:border-blue-300 hover:bg-blue-50",
 								)}
 							>
@@ -359,7 +359,7 @@ function DonationLivePreview({
 
 				<div className="flex items-start gap-3 rounded-xl border border-slate-200 bg-white p-4 text-left shadow-sm">
 					<span className="inline-flex size-9 shrink-0 items-center justify-center rounded-lg bg-[#00C1CB]/12">
-						<FileText className="h-4 w-4 text-[#0f5384]" />
+						<FileText className="h-4 w-4 text-navy-blue" />
 					</span>
 					<p className="text-sm text-slate-600">
 						<span className="font-semibold text-slate-700">{orgName}</span> is a
@@ -367,7 +367,7 @@ function DonationLivePreview({
 					</p>
 				</div>
 
-				<div className="relative overflow-hidden rounded-xl border border-[#0f5384]/20 bg-gradient-to-br from-[#0f5384] to-[#162768] p-5 text-left text-white shadow-md">
+				<div className="relative overflow-hidden rounded-xl border border-navy-blue/20 bg-gradient-to-br from-navy-blue to-[#162768] p-5 text-left text-white shadow-md">
 					<svg
 						className="pointer-events-none absolute -left-12 -top-12 size-48 text-white/[0.07]"
 						viewBox="0 0 100 100"
@@ -688,7 +688,7 @@ export function DonationPageSettingsClient({
 	if (loading || !payload) {
 		return (
 			<p className="flex items-center gap-2 text-sm text-slate-600">
-				<Loader2 className="h-4 w-4 animate-spin text-[#0f5384]" />
+				<Loader2 className="h-4 w-4 animate-spin text-navy-blue" />
 				Loading donation page settings…
 			</p>
 		);
@@ -719,7 +719,7 @@ export function DonationPageSettingsClient({
 						{ value: "preview" as const, label: "Preview draft", icon: Eye },
 						{
 							value: "publish" as const,
-							label: "Publish changes",
+							label: publishing ? "Publishing…" : "Publish changes",
 							icon: publishing ? Loader2 : Send,
 							disabled: !canEdit || publishing || !hasUnpublishedChanges,
 							iconClassName: publishing ? "animate-spin" : undefined,
@@ -805,11 +805,11 @@ export function DonationPageSettingsClient({
 										}}
 										className={cn(
 											"relative z-10 inline-flex items-center justify-center gap-1.5 rounded-full px-3 py-1.5 text-sm font-medium transition-colors duration-200",
-											"focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0f5384]/40",
+											"focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-navy-blue/40",
 											disabled
 												? "cursor-not-allowed text-slate-400"
 												: "cursor-pointer",
-											!disabled && selected && "text-[#0f5384]",
+											!disabled && selected && "text-navy-blue",
 											!disabled && !selected && "text-slate-500",
 										)}
 									>
@@ -900,7 +900,7 @@ export function DonationPageSettingsClient({
 							payload.amountsCents.length < MAX_SUGGESTED_AMOUNTS ? (
 								<button
 									type="button"
-									className="cursor-pointer text-sm font-medium text-[#0f5384] hover:underline"
+									className="cursor-pointer text-sm font-medium text-navy-blue hover:underline"
 									onClick={() =>
 										updatePayload((prev) => {
 											const last =
@@ -965,7 +965,7 @@ export function DonationPageSettingsClient({
 							{canEdit ? (
 								<button
 									type="button"
-									className="cursor-pointer text-sm font-medium text-[#0f5384] hover:underline"
+									className="cursor-pointer text-sm font-medium text-navy-blue hover:underline"
 									onClick={() =>
 										updatePayload((prev) => ({
 											...prev,
@@ -1122,7 +1122,7 @@ export function DonationPageSettingsClient({
 														{canEdit && !v.isLive ? (
 															<button
 																type="button"
-																className="cursor-pointer text-sm font-medium text-[#0f5384] hover:underline"
+																className="cursor-pointer text-sm font-medium text-navy-blue hover:underline"
 																onClick={() =>
 																	void handleRevert(v.versionNumber)
 																}

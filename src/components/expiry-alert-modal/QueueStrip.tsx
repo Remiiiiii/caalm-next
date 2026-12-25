@@ -116,7 +116,7 @@ export default function QueueStrip({
 				type="button"
 				onClick={() => setExpanded((v) => !v)}
 				aria-expanded={expanded}
-				className="flex w-full cursor-pointer items-center gap-3 px-5 py-2.5 text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0f5384]/40"
+				className="flex w-full cursor-pointer items-center gap-3 px-5 py-2.5 text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-navy-blue/40"
 			>
 				<span className="text-sm font-semibold text-slate-700">
 					Queue · {rows.length} items
@@ -197,7 +197,7 @@ export default function QueueStrip({
 												}${row.amount !== null ? `, $${row.amount.toLocaleString()}` : ""}`}
 												style={{ height: ROW_HEIGHT_PX }}
 												className={cn(
-													"flex w-full cursor-pointer items-center gap-3 rounded-lg px-3 text-left transition-colors duration-300 hover:bg-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0f5384]/40",
+													"flex w-full cursor-pointer items-center gap-3 rounded-lg px-3 text-left transition-colors duration-300 hover:bg-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-navy-blue/40",
 													isCurrent && "bg-blue/10",
 													row.done && "opacity-50",
 												)}
@@ -209,7 +209,7 @@ export default function QueueStrip({
 														row.done
 															? "bg-green"
 															: isCurrent
-																? "bg-[#0f5384] ring-2 ring-[#0f5384]/30"
+																? "bg-navy-blue ring-2 ring-navy-blue/30"
 																: "bg-slate-300",
 													)}
 												/>

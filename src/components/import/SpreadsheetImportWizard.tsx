@@ -342,7 +342,7 @@ export function SpreadsheetImportWizard<K extends string>({
 					) : (
 						<Check className="h-4 w-4" />
 					)}
-					{commitLabel}
+					{busy ? "Importing…" : commitLabel}
 				</Button>
 			</div>
 		</div>

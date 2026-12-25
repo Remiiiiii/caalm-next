@@ -4,6 +4,10 @@ const nextConfig: NextConfig = {
 	compress: true,
 	poweredByHeader: false, // Remove X-Powered-By header for security
 	transpilePackages: ["currency-code-to-country-flag"],
+	// Source maps cost extra RAM during `next build`. Keep them off so the
+	// Hobby 8 GB machine can finish this large app.
+	productionBrowserSourceMaps: false,
+	enablePrerenderSourceMaps: false,
 
 	// TypeScript configuration
 	typescript: {
@@ -53,6 +57,13 @@ const nextConfig: NextConfig = {
 		serverActions: {
 			bodySizeLimit: "100MB",
 		},
+		serverSourceMaps: false,
+		cpus: 1, // One worker uses less peak memory on the 2-core Vercel builder.
+		// Skip extracting source maps from every input file during production compile.
+		turbopackInputSourceMaps: false,
+		// The last green build uploaded a 4 GB Turbopack cache. Reloading that
+		// cache on an 8 GB machine can push compile over the limit.
+		turbopackFileSystemCacheForBuild: false,
 	},
 	// Enable Turbopack explicitly
 	turbopack: {
@@ -132,7 +143,7 @@ const nextConfig: NextConfig = {
 			},
 			{
 				protocol: "https",
-				hostname: "fra.cloud.appwrite.io",
+				hostname: "nyc.cloud.appwrite.io",
 			},
 			{
 				protocol: "https",

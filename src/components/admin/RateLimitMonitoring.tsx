@@ -73,7 +73,7 @@ export default function RateLimitMonitoring() {
 				<div className="glass-card-cap" />
 				<div className="glass-dialog-wizard-header mt-4">
 					<div className="flex items-center gap-3 px-6">
-						<Shield className="w-5 h-5 text-[#0f5384]" />
+						<Shield className="w-5 h-5 text-navy-blue" />
 						<h2 className="text-xl font-semibold sidebar-gradient-text">
 							Rate Limit Monitoring
 						</h2>
@@ -98,7 +98,7 @@ export default function RateLimitMonitoring() {
 				<div className="glass-card-cap" />
 				<div className="glass-dialog-wizard-header mt-4">
 					<div className="flex items-center gap-3 px-6">
-						<Shield className="w-5 h-5 text-[#0f5384]" />
+						<Shield className="w-5 h-5 text-navy-blue" />
 						<h2 className="text-xl font-semibold sidebar-gradient-text">
 							Rate Limit Monitoring
 						</h2>
@@ -146,7 +146,7 @@ export default function RateLimitMonitoring() {
 				<div className="flex items-center gap-3 px-6">
 					{/* Title with icon */}
 					<div className="flex items-center gap-3">
-						<Shield className="w-5 h-5 text-[#0f5384]" />
+						<Shield className="w-5 h-5 text-navy-blue" />
 						<h2 className="text-xl font-semibold sidebar-gradient-text">
 							Rate Limit Monitoring
 						</h2>
@@ -188,7 +188,7 @@ export default function RateLimitMonitoring() {
 							<CardTitle className="text-sm font-medium sidebar-gradient-text">
 								Total Requests
 							</CardTitle>
-							<Activity className="h-4 w-4 text-[#0f5384]" />
+							<Activity className="h-4 w-4 text-navy-blue" />
 						</CardHeader>
 						<CardContent className="bg-slate-50">
 							<div className="text-2xl font-bold text-slate-700">
@@ -204,7 +204,7 @@ export default function RateLimitMonitoring() {
 							<CardTitle className="text-sm font-medium sidebar-gradient-text">
 								Blocked Requests
 							</CardTitle>
-							<Shield className="h-4 w-4 text-[#0f5384]" />
+							<Shield className="h-4 w-4 text-navy-blue" />
 						</CardHeader>
 						<CardContent className="bg-slate-50">
 							<div className="text-2xl font-bold text-destructive">
@@ -228,7 +228,7 @@ export default function RateLimitMonitoring() {
 							<CardTitle className="text-sm font-medium sidebar-gradient-text">
 								Violations
 							</CardTitle>
-							<AlertTriangle className="h-4 w-4 text-[#0f5384]" />
+							<AlertTriangle className="h-4 w-4 text-navy-blue" />
 						</CardHeader>
 						<CardContent className="bg-slate-50">
 							<div className="text-2xl font-bold text-slate-700">
@@ -244,7 +244,7 @@ export default function RateLimitMonitoring() {
 							<CardTitle className="text-sm font-medium sidebar-gradient-text">
 								Efficiency
 							</CardTitle>
-							<TrendingUp className="h-4 w-4 text-[#0f5384]" />
+							<TrendingUp className="h-4 w-4 text-navy-blue" />
 						</CardHeader>
 						<CardContent className="bg-slate-50">
 							<div className="text-2xl font-bold text-green-600">
@@ -260,7 +260,7 @@ export default function RateLimitMonitoring() {
 							<CardTitle className="text-sm font-medium sidebar-gradient-text">
 								Avg Latency
 							</CardTitle>
-							<Clock className="h-4 w-4 text-[#0f5384]" />
+							<Clock className="h-4 w-4 text-navy-blue" />
 						</CardHeader>
 						<CardContent className="bg-slate-50">
 							<div className="text-2xl font-bold text-slate-700">
@@ -279,7 +279,7 @@ export default function RateLimitMonitoring() {
 						<div className="glass-card-cap" />
 						<CardHeader className="glass-dialog-wizard-header mt-4">
 							<div className="flex items-center gap-3">
-								<Users className="w-5 h-5 text-[#0f5384]" />
+								<Users className="w-5 h-5 text-navy-blue" />
 								<CardTitle className="text-xl font-semibold sidebar-gradient-text">
 									Top Violators
 								</CardTitle>
@@ -334,7 +334,7 @@ export default function RateLimitMonitoring() {
 						<div className="glass-card-cap" />
 						<CardHeader className="glass-dialog-wizard-header mt-4">
 							<div className="flex items-center gap-3">
-								<Server className="w-5 h-5 text-[#0f5384]" />
+								<Server className="w-5 h-5 text-navy-blue" />
 								<CardTitle className="text-xl font-semibold sidebar-gradient-text">
 									Endpoint Statistics
 								</CardTitle>

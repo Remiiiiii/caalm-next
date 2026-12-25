@@ -56,7 +56,7 @@ export function ProblemPageUrlField({
 				Page where it happened <span className="text-red">*</span>
 			</Label>
 			<details className="text-xs text-slate-500">
-				<summary className="cursor-pointer rounded-sm font-medium text-[#0f5384] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#078FAB] focus-visible:ring-offset-2">
+				<summary className="cursor-pointer rounded-sm font-medium text-navy-blue focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#078FAB] focus-visible:ring-offset-2">
 					How to copy the page address
 				</summary>
 				<ol className="mt-2 list-decimal space-y-1 pl-4">

@@ -32,13 +32,17 @@ export type AssistantMessage = {
 	$createdAt: string;
 };
 
-function conversationsCollection() {
+function dbId(): string {
+	return appwriteConfig.databaseId!;
+}
+
+function conversationsTable() {
 	const id = appwriteConfig.assistantConversationsCollectionId;
 	if (!id) throw new Error("Assistant conversations collection not configured");
 	return id;
 }
 
-function messagesCollection() {
+function messagesTable() {
 	const id = appwriteConfig.assistantMessagesCollectionId;
 	if (!id) throw new Error("Assistant messages collection not configured");
 	return id;
@@ -50,28 +54,28 @@ export async function closeOtherActiveConversations(
 	orgId: string,
 	exceptConversationId?: string,
 ): Promise<void> {
-	const { databases } = await createAdminClient();
-	const response = await databases.listDocuments(
-		appwriteConfig.databaseId!,
-		conversationsCollection(),
-		[
+	const { tablesDB } = await createAdminClient();
+	const response = await tablesDB.listRows({
+		databaseId: dbId(),
+		tableId: conversationsTable(),
+		queries: [
 			Query.equal("userId", userId),
 			Query.equal("orgId", orgId),
 			Query.equal("status", "active"),
 			Query.limit(100),
 		],
-	);
+	});
 
 	await Promise.all(
-		response.documents
-			.filter((doc) => doc.$id !== exceptConversationId)
-			.map((doc) =>
-				databases.updateDocument(
-					appwriteConfig.databaseId!,
-					conversationsCollection(),
-					doc.$id,
-					{ status: "closed" },
-				),
+		response.rows
+			.filter((row) => row.$id !== exceptConversationId)
+			.map((row) =>
+				tablesDB.updateRow({
+					databaseId: dbId(),
+					tableId: conversationsTable(),
+					rowId: row.$id,
+					data: { status: "closed" },
+				}),
 			),
 	);
 }
@@ -94,14 +98,14 @@ export async function createConversation(params: {
 	orgId: string;
 	title?: string;
 }): Promise<AssistantConversation> {
-	const { databases } = await createAdminClient();
+	const { tablesDB } = await createAdminClient();
 	await closeOtherActiveConversations(params.userId, params.orgId);
 	const now = new Date().toISOString();
-	const doc = await databases.createDocument(
-		appwriteConfig.databaseId!,
-		conversationsCollection(),
-		ID.unique(),
-		{
+	const row = await tablesDB.createRow({
+		databaseId: dbId(),
+		tableId: conversationsTable(),
+		rowId: ID.unique(),
+		data: {
 			userId: params.userId,
 			orgId: params.orgId,
 			title: params.title || "New conversation",
@@ -109,8 +113,8 @@ export async function createConversation(params: {
 			status: "active",
 			lastMessageAt: now,
 		},
-	);
-	return doc as unknown as AssistantConversation;
+	});
+	return row as unknown as AssistantConversation;
 }
 
 export async function listConversations(params: {
@@ -122,7 +126,7 @@ export async function listConversations(params: {
 	conversations: AssistantConversation[];
 	nextCursor: string | null;
 }> {
-	const { databases } = await createAdminClient();
+	const { tablesDB } = await createAdminClient();
 	const limit = params.limit ?? 30;
 	const queries = [
 		Query.equal("userId", params.userId),
@@ -133,12 +137,12 @@ export async function listConversations(params: {
 	if (params.cursor) {
 		queries.push(Query.cursorAfter(params.cursor));
 	}
-	const response = await databases.listDocuments(
-		appwriteConfig.databaseId!,
-		conversationsCollection(),
+	const response = await tablesDB.listRows({
+		databaseId: dbId(),
+		tableId: conversationsTable(),
 		queries,
-	);
-	const conversations = response.documents as unknown as AssistantConversation[];
+	});
+	const conversations = response.rows as unknown as AssistantConversation[];
 	const last = conversations[conversations.length - 1];
 	return {
 		conversations,
@@ -151,20 +155,20 @@ export async function getActiveConversation(
 	userId: string,
 	orgId: string,
 ): Promise<AssistantConversation | null> {
-	const { databases } = await createAdminClient();
-	const response = await databases.listDocuments(
-		appwriteConfig.databaseId!,
-		conversationsCollection(),
-		[
+	const { tablesDB } = await createAdminClient();
+	const response = await tablesDB.listRows({
+		databaseId: dbId(),
+		tableId: conversationsTable(),
+		queries: [
 			Query.equal("userId", userId),
 			Query.equal("orgId", orgId),
 			Query.equal("status", "active"),
 			Query.orderDesc("lastMessageAt"),
 			Query.limit(1),
 		],
-	);
-	const doc = response.documents[0];
-	return doc ? (doc as unknown as AssistantConversation) : null;
+	});
+	const row = response.rows[0];
+	return row ? (row as unknown as AssistantConversation) : null;
 }
 
 /** Prefer the live session, else the most recent row (caller should orderDesc lastMessageAt). */
@@ -182,20 +186,20 @@ export async function getConversationByRemediationFinding(params: {
 }): Promise<AssistantConversation | null> {
 	const findingId = params.findingId.trim();
 	if (!findingId) return null;
-	const { databases } = await createAdminClient();
-	const response = await databases.listDocuments(
-		appwriteConfig.databaseId!,
-		conversationsCollection(),
-		[
+	const { tablesDB } = await createAdminClient();
+	const response = await tablesDB.listRows({
+		databaseId: dbId(),
+		tableId: conversationsTable(),
+		queries: [
 			Query.equal("userId", params.userId),
 			Query.equal("orgId", params.orgId),
 			Query.equal("remediationFindingId", findingId),
 			Query.orderDesc("lastMessageAt"),
 			Query.limit(5),
 		],
-	);
+	});
 	return pickConversationForFinding(
-		response.documents as unknown as AssistantConversation[],
+		response.rows as unknown as AssistantConversation[],
 	);
 }
 
@@ -215,28 +219,28 @@ export async function setRemediationLink(params: {
 	);
 	if (!owned) return;
 
-	const { databases } = await createAdminClient();
-	const others = await databases.listDocuments(
-		appwriteConfig.databaseId!,
-		conversationsCollection(),
-		[
+	const { tablesDB } = await createAdminClient();
+	const others = await tablesDB.listRows({
+		databaseId: dbId(),
+		tableId: conversationsTable(),
+		queries: [
 			Query.equal("userId", params.userId),
 			Query.equal("orgId", params.orgId),
 			Query.equal("remediationFindingId", findingId),
 			Query.limit(25),
 		],
-	);
+	});
 	await Promise.all(
-		others.documents
-			.filter((doc) => doc.$id !== params.conversationId)
-			.map((doc) =>
-				databases.updateDocument(
-					appwriteConfig.databaseId!,
-					conversationsCollection(),
-					doc.$id,
+		others.rows
+			.filter((row) => row.$id !== params.conversationId)
+			.map((row) =>
+				tablesDB.updateRow({
+					databaseId: dbId(),
+					tableId: conversationsTable(),
+					rowId: row.$id,
 					// Empty string unlinks; lookup Query.equal(findingId) will not match it.
-					{ remediationFindingId: "", remediationHasPlan: false },
-				),
+					data: { remediationFindingId: "", remediationHasPlan: false },
+				}),
 			),
 	);
 	await updateConversationMeta(params.conversationId, {
@@ -250,19 +254,71 @@ export async function getConversationForUser(
 	userId: string,
 	orgId: string,
 ): Promise<AssistantConversation | null> {
-	const { databases } = await createAdminClient();
+	const { tablesDB } = await createAdminClient();
 	try {
-		const doc = await databases.getDocument(
-			appwriteConfig.databaseId!,
-			conversationsCollection(),
-			conversationId,
-		);
-		const c = doc as unknown as AssistantConversation;
+		const row = await tablesDB.getRow({
+			databaseId: dbId(),
+			tableId: conversationsTable(),
+			rowId: conversationId,
+		});
+		const c = row as unknown as AssistantConversation;
 		if (c.userId !== userId || c.orgId !== orgId) return null;
 		return c;
 	} catch {
 		return null;
 	}
+}
+
+/**
+ * Org-scoped (not owner-scoped) conversation read for the feedback dashboard's
+ * reviewer side sheet. See functionality-spec.md D1 option (b): a reviewer
+ * may read only the rated answer plus the question right before it, never
+ * the whole conversation. Every call is meant to be logged by its caller.
+ */
+export async function getConversationForReview(
+	conversationId: string,
+	orgId: string,
+): Promise<AssistantConversation | null> {
+	const { tablesDB } = await createAdminClient();
+	try {
+		const row = await tablesDB.getRow({
+			databaseId: dbId(),
+			tableId: conversationsTable(),
+			rowId: conversationId,
+		});
+		const c = row as unknown as AssistantConversation;
+		if (c.orgId !== orgId) return null;
+		return c;
+	} catch {
+		return null;
+	}
+}
+
+export interface ReviewMessagePair {
+	question: AssistantMessage | null;
+	answer: AssistantMessage | null;
+	answerFound: boolean;
+}
+
+/** The rated message plus the single user message right before it, in order. */
+export async function getMessagePairForReview(
+	conversationId: string,
+	messageId: string,
+): Promise<ReviewMessagePair> {
+	const messages = await listMessages(conversationId, 500);
+	const answerIndex = messages.findIndex((m) => m.$id === messageId);
+	if (answerIndex === -1) {
+		return { question: null, answer: null, answerFound: false };
+	}
+	const answer = messages[answerIndex];
+	let question: AssistantMessage | null = null;
+	for (let i = answerIndex - 1; i >= 0; i--) {
+		if (messages[i].role === "user") {
+			question = messages[i];
+			break;
+		}
+	}
+	return { question, answer, answerFound: true };
 }
 
 export async function updateConversationMeta(
@@ -276,30 +332,30 @@ export async function updateConversationMeta(
 		remediationHasPlan: boolean;
 	}>,
 ): Promise<void> {
-	const { databases } = await createAdminClient();
-	await databases.updateDocument(
-		appwriteConfig.databaseId!,
-		conversationsCollection(),
-		conversationId,
-		patch,
-	);
+	const { tablesDB } = await createAdminClient();
+	await tablesDB.updateRow({
+		databaseId: dbId(),
+		tableId: conversationsTable(),
+		rowId: conversationId,
+		data: patch,
+	});
 }
 
 export async function listMessages(
 	conversationId: string,
 	limit = 100,
 ): Promise<AssistantMessage[]> {
-	const { databases } = await createAdminClient();
-	const response = await databases.listDocuments(
-		appwriteConfig.databaseId!,
-		messagesCollection(),
-		[
+	const { tablesDB } = await createAdminClient();
+	const response = await tablesDB.listRows({
+		databaseId: dbId(),
+		tableId: messagesTable(),
+		queries: [
 			Query.equal("conversationId", conversationId),
 			Query.orderAsc("$createdAt"),
 			Query.limit(limit),
 		],
-	);
-	return response.documents as unknown as AssistantMessage[];
+	});
+	return response.rows as unknown as AssistantMessage[];
 }
 
 export async function appendMessage(params: {
@@ -311,12 +367,12 @@ export async function appendMessage(params: {
 	sourcesJson?: string;
 	metadataJson?: string;
 }): Promise<AssistantMessage> {
-	const { databases } = await createAdminClient();
-	const doc = await databases.createDocument(
-		appwriteConfig.databaseId!,
-		messagesCollection(),
-		ID.unique(),
-		{
+	const { tablesDB } = await createAdminClient();
+	const row = await tablesDB.createRow({
+		databaseId: dbId(),
+		tableId: messagesTable(),
+		rowId: ID.unique(),
+		data: {
 			conversationId: params.conversationId,
 			userId: params.userId,
 			orgId: params.orgId,
@@ -325,8 +381,8 @@ export async function appendMessage(params: {
 			sourcesJson: params.sourcesJson ?? "",
 			metadataJson: params.metadataJson ?? "",
 		},
-	);
-	return doc as unknown as AssistantMessage;
+	});
+	return row as unknown as AssistantMessage;
 }
 
 export function truncatePreview(text: string, max = 120): string {

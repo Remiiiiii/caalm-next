@@ -20,7 +20,7 @@ interface AnalyticsReadinessOverviewProps {
 
 const DEPT_BAR_COLORS = [
 	"bg-green",
-	"bg-[#0f5384]",
+	"bg-navy-blue",
 	"bg-[#00C1CB]",
 	"bg-orange",
 	"bg-[#162768]",
@@ -154,7 +154,7 @@ export function AnalyticsReadinessSummary({
 							<div className="mb-4 flex items-start justify-between gap-3">
 								<div className="flex items-center gap-3 min-w-0">
 									<div className="p-2 rounded-lg bg-blue/10 shrink-0">
-										<card.icon className="h-5 w-5 text-[#0f5384]" />
+										<card.icon className="h-5 w-5 text-navy-blue" />
 									</div>
 									<div className="min-w-0">
 										<p className="text-sm font-medium sidebar-gradient-text truncate">

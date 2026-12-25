@@ -1,5 +1,6 @@
 import { GoogleGenerativeAI } from "@google/generative-ai";
 import { extractJsonObjectFromModelText } from "@/lib/ai/contractTypeSuggestionSchema";
+import { recordThirdPartyUsage } from "@/lib/metering/third-party-usage.server";
 import type { ExtractedClauseInput } from "@/types/playbook-deviations";
 
 const apiKey = process.env.GOOGLE_API_KEY || "";
@@ -37,6 +38,7 @@ export function redlineUnavailableResult(): RedlineSuggestion {
 export async function suggestRedlineForClause(
 	extracted: ExtractedClauseInput,
 	standard: { title: string; category: string; body: string },
+	orgId?: string,
 ): Promise<RedlineSuggestion> {
 	if (!apiKey) return redlineUnavailableResult();
 
@@ -56,6 +58,13 @@ ${clip(extracted.body, MAX_CLAUSE_CHARS)}`;
 
 	try {
 		const result = await redlineModel.generateContent(prompt);
+		if (result.response.usageMetadata?.totalTokenCount) {
+			void recordThirdPartyUsage(
+				orgId || "default_organization",
+				"google_gemini",
+				result.response.usageMetadata.totalTokenCount,
+			);
+		}
 		const raw = result.response.text() ?? "{}";
 		const parsed = JSON.parse(extractJsonObjectFromModelText(raw)) as Record<
 			string,

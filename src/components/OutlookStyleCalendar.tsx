@@ -162,6 +162,7 @@ const OutlookStyleCalendar: React.FC<OutlookStyleCalendarProps> = ({
 	// Delete modal state
 	const [isDeleteModalOpen, setIsDeleteModalOpen] = useState(false);
 	const [deleteReason, setDeleteReason] = useState("");
+	const [isDeletingEvent, setIsDeletingEvent] = useState(false);
 
 	// Pending approvals rail — expanded by default on desktop when items exist
 	const [isApprovalsExpanded, setIsApprovalsExpanded] = useState(true);
@@ -2655,6 +2656,7 @@ const OutlookStyleCalendar: React.FC<OutlookStyleCalendarProps> = ({
 		// Use $id if available (from database), otherwise use id (from converted event)
 		const eventId = selectedEvent.$id || selectedEvent.id;
 
+		setIsDeletingEvent(true);
 		try {
 			const response = await fetch(
 				`/api/calendar/events?id=${eventId}${
@@ -2739,6 +2741,8 @@ const OutlookStyleCalendar: React.FC<OutlookStyleCalendarProps> = ({
 					error instanceof Error ? error.message : "Failed to delete event",
 				variant: "destructive",
 			});
+		} finally {
+			setIsDeletingEvent(false);
 		}
 	};
 
@@ -3462,7 +3466,7 @@ const OutlookStyleCalendar: React.FC<OutlookStyleCalendarProps> = ({
 															<SelectTrigger className="h-11 bg-white border-slate-300 hover:border-blue-500">
 																<SelectValue placeholder="Select start time" />
 															</SelectTrigger>
-															<SelectContent className="shadow-lg border-slate-200">
+															<SelectContent className="border-slate-200">
 																{generateTimeOptions(newEvent.date).map(
 																	(time) => (
 																		<SelectItem
@@ -3501,7 +3505,7 @@ const OutlookStyleCalendar: React.FC<OutlookStyleCalendarProps> = ({
 															<SelectTrigger className="h-11 bg-white border-slate-300 hover:border-blue-500">
 																<SelectValue placeholder="Select end time" />
 															</SelectTrigger>
-															<SelectContent className="shadow-lg border-slate-200">
+															<SelectContent className="border-slate-200">
 																{generateTimeOptions(newEvent.date).map(
 																	(time) => (
 																		<SelectItem
@@ -3546,7 +3550,7 @@ const OutlookStyleCalendar: React.FC<OutlookStyleCalendarProps> = ({
 												<SelectTrigger className="h-11 bg-white border-slate-300 hover:border-blue-500">
 													<SelectValue placeholder="Select event type" />
 												</SelectTrigger>
-												<SelectContent className="shadow-lg border-slate-200">
+												<SelectContent className="border-slate-200">
 													<SelectItem value="audit">
 														<div className="flex items-center gap-2">
 															<div className="w-2 h-2 bg-purple-500 rounded-full"></div>
@@ -3599,7 +3603,7 @@ const OutlookStyleCalendar: React.FC<OutlookStyleCalendarProps> = ({
 												<SelectTrigger className="h-11 bg-white border-slate-300 hover:border-blue-500">
 													<SelectValue placeholder="Select sensitivity level" />
 												</SelectTrigger>
-												<SelectContent className="shadow-lg border-slate-200">
+												<SelectContent className="border-slate-200">
 													{(
 														["standard", "restricted", "confidential"] as const
 													).map((level) => (
@@ -3672,7 +3676,7 @@ const OutlookStyleCalendar: React.FC<OutlookStyleCalendarProps> = ({
 													<SelectTrigger className="h-11 bg-white border-slate-300 hover:border-blue-500">
 														<SelectValue placeholder="Select a contract to review" />
 													</SelectTrigger>
-													<SelectContent className="shadow-lg border-slate-200">
+													<SelectContent className="border-slate-200">
 														{loadingContracts ? (
 															<SelectItem value="loading" disabled>
 																<div className="flex items-center gap-2">
@@ -4225,6 +4229,7 @@ const OutlookStyleCalendar: React.FC<OutlookStyleCalendarProps> = ({
 					onDeleteReasonChange={setDeleteReason}
 					onCancel={cancelDelete}
 					onConfirm={confirmDeleteEvent}
+					pending={isDeletingEvent}
 				/>
 
 				{overflowDialog}

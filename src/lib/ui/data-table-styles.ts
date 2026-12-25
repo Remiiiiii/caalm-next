@@ -37,7 +37,7 @@ export const DATA_TABLE_CELL_LAST = "pl-3 pr-4 py-3 align-middle";
  * Primary title in the first content column (Fix next Item).
  * Use on the title/link, not the checkbox column.
  */
-export const DATA_TABLE_PRIMARY_TITLE = "font-semibold text-[#0f5384]";
+export const DATA_TABLE_PRIMARY_TITLE = "font-semibold text-navy-blue";
 
 /** Subtext under the primary title (Fix next caption line). */
 export const DATA_TABLE_PRIMARY_SUBTEXT = "caption text-slate-500";
@@ -65,5 +65,5 @@ export const DATA_TABLE_BODY_ROW_BASE =
 /** Clickable data table rows */
 export const DATA_TABLE_BODY_ROW_CLICKABLE = cn(
 	DATA_TABLE_BODY_ROW_BASE,
-	"cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0f5384]/40 focus-visible:ring-inset",
+	"cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-navy-blue/40 focus-visible:ring-inset",
 );

@@ -4,7 +4,6 @@ import { ShieldCheck } from "lucide-react";
 import { useState } from "react";
 import { BusyIcon } from "@/components/ui/busy-icon";
 import { Button } from "@/components/ui/button";
-import { CardContent, Card as GlassCard } from "@/components/ui/card";
 import { useStepUp } from "@/contexts/StepUpContext";
 import { useToast } from "@/hooks/use-toast";
 
@@ -67,38 +66,35 @@ export function SecurityEvidencePackCard({
 	};
 
 	return (
-		<GlassCard className="glass-card">
-			<div className="glass-card-cap" />
-			<CardContent className="p-4 sm:p-6 space-y-4">
-				<div className="space-y-2">
-					<p className="text-sm font-medium sidebar-gradient-text">
-						Security questionnaire evidence
-					</p>
-					<p className="text-sm text-slate-600">
-						Download a JSON pack of security controls that exist in CAALM code,
-						cross-referenced to roadmap tasks and test suite paths. It does not
-						claim controls that are not implemented.
-					</p>
+		<div className="min-w-0 space-y-4 rounded-xl border border-slate-300/80 bg-white/75 p-4 sm:p-5">
+			<div className="space-y-2">
+				<p className="text-sm font-medium sidebar-gradient-text">
+					Security questionnaire evidence
+				</p>
+				<p className="text-sm text-slate-600">
+					Download a JSON pack of security controls that exist in CAALM code,
+					cross-referenced to roadmap tasks and test suite paths. It does not
+					claim controls that are not implemented.
+				</p>
+			</div>
+			{canEdit ? (
+				<div className="flex justify-end">
+					<Button
+						type="button"
+						className="primary-btn px-3 sm:px-4 cursor-pointer"
+						disabled={exporting}
+						onClick={handleExport}
+					>
+						<BusyIcon busy={exporting} icon={ShieldCheck} />
+						{exporting ? "Building…" : "Download evidence pack"}
+					</Button>
 				</div>
-				{canEdit ? (
-					<div className="flex justify-end">
-						<Button
-							type="button"
-							className="primary-btn px-3 sm:px-4 cursor-pointer"
-							disabled={exporting}
-							onClick={handleExport}
-						>
-							<BusyIcon busy={exporting} icon={ShieldCheck} />
-							{exporting ? "Building…" : "Download evidence pack"}
-						</Button>
-					</div>
-				) : (
-					<p className="text-sm text-slate-500">
-						You need permission to edit organization settings to download this
-						pack.
-					</p>
-				)}
-			</CardContent>
-		</GlassCard>
+			) : (
+				<p className="text-sm text-slate-500">
+					You need permission to edit organization settings to download this
+					pack.
+				</p>
+			)}
+		</div>
 	);
 }

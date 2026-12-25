@@ -10,7 +10,7 @@ People administration is where most long-term CAALM pain is created or prevented
 ## Screens
 
 - User Management: `/dashboard/user-management`
-- Role Management: `/dashboard/admin/roles`
+- Role Management: `/settings/roles`
 - Assign Tasks: `/team/tasks`
 
 ## User management jobs

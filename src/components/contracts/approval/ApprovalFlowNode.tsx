@@ -73,7 +73,7 @@ function InfoHint({ label }: { label: string }) {
 			<TooltipTrigger asChild>
 				<button
 					type="button"
-					className="inline-flex shrink-0 cursor-help rounded-full text-slate-400 transition-colors hover:text-[#0f5384] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0f5384]/40"
+					className="inline-flex shrink-0 cursor-help rounded-full text-slate-400 transition-colors hover:text-navy-blue focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-navy-blue/40"
 					aria-label={label}
 				>
 					<Info className="h-3 w-3" />
@@ -343,7 +343,7 @@ export default function ApprovalFlowNode({
 
 					{(step.notifications.length > 0 || notifiedLabels.length > 0) && (
 						<div className="mt-3 flex items-start gap-1.5 rounded-lg border border-slate-200 bg-slate-50 px-2 py-1.5 text-[10px] text-slate-600">
-							<Bell className="mt-0.5 h-3 w-3 shrink-0 text-[#0f5384]" />
+							<Bell className="mt-0.5 h-3 w-3 shrink-0 text-navy-blue" />
 							<span className="leading-snug">
 								Notified:{" "}
 								{notifiedLabels.length > 0

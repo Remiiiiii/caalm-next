@@ -66,6 +66,7 @@ function RecordingPlayer({
 			preload="metadata"
 			playsInline
 			aria-label={label}
+			data-dark-surface
 			className="max-h-[32rem] w-full rounded-md border border-slate-200 bg-black"
 			src={playable}
 		/>
@@ -118,7 +119,7 @@ export function TicketAttachments({
 							</span>
 							<a
 								href={fileUrl(ticketId, video.id, true)}
-								className="inline-flex shrink-0 items-center gap-1 font-medium text-[#0f5384] hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0f5384]/40"
+								className="inline-flex shrink-0 items-center gap-1 font-medium text-navy-blue hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-navy-blue/40"
 							>
 								<Download className="h-3.5 w-3.5" aria-hidden />
 								Download
@@ -144,7 +145,7 @@ export function TicketAttachments({
 								</span>
 								<a
 									href={fileUrl(ticketId, file.id, true)}
-									className="ml-auto inline-flex shrink-0 items-center gap-1 font-medium text-[#0f5384] hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0f5384]/40"
+									className="ml-auto inline-flex shrink-0 items-center gap-1 font-medium text-navy-blue hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-navy-blue/40"
 								>
 									<Download className="h-3.5 w-3.5" aria-hidden />
 									Download

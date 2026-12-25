@@ -16,12 +16,33 @@
  *     <TableRow className={DATA_TABLE_HEADER_ROW}>
  *       <SortableDataTableHead label="Name" active={…} onClick={…} />
  *       <TableHead className={cn(DATA_TABLE_HEADER_CELL, "px-3")}>Status</TableHead>
+ *       <TableHead className={DATA_TABLE_ACTIONS_HEAD}><span className="sr-only">Actions</span></TableHead>
  *     </TableRow>
  *   </TableHeader>
  *   <TableBody>
  *     <TableRow className={DATA_TABLE_BODY_ROW_CLICKABLE}>…</TableRow>
  *   </TableBody>
  * </CaalmDataTable>
+ * ```
+ *
+ * Row actions: use a hover/focus 3-dot overflow menu, not always-visible
+ * buttons or a bare trash icon. Wrap the trigger in `DATA_TABLE_ACTIONS_TRIGGER`
+ * so it only appears on row hover/focus, and the header cell in
+ * `DATA_TABLE_ACTIONS_HEAD` (label is `sr-only`). Reference: RolesManagement and
+ * Assign Tasks.
+ *
+ * @example
+ * ```tsx
+ * <TableCell className={cn(DATA_TABLE_CELL, DATA_TABLE_CELL_LAST, "text-right")}>
+ *   <div className={DATA_TABLE_ACTIONS_TRIGGER}>
+ *     <DropdownMenu>
+ *       <DropdownMenuTrigger aria-label="Row actions">
+ *         <Image src="/assets/icons/dots.svg" alt="" width={20} height={20} />
+ *       </DropdownMenuTrigger>
+ *       <DropdownMenuContent align="end">…</DropdownMenuContent>
+ *     </DropdownMenu>
+ *   </div>
+ * </TableCell>
  * ```
  */
 import { ChevronsUpDown } from "lucide-react";

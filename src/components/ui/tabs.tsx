@@ -1,3 +1,5 @@
+"use client";
+
 import * as TabsPrimitive from "@radix-ui/react-tabs";
 import * as React from "react";
 
@@ -5,21 +7,83 @@ import { cn } from "@/lib/utils";
 
 const Tabs = TabsPrimitive.Root;
 
+function assignRef<T>(ref: React.Ref<T> | undefined, value: T | null) {
+	if (typeof ref === "function") ref(value);
+	else if (ref) ref.current = value;
+}
+
 const TabsList = React.forwardRef<
 	React.ElementRef<typeof TabsPrimitive.List>,
 	React.ComponentPropsWithoutRef<typeof TabsPrimitive.List>
->(({ className, ...props }, ref) => (
-	<nav>
-		<TabsPrimitive.List
-			ref={ref}
-			className={cn(
-				"flex h-auto min-h-10 w-full flex-wrap items-center justify-center rounded-md border border-white/40 bg-white/20 p-1 text-slate-700 backdrop-blur",
-				className,
-			)}
-			{...props}
-		/>
-	</nav>
-));
+>(({ className, children, style, ...props }, ref) => {
+	const listRef = React.useRef<HTMLDivElement>(null);
+	const [selectedIndex, setSelectedIndex] = React.useState(0);
+	const [tabCount, setTabCount] = React.useState(() =>
+		Math.max(
+			React.Children.toArray(children).filter(React.isValidElement).length,
+			1,
+		),
+	);
+
+	const syncThumb = React.useCallback(() => {
+		const root = listRef.current;
+		if (!root) return;
+		const tabs = Array.from(root.querySelectorAll<HTMLElement>('[role="tab"]'));
+		const nextCount = Math.max(tabs.length, 1);
+		const nextIndex = tabs.findIndex(
+			(tab) => tab.getAttribute("data-state") === "active",
+		);
+		setTabCount(nextCount);
+		setSelectedIndex(nextIndex < 0 ? 0 : nextIndex);
+	}, []);
+
+	React.useLayoutEffect(() => {
+		syncThumb();
+		const root = listRef.current;
+		if (!root) return;
+		const observer = new MutationObserver(syncThumb);
+		observer.observe(root, {
+			attributes: true,
+			childList: true,
+			subtree: true,
+			attributeFilter: ["data-state", "aria-selected"],
+		});
+		return () => observer.disconnect();
+	}, [syncThumb, children]);
+
+	const count = Math.max(tabCount, 1);
+
+	return (
+		<nav>
+			<TabsPrimitive.List
+				ref={(node) => {
+					listRef.current = node;
+					assignRef(ref, node);
+				}}
+				className={cn("segmented-toggle w-full", className)}
+				style={{
+					display: "grid",
+					gridTemplateColumns: `repeat(${count}, minmax(max-content, 1fr))`,
+					...style,
+				}}
+				{...props}
+			>
+				<span
+					aria-hidden
+					className="segmented-toggle-thumb"
+					style={{
+						top: "var(--segmented-toggle-pad)",
+						bottom: "var(--segmented-toggle-pad)",
+						left: "var(--segmented-toggle-pad)",
+						width: `calc((100% - 2 * var(--segmented-toggle-pad)) / ${count})`,
+						transform: `translateX(${selectedIndex * 100}%)`,
+					}}
+				/>
+				{children}
+			</TabsPrimitive.List>
+		</nav>
+	);
+});
 TabsList.displayName = TabsPrimitive.List.displayName;
 
 const TabsTrigger = React.forwardRef<
@@ -28,13 +92,7 @@ const TabsTrigger = React.forwardRef<
 >(({ className, ...props }, ref) => (
 	<TabsPrimitive.Trigger
 		ref={ref}
-		className={cn(
-			"relative inline-flex flex-1 cursor-pointer items-center justify-center gap-1.5 whitespace-nowrap rounded-sm px-2 py-1.5 text-sm font-medium text-slate-700 shadow-none transition-colors duration-200",
-			"focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0f5384]/40",
-			"disabled:pointer-events-none disabled:opacity-50",
-			"data-[state=active]:bg-white/60 data-[state=active]:text-navy data-[state=active]:shadow-none",
-			className,
-		)}
+		className={cn("segmented-toggle-item px-3", className)}
 		{...props}
 	/>
 ));

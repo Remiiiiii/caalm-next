@@ -22,7 +22,7 @@ const FileUsageOverview = () => {
 						File Usage Overview
 					</h2>
 					<div className="flex items-center justify-center gap-2 py-8">
-						<Loader2 className="h-6 w-6 animate-spin text-[#0f5384]" />
+						<Loader2 className="h-6 w-6 animate-spin text-navy-blue" />
 						<p className="text-slate-500">Loading usage data...</p>
 					</div>
 				</CardContent>
@@ -63,7 +63,7 @@ const FileUsageOverview = () => {
 						<li key={summary.title}>
 							<Link
 								href={summary.url}
-								className="glass-card-inner interactive-glass-card flex flex-col rounded-lg border border-slate-200/60 p-4 transition-all duration-200 hover:border-blue-300 hover:shadow-md focus-visible:ring-2 focus-visible:ring-[#0f5384]/40"
+								className="glass-card-inner interactive-glass-card flex flex-col rounded-lg border border-slate-200/60 p-4 transition-all duration-200 hover:border-blue-300 hover:shadow-md focus-visible:ring-2 focus-visible:ring-navy-blue/40"
 							>
 								<div className="mb-2 flex items-center justify-between">
 									<Image

@@ -77,7 +77,7 @@ function statusBadge(status: IntegrationStatus) {
 function InfoBanner({ children }: { children: ReactNode }) {
 	return (
 		<div className="flex items-start gap-2 rounded-lg border border-blue/20 bg-blue/10 p-3">
-			<AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-[#0f5384]" />
+			<AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-navy-blue" />
 			<div className="min-w-0 text-xs text-slate-700">{children}</div>
 		</div>
 	);
@@ -184,7 +184,7 @@ export default function IntegrationCard({
 									className="h-8 w-8 object-contain"
 								/>
 							) : Icon ? (
-								<Icon className="h-5 w-5 text-[#0f5384]" />
+								<Icon className="h-5 w-5 text-navy-blue" />
 							) : status === "locked" ? (
 								<Lock className="h-5 w-5 text-slate-500" />
 							) : null}

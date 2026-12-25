@@ -498,6 +498,7 @@ export const LICENSE_TOOLS: ToolDefinition[] = [
 					buffer,
 					fileName: `${label}.pdf`,
 					fileType: response.headers.get("content-type") || undefined,
+					orgId: ctx.orgId,
 				});
 				return {
 					result: {

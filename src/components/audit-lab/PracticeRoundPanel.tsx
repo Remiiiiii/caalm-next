@@ -7,6 +7,7 @@ import {
 	PracticeProgressBar,
 	PracticeSessionPersonaControls,
 } from "@/components/audit-lab/PracticeChrome";
+import { PendingActionLabel } from "@/components/ui/busy-icon";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { useToast } from "@/hooks/use-toast";
@@ -184,7 +185,11 @@ export function PracticeRoundPanel({
 							disabled={busy || !sessionId}
 							onClick={() => void start()}
 						>
-							Start practice
+							<PendingActionLabel
+								pending={busy}
+								idleLabel="Start practice"
+								pendingLabel="Starting…"
+							/>
 						</Button>
 					}
 				/>
@@ -207,7 +212,7 @@ export function PracticeRoundPanel({
 						current={answeredCount}
 						total={Math.max(answeredCount + 1, answeredCount)}
 					/>
-					<p className="text-sm font-medium text-[#0f5384]">{prompt}</p>
+					<p className="text-sm font-medium text-navy-blue">{prompt}</p>
 					{showMe ? (
 						<p
 							className={
@@ -231,7 +236,11 @@ export function PracticeRoundPanel({
 						disabled={busy || !answer.trim() || !canScore}
 						onClick={() => void submit()}
 					>
-						Submit answer
+						<PendingActionLabel
+							pending={busy}
+							idleLabel="Submit answer"
+							pendingLabel="Submitting…"
+						/>
 					</Button>
 					{dimensions ? (
 						<ul className="grid grid-cols-2 gap-2 text-xs text-slate-600 md:grid-cols-4">

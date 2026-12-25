@@ -3,7 +3,20 @@
 import { ID, Query } from "node-appwrite";
 import { createAdminClient } from "@/lib/appwrite";
 import { appwriteConfig } from "@/lib/appwrite/config";
+import {
+	EMPTY_MAILBOX_SIGNATURES,
+	getActiveMailboxSignatureHtml,
+	type MailboxSignaturesStore,
+	parseMailboxSignaturesStore,
+	serializeMailboxSignaturesStore,
+	upsertMailboxSignature,
+} from "@/lib/email/mailbox-signatures";
 import { refreshAccessToken as refreshGoogleToken } from "@/lib/gmail/oauth";
+import {
+	type MailPrefs,
+	parseMailPrefsJson,
+	serializeMailPrefs,
+} from "@/lib/mail/mail-prefs";
 import { calculateTokenExpiry, isTokenExpired } from "@/lib/microsoft/oauth";
 
 export interface GmailIntegration {
@@ -18,6 +31,11 @@ export interface GmailIntegration {
 	connected_at?: string;
 	access_token?: string;
 	refresh_token?: string;
+	/** CAALM-saved mailbox signature HTML. */
+	signature_html?: string;
+	/** JSON library of named signatures + activeId. */
+	signatures_json?: string;
+	mail_prefs_json?: string;
 }
 
 export interface UpsertGmailIntegrationData {
@@ -208,4 +226,85 @@ export async function getGmailIntegrationStatus(userId: string): Promise<{
 		status: integration.status,
 		lastError: integration.last_error || undefined,
 	};
+}
+
+export async function getGmailSignaturesStore(
+	userId: string,
+): Promise<MailboxSignaturesStore | null> {
+	const integration = await getGmailIntegration(userId);
+	if (!integration || integration.status === "disconnected") return null;
+	return parseMailboxSignaturesStore(
+		integration.signatures_json,
+		integration.signature_html,
+	);
+}
+
+export async function getGmailSavedSignatureHtml(
+	userId: string,
+): Promise<string | null> {
+	const store = await getGmailSignaturesStore(userId);
+	if (!store) return null;
+	return getActiveMailboxSignatureHtml(store);
+}
+
+export async function saveGmailSignaturesStore(
+	userId: string,
+	store: MailboxSignaturesStore,
+): Promise<void> {
+	const integration = await getGmailIntegration(userId);
+	if (!integration?.$id || integration.status === "disconnected") {
+		throw new Error("Gmail not connected");
+	}
+	const adminClient = await createAdminClient();
+	await adminClient.tablesDB.updateRow({
+		databaseId: appwriteConfig.databaseId!,
+		tableId: appwriteConfig.gmailIntegrationsCollectionId!,
+		rowId: integration.$id,
+		data: {
+			signatures_json: serializeMailboxSignaturesStore(store),
+			signature_html: getActiveMailboxSignatureHtml(store) || "",
+		},
+	});
+}
+
+export async function setGmailSavedSignatureHtml(
+	userId: string,
+	signatureHtml: string | null,
+): Promise<void> {
+	const existing =
+		(await getGmailSignaturesStore(userId)) || EMPTY_MAILBOX_SIGNATURES;
+	if (!signatureHtml?.trim()) {
+		await saveGmailSignaturesStore(userId, EMPTY_MAILBOX_SIGNATURES);
+		return;
+	}
+	const active = existing.items.find((item) => item.id === existing.activeId);
+	const next = upsertMailboxSignature(existing, {
+		id: active?.id,
+		name: active?.name || "Signature",
+		html: signatureHtml,
+	});
+	await saveGmailSignaturesStore(userId, next);
+}
+
+export async function getGmailMailPrefs(userId: string): Promise<MailPrefs | null> {
+	const integration = await getGmailIntegration(userId);
+	if (!integration || integration.status === "disconnected") return null;
+	return parseMailPrefsJson(integration.mail_prefs_json);
+}
+
+export async function saveGmailMailPrefs(
+	userId: string,
+	prefs: MailPrefs,
+): Promise<void> {
+	const integration = await getGmailIntegration(userId);
+	if (!integration?.$id || integration.status === "disconnected") {
+		throw new Error("Gmail not connected");
+	}
+	const adminClient = await createAdminClient();
+	await adminClient.tablesDB.updateRow({
+		databaseId: appwriteConfig.databaseId!,
+		tableId: appwriteConfig.gmailIntegrationsCollectionId!,
+		rowId: integration.$id,
+		data: { mail_prefs_json: serializeMailPrefs(prefs) },
+	});
 }

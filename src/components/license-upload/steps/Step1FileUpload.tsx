@@ -98,7 +98,7 @@ export default function Step1FileUpload({
 	return (
 		<div>
 			<div className="mb-3.5 flex items-center gap-3">
-				<h3 className="text-[13.5px] font-bold text-[#0f5384]">
+				<h3 className="text-[13.5px] font-bold text-navy-blue">
 					1. Upload License File
 				</h3>
 				<AnimatePresence
@@ -195,8 +195,8 @@ export default function Step1FileUpload({
 					</>
 				) : (
 					<>
-						<div className="flex h-[52px] w-[52px] items-center justify-center rounded-[14px] border border-[#0f5384]/[.12] bg-[#0f5384]/[.06]">
-							<Upload className="h-6 w-6 text-[#0f5384]/70" aria-hidden />
+						<div className="flex h-[52px] w-[52px] items-center justify-center rounded-[14px] border border-navy-blue/[.12] bg-navy-blue/[.06]">
+							<Upload className="h-6 w-6 text-navy-blue/70" aria-hidden />
 						</div>
 						<p className="text-[13.5px] font-semibold text-slate-600">
 							{isDragActive ? (

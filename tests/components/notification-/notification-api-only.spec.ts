@@ -83,12 +83,14 @@ test.describe("Notification System API Tests (Working Endpoints Only)", () => {
 	});
 
 	test.describe("API Endpoints with Required Parameters", () => {
-		test("should handle notifications endpoint with user_id parameter", async ({
+		test("should return the signed-in user's own notifications, ignoring any user_id param", async ({
 			request,
 		}) => {
-			// Test with user_id parameter (should work)
+			// Phase 0 lockdown: the route derives the user from the session and
+			// ignores user_id/userId entirely, so passing someone else's id here
+			// must not change whose notifications come back or cause an error.
 			const response = await request.get(
-				"/api/notifications?user_id=test-user-123",
+				"/api/notifications?user_id=someone-elses-id",
 			);
 
 			expect(response.status()).toBe(200);
@@ -99,33 +101,31 @@ test.describe("Notification System API Tests (Working Endpoints Only)", () => {
 			expect(data).toHaveProperty("total");
 			expect(Array.isArray(notifications)).toBe(true);
 
-			console.log("✅ Notifications endpoint works with user_id parameter");
+			console.log("✅ Notifications endpoint is session-scoped");
 		});
 
-		test("should handle notifications endpoint without user_id parameter (should fail)", async ({
+		test("should work with no user_id parameter at all, since it's session-derived", async ({
 			request,
 		}) => {
-			// Test without user_id parameter (should fail with 400)
 			const response = await request.get("/api/notifications");
 
-			expect(response.status()).toBe(400);
+			expect(response.status()).toBe(200);
 			const data = await response.json();
 
-			expect(data).toHaveProperty("error");
-			expect(data).toHaveProperty("message");
-			expect(data.message).toContain("user_id is required");
+			const notifications = getNotificationsFromResponse(data);
+			expect(notifications).toBeDefined();
+			expect(data).toHaveProperty("total");
+			expect(Array.isArray(notifications)).toBe(true);
 
 			console.log(
-				"✅ Notifications endpoint correctly validates user_id parameter",
+				"✅ Notifications endpoint no longer requires user_id",
 			);
 		});
 
-		test("should handle stats endpoint with user_id parameter", async ({
+		test("should handle stats endpoint without needing a user_id parameter", async ({
 			request,
 		}) => {
-			const response = await request.get(
-				"/api/notifications/stats?user_id=test-user-123",
-			);
+			const response = await request.get("/api/notifications/stats");
 
 			expect(response.status()).toBe(200);
 			const data = await response.json();
@@ -137,15 +137,13 @@ test.describe("Notification System API Tests (Working Endpoints Only)", () => {
 			expect(stats).toHaveProperty("byType");
 			expect(stats).toHaveProperty("byPriority");
 
-			console.log("✅ Stats endpoint works with user_id parameter");
+			console.log("✅ Stats endpoint is session-scoped");
 		});
 
-		test("should handle unread count endpoint with user_id parameter", async ({
+		test("should handle unread count endpoint without needing a user_id parameter", async ({
 			request,
 		}) => {
-			const response = await request.get(
-				"/api/notifications/unread-count?user_id=test-user-123",
-			);
+			const response = await request.get("/api/notifications/unread-count");
 
 			expect(response.status()).toBe(200);
 			const data = await response.json();
@@ -154,15 +152,13 @@ test.describe("Notification System API Tests (Working Endpoints Only)", () => {
 			expect(count).toBeDefined();
 			expect(typeof count).toBe("number");
 
-			console.log("✅ Unread count endpoint works with user_id parameter");
+			console.log("✅ Unread count endpoint is session-scoped");
 		});
 
-		test("should handle recent notifications endpoint with user_id parameter", async ({
+		test("should handle recent notifications endpoint without needing a user_id parameter", async ({
 			request,
 		}) => {
-			const response = await request.get(
-				"/api/notifications/recent?user_id=test-user-123&limit=5",
-			);
+			const response = await request.get("/api/notifications/recent?limit=5");
 
 			expect(response.status()).toBe(200);
 			const data = await response.json();
@@ -172,9 +168,7 @@ test.describe("Notification System API Tests (Working Endpoints Only)", () => {
 			expect(data).toHaveProperty("total");
 			expect(Array.isArray(notifications)).toBe(true);
 
-			console.log(
-				"✅ Recent notifications endpoint works with user_id parameter",
-			);
+			console.log("✅ Recent notifications endpoint is session-scoped");
 		});
 
 		test("should handle dashboard stats with orgId parameter", async ({
@@ -227,9 +221,11 @@ test.describe("Notification System API Tests (Working Endpoints Only)", () => {
 	});
 
 	test.describe("API Error Handling", () => {
-		test("should handle missing user_id parameter gracefully", async ({
+		test("should work without a user_id parameter, since the session supplies it", async ({
 			request,
 		}) => {
+			// Phase 0 lockdown removed the user_id requirement entirely; these
+			// routes now read the user from the session cookie instead.
 			const endpoints = [
 				"/api/notifications",
 				"/api/notifications/stats",
@@ -239,16 +235,11 @@ test.describe("Notification System API Tests (Working Endpoints Only)", () => {
 
 			for (const endpoint of endpoints) {
 				const response = await request.get(endpoint);
-				expect(response.status()).toBe(400);
-
-				const data = await response.json();
-				expect(data).toHaveProperty("error");
-				expect(data).toHaveProperty("message");
-				expect(data.message).toContain("user_id is required");
+				expect(response.status()).toBe(200);
 			}
 
 			console.log(
-				"✅ All notification endpoints properly validate user_id parameter",
+				"✅ All notification endpoints work without a user_id parameter",
 			);
 		});
 

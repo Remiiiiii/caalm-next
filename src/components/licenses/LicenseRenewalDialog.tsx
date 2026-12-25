@@ -132,9 +132,9 @@ export default function LicenseRenewalDialog({
 							disabled={isSubmitting}
 						>
 							{isSubmitting ? (
-								<Loader2 className="mr-2 h-4 w-4 animate-spin" />
+								<Loader2 className="h-4 w-4 animate-spin" />
 							) : null}
-							Renew License
+							{isSubmitting ? "Renewing…" : "Renew License"}
 						</Button>
 					</>
 				}
@@ -159,6 +159,15 @@ export default function LicenseRenewalDialog({
 									</p>
 								)}
 							</div>
+
+							{license.renewalPrepNote && (
+								<div className="mb-4 rounded-lg border border-blue-200 bg-blue-50 p-4">
+									<p className="mb-1 text-xs font-medium text-blue-700">
+										AI renewal prep note
+									</p>
+									<p className="text-xs text-blue-900">{license.renewalPrepNote}</p>
+								</div>
+							)}
 
 							<FormField
 								control={form.control}

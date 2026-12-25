@@ -40,7 +40,7 @@ function Inline({ nodes }: { nodes: InlineNode[] }): ReactNode {
 			case "link": {
 				const external = node.href.startsWith("http");
 				const className =
-					"font-medium text-[#0f5384] underline decoration-slate-300 underline-offset-2 hover:decoration-[#0f5384] dark:text-sky-300 dark:decoration-slate-600 dark:hover:decoration-sky-300";
+					"font-medium text-navy-blue underline decoration-slate-300 underline-offset-2 hover:decoration-navy-blue dark:text-sky-300 dark:decoration-slate-600 dark:hover:decoration-sky-300";
 				if (external) {
 					return (
 						<a

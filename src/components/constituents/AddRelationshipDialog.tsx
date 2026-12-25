@@ -3,6 +3,7 @@
 import { Link2 } from "lucide-react";
 import { useEffect, useState } from "react";
 import { AppDialog } from "@/components/ui/app-dialog";
+import { PendingActionLabel } from "@/components/ui/busy-icon";
 import { Button } from "@/components/ui/button";
 import { SearchField } from "@/components/ui/search-field";
 import {
@@ -120,8 +121,12 @@ export function AddRelationshipDialog({
 						disabled={saving || !toId}
 						onClick={() => void submit()}
 					>
-						<Link2 className="h-4 w-4" />
-						Add
+						<PendingActionLabel
+							pending={saving}
+							idleIcon={Link2}
+							idleLabel="Add"
+							pendingLabel="Adding…"
+						/>
 					</Button>
 				</>
 			}

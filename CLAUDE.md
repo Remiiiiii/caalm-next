@@ -17,9 +17,11 @@ Project rules live in `.cursor/rules/` and are the single source of truth. Edit 
 @.cursor/rules/caalm-demo-database-sync.mdc
 @.cursor/rules/env-example-placeholders.mdc
 @.cursor/rules/playwright-png-cleanup.mdc
+@.cursor/rules/ask-before-playwright.mdc
 @.cursor/rules/vercel-env-local-permission.mdc
 @.cursor/rules/plain-english-junior-dev.mdc
 @.cursor/rules/plan-prompt-templates.mdc
+@.cursor/rules/preplan.mdc
 @.cursor/rules/roadmap-pr-journey.mdc
 @.cursor/rules/no-auto-merge-prs.mdc
 @.cursor/rules/user-facing-errors.mdc

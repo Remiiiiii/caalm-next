@@ -53,6 +53,7 @@ import type React from "react";
 import { useEffect, useMemo, useRef, useState } from "react";
 import CalendarSettings from "@/components/CalendarSettings";
 import { Badge } from "@/components/ui/badge";
+import { PendingActionLabel } from "@/components/ui/busy-icon";
 import { Button } from "@/components/ui/button";
 import {
 	CaalmDatePicker,
@@ -1570,8 +1571,12 @@ const ExpandedCalendarView: React.FC<ExpandedCalendarViewProps> = ({
 								!newEvent.title.trim() || creatingEvent || !canCreateEvent
 							}
 						>
-							<Plus className="h-4 w-4" />
-							{creatingEvent ? "Creating..." : "Create Event"}
+							<PendingActionLabel
+								pending={creatingEvent}
+								idleIcon={Plus}
+								idleLabel="Create Event"
+								pendingLabel="Creating…"
+							/>
 						</Button>
 					</>
 				}
@@ -1631,7 +1636,7 @@ const ExpandedCalendarView: React.FC<ExpandedCalendarViewProps> = ({
 									})
 								}
 							>
-								<SelectTrigger className="bg-white/30 backdrop-blur border border-white/40 shadow-md">
+								<SelectTrigger className="bg-white/30 backdrop-blur border border-white/40">
 									<SelectValue />
 								</SelectTrigger>
 								<SelectContent>
@@ -1713,7 +1718,7 @@ const ExpandedCalendarView: React.FC<ExpandedCalendarViewProps> = ({
 									})
 								}
 							>
-								<SelectTrigger className="bg-white/30 backdrop-blur border border-white/40 shadow-md">
+								<SelectTrigger className="bg-white/30 backdrop-blur border border-white/40">
 									<SelectValue />
 								</SelectTrigger>
 								<SelectContent>
@@ -2075,7 +2080,7 @@ const ExpandedCalendarView: React.FC<ExpandedCalendarViewProps> = ({
 									setShareSettings({ ...shareSettings, permissions: value })
 								}
 							>
-								<SelectTrigger className="bg-white/30 backdrop-blur border border-white/40 shadow-md">
+								<SelectTrigger className="bg-white/30 backdrop-blur border border-white/40">
 									<SelectValue />
 								</SelectTrigger>
 								<SelectContent>

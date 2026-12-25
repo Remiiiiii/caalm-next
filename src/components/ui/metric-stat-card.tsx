@@ -401,8 +401,8 @@ export function MetricFlatSparkline({
 	className?: string;
 	tone?: "success" | "default";
 }) {
-	const line = tone === "success" ? "bg-green" : "bg-[#0f5384]";
-	const ring = tone === "success" ? "border-green" : "border-[#0f5384]";
+	const line = tone === "success" ? "bg-green" : "bg-navy-blue";
+	const ring = tone === "success" ? "border-green" : "border-navy-blue";
 
 	return (
 		<div
@@ -581,7 +581,7 @@ export function MetricStatCard({
 				// Metric cards never get the shared `.interactive-glass-card:hover` blue
 				// border — click affordance here is shadow + ring only, never a border.
 				interactive &&
-					"cursor-pointer transition-shadow duration-200 hover:shadow-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0f5384]/40",
+					"cursor-pointer transition-shadow duration-200 hover:shadow-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-navy-blue/40",
 				className,
 			)}
 			onClick={onClick}
@@ -605,7 +605,7 @@ export function MetricStatCard({
 					<Link
 						href={headerHref}
 						aria-label={headerHrefLabel || `Open ${title}`}
-						className="absolute top-4 right-3 z-10 rounded-md p-1 text-[#0f5384] transition-colors duration-200 hover:bg-blue/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0f5384]/40"
+						className="absolute top-4 right-3 z-10 rounded-md p-1 text-navy-blue transition-colors duration-200 hover:bg-blue/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-navy-blue/40"
 						onClick={(event) => event.stopPropagation()}
 					>
 						<HeaderHrefIcon className="h-4 w-4" aria-hidden />

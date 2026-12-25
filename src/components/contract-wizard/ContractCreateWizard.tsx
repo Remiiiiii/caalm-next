@@ -37,6 +37,7 @@ import { WizardDraftsList } from "@/components/contract-wizard/WizardDraftsList"
 import { WizardPdfPreview } from "@/components/contract-wizard/WizardPdfPreview";
 import { WizardStepper } from "@/components/contract-wizard/WizardStepper";
 import { SaveProgressCard } from "@/components/SaveProgressCard";
+import { PendingActionLabel } from "@/components/ui/busy-icon";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Checkbox } from "@/components/ui/checkbox";
@@ -1078,7 +1079,7 @@ export function ContractCreateWizard() {
 
 							{payload.sections.length === 0 ? (
 								<div className="flex flex-col items-center gap-2 rounded-lg border border-slate-200 bg-white/70 py-10 text-center">
-									<Inbox className="h-8 w-8 text-[#0f5384]" />
+									<Inbox className="h-8 w-8 text-navy-blue" />
 									<p className="text-sm text-slate-600">
 										The blueprint stands on its own. Inject a clause only if you
 										need extra language.
@@ -1174,8 +1175,12 @@ export function ContractCreateWizard() {
 							onClick={() => void submit()}
 							disabled={saving || !payload.blueprintId}
 						>
-							<FileText className="h-4 w-4" />
-							Create new draft
+							<PendingActionLabel
+								pending={saving}
+								idleIcon={FileText}
+								idleLabel="Create new draft"
+								pendingLabel="Creating…"
+							/>
 						</Button>
 					)}
 				</div>
@@ -1286,7 +1291,7 @@ function SortableInjectSectionItem({
 						type="button"
 						{...attributes}
 						{...listeners}
-						className="cursor-grab rounded-md border border-slate-200 p-2 text-slate-400 transition-colors duration-200 hover:bg-slate-50 hover:text-[#0f5384] active:cursor-grabbing focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0f5384]/40"
+						className="cursor-grab rounded-md border border-slate-200 p-2 text-slate-400 transition-colors duration-200 hover:bg-slate-50 hover:text-navy-blue active:cursor-grabbing focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-navy-blue/40"
 						title="Drag to reorder"
 						aria-label="Drag to reorder"
 					>

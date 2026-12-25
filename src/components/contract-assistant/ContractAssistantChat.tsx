@@ -49,7 +49,7 @@ export function AskCaalmComposer({
 	return (
 		<div className="rounded-lg border border-slate-200 bg-white p-2.5 shadow-sm">
 			<div className="mb-1.5 flex items-center gap-2 text-sm font-semibold sidebar-gradient-text">
-				<Sparkles className="h-4 w-4 text-[#0f5384]" />
+				<Sparkles className="h-4 w-4 text-navy-blue" />
 				Ask CAALM Contract Assistant Agent
 			</div>
 			<div className="relative w-full">
@@ -76,7 +76,7 @@ export function AskCaalmComposer({
 					onClick={() => send(draft)}
 					disabled={!draft.trim() || loading}
 					aria-label="Send message"
-					className="absolute bottom-2 right-2 z-10 flex h-8 w-8 cursor-pointer items-center justify-center rounded-full text-white shadow-md transition-opacity duration-200 disabled:pointer-events-none disabled:opacity-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0f5384]/40"
+					className="absolute bottom-2 right-2 z-10 flex h-8 w-8 cursor-pointer items-center justify-center rounded-full text-white shadow-md transition-opacity duration-200 disabled:pointer-events-none disabled:opacity-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-navy-blue/40"
 					style={{
 						backgroundImage:
 							"linear-gradient(to right, #00c1cb, #078fab, #0e638f, #11487d, #162768)",
@@ -186,7 +186,7 @@ export function ContractAssistantChat({
 									</div>
 									<div className="flex items-center gap-2">
 										<div className="flex items-center gap-1.5 rounded-full border border-slate-200 bg-slate-50 px-3 py-1 text-xs text-slate-600">
-											<Calendar className="h-3 w-3 text-[#0f5384]" />
+											<Calendar className="h-3 w-3 text-navy-blue" />
 											Source: Contract notice
 										</div>
 										{copiedId === message.id ? (
@@ -215,7 +215,7 @@ export function ContractAssistantChat({
 
 						{loading ? (
 							<div className="flex items-center gap-2 rounded-lg border border-slate-200 bg-slate-50 p-3 text-sm text-slate-600">
-								<Loader2 className="h-4 w-4 animate-spin text-[#0f5384]" />
+								<Loader2 className="h-4 w-4 animate-spin text-navy-blue" />
 								Thinking…
 							</div>
 						) : (
@@ -228,7 +228,7 @@ export function ContractAssistantChat({
 					</div>
 				) : loading ? (
 					<div className="mt-4 flex items-center gap-2 rounded-lg border border-slate-200 bg-slate-50 p-3 text-sm text-slate-600">
-						<Loader2 className="h-4 w-4 animate-spin text-[#0f5384]" />
+						<Loader2 className="h-4 w-4 animate-spin text-navy-blue" />
 						Thinking…
 					</div>
 				) : null}

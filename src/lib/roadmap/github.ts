@@ -21,7 +21,9 @@ function getRepo(): string {
 	);
 }
 
-const GITHUB_FETCH_MS = 8_000;
+// Roadmap overview fans out many GitHub calls; 8s was timing out under load
+// and listOpenPullRequests then returned [], which hid Todo sections 21+.
+const GITHUB_FETCH_MS = 20_000;
 const TOKEN_CACHE_MS = 50 * 60 * 1000;
 
 let installationTokenCache: { token: string; fetchedAt: number } | null = null;
@@ -129,6 +131,38 @@ let openPullRequestsCache: {
 
 const OPEN_PRS_CACHE_MS = 30_000;
 
+async function fetchOpenPullRequestPage(): Promise<
+	GitHubPullRequestSummary[] | null
+> {
+	const repo = getRepo();
+	if (!repo.includes("/")) return [];
+	const [owner, name] = repo.split("/");
+	const res = await githubFetch(
+		`https://api.github.com/repos/${owner}/${name}/pulls?state=open&per_page=100`,
+	);
+	if (!res?.ok) return null;
+
+	const json = (await res.json()) as Array<{
+		number: number;
+		title: string;
+		html_url: string;
+		state: string;
+		draft?: boolean;
+		created_at?: string;
+		head?: { ref?: string };
+	}>;
+
+	return json.map((pr) => ({
+		number: pr.number,
+		title: pr.title,
+		htmlUrl: pr.html_url,
+		headRef: pr.head?.ref ?? "",
+		state: "open" as const,
+		draft: Boolean(pr.draft),
+		createdAt: pr.created_at,
+	}));
+}
+
 export async function listOpenPullRequests(): Promise<
 	GitHubPullRequestSummary[]
 > {
@@ -143,31 +177,17 @@ export async function listOpenPullRequests(): Promise<
 		return openPullRequestsCache.prs;
 	}
 
-	const [owner, name] = repo.split("/");
-	const res = await githubFetch(
-		`https://api.github.com/repos/${owner}/${name}/pulls?state=open&per_page=100`,
-	);
-	if (!res?.ok) return [];
-
-	const json = (await res.json()) as Array<{
-		number: number;
-		title: string;
-		html_url: string;
-		state: string;
-		draft?: boolean;
-		created_at?: string;
-		head?: { ref?: string };
-	}>;
-
-	const prs: GitHubPullRequestSummary[] = json.map((pr) => ({
-		number: pr.number,
-		title: pr.title,
-		htmlUrl: pr.html_url,
-		headRef: pr.head?.ref ?? "",
-		state: "open",
-		draft: Boolean(pr.draft),
-		createdAt: pr.created_at,
-	}));
+	let prs = await fetchOpenPullRequestPage();
+	if (prs == null) {
+		prs = await fetchOpenPullRequestPage();
+	}
+	if (prs == null) {
+		console.warn(
+			"[SERVER] listOpenPullRequests: GitHub fetch failed; using stale cache if any",
+		);
+		// Stale beats empty — empty would drop Todo dynamic sections 21+.
+		return openPullRequestsCache?.prs ?? [];
+	}
 
 	openPullRequestsCache = { fetchedAt: now, prs };
 	return prs;
@@ -227,6 +247,23 @@ export async function listRecentlyClosedPullRequests(): Promise<
 
 	closedPullRequestsCache = { fetchedAt: now, prs };
 	return prs;
+}
+
+/** Raw file contents at a ref via the Contents API, or null if missing/unreadable. */
+export async function fetchRepoFileAtRef(
+	filePath: string,
+	ref: string,
+): Promise<string | null> {
+	const repo = getRepo();
+	if (!repo.includes("/")) return null;
+	const [owner, name] = repo.split("/");
+	const res = await githubFetch(
+		`https://api.github.com/repos/${owner}/${name}/contents/${filePath}?ref=${encodeURIComponent(ref)}`,
+	);
+	if (!res?.ok) return null;
+	const json = (await res.json()) as { content?: string; encoding?: string };
+	if (!json.content || json.encoding !== "base64") return null;
+	return Buffer.from(json.content, "base64").toString("utf8");
 }
 
 export async function postPullRequestComment(params: {

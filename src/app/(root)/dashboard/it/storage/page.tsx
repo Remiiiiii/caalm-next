@@ -99,7 +99,7 @@ export default function StorageMetricsPage() {
 					<div className="glass-dialog-wizard-header mt-4">
 						<div className="flex items-center justify-between gap-3 px-6">
 							<div className="flex items-center gap-3">
-								<HardDrive className="w-6 h-6 text-[#0f5384]" />
+								<HardDrive className="w-6 h-6 text-navy-blue" />
 								<h2 className="text-xl font-semibold sidebar-gradient-text">
 									Storage Metrics
 								</h2>
@@ -126,7 +126,7 @@ export default function StorageMetricsPage() {
 				<div className="glass-dialog-wizard-header mt-4">
 					<div className="flex items-center justify-between gap-3 px-6 flex-wrap">
 						<div className="flex items-center gap-3">
-							<HardDrive className="w-6 h-6 text-[#0f5384]" />
+							<HardDrive className="w-6 h-6 text-navy-blue" />
 							<h2 className="text-xl font-semibold sidebar-gradient-text">
 								Storage Metrics
 							</h2>

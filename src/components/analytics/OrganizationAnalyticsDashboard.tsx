@@ -561,10 +561,7 @@ const OrganizationAnalyticsDashboard = () => {
 																{dept.totalStats.expiredLicenses ?? 0} expired
 															</p>
 														</div>
-														<Shield
-															className="h-8 w-8"
-															style={{ color: "#0f5384" }}
-														/>
+														<Shield className="h-8 w-8 text-navy-blue" />
 													</div>
 												</CardContent>
 											</Card>

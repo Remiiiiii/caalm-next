@@ -195,7 +195,7 @@ export function AuditEvidenceTable({
 										{row.moduleLink ? (
 											<Link
 												href={row.moduleLink}
-												className="inline-flex items-center gap-1 text-sm text-[#0f5384] hover:underline cursor-pointer"
+												className="inline-flex items-center gap-1 text-sm text-navy-blue hover:underline cursor-pointer"
 											>
 												{row.moduleLabel || "Open"}
 												<ExternalLink className="h-3 w-3" />

@@ -408,7 +408,7 @@ const DepartmentPerformanceWidget: React.FC<
 					<Link
 						href={ANALYTICS_DEPTS_HREF}
 						aria-label="Open department analytics"
-						className="shrink-0 rounded-md p-1 text-[#0f5384] transition-colors duration-200 hover:bg-blue/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0f5384]/40"
+						className="shrink-0 rounded-md p-1 text-navy-blue transition-colors duration-200 hover:bg-blue/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-navy-blue/40"
 					>
 						<SquareArrowOutUpRight className="h-4 w-4" aria-hidden />
 					</Link>

@@ -1,0 +1,10 @@
+---
+description: Plan mode. Think through the problem before creating a plan
+alwaysApply: true
+---
+
+# Preplan
+
+When **Plan mode** is selected, run this **before** creating a plan, along with the other Plan-mode first steps in `plan-prompt-templates.mdc`.
+
+Before answering, please think through this problem carefully. Consider the different factors involved, potential constraints, and various approaches before recommending the best solution.

@@ -13,9 +13,11 @@ Inventory of what exists in this repo as of the inspection date. Paths are repo-
 | Tailwind theme extensions | `tailwind.config.mjs` (loaded by `globals.css` via `@config`) |
 | Shared UI primitives | `src/components/ui/*` |
 | Data-table chrome tokens | `src/lib/ui/data-table-styles.ts`, `src/components/ui/caalm-data-table.tsx` |
-| Generated / secondary design notes | `design-system/caalm/MASTER.md` (and page overrides under `design-system/caalm/pages/`) |
+| Short CAALM summary for agents / ui-ux-pro-max | `design-system/caalm/MASTER.md` (page overrides under `design-system/caalm/pages/`) |
 
-> Note: `design-system/caalm/MASTER.md` contains a **generated** palette (Fira fonts, amber CTA `#F59E0B`, etc.) that does **not** match the implemented product tokens below. Product UI follows `global-style-guide.mdc` + `globals.css` + `tailwind.config.*`. This inventory records both.
+> Note: `design-system/caalm/MASTER.md` is kept in sync with product UI (updated 2026-12-21). If it disagrees with `.cursor/rules/global-style-guide.mdc`, the style guide wins.
+
+Date and time selectors (`src/components/ui/caalm-date-picker.tsx`, `NoteTimePicker` in `src/components/notes/NoteCalendarPinFields.tsx`) use the same `.glass-form-control` chrome as `Input`.
 
 ---
 
@@ -155,7 +157,7 @@ Values are HSL components (no `hsl()` wrapper in the variable).
 | Danger badge | `bg-red/10 text-red border-red/20` | style guide |
 | Info badge | `bg-blue/10 text-blue border-blue/20` | style guide |
 | Neutral badge | `bg-slate-100 text-slate-600 border-slate-200` | style guide |
-| Text primary / secondary / muted | `text-slate-700` / `600` / `500` | style guide |
+| Text primary / secondary / muted | `text-slate-700` (darkest allowed; never black or `*-800/900/950`) / `600` / `500` | style guide |
 | Borders (cards) | `border-slate-200` | style guide |
 | Borders (fields) | `border-slate-300` (`#cbd5e1`), width `0.25px` | style guide + components |
 | Focus teal | `#078FAB` | style guide / `--ring` comment |
@@ -164,6 +166,8 @@ Values are HSL components (no `hsl()` wrapper in the variable).
 | Cap bar | `#d6d7d8` @ opacity `0.7` | `.glass-card-cap` |
 | Main content surface | `#f0eded` + overlay image | `.main-content` in `globals.css` |
 | Badge emerald (misc) | `--badge-emerald: #00c1cb` | `globals.css` ~2494 |
+
+**Text color rule:** The darkest text color allowed in CAALM is `text-slate-700` (`#334155`). Never use `text-black`, `text-slate-800/900/950`, `text-gray-800/900/950`, `text-zinc-800/900/950`, `text-neutral-800/900/950`, `text-stone-800/900/950`, `#000`, or inherited near-black `--foreground` / `--card-foreground` on UI containers.
 
 ### 2.4 Typography
 
@@ -227,7 +231,7 @@ Style guide page title pattern: `h1 capitalize sidebar-gradient-text`.
 | Toast glass | `0 10px 36px 0 rgba(31, 38, 135, 0.22)` | `.toast-glass.glass-card` |
 | Data table header | `shadow-[0_1px_4px_rgba(15,23,42,0.06)]` | `DATA_TABLE_HEADER_ROW` |
 
-`MASTER.md` lists generic `--shadow-sm/md/lg/xl`; those are **not** present as CSS variables in `globals.css`.
+No generic `--shadow-*` CSS variables exist in `globals.css`; product shells use glass-card elevation and the shadows above.
 
 ### 2.8 Borders (token-like utilities)
 
@@ -235,8 +239,12 @@ Style guide page title pattern: `h1 capitalize sidebar-gradient-text`.
 |----------------|-------|------|
 | Field border | `0.25px solid` + `border-slate-300` | style guide; `SearchField`, filter pills |
 | Glass card border | `1px solid rgba(255,255,255,0.5)` | `globals.css` |
-| Dropdown glass border | `border-white/30` | `dropdown-menu.tsx` `GLASS_DROPDOWN_PANEL` |
+| Dropdown glass panel | `border-white/30`, `bg-white/50`, `backdrop-blur` | `dropdown-menu.tsx` `GLASS_DROPDOWN_PANEL` |
+| Modal overlay (default) | `bg-white/10 backdrop-blur-xs` | `src/lib/ui/modal-styles.ts` `MODAL_OVERLAY` |
+| Modal overlay (over dark surface) | `bg-white/70 backdrop-blur-xs` | `src/lib/ui/modal-styles.ts` `MODAL_OVERLAY_OVER_DARK` (picked by `useDarkSurfaceBehind`) |
 | Form focus | `#078FAB` | style guide |
+
+Note on blur prefixes: `src/app/globals.css` writes only standard `backdrop-filter` (no manual `-webkit-backdrop-filter`); declaring both makes the build CSS minifier drop the unprefixed property, and the build adds `-webkit-` automatically.
 
 ### 2.9 Z-index
 
@@ -339,7 +347,7 @@ Focus: the components named in the request. Many more shadcn primitives live und
 - **Path:** `src/components/ui/segmented-toggle.tsx`
 - **Props:** `value`, `onChange`, `tabs: SegmentedToggleTab[]`, `ariaLabel`, `className?`
 - **Tab shape:** `{ value, label, icon?, iconClassName?, hideLabel?, ariaLabel?, count?, countClassName? }`
-- **Variants:** sliding white thumb; selected `text-[#0f5384]`
+- **Variants:** sliding white thumb; selected `text-navy-blue`
 - **Size:** global CSS variables in `src/app/globals.css`: `--segmented-toggle-height` (1.75rem, matches `btn-primary`) and `--segmented-toggle-pad`
 - **Usage:**
 
@@ -375,7 +383,7 @@ Focus: the components named in the request. Many more shadcn primitives live und
 - **Path:** `src/components/ui/dropdown-menu.tsx`
 - **Key exports:** Radix menu primitives + `AppDropdownMenuContent`, `AppDropdownMenuItem`, `AppDropdownMenuTrigger`, `AppDropdownMenuCheckboxItem`, `DROPDOWN_ITEM_LABEL_CLASS`
 - **`AppDropdownMenuItem` props:** Radix item props + required `icon: LucideIcon`, optional `tone?: "default" | "danger" | "info" | "success" | "warning"`, `iconClassName?`
-- **Panel:** glass (`bg-white/10` + blur) — **no** card-cap. Applies to every dropdown panel: `SelectContent`, `DropdownMenu*`, `ContextMenu*`, `Menubar*` and all sub-contents. Never override the panel background.
+- **Panel:** glass (`bg-white/50` + blur) — **no** card-cap. Applies to every dropdown panel: `SelectContent`, `DropdownMenu*`, `ContextMenu*`, `Menubar*` and all sub-contents. Never override the panel background.
 - **Related:** `DropdownScrollArea` (`src/components/ui/DropdownScrollArea.tsx`), filter pills (`filter-pill.ts`, `CaalmFilterSelect.tsx`)
 - **Usage:**
 
@@ -392,6 +400,7 @@ Focus: the components named in the request. Many more shadcn primitives live und
 - **Path:** `src/components/ui/drawer.tsx` (vaul)
 - **Exports:** `Drawer`, `DrawerTrigger`, `DrawerPortal`, `DrawerClose`, `DrawerOverlay`, `DrawerContent`, `DrawerHeader`, `DrawerFooter`, `DrawerTitle`, …
 - **Props:** vaul `Root` props (`shouldScaleBackground` default `true`); content/overlay are Radix-style forwarded props
+- **Overlay:** `DrawerOverlay` (like `DialogOverlay` and `AlertDialogOverlay`) uses `useDarkSurfaceBehind` to switch between `MODAL_OVERLAY` and `MODAL_OVERLAY_OVER_DARK` when opened over a dark surface
 - **Note:** product “side panels” often use **Sheet** (`sheet.tsx`) instead
 - **Usage:**
 
@@ -414,6 +423,7 @@ Focus: the components named in the request. Many more shadcn primitives live und
 - **Radix toast:** `src/components/ui/toast.tsx`, `toaster.tsx`, `use-toast.ts`
   - **Variants:** `default` (glass + cap), `destructive`
   - Viewport: `z-10002`
+- **CAALM attribution toast:** `src/components/ui/caalm-toast.tsx` (`AttributionToast`, `AgentRing`) renders `/assets/images/caalm-bot-bust.svg`
 - **Sonner:** `src/components/ui/sonner.tsx` exports `Toaster`, `toast` (theme via `next-themes`)
 - **App shell uses:** `@/components/ui/toaster` in `src/app/(root)/layout.tsx`
 - **Usage (Radix hook pattern):** `useToast()` from `use-toast.ts` (see file for API)
@@ -610,33 +620,27 @@ Some charts import Recharts primitives directly without `ChartContainer`; both p
 
 ## 7. Other shared UI files (index only)
 
-Avatars: wherever a user’s full name would be rendered alone (table cells, filters, pickers), render `Avatar` (uploaded photo, else initials) with a full-name tooltip instead, department/role underneath; see "User avatars" in `.cursor/rules/global-style-guide.mdc` and `TicketQueue` (Submitted by).
+Avatars: wherever a user’s full name would be rendered alone (table cells, filters, pickers), render `Avatar` (uploaded photo, else initials) with a full-name tooltip instead, department/role underneath; see "User avatars" in `.cursor/rules/global-style-guide.mdc` and `TicketQueue` (Submitted by). `userId` is optional (`getAvatarColor` accepts `string | null | undefined`, defaulting to `"user"`). While a remote `imageUrl` decodes, `Avatar` shows `PROFILE_AVATAR_PLACEHOLDER` (`src/lib/user/displayAvatar`) on `#d1d5db`, checks cached images via `markIfAlreadyDecoded`, and uses longhand `backgroundImage` and `backgroundColor`.
 
-Also present: `glass-skeletons` (`GlassCardSkeleton`, `MetricCardSkeleton`, `BarRowsSkeleton`, `TableCardSkeleton`: page-load placeholders that mirror the real card layout), `animated-bar` (animated progress / share bars) and `bulk-action-dock` (floating bulk-selection dock).
+Dialogs and overlays: `DialogContent` (`dialog.tsx`) and `AlertDialogContent` (`alert-dialog.tsx`) set `text-slate-700` by default and rely on Radix automatic `aria-describedby` wiring (no hardcoded `id="dialog-description"`). `AppDialog` (`app-dialog.tsx`) accepts optional `titleClassName` and `descriptionClassName` overrides (`descriptionId` removed from `AppDialog` and `ConfirmDialog`). Dialog, sheet, and form Cancel uses `variant="ghost"` + `DIALOG_CANCEL_BTN_CLASS` from `dialog-cancel.ts`.
 
-Present under `src/components/ui/` (complete set as of inspection): accordion, alert, alert-dialog, aspect-ratio, avatar, breadcrumb, button, calendar, card, carousel, caalm-data-table, caalm-date-picker, CaalmFilterSelect, chart, checkbox, collapsible, command, context-menu, currency-amount-input, currency-select, DesktopRequiredScreen, dialog, drawer, dropdown-menu, DropdownScrollArea, filter-pill, form, hover-card, input, input-otp, label, loading, mail-clock-icon, menubar, metric-stat-card, navigation-menu, NotificationIcon, page-index, pagination, popover, progress, radio-group, resizable, sample-data-badge, scroll-area, search-field, select, select-scrollable, segmented-toggle, separator, sheet, sidebar, skeleton, skeletons, slider, sonner, stat-card-icon, switch, table, tabs, textarea, toast, toaster, toggle, toggle-group, tooltip, usd-conversion-hint, use-toast, widget-carousel, delete-confirmation-dialog, badge.
+Tooltip (`tooltip.tsx`): `TooltipContent` wraps in `TooltipPrimitive.Portal` with `collisionPadding={8}`; its `glass` variant uses `bg-white/75`.
+
+Also present: `glass-skeletons` (`GlassCardSkeleton`, `MetricCardSkeleton`, `BarRowsSkeleton`, `TableCardSkeleton`: page-load placeholders that mirror the real card layout), `animated-bar` (animated progress / share bars), and `bulk-action-dock` (floating bulk-selection dock).
+
+Scoped `globals.css` utilities added/expanded: `.caalm-notif-cal` (read-only notification detail-pane calendar with `.caalm-notif-due` and `.caalm-notif-expired-past`), `.daily-brief-priority-radar` animation, and the standalone dark-surface Audit Lab Live Interview Window system (`.voice-call-*`, `.ckbox-*`, `.voice-consent-btn-primary`, `.voice-consent-btn-cancel`, plus `@property` edge-fade mask on `.voice-call-roster-strip`).
+
+Present under `src/components/ui/` (complete set as of 2026-12-18): accordion, alert, alert-dialog, animated-bar, app-dialog, aspect-ratio, avatar, badge, breadcrumb, bulk-action-dock, busy-icon, button, caalm-data-table, caalm-date-picker, CaalmFilterSelect, caalm-toast, calendar, card, carousel, chart, checkbox, collapsible, command, confirm-dialog, context-menu, currency-amount-input, currency-select, delete-confirmation-dialog, DesktopRequiredScreen, dialog, dialog-back, dialog-cancel, drawer, dropdown-menu, DropdownScrollArea, filter-pill, form, glass-skeletons, hover-card, input, input-otp, label, loading, mail-clock-icon, menubar, metric-stat-card, navigation-menu, NotificationIcon, page-index, pagination, popover, progress, radio-group, resizable, sample-data-badge, scroll-area, search-field, segmented-toggle, select, select-scrollable, separator, sheet, sheet-chip, sidebar, skeleton, skeletons, slider, sonner, stat-card-icon, switch, table, tabs, textarea, toast, toaster, toggle, toggle-group, tooltip, usd-conversion-hint, use-toast, widget-carousel.
 
 ---
 
-## 8. `design-system/caalm/MASTER.md` (secondary / generated)
+## 8. `design-system/caalm/MASTER.md`
 
-Exists at `design-system/caalm/MASTER.md` with page overrides:
+Exists at `design-system/caalm/MASTER.md` (synced with product UI on 2026-12-18) with page overrides:
 
 - `design-system/caalm/pages/billing.md`
 - `design-system/caalm/pages/analytics.md`
 - `design-system/caalm/pages/landing.md`
 - `design-system/caalm/pages/executive-dashboard.md`
 
-Generated global palette in MASTER (for record only; **not** wired into Tailwind/`globals.css`):
-
-| Role | Hex (MASTER) |
-|------|----------------|
-| Primary | `#1E40AF` |
-| Secondary | `#3B82F6` |
-| CTA/Accent | `#F59E0B` |
-| Background | `#F8FAFC` |
-| Text | `#1E3A8A` |
-
-Fonts listed there: Fira Code / Fira Sans. Implemented app font is **Poppins**.
-
-MASTER does align with product on glass cards, `CaalmDataTable`, `btn-primary` / `delete-btn`, glass dropdowns, badges, and overflow `dots.svg` in later sections of that file.
+`MASTER.md` is aligned with product tokens (brand `#0f5384`, teal `#078FAB`, CAALM tint pills, `text-slate-700` max darkness, Poppins font), glass cards, `CaalmDataTable`, `btn-primary` / `delete-btn`, glass dropdowns, modal overlays, tooltips, avatars, and overflow `dots.svg`. If anything disagrees with `.cursor/rules/global-style-guide.mdc`, the style guide wins.

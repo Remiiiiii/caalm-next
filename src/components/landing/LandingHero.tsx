@@ -996,7 +996,7 @@ export default function LandingHero() {
 								<button
 									type="button"
 									onClick={handleDemoTapToPlay}
-									className="absolute inset-0 z-[3] flex items-center justify-center bg-slate-900/25 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0f5384]/40"
+									className="absolute inset-0 z-[3] flex items-center justify-center bg-slate-900/25 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-navy-blue/40"
 									aria-label="Play product demo"
 								>
 									<span className="rounded-full bg-white/95 px-4 py-2 text-sm font-semibold text-slate-700 shadow-md">

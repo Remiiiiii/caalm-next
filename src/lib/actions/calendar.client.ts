@@ -77,9 +77,29 @@ export const getCalendarEventsByMonth = async (
 	}
 };
 
+function calendarApiErrorMessage(
+	errorData: Record<string, unknown>,
+	status: number,
+): string {
+	const nested =
+		errorData.error && typeof errorData.error === "object"
+			? (errorData.error as Record<string, unknown>)
+			: null;
+	const candidates = [
+		errorData.message,
+		errorData.details,
+		nested?.message,
+		nested?.details,
+	];
+	for (const value of candidates) {
+		if (typeof value === "string" && value.trim()) return value.trim();
+	}
+	return `Failed to create calendar event: ${status}`;
+}
+
 // Create a new calendar event
 export const createCalendarEvent = async (
-	eventData: CreateCalendarEventData,
+	eventData: CreateCalendarEventData & { forceCreate?: boolean },
 ): Promise<CalendarEvent | null> => {
 	try {
 		console.log("Sending event data to API:", eventData);
@@ -95,17 +115,19 @@ export const createCalendarEvent = async (
 		console.log("Response status:", response.status);
 
 		if (!response.ok) {
-			const errorData = await response.json();
+			let errorData: Record<string, unknown> = {};
+			try {
+				errorData = (await response.json()) as Record<string, unknown>;
+			} catch {
+				errorData = {};
+			}
 			console.error("API Error response:", errorData);
-			throw new Error(
-				errorData.details ||
-					`Failed to create calendar event: ${response.status}`,
-			);
+			throw new Error(calendarApiErrorMessage(errorData, response.status));
 		}
 
 		const result = await response.json();
 		console.log("Successfully created event:", result);
-		return result;
+		return (result.event || result) as CalendarEvent;
 	} catch (error) {
 		console.error("Error creating calendar event:", error);
 		throw error; // Re-throw to let the component handle it

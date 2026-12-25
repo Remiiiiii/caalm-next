@@ -503,7 +503,7 @@ export function AuditUploadListTable({
 				) : isEmpty ? (
 					<div className="flex flex-col items-center px-6 py-10 text-center">
 						<div className="mb-4 flex h-12 w-12 items-center justify-center rounded-lg border border-slate-200/80 bg-white shadow-sm">
-							<Upload className="h-5 w-5 text-[#0f5384]" aria-hidden />
+							<Upload className="h-5 w-5 text-navy-blue" aria-hidden />
 						</div>
 						<h2 className="h5 sidebar-gradient-text">No audits uploaded yet</h2>
 						<p className="mt-2 max-w-md text-sm text-slate-600">

@@ -108,7 +108,10 @@ import {
 import { usePathname, useRouter } from "next/navigation";
 import { useForm } from "react-hook-form";
 import * as z from "zod";
-import { AiExtractionStatusBadge } from "@/components/contract-upload/AiExtractionReview";
+import {
+	AiExtractionReviewPanel,
+	AiExtractionStatusBadge,
+} from "@/components/contract-upload/AiExtractionReview";
 import ContractReviewStep from "@/components/contract-upload/ContractReviewStep";
 import type { ReviewReadiness } from "@/components/upload-review/types";
 import { useInlineUploadPreview } from "@/components/upload-review/useInlineUploadPreview";
@@ -424,7 +427,7 @@ const LIFECYCLE_CHIP: Record<string, { label: string; className: string }> = {
 	},
 	executed: {
 		label: "Executed",
-		className: "border-[#0f5384]/[.22] bg-[#0f5384]/10 text-[#0f5384]",
+		className: "border-navy-blue/[.22] bg-navy-blue/10 text-navy-blue",
 	},
 };
 
@@ -633,13 +636,13 @@ const AI_QUIZ_CTA_CLASS =
 	"inline-flex h-[34px] cursor-pointer items-center gap-1.5 whitespace-nowrap rounded-full bg-[linear-gradient(90deg,#00c1cb,#078fab,#0e638f)] px-4 text-[12.5px] font-semibold text-white transition-opacity duration-200 hover:opacity-90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#078fab] disabled:pointer-events-none disabled:opacity-50";
 
 const AI_ASSISTANT_OPEN_CHIP_CLASS =
-	"inline-flex h-10 items-center gap-2 rounded-full border border-white/45 bg-white/38 px-4 text-sm font-medium text-slate-700 shadow-sm backdrop-blur-md transition-all hover:border-[#0f5384]/35 hover:bg-white/50";
+	"inline-flex h-10 items-center gap-2 rounded-full border border-white/45 bg-white/38 px-4 text-sm font-medium text-slate-700 shadow-sm backdrop-blur-md transition-all hover:border-navy-blue/35 hover:bg-white/50";
 
 /** Select Contract Type screen: section label and icon tile shared by its cards. */
 const TYPE_SELECT_LABEL =
 	"mb-2.5 text-[10px] font-bold uppercase tracking-[0.08em] text-slate-400";
 const TYPE_SELECT_ICON_TILE =
-	"flex shrink-0 items-center justify-center rounded-[9px] border border-[#0f5384]/[.12] bg-[#0f5384]/[.07]";
+	"flex shrink-0 items-center justify-center rounded-[9px] border border-navy-blue/[.12] bg-navy-blue/[.07]";
 
 /**
  * Minimum time (ms) the AI quiz loading `.mp4` is shown before switching to results.
@@ -986,6 +989,7 @@ const ContractUploadForm: React.FC<ContractUploadFormProps> = ({
 	const [overallExtractionConfidence, setOverallExtractionConfidence] =
 		useState<number | null>(null);
 	const [aiFilledFields, setAiFilledFields] = useState<string[]>([]);
+	const [aiSummary, setAiSummary] = useState<string>("");
 	const [lowConfidenceFields, setLowConfidenceFields] = useState<string[]>([]);
 	const [fieldConfidence, setFieldConfidence] = useState<
 		Record<string, number>
@@ -1230,6 +1234,7 @@ const ContractUploadForm: React.FC<ContractUploadFormProps> = ({
 		setExtractedData(null);
 		setExtractionMethod(null);
 		setAiFilledFields([]);
+		setAiSummary("");
 		setLowConfidenceFields([]);
 		setFieldConfidence({});
 		setOverallExtractionConfidence(null);
@@ -1677,6 +1682,7 @@ const ContractUploadForm: React.FC<ContractUploadFormProps> = ({
 		setExtractionMethod(null);
 		setOverallExtractionConfidence(null);
 		setAiFilledFields([]);
+		setAiSummary("");
 		setLowConfidenceFields([]);
 		setFieldConfidence({});
 		setIsExtracting(false);
@@ -2276,6 +2282,11 @@ const ContractUploadForm: React.FC<ContractUploadFormProps> = ({
 							const usable =
 								isRealExtractionMethod(method) && filledFromApi.length > 0;
 							setAiFilledFields(usable ? filledFromApi : []);
+							setAiSummary(
+								usable && typeof parsed.fields.aiSummary === "string"
+									? parsed.fields.aiSummary
+									: "",
+							);
 							setLowConfidenceFields(usable ? lowFromApi : []);
 							setFieldConfidence(usable ? confMap : {});
 							setOverallExtractionConfidence(
@@ -2306,6 +2317,7 @@ const ContractUploadForm: React.FC<ContractUploadFormProps> = ({
 								setExtractedData(null);
 								setExtractionMethod(null);
 								setAiFilledFields([]);
+								setAiSummary("");
 								setLowConfidenceFields([]);
 								setFieldConfidence({});
 								setOverallExtractionConfidence(null);
@@ -2841,6 +2853,11 @@ const ContractUploadForm: React.FC<ContractUploadFormProps> = ({
 							if (parsed.filledFieldNames.length > 0) {
 								setExtractionMethod(method);
 								setAiFilledFields(parsed.filledFieldNames);
+								setAiSummary(
+									typeof parsed.fields.aiSummary === "string"
+										? parsed.fields.aiSummary
+										: "",
+								);
 								setLowConfidenceFields(parsed.lowConfidenceFields);
 								setFieldConfidence(parsed.fieldConfidence);
 								setOverallExtractionConfidence(
@@ -3102,6 +3119,7 @@ const ContractUploadForm: React.FC<ContractUploadFormProps> = ({
 				donorRestrictions: sanitizeString(values.donorRestrictions),
 				projectDescription: sanitizeString(values.projectDescription),
 				propertyDescription: sanitizeString(values.propertyDescription),
+				aiSummary: sanitizeString(aiSummary) || undefined,
 				// Store dates as date-only strings (YYYY-MM-DD) to avoid timezone issues
 				// Normalize the date to extract local date components, not UTC
 				contractExpiryDate: values.expiryDate
@@ -3495,13 +3513,13 @@ const ContractUploadForm: React.FC<ContractUploadFormProps> = ({
 							{/* Header */}
 							<div className="shrink-0 border-b border-slate-200 px-6 pb-4 pt-[22px] pr-12">
 								<div className="flex items-center gap-2.5">
-									<div className="flex h-[34px] w-[34px] shrink-0 items-center justify-center rounded-[9px] border border-[#0f5384]/15 bg-white">
+									<div className="flex h-[34px] w-[34px] shrink-0 items-center justify-center rounded-[9px] border border-navy-blue/15 bg-white">
 										<FileText
-											className="h-[17px] w-[17px] text-[#0f5384]"
+											className="h-[17px] w-[17px] text-navy-blue"
 											aria-hidden
 										/>
 									</div>
-									<h2 className="text-[17px] font-bold leading-tight tracking-tight text-[#0f5384]">
+									<h2 className="text-[17px] font-bold leading-tight tracking-tight text-navy-blue">
 										Select Contract Type
 									</h2>
 								</div>
@@ -3538,12 +3556,12 @@ const ContractUploadForm: React.FC<ContractUploadFormProps> = ({
 								>
 									<div className={cn(TYPE_SELECT_ICON_TILE, "h-9 w-9")}>
 										<FolderOpen
-											className="h-[17px] w-[17px] text-[#0f5384]"
+											className="h-[17px] w-[17px] text-navy-blue"
 											aria-hidden
 										/>
 									</div>
 									<div className="min-w-0 flex-1">
-										<p className="text-sm font-bold text-[#0f5384]">Drafts</p>
+										<p className="text-sm font-bold text-navy-blue">Drafts</p>
 										<p className="text-xs leading-snug text-slate-500">
 											Resume a contract you started earlier and pick up where
 											you left off without re-entering details
@@ -3594,11 +3612,11 @@ const ContractUploadForm: React.FC<ContractUploadFormProps> = ({
 													)}
 												>
 													<IconComponent
-														className="h-4 w-4 text-[#0f5384]"
+														className="h-4 w-4 text-navy-blue"
 														aria-hidden
 													/>
 												</div>
-												<h3 className="mb-[5px] text-[13.5px] font-bold leading-tight text-[#0f5384]">
+												<h3 className="mb-[5px] text-[13.5px] font-bold leading-tight text-navy-blue">
 													{type.label}
 												</h3>
 												<p className="flex-1 text-[11.5px] leading-normal text-slate-500">
@@ -3639,7 +3657,7 @@ const ContractUploadForm: React.FC<ContractUploadFormProps> = ({
 									onClick={() => setShowAiQuiz(true)}
 									aria-label="Contract Type assistant"
 									className="h-10 shrink-0"
-									innerClassName="h-full bg-white px-3 text-sm font-medium text-[#0f5384]"
+									innerClassName="h-full bg-white px-3 text-sm font-medium text-navy-blue"
 								>
 									<Image
 										src="/assets/images/caalm-bot-bust.svg"
@@ -3648,7 +3666,7 @@ const ContractUploadForm: React.FC<ContractUploadFormProps> = ({
 										height={24}
 										className="shrink-0 rounded-full! h-6 w-6! object-contain outline border-2 p-0.5 outline-[#D6E8F5]"
 									/>
-									<span className="text-xs font-semibold text-[#0f5384]">
+									<span className="text-xs font-semibold text-navy-blue">
 										Contract Type assistant
 									</span>
 								</ShimmerBadge>
@@ -3680,13 +3698,13 @@ const ContractUploadForm: React.FC<ContractUploadFormProps> = ({
 										)}
 									>
 										<FolderOpen
-											className="h-[17px] w-[17px] text-[#0f5384]"
+											className="h-[17px] w-[17px] text-navy-blue"
 											aria-hidden
 										/>
 									</div>
 									<h2
 										id="drafts-title"
-										className="text-[17px] font-bold leading-tight tracking-tight text-[#0f5384]"
+										className="text-[17px] font-bold leading-tight tracking-tight text-navy-blue"
 									>
 										Drafts
 									</h2>
@@ -3699,9 +3717,9 @@ const ContractUploadForm: React.FC<ContractUploadFormProps> = ({
 							<div className="max-h-[60vh] overflow-y-auto px-[22px] pb-3 pt-[18px]">
 								{savedDrafts.length === 0 ? (
 									<div className="flex flex-col items-center justify-center gap-2.5 py-10 text-center">
-										<div className="flex h-11 w-11 items-center justify-center rounded-xl border border-[#0f5384]/10 bg-white">
+										<div className="flex h-11 w-11 items-center justify-center rounded-xl border border-navy-blue/10 bg-white">
 											<FolderOpen
-												className="h-5 w-5 text-[#0f5384]"
+												className="h-5 w-5 text-navy-blue"
 												aria-hidden
 											/>
 										</div>
@@ -3788,7 +3806,7 @@ const ContractUploadForm: React.FC<ContractUploadFormProps> = ({
 																	? "border-[#078fab]/20 bg-[#078fab]/10 text-[#078fab]"
 																	: pct < 75
 																		? "border-[#0e638f]/20 bg-[#0e638f]/10 text-[#0e638f]"
-																		: "border-[#0f5384]/20 bg-[#0f5384]/10 text-[#0f5384]",
+																		: "border-navy-blue/20 bg-navy-blue/10 text-navy-blue",
 															)}
 														>
 															{pct}% Complete
@@ -3813,6 +3831,7 @@ const ContractUploadForm: React.FC<ContractUploadFormProps> = ({
 																</span>
 																<button
 																	type="button"
+																	disabled={removing}
 																	onClick={() => setDraftToDelete(null)}
 																	className={AI_QUIZ_GHOST_BTN_CLASS}
 																>
@@ -3820,18 +3839,25 @@ const ContractUploadForm: React.FC<ContractUploadFormProps> = ({
 																</button>
 																<button
 																	type="button"
+																	disabled={removing}
 																	onClick={async () => {
-																		setDraftToDelete(null);
 																		setDeletingDraftId(draft.$id);
-																		await new Promise((resolve) =>
-																			setTimeout(resolve, 200),
-																		);
-																		await deleteDraft(draft.$id);
-																		setDeletingDraftId(null);
+																		try {
+																			await new Promise((resolve) =>
+																				setTimeout(resolve, 200),
+																			);
+																			await deleteDraft(draft.$id);
+																			setDraftToDelete(null);
+																		} finally {
+																			setDeletingDraftId(null);
+																		}
 																	}}
 																	className={DRAFT_DELETE_BTN_CLASS}
 																>
-																	Confirm Delete
+																	{removing ? (
+																		<Loader2 className="h-3.5 w-3.5 animate-spin" />
+																	) : null}
+																	{removing ? "Deleting…" : "Confirm Delete"}
 																</button>
 															</div>
 														) : (
@@ -3891,13 +3917,13 @@ const ContractUploadForm: React.FC<ContractUploadFormProps> = ({
 										)}
 									>
 										<CircleHelp
-											className="h-[17px] w-[17px] text-[#0f5384]"
+											className="h-[17px] w-[17px] text-navy-blue"
 											aria-hidden
 										/>
 									</div>
 									<h2
 										id="quiz-title"
-										className="text-[17px] font-bold leading-tight tracking-tight text-[#0f5384]"
+										className="text-[17px] font-bold leading-tight tracking-tight text-navy-blue"
 									>
 										CAALM AI Assistant
 									</h2>
@@ -4151,12 +4177,12 @@ const ContractUploadForm: React.FC<ContractUploadFormProps> = ({
 																				)}
 																			>
 																				<IconComponent
-																					className="h-4 w-4 text-[#0f5384]"
+																					className="h-4 w-4 text-navy-blue"
 																					aria-hidden
 																				/>
 																			</div>
 																			<div className="min-w-0 flex-1">
-																				<p className="text-sm font-bold text-[#0f5384]">
+																				<p className="text-sm font-bold text-navy-blue">
 																					{config.label}
 																				</p>
 																				<p className="text-xs leading-snug text-slate-500">
@@ -4279,15 +4305,15 @@ const ContractUploadForm: React.FC<ContractUploadFormProps> = ({
 									</div>
 									<div className="mb-3 flex items-start justify-between gap-3">
 										<div className="flex min-w-0 items-start gap-[11px]">
-											<div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-[10px] border border-[#0f5384]/15 bg-white">
+											<div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-[10px] border border-navy-blue/15 bg-white">
 												<Upload
-													className="h-[18px] w-[18px] text-[#0f5384]"
+													className="h-[18px] w-[18px] text-navy-blue"
 													aria-hidden
 												/>
 											</div>
 											<div className="min-w-0">
 												<div className="flex min-h-[23px] flex-wrap items-center gap-2.5">
-													<h2 className="text-[17px] font-bold leading-tight tracking-tight text-[#0f5384]">
+													<h2 className="text-[17px] font-bold leading-tight tracking-tight text-navy-blue">
 														Upload Contract
 													</h2>
 													{selectedContractType && currentTypeConfig && (
@@ -4475,7 +4501,7 @@ const ContractUploadForm: React.FC<ContractUploadFormProps> = ({
 											{currentStep === 1 && (
 												<div>
 													<div className="mb-3.5 flex items-center gap-3">
-														<h3 className="text-[13.5px] font-bold text-[#0f5384]">
+														<h3 className="text-[13.5px] font-bold text-navy-blue">
 															1. Upload Contract File
 														</h3>
 														<AnimatePresence
@@ -4585,9 +4611,9 @@ const ContractUploadForm: React.FC<ContractUploadFormProps> = ({
 															</>
 														) : (
 															<>
-																<div className="flex h-[52px] w-[52px] items-center justify-center rounded-[14px] border border-[#0f5384]/[.12] bg-[#0f5384]/[.06]">
+																<div className="flex h-[52px] w-[52px] items-center justify-center rounded-[14px] border border-navy-blue/[.12] bg-navy-blue/[.06]">
 																	<Upload
-																		className="h-6 w-6 text-[#0f5384]/70"
+																		className="h-6 w-6 text-navy-blue/70"
 																		aria-hidden
 																	/>
 																</div>
@@ -5053,7 +5079,7 @@ const ContractUploadForm: React.FC<ContractUploadFormProps> = ({
 																				setAttachmentsOpen((open) => !open)
 																			}
 																			aria-expanded={attachmentsOpen}
-																			className="inline-flex cursor-pointer items-center gap-1.5 text-[12.5px] font-semibold text-[#078fab] hover:text-[#0f5384] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#078fab]"
+																			className="inline-flex cursor-pointer items-center gap-1.5 text-[12.5px] font-semibold text-[#078fab] hover:text-navy-blue focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#078fab]"
 																		>
 																			<ChevronRight
 																				className={cn(
@@ -7255,6 +7281,14 @@ const ContractUploadForm: React.FC<ContractUploadFormProps> = ({
 											{/* Final step: Review before upload */}
 											{isReviewStep && (
 												<div className="flex min-h-0 flex-1 flex-col">
+													<AiExtractionReviewPanel
+														method={extractionMethod}
+														overallConfidence={overallExtractionConfidence}
+														filledCount={aiFilledFields.length}
+														lowConfidenceFields={lowConfidenceFields}
+														summary={aiSummary}
+														onSummaryChange={setAiSummary}
+													/>
 													<ContractReviewStep
 														values={form.watch() as Record<string, unknown>}
 														fileName={processedFileData?.name}

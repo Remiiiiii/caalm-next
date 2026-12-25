@@ -31,11 +31,6 @@ import {
 import { listAuthPasswordUpdatesByAccountId } from "../users/auth-password-updates";
 import { parseStringify, resolveAvatarDisplayUrl } from "../utils";
 import { triggerUserInvitationNotification } from "../utils/notificationTriggers";
-import {
-	notifyInvitationAccepted,
-	notifyInvitationSent,
-	notifyOTPVerified,
-} from "../utils/smsNotifications";
 
 // Calendar role type for compatibility with calendar permissions
 export type CalendarRole =
@@ -261,7 +256,7 @@ export const sendEmailOTP = async ({ email }: { email: string }) => {
 		expirationTime.setMinutes(expirationTime.getMinutes() + 5);
 
 		// Store OTP in the database and get user name in parallel
-		const [_, user] = await Promise.all([
+		const [createdRow, user] = await Promise.all([
 			tablesDB.createRow({
 				databaseId: appwriteConfig.databaseId || "default-db",
 				tableId: appwriteConfig.otpTokensCollectionId || "otp-tokens",
@@ -276,16 +271,55 @@ export const sendEmailOTP = async ({ email }: { email: string }) => {
 			getUserByEmail(email).catch(() => null), // Get user in parallel
 		]);
 
+		// Two overlapping sends can both pass the empty checks above.
+		// Keep the earliest unused code. OTP table has no indexes, so sort here.
+		const unusedAfterCreate = await tablesDB.listRows({
+			databaseId: appwriteConfig.databaseId || "default-db",
+			tableId: appwriteConfig.otpTokensCollectionId || "otp-tokens",
+			queries: [
+				Query.equal("email", email),
+				Query.equal("used", false),
+				Query.greaterThan("expiresAt", new Date().toISOString()),
+			],
+		});
+		const winner = [...unusedAfterCreate.rows].sort((a, b) => {
+			const byTime = String(a.$createdAt).localeCompare(String(b.$createdAt));
+			return byTime !== 0
+				? byTime
+				: String(a.$id).localeCompare(String(b.$id));
+		})[0];
+		if (winner && winner.$id !== createdRow.$id) {
+			await tablesDB.updateRow({
+				databaseId: appwriteConfig.databaseId || "default-db",
+				tableId: appwriteConfig.otpTokensCollectionId || "otp-tokens",
+				rowId: createdRow.$id,
+				data: { used: true },
+			});
+			return ID.unique();
+		}
+
 		// Use user data from parallel fetch
 		const userFullName = user?.fullName || "User";
 
-		// Send OTP via Mailgun (non-blocking for faster response)
+		// Wait for Mailgun so a serverless freeze cannot drop the email
 		const { mailgunService } = await import("../services/mailgun");
-		mailgunService
-			.sendOTPEmail(email, otp, { fullName: userFullName })
-			.catch(() => {
-				// Silently fail - email sending shouldn't block sign-in
+		try {
+			await mailgunService.sendOTPEmail(email, otp, {
+				fullName: userFullName,
 			});
+		} catch (error) {
+			console.error("[SERVER] sendEmailOTP:", error);
+			// Mark used so resend can issue a fresh code instead of skipping
+			await tablesDB
+				.updateRow({
+					databaseId: appwriteConfig.databaseId || "default-db",
+					tableId: appwriteConfig.otpTokensCollectionId || "otp-tokens",
+					rowId: createdRow.$id,
+					data: { used: true },
+				})
+				.catch(() => {});
+			throw new Error("Failed to send verification code. Please try again.");
+		}
 
 		// Return a dummy userId for compatibility with existing code
 		return ID.unique();
@@ -529,6 +563,53 @@ async function establishAppwriteSessionForAccount(
 	}
 }
 
+/**
+ * Before an email code can mint a sign-in session: the accountId must belong
+ * to the email the code was sent to, and the email must not be one whose
+ * org requires single sign-on (unless it is a break-glass account).
+ */
+async function assertEmailCodeSignInAllowed(
+	email: string,
+	accountId: string,
+): Promise<{ breakGlassOrgId: string | null }> {
+	const user = (await getUserByEmail(email)) as { accountId?: string } | null;
+	if (!user?.accountId || user.accountId !== accountId) {
+		throw new Error("Invalid verification code. Please check and try again.");
+	}
+	const { resolveSsoRequirement, SSO_REQUIRED_MESSAGE } = await import(
+		"@/lib/sso/enforcement"
+	);
+	const sso = await resolveSsoRequirement(email);
+	if (sso.required) throw new Error(SSO_REQUIRED_MESSAGE);
+	return { breakGlassOrgId: sso.breakGlass ? sso.orgId : null };
+}
+
+async function auditBreakGlassSignIn(
+	email: string,
+	accountId: string,
+	orgId: string,
+) {
+	try {
+		await logAuditEvent({
+			event_id: "sso_break_glass_login",
+			event_title: "Break-glass sign-in without SSO",
+			action: "login",
+			source: "caalm",
+			user_id: accountId,
+			user_name: email,
+			user_email: email,
+			orgId,
+			status: "success",
+			module: "auth",
+			target_type: "user",
+			target_label: email,
+			summary: `${email} signed in with an email code while SSO is required (break-glass account)`,
+		});
+	} catch (error) {
+		console.error("[SERVER] auditBreakGlassSignIn:", error);
+	}
+}
+
 export const verifyOTP = async ({
 	email,
 	otp,
@@ -554,6 +635,11 @@ export const verifyOTP = async ({
 			throw new Error(LOCKOUT_USER_MESSAGE);
 		}
 
+		// Sign-in (accountId given) is checked before the code is used up
+		const signInCheck = accountId
+			? await assertEmailCodeSignInAllowed(email, accountId)
+			: null;
+
 		const { isDemoMode, getDemoOtpCode } = await import(
 			"@/lib/config/demo-mode"
 		);
@@ -565,6 +651,13 @@ export const verifyOTP = async ({
 			if (accountId) {
 				sessionEstablished =
 					await establishAppwriteSessionForAccount(accountId);
+			}
+			if (accountId && signInCheck?.breakGlassOrgId) {
+				await auditBreakGlassSignIn(
+					email,
+					accountId,
+					signInCheck.breakGlassOrgId,
+				);
 			}
 			// #region agent log
 			{
@@ -673,8 +766,11 @@ export const verifyOTP = async ({
 		// Run in background without blocking the response
 		if (!accountId) {
 			getUserByEmail(email)
-				.then((userInfo) => {
+				.then(async (userInfo) => {
 					if (userInfo) {
+						const { notifyOTPVerified } = await import(
+							"../utils/smsNotifications"
+						);
 						return notifyOTPVerified(email, userInfo.fullName);
 					}
 				})
@@ -691,31 +787,41 @@ export const verifyOTP = async ({
 		if (accountId) {
 			sessionEstablished = await establishAppwriteSessionForAccount(accountId);
 		}
+		if (accountId && signInCheck?.breakGlassOrgId) {
+			await auditBreakGlassSignIn(
+				email,
+				accountId,
+				signInCheck.breakGlassOrgId,
+			);
+		}
 
 		// #region agent log
 		{
 			const jar = await cookies();
-			fetch("http://127.0.0.1:7246/ingest/851d37c7-2223-45c1-89c0-a79ca1139a1d", {
-				method: "POST",
-				headers: {
-					"Content-Type": "application/json",
-					"X-Debug-Session-Id": "da7416",
-				},
-				body: JSON.stringify({
-					sessionId: "da7416",
-					runId: "post-fix",
-					hypothesisId: "H5",
-					location: "user.actions.ts:verifyOTP:success",
-					message: "OTP verified; session cookie state before return",
-					data: {
-						hasAccountId: Boolean(accountId),
-						sessionEstablished,
-						hasSessionCookie: Boolean(jar.get("appwrite-session")?.value),
-						createsAppwriteSession: true,
+			fetch(
+				"http://127.0.0.1:7246/ingest/851d37c7-2223-45c1-89c0-a79ca1139a1d",
+				{
+					method: "POST",
+					headers: {
+						"Content-Type": "application/json",
+						"X-Debug-Session-Id": "da7416",
 					},
-					timestamp: Date.now(),
-				}),
-			}).catch(() => {});
+					body: JSON.stringify({
+						sessionId: "da7416",
+						runId: "post-fix",
+						hypothesisId: "H5",
+						location: "user.actions.ts:verifyOTP:success",
+						message: "OTP verified; session cookie state before return",
+						data: {
+							hasAccountId: Boolean(accountId),
+							sessionEstablished,
+							hasSessionCookie: Boolean(jar.get("appwrite-session")?.value),
+							createsAppwriteSession: true,
+						},
+						timestamp: Date.now(),
+					}),
+				},
+			).catch(() => {});
 		}
 		// #endregion
 
@@ -736,7 +842,8 @@ export const verifyOTP = async ({
 			if (
 				error.message.includes("Invalid verification code") ||
 				error.message.includes("expired") ||
-				error.message.includes("Too many attempts")
+				error.message.includes("Too many attempts") ||
+				error.message.includes("requires single sign-on")
 			) {
 				throw error; // Re-throw user-friendly messages
 			} else {
@@ -939,6 +1046,10 @@ export async function getCurrentUser() {
 	return getCurrentUserCached();
 }
 
+const CURRENT_USER_2FA_L1_TTL_MS = 15_000;
+const CURRENT_USER_2FA_L1_MAX = 200;
+const currentUser2FAL1 = new Map<string, { value: unknown; expiry: number }>();
+
 const getCurrentUserFrom2FAImpl = async () => {
 	try {
 		const cookieStore = await cookies();
@@ -950,6 +1061,11 @@ const getCurrentUserFrom2FAImpl = async () => {
 				"getCurrentUserFrom2FA - No 2FA completion or user ID cookie found",
 			);
 			return null;
+		}
+
+		const cached = currentUser2FAL1.get(userIdFromCookie.value);
+		if (cached && Date.now() < cached.expiry) {
+			return cached.value;
 		}
 
 		try {
@@ -975,7 +1091,7 @@ const getCurrentUserFrom2FAImpl = async () => {
 				: [];
 			const roleName = userRoles[0]?.roleName || "";
 
-			return parseStringify({
+			const parsed = parseStringify({
 				$id: user.$id,
 				fullName: user.fullName,
 				email: user.email,
@@ -995,6 +1111,17 @@ const getCurrentUserFrom2FAImpl = async () => {
 				$createdAt: user.$createdAt,
 				$updatedAt: user.$updatedAt,
 			});
+
+			if (currentUser2FAL1.size >= CURRENT_USER_2FA_L1_MAX) {
+				const oldest = currentUser2FAL1.keys().next().value;
+				if (oldest) currentUser2FAL1.delete(oldest);
+			}
+			currentUser2FAL1.set(userIdFromCookie.value, {
+				value: parsed,
+				expiry: Date.now() + CURRENT_USER_2FA_L1_TTL_MS,
+			});
+
+			return parsed;
 		} catch (fetchError) {
 			console.error(
 				"getCurrentUserFrom2FA - Database fetch failed:",
@@ -1036,6 +1163,13 @@ export const signOutUser = async () => {
 
 export const signInUser = async ({ email }: { email: string }) => {
 	try {
+		// SSO-required emails never get an email code; the form sends them to SSO
+		const { resolveSsoRequirement } = await import("@/lib/sso/enforcement");
+		const sso = await resolveSsoRequirement(email);
+		if (sso.required) {
+			return { accountId: null, ssoRequired: true as const };
+		}
+
 		// Optimized: Check both sources in parallel for faster response
 		const [existingUser, authUserResult] = await Promise.allSettled([
 			getUserByEmail(email),
@@ -1081,12 +1215,8 @@ export const signInUser = async ({ email }: { email: string }) => {
 		}
 
 		if (user) {
-			// User found - send OTP in background (non-blocking for faster response)
-			sendEmailOTP({ email }).catch((err) => {
-				if (process.env.NODE_ENV === "development") {
-					console.error("Failed to send OTP (non-blocking):", err);
-				}
-			});
+			// Wait so the code is stored and emailed before the UI asks for it
+			await sendEmailOTP({ email });
 			return { accountId: user.accountId };
 		}
 
@@ -1207,6 +1337,14 @@ interface CreateInvitationParams {
 	name: string;
 	expiresInDays?: number;
 	invitedBy: string;
+	jobTitle?: string;
+}
+
+function normalizeInviteJobTitle(value: unknown): string | undefined {
+	if (typeof value !== "string") return undefined;
+	const trimmed = value.trim();
+	if (!trimmed) return undefined;
+	return trimmed.slice(0, 128);
 }
 
 interface AcceptInvitationParams {
@@ -1215,6 +1353,8 @@ interface AcceptInvitationParams {
 
 interface RevokeInvitationParams {
 	token: string;
+	/** When set, only an invitation from this org can be revoked. */
+	orgId?: string;
 }
 
 interface ListPendingInvitationsParams {
@@ -1251,7 +1391,9 @@ export const createInvitation = async ({
 	name,
 	expiresInDays = 7,
 	invitedBy,
+	jobTitle,
 }: CreateInvitationParams) => {
+	const normalizedJobTitle = normalizeInviteJobTitle(jobTitle);
 	try {
 		console.log("createInvitation: Starting invitation creation for:", email);
 		console.log("createInvitation: Parameters:", {
@@ -1342,6 +1484,7 @@ export const createInvitation = async ({
 				status,
 				revoked,
 				invitedBy,
+				...(normalizedJobTitle ? { jobTitle: normalizedJobTitle } : {}),
 			},
 		});
 		console.log("createInvitation: Database row created successfully");
@@ -1360,11 +1503,16 @@ export const createInvitation = async ({
 			target_type: "invitation",
 			target_id: row.$id,
 			target_label: email,
-			summary: `Invited ${name || email} as ${normalizedRole}`,
+			summary: normalizedJobTitle
+				? `Invited ${name || email} as ${normalizedRole} (${normalizedJobTitle})`
+				: `Invited ${name || email} as ${normalizedRole}`,
 		});
 
 		// Send SMS notification to admins, executives, and managers
 		try {
+			const { notifyInvitationSent } = await import(
+				"../utils/smsNotifications"
+			);
 			await notifyInvitationSent(
 				email,
 				name,
@@ -1508,6 +1656,7 @@ export const acceptInvitation = async ({ token }: AcceptInvitationParams) => {
 			division: placement.division,
 		});
 
+		const createdJobTitle = normalizeInviteJobTitle(invite.jobTitle);
 		await tablesDB.createRow({
 			databaseId: appwriteConfig.databaseId || "default-db",
 			tableId: appwriteConfig.usersCollectionId || "users",
@@ -1522,6 +1671,7 @@ export const acceptInvitation = async ({ token }: AcceptInvitationParams) => {
 				orgId: invite.orgId,
 				departmentLabel: placement.department,
 				divisionLabel: placement.division,
+				...(createdJobTitle ? { jobTitle: createdJobTitle } : {}),
 			},
 		});
 		user = await getUserByEmail(invite.email);
@@ -1551,12 +1701,20 @@ export const acceptInvitation = async ({ token }: AcceptInvitationParams) => {
 		throw new Error("Failed to add invited user to organization");
 	}
 
+	const inviteJobTitle = normalizeInviteJobTitle(invite.jobTitle);
+	const userPatch: { orgId?: string; jobTitle?: string } = {};
 	if ((user as { orgId?: string }).orgId !== inviteOrgId) {
+		userPatch.orgId = inviteOrgId;
+	}
+	if (inviteJobTitle) {
+		userPatch.jobTitle = inviteJobTitle;
+	}
+	if (Object.keys(userPatch).length > 0) {
 		await tablesDB.updateRow({
 			databaseId: appwriteConfig.databaseId || "default-db",
 			tableId: appwriteConfig.usersCollectionId || "users",
 			rowId: user.$id,
-			data: { orgId: inviteOrgId },
+			data: userPatch,
 		});
 	}
 
@@ -1628,6 +1786,9 @@ export const acceptInvitation = async ({ token }: AcceptInvitationParams) => {
 
 	// Send SMS notification to admins, executives, and department managers
 	try {
+		const { notifyInvitationAccepted } = await import(
+			"../utils/smsNotifications"
+		);
 		await notifyInvitationAccepted(
 			invite.email,
 			invite.name,
@@ -1650,7 +1811,10 @@ export const acceptInvitation = async ({ token }: AcceptInvitationParams) => {
 	};
 };
 
-export const revokeInvitation = async ({ token }: RevokeInvitationParams) => {
+export const revokeInvitation = async ({
+	token,
+	orgId,
+}: RevokeInvitationParams) => {
 	const { tablesDB } = await createAdminClient();
 	const result = await tablesDB.listRows({
 		databaseId: appwriteConfig.databaseId || "default-db",
@@ -1659,6 +1823,9 @@ export const revokeInvitation = async ({ token }: RevokeInvitationParams) => {
 	});
 	if (result.total === 0) throw new Error("Invalid invitation token");
 	const invite = result.rows[0];
+	if (orgId && String(invite.orgId) !== orgId) {
+		throw new Error("Invalid invitation token");
+	}
 	await tablesDB.updateRow({
 		databaseId: appwriteConfig.databaseId || "default-db",
 		tableId: INVITATIONS_COLLECTION,
@@ -2644,12 +2811,18 @@ export const getUninvitedUsers = async () => {
 			return !usersWithRoles.has(appUser.$id as string);
 		});
 
-		return uninvitedUsers.map((user) => ({
-			$id: user.$id,
-			email: user.email,
-			fullName: user.name || "Unknown",
-			$createdAt: user.$createdAt,
-		}));
+		return uninvitedUsers.map((user) => {
+			const appUser = userByEmail.get(user.email.toLowerCase());
+			const jobTitle =
+				typeof appUser?.jobTitle === "string" ? appUser.jobTitle.trim() : "";
+			return {
+				$id: user.$id,
+				email: user.email,
+				fullName: user.name || "Unknown",
+				$createdAt: user.$createdAt,
+				...(jobTitle ? { jobTitle } : {}),
+			};
+		});
 	} catch (error) {
 		console.error("Failed to fetch uninvited users:", error);
 		return [];
@@ -2670,6 +2843,8 @@ export async function fetchUserNamesByIds(
 			method: "POST",
 			headers: {
 				"Content-Type": "application/json",
+				// The route checks org membership, so pass the caller's session along
+				cookie: (await cookies()).toString(),
 			},
 			body: JSON.stringify({ userIds }),
 		});

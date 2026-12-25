@@ -3,6 +3,7 @@
 import { ArrowRightLeft } from "lucide-react";
 import { useEffect, useState } from "react";
 import { AppDialog } from "@/components/ui/app-dialog";
+import { PendingActionLabel } from "@/components/ui/busy-icon";
 import { Button } from "@/components/ui/button";
 import {
 	Select,
@@ -128,8 +129,12 @@ export function TransferOwnershipDialog({
 						disabled={busy || !toUserId}
 						onClick={() => void handleTransfer()}
 					>
-						<ArrowRightLeft className="h-4 w-4" />
-						Transfer ownership
+						<PendingActionLabel
+							pending={busy}
+							idleIcon={ArrowRightLeft}
+							idleLabel="Transfer ownership"
+							pendingLabel="Transferring…"
+						/>
 					</Button>
 				</>
 			}

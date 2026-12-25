@@ -68,7 +68,7 @@ export function TaskDueCell({
 					onClick={(e) => e.stopPropagation()}
 					className={cn(
 						"cursor-pointer rounded-md px-1 py-0.5 hover:bg-slate-50",
-						"focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0f5384]/40",
+						"focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-navy-blue/40",
 						disabled && "cursor-not-allowed opacity-50",
 					)}
 				>

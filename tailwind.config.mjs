@@ -27,6 +27,13 @@ const config = {
 				blue: "#56B8FF",
 				pink: "#EEA8FD",
 				orange: "#F9AB72",
+				// On-light text companions for the semantic fills above. The fills
+				// (green/orange/blue/red) fail contrast as text on white, so pills use
+				// these darker inks for the label while keeping the tinted fill.
+				greenInk: "#0f8a6d",
+				orangeInk: "#c2660a",
+				blueInk: "#1c6fd0",
+				redInk: "#c0392b",
 				coral: {
 					500: "#FF6B6B",
 					600: "#FF5252",
@@ -82,6 +89,7 @@ const config = {
 					5: "hsl(var(--chart-5))",
 				},
 				navy: "#1e293b",
+				"navy-blue": "#0f5384",
 			},
 			fontFamily: {
 				poppins: ["var(--font-poppins)"],

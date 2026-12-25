@@ -25,7 +25,7 @@ minimumReleaseAgeExclude:
   - '@next/bundle-analyzer@16.3.3'
   - '@next/eslint-plugin-next@16.3.3'
   - eslint-config-next@16.3.3
-  - lucide-react@1.68.0
+  - lucide-react@1.68.0 || 1.94.0
   - '@livekit/agents-plugin-anthropic@1.10.1'
   - '@livekit/agents-plugin-deepgram@1.10.1'
   - '@livekit/agents-plugin-elevenlabs@1.10.1'

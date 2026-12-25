@@ -101,7 +101,7 @@ export function BulkActionDock({
 					<div
 						role="toolbar"
 						aria-label={`Bulk actions for ${count} selected ${noun}${count === 1 ? "" : "s"}`}
-						className="glass-card bg-white/90! pointer-events-auto flex max-w-full flex-wrap items-center gap-1 rounded-full! px-3 py-2 text-slate-700 shadow-lg shadow-slate-900/15"
+						className="glass-card bg-white/10! pointer-events-auto flex max-w-full flex-wrap items-center gap-1 rounded-full! px-3 py-2 text-slate-700 shadow-lg shadow-slate-900/15"
 					>
 						<span className="sr-only" aria-live="polite">
 							{count} selected
@@ -124,7 +124,7 @@ export function BulkActionDock({
 						<button
 							type="button"
 							onClick={onClear}
-							className="inline-flex cursor-pointer items-center gap-1.5 rounded-md px-2 py-1 text-sm font-medium text-slate-700 hover:bg-white/40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0f5384]/40"
+							className="inline-flex cursor-pointer items-center gap-1.5 rounded-md px-2 py-1 text-sm font-medium text-slate-700 hover:bg-white/40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-navy-blue/40"
 						>
 							Clear
 							<kbd className={DOCK_KBD}>Esc</kbd>

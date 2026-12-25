@@ -222,7 +222,7 @@ export default function ProductSpotlight() {
 									aria-selected={isActive}
 									onClick={() => selectTab(tab.id)}
 									className={cn(
-										"inline-flex w-full items-center justify-center rounded-full px-3 py-2.5 sm:w-auto sm:px-4 sm:py-2.5 text-sm font-semibold transition-all duration-200 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0f5384]/40 focus-visible:ring-offset-2",
+										"inline-flex w-full items-center justify-center rounded-full px-3 py-2.5 sm:w-auto sm:px-4 sm:py-2.5 text-sm font-semibold transition-all duration-200 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-navy-blue/40 focus-visible:ring-offset-2",
 										isActive
 											? "primary-btn shadow-sm text-white"
 											: "border border-slate-200 bg-white text-slate-700 shadow-sm hover:border-blue-300 hover:text-slate-700 hover:shadow-md sm:border-transparent sm:bg-transparent",
@@ -232,7 +232,7 @@ export default function ProductSpotlight() {
 										<Icon
 											className={cn(
 												"h-4 w-4 shrink-0",
-												isActive ? "text-white" : "text-[#0f5384]",
+												isActive ? "text-white" : "text-navy-blue",
 											)}
 											aria-hidden
 										/>
@@ -257,7 +257,7 @@ export default function ProductSpotlight() {
 									aria-label={tab.label}
 									aria-current={isActive ? "true" : undefined}
 									className={cn(
-										"h-2 w-2 shrink-0 rounded-full transition-all duration-200 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0f5384]/40 focus-visible:ring-offset-2",
+										"h-2 w-2 shrink-0 rounded-full transition-all duration-200 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-navy-blue/40 focus-visible:ring-offset-2",
 										isActive
 											? "scale-110 bg-[#078FAB] shadow-sm"
 											: "bg-slate-300 hover:bg-slate-400",
@@ -285,7 +285,7 @@ export default function ProductSpotlight() {
 												href="/sign-in"
 												className="mb-6 flex items-center gap-3 rounded-full border border-slate-200 bg-white/80 px-4 py-3 text-slate-500 hover:border-blue-300 hover:bg-blue-50/50 transition-all duration-200 cursor-pointer"
 											>
-												<Search className="h-4 w-4 text-[#0f5384]" />
+												<Search className="h-4 w-4 text-navy-blue" />
 												<span className="text-sm">
 													{active.searchPlaceholder}
 												</span>

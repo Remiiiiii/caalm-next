@@ -4,6 +4,7 @@ import { Clock, Filter, Save, Search, Star, X } from "lucide-react";
 import type React from "react";
 import { useCallback, useEffect, useState } from "react";
 import { Badge } from "@/components/ui/badge";
+import { PendingActionLabel } from "@/components/ui/busy-icon";
 import { Button } from "@/components/ui/button";
 import {
 	CaalmDatePicker,
@@ -80,6 +81,7 @@ const AdvancedSearch: React.FC<AdvancedSearchProps> = ({
 	const [showSuggestions, setShowSuggestions] = useState(false);
 	const [recentSearches, setRecentSearches] = useState<RecentSearch[]>([]);
 	const [savedSearches, setSavedSearches] = useState<SavedSearch[]>([]);
+	const [savingSearch, setSavingSearch] = useState(false);
 	const [showSavedSearches, setShowSavedSearches] = useState(false);
 
 	// Date picker states
@@ -196,6 +198,7 @@ const AdvancedSearch: React.FC<AdvancedSearchProps> = ({
 		const searchName = prompt("Enter a name for this search:");
 		if (!searchName) return;
 
+		setSavingSearch(true);
 		try {
 			await saveSearch({
 				userId: user?.$id || "",
@@ -218,6 +221,8 @@ const AdvancedSearch: React.FC<AdvancedSearchProps> = ({
 					error instanceof Error ? error.message : "Failed to save search",
 				variant: "destructive",
 			});
+		} finally {
+			setSavingSearch(false);
 		}
 	};
 
@@ -538,9 +543,17 @@ const AdvancedSearch: React.FC<AdvancedSearchProps> = ({
 					</PopoverContent>
 				</Popover>
 
-				<Button variant="outline" onClick={handleSaveSearch}>
-					<Save className="h-4 w-4" />
-					Save
+				<Button
+					variant="outline"
+					onClick={handleSaveSearch}
+					disabled={savingSearch}
+				>
+					<PendingActionLabel
+						pending={savingSearch}
+						idleIcon={Save}
+						idleLabel="Save"
+						pendingLabel="Saving…"
+					/>
 				</Button>
 
 				{onClose && (

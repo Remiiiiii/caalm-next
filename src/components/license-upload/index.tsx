@@ -164,6 +164,7 @@ const LicenseUploadForm: React.FC<LicenseUploadFormProps> = ({
 	> | null>(null);
 	const [extractionMethod, setExtractionMethod] = useState<string | null>(null);
 	const [aiFilledFields, setAiFilledFields] = useState<string[]>([]);
+	const [aiSummary, setAiSummary] = useState<string>("");
 	const [lowConfidenceFields, setLowConfidenceFields] = useState<string[]>([]);
 	const [fieldConfidence, setFieldConfidence] = useState<
 		Record<string, number>
@@ -362,6 +363,9 @@ const LicenseUploadForm: React.FC<LicenseUploadFormProps> = ({
 					? (extracted.fieldConfidence as Record<string, number>)
 					: parsed.fieldConfidence;
 			setAiFilledFields(filled);
+			setAiSummary(
+				typeof parsed.fields.aiSummary === "string" ? parsed.fields.aiSummary : "",
+			);
 			setLowConfidenceFields(low);
 			setFieldConfidence(conf);
 			setOverallExtractionConfidence(
@@ -532,6 +536,11 @@ const LicenseUploadForm: React.FC<LicenseUploadFormProps> = ({
 									patch.licenseNumber = generateDocumentNumber("LIC");
 								}
 								setAiFilledFields(filledFromApi);
+								setAiSummary(
+									typeof parsed.fields.aiSummary === "string"
+										? parsed.fields.aiSummary
+										: "",
+								);
 								setLowConfidenceFields(lowFromApi);
 								setFieldConfidence(confMap);
 								setOverallExtractionConfidence(
@@ -547,6 +556,7 @@ const LicenseUploadForm: React.FC<LicenseUploadFormProps> = ({
 								setExtractedData(null);
 								setExtractionMethod(null);
 								setAiFilledFields([]);
+								setAiSummary("");
 								setLowConfidenceFields([]);
 								setFieldConfidence({});
 								setOverallExtractionConfidence(null);
@@ -723,6 +733,7 @@ const LicenseUploadForm: React.FC<LicenseUploadFormProps> = ({
 				accountId,
 				path: "/licenses",
 				licenseMetadata: {
+					aiSummary: sanitizeString(aiSummary) || undefined,
 					licenseTypeId: values.licenseTypeId,
 					licenseName: values.licenseName,
 					licenseNumber: needsDocumentNumber(values.licenseNumber)
@@ -1087,15 +1098,15 @@ const LicenseUploadForm: React.FC<LicenseUploadFormProps> = ({
 									</div>
 									<div className="mb-3 flex items-start justify-between gap-3">
 										<div className="flex min-w-0 items-start gap-[11px]">
-											<div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-[10px] border border-[#0f5384]/15 bg-white">
+											<div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-[10px] border border-navy-blue/15 bg-white">
 												<Upload
-													className="h-[18px] w-[18px] text-[#0f5384]"
+													className="h-[18px] w-[18px] text-navy-blue"
 													aria-hidden
 												/>
 											</div>
 											<div className="min-w-0">
 												<div className="flex min-h-[23px] flex-wrap items-center gap-2.5">
-													<h2 className="text-[17px] font-bold leading-tight tracking-tight text-[#0f5384]">
+													<h2 className="text-[17px] font-bold leading-tight tracking-tight text-navy-blue">
 														{typeConfig?.label || "Upload License"}
 													</h2>
 												</div>
@@ -1229,6 +1240,8 @@ const LicenseUploadForm: React.FC<LicenseUploadFormProps> = ({
 																overallConfidence={overallExtractionConfidence}
 																filledCount={aiFilledFields.length}
 																lowConfidenceFields={lowConfidenceFields}
+																summary={aiSummary}
+																onSummaryChange={setAiSummary}
 															/>
 														)}
 														{currentDynamicStep.kind === "ownership" ? (

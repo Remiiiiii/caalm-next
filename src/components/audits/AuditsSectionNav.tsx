@@ -87,7 +87,7 @@ export function AuditsSectionNav({
 				value: tab.href,
 				label: tab.label,
 				icon: tab.icon,
-				iconClassName: "text-[#0f5384]",
+				iconClassName: "text-navy-blue",
 			}))}
 		/>
 	);

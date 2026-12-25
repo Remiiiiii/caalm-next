@@ -188,7 +188,12 @@ export const NEWS_TOOLS: ToolDefinition[] = [
 			const message = `[TEST] ${String(args.message ?? "This is a test message from CAALM.").slice(0, 140)}`;
 
 			try {
-				await twilioService.sendSMS({ to, message, priority: "low" });
+				await twilioService.sendSMS({
+					to,
+					message,
+					priority: "low",
+					orgId: ctx.orgId,
+				});
 			} catch (error) {
 				return { result: { error: (error as Error).message } };
 			}

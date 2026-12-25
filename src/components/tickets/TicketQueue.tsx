@@ -170,7 +170,7 @@ export function TicketQueue({
 										onClick={(event) => event.stopPropagation()}
 										className={cn(
 											DATA_TABLE_PRIMARY_TITLE,
-											"whitespace-nowrap text-xs tracking-wide hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0f5384]/40",
+											"whitespace-nowrap text-xs tracking-wide hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-navy-blue/40",
 										)}
 									>
 										{number}
@@ -193,7 +193,7 @@ export function TicketQueue({
 												<button
 													type="button"
 													aria-label={ticket.submittedByName}
-													className="inline-flex cursor-pointer rounded-full focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0f5384]/40"
+													className="inline-flex cursor-pointer rounded-full focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-navy-blue/40"
 												>
 													<div className="flex items-center">
 														<Avatar
@@ -207,7 +207,7 @@ export function TicketQueue({
 											</TooltipTrigger>
 											<TooltipContent>{ticket.submittedByName}</TooltipContent>
 											<p className="text-xs text-slate-500">
-												<span className="font-bold text-[#0f5384]">
+												<span className="font-bold text-navy-blue">
 													{ticket.department}{" "}
 												</span>
 												- Dept.
@@ -243,6 +243,19 @@ export function TicketQueue({
 										severity={ticket.severity}
 										lane={resolveTicketLane(ticket)}
 									/>
+									{ticket.suggestedPriority && (
+										<Tooltip>
+											<TooltipTrigger asChild>
+												<span className="ml-1.5 inline-flex items-center rounded-full border border-slate-200 bg-slate-50 px-1.5 py-0.5 text-[10px] font-medium text-slate-600">
+													AI: {ticket.suggestedPriority}
+												</span>
+											</TooltipTrigger>
+											<TooltipContent>
+												{ticket.suggestedPriorityReason ||
+													"AI-suggested priority, not a decision."}
+											</TooltipContent>
+										</Tooltip>
+									)}
 								</TableCell>
 								<TableCell className={cn(DATA_TABLE_CELL, "whitespace-nowrap")}>
 									<TicketStatusPill status={ticket.status} />

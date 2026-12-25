@@ -31,7 +31,7 @@ function inlineFormat(raw: string): string {
 				.replace(/&quot;/g, '"');
 			if (!/^(\/|https?:\/\/)/i.test(href)) return label;
 			const safeHref = escapeHtml(href);
-			return `<a href="${safeHref}" class="font-semibold text-[#0f5384] underline underline-offset-2 hover:text-[#078fab]">${label}</a>`;
+			return `<a href="${safeHref}" class="font-semibold text-navy-blue underline underline-offset-2 hover:text-[#078fab]">${label}</a>`;
 		},
 	);
 	return formatted;

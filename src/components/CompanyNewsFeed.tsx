@@ -292,7 +292,7 @@ const CompanyNewsFeed: React.FC<CompanyNewsFeedProps> = ({
 				{/* Page header — icon tile + title (CAALM brand, mock layout) */}
 				<div className="mb-6 flex items-start gap-4">
 					<div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-slate-200/80 bg-green/15 shadow-sm">
-						<FileText className="h-5 w-5 text-[#0f5384]" />
+						<FileText className="h-5 w-5 text-navy-blue" />
 					</div>
 					<div>
 						<h1 className="h1 capitalize sidebar-gradient-text">
@@ -394,7 +394,7 @@ const CompanyNewsFeed: React.FC<CompanyNewsFeedProps> = ({
 									{visibleCategoryNames.map((name) => (
 										<span
 											key={name}
-											className="inline-block rounded-full border border-green/20 bg-green/10 px-2 py-0.5 text-xs text-[#0f5384]"
+											className="inline-block rounded-full border border-green/20 bg-green/10 px-2 py-0.5 text-xs text-navy-blue"
 										>
 											{name}
 										</span>
@@ -415,7 +415,7 @@ const CompanyNewsFeed: React.FC<CompanyNewsFeedProps> = ({
 					<div className="glass-card-cap" />
 					<CardContent className="space-y-4 p-4 sm:p-6">
 						<div className="flex items-center gap-2">
-							<Filter className="h-4 w-4 text-[#0f5384]" />
+							<Filter className="h-4 w-4 text-navy-blue" />
 							<h2 className="text-base font-semibold sidebar-gradient-text">
 								Filters & Search
 							</h2>
@@ -517,7 +517,7 @@ const CompanyNewsFeed: React.FC<CompanyNewsFeedProps> = ({
 				{loading && (
 					<div className="flex items-center justify-center py-12">
 						<div className="flex flex-col items-center gap-3">
-							<div className="h-8 w-8 animate-spin rounded-full border-2 border-slate-200 border-t-[#0f5384]" />
+							<div className="h-8 w-8 animate-spin rounded-full border-2 border-slate-200 border-t-navy-blue" />
 							<p className="text-sm font-medium text-slate-600">
 								Loading news...
 							</p>
@@ -553,7 +553,7 @@ const CompanyNewsFeed: React.FC<CompanyNewsFeedProps> = ({
 						<div className="glass-card-cap" />
 						<CardContent className="px-6 py-16 text-center sm:px-12">
 							<div className="mx-auto mb-4 flex h-16 w-16 items-center justify-center rounded-full bg-green/15">
-								<FileText className="h-8 w-8 text-[#0f5384]" />
+								<FileText className="h-8 w-8 text-navy-blue" />
 							</div>
 							<h3 className="mb-2 text-lg font-semibold text-slate-700">
 								{hasActiveFilters
@@ -713,7 +713,7 @@ const CompanyNewsFeed: React.FC<CompanyNewsFeedProps> = ({
 											? "/dashboard/content-creator?tab=sources"
 											: "/dashboard/content-creator"
 									}
-									className="text-xs text-[#0f5384]"
+									className="text-xs text-navy-blue"
 								>
 									{viewer.canManageFeeds
 										? "Connect a source"

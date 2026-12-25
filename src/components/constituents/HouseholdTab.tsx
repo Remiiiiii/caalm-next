@@ -99,7 +99,7 @@ export function HouseholdTab({
 				<p className="text-sm text-slate-600">Loading household…</p>
 			) : rows.length === 0 ? (
 				<div className="flex flex-col items-center justify-center py-12 text-center">
-					<Home className="h-8 w-8 text-[#0f5384]" />
+					<Home className="h-8 w-8 text-navy-blue" />
 					<p className="mt-3 text-sm font-medium text-slate-700">
 						No household yet
 					</p>
@@ -123,7 +123,7 @@ export function HouseholdTab({
 								<div>
 									<Link
 										href={`/constituents/${otherId}`}
-										className="text-sm font-medium text-[#0f5384] hover:underline"
+										className="text-sm font-medium text-navy-blue hover:underline"
 									>
 										{label}
 									</Link>

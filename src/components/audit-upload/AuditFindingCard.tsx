@@ -24,6 +24,7 @@ import Image from "next/image";
 import { Fragment, type ReactNode, useEffect, useState } from "react";
 import { CapEvidenceStrip } from "@/components/audit-upload/CapEvidenceStrip";
 import Avatar from "@/components/ui/avatar";
+import { PendingActionLabel } from "@/components/ui/busy-icon";
 import { Button } from "@/components/ui/button";
 import {
 	DATA_TABLE_BODY_ROW_CLICKABLE,
@@ -139,7 +140,7 @@ function findingStatusChip(status: AuditFindingStatus): {
 		case "rectified":
 			return {
 				label: "Rectified",
-				className: "bg-blue/10 text-[#0f5384] border-blue/20",
+				className: "bg-blue/10 text-navy-blue border-blue/20",
 			};
 		case "closed":
 			return {
@@ -374,12 +375,12 @@ function ProgressStepper({
 						) : null}
 						{step === currentStep && animate ? (
 							<span className="relative inline-flex h-2 w-2 shrink-0">
-								<span className="live-weather-sonar absolute inline-flex h-full w-full rounded-full bg-[#0f5384]/70" />
-								<span className="live-weather-sonar live-weather-sonar-delay absolute inline-flex h-full w-full rounded-full bg-[#0f5384]/45" />
-								<span className="relative inline-flex h-2 w-2 rounded-full bg-[#0f5384]" />
+								<span className="live-weather-sonar absolute inline-flex h-full w-full rounded-full bg-navy-blue/70" />
+								<span className="live-weather-sonar live-weather-sonar-delay absolute inline-flex h-full w-full rounded-full bg-navy-blue/45" />
+								<span className="relative inline-flex h-2 w-2 rounded-full bg-navy-blue" />
 							</span>
 						) : step === currentStep ? (
-							<span className="h-2 w-2 shrink-0 rounded-full bg-[#0f5384]" />
+							<span className="h-2 w-2 shrink-0 rounded-full bg-navy-blue" />
 						) : (
 							<span
 								className={cn(
@@ -393,7 +394,7 @@ function ProgressStepper({
 					</Fragment>
 				))}
 			</div>
-			<span className="text-[11px] font-semibold text-[#0f5384]">{label}</span>
+			<span className="text-[11px] font-semibold text-navy-blue">{label}</span>
 		</div>
 	);
 }
@@ -455,7 +456,7 @@ function CapTaskRow({
 				checked={task.done}
 				disabled={disabled}
 				onChange={onToggle}
-				className="mt-0.5 h-4 w-4 shrink-0 cursor-pointer rounded border-slate-300 text-[#0f5384] focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#078fab] disabled:cursor-not-allowed"
+				className="mt-0.5 h-4 w-4 shrink-0 cursor-pointer rounded border-slate-300 text-navy-blue focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#078fab] disabled:cursor-not-allowed"
 			/>
 			<label
 				htmlFor={checkboxId}
@@ -745,7 +746,7 @@ export function AuditFindingCard({
 							/>
 						</button>
 						{finding.findingCode ? (
-							<span className="inline-flex shrink-0 items-center whitespace-nowrap rounded-md border border-green/20 bg-green/10 px-2 py-0.5 font-mono text-xs font-semibold text-[#0f5384]">
+							<span className="inline-flex shrink-0 items-center whitespace-nowrap rounded-md border border-green/20 bg-green/10 px-2 py-0.5 font-mono text-xs font-semibold text-navy-blue">
 								{finding.findingCode}
 							</span>
 						) : (
@@ -774,7 +775,7 @@ export function AuditFindingCard({
 							aria-label={`Risk score ${finding.riskScore} of ${RISK_SCORE_MAX}`}
 						>
 							<div
-								className="h-full rounded-full bg-[#0f5384]"
+								className="h-full rounded-full bg-navy-blue"
 								style={{ width: `${riskPct}%` }}
 							/>
 						</div>
@@ -787,7 +788,7 @@ export function AuditFindingCard({
 				{/* History */}
 				<TableCell className={cn(DATA_TABLE_CELL, "whitespace-nowrap")}>
 					{finding.isRepeat ? (
-						<span className="inline-flex items-center gap-1 rounded-full border border-blue/20 bg-blue/10 px-1.5 py-0.5 text-[10px] font-semibold text-[#0f5384]">
+						<span className="inline-flex items-center gap-1 rounded-full border border-blue/20 bg-blue/10 px-1.5 py-0.5 text-[10px] font-semibold text-navy-blue">
 							<RotateCcw className="h-3 w-3" aria-hidden />
 							Repeat{repeatOfCode ? ` · ${repeatOfCode}` : ""}
 						</span>
@@ -800,7 +801,7 @@ export function AuditFindingCard({
 				<TableCell className={cn(DATA_TABLE_CELL, "whitespace-nowrap")}>
 					{finding.controlDeficiencyType ? (
 						<span className="inline-flex items-center gap-1 rounded-full border border-slate-200 bg-slate-100 px-1.5 py-0.5 text-[10px] font-semibold text-slate-600">
-							<Shield className="h-3 w-3 text-[#0f5384]" aria-hidden />
+							<Shield className="h-3 w-3 text-navy-blue" aria-hidden />
 							{DEFICIENCY_LABEL[finding.controlDeficiencyType]}
 						</span>
 					) : (
@@ -862,7 +863,7 @@ export function AuditFindingCard({
 								<div className={FINDING_MENU_DIVIDER} />
 								<FindingActionItem
 									icon={Check}
-									iconClassName="bg-blue/15 text-[#0f5384]"
+									iconClassName="bg-blue/15 text-navy-blue"
 									disabled={busy}
 									onSelect={onConfirm}
 								>
@@ -979,11 +980,11 @@ export function AuditFindingCard({
 							{obligations.length > 0 ? (
 								<section
 									aria-labelledby={`${finding.$id}-correction-label`}
-									className="mt-4 overflow-hidden rounded-lg border border-slate-200/80 border-l-4 border-l-[#0f5384] bg-white"
+									className="mt-4 overflow-hidden rounded-lg border border-slate-200/80 border-l-4 border-l-navy-blue bg-white"
 								>
 									<div className="flex items-center gap-2 px-3 pt-3 sm:px-4">
 										<span
-											className="flex h-6 w-6 shrink-0 items-center justify-center rounded-md bg-[#0f5384]/10 text-[#0f5384]"
+											className="flex h-6 w-6 shrink-0 items-center justify-center rounded-md bg-navy-blue/10 text-navy-blue"
 											aria-hidden
 										>
 											<ListChecks className="h-3.5 w-3.5" />
@@ -1010,7 +1011,7 @@ export function AuditFindingCard({
 												className="flex gap-2.5 text-sm leading-relaxed text-slate-700 [counter-increment:obligation]"
 											>
 												<span
-													className="mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-[#0f5384]/10 text-[11px] font-bold text-[#0f5384] before:content-[counter(obligation)]"
+													className="mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-navy-blue/10 text-[11px] font-bold text-navy-blue before:content-[counter(obligation)]"
 													aria-hidden
 												/>
 												<span className="min-w-0 flex-1">{item}</span>
@@ -1129,7 +1130,7 @@ export function AuditFindingCard({
 										{Math.round(finding.confidence * 100)}% confidence
 									</span>
 									{citationChip ? (
-										<span className="inline-flex items-center rounded-full border border-[#a0c4db] bg-[#e1f3ff] px-2.5 py-0.5 font-mono text-[11px] font-medium text-[#0f5384]">
+										<span className="inline-flex items-center rounded-full border border-[#a0c4db] bg-[#e1f3ff] px-2.5 py-0.5 font-mono text-[11px] font-medium text-navy-blue">
 											{citationChip}
 										</span>
 									) : null}
@@ -1183,7 +1184,7 @@ export function AuditFindingCard({
 									>
 										{/* Zone 1 — header */}
 										<div className="space-y-3 px-3 py-3 sm:px-4">
-											<h4 className="text-sm font-semibold text-[#0f5384]">
+											<h4 className="text-sm font-semibold text-navy-blue">
 												{cap.title}
 											</h4>
 											<dl className="flex flex-wrap gap-x-6 gap-y-2">
@@ -1310,8 +1311,13 @@ export function AuditFindingCard({
 													aria-label="Start corrective action"
 													onClick={onStartCap}
 												>
-													<Play className="h-3.5 w-3.5" />
-													Start
+													<PendingActionLabel
+														pending={busy}
+														idleIcon={Play}
+														idleLabel="Start"
+														pendingLabel="Starting…"
+														iconClassName="h-3.5 w-3.5"
+													/>
 												</Button>
 											</div>
 										) : null}
@@ -1331,7 +1337,11 @@ export function AuditFindingCard({
 												disabled={busy}
 												onClick={onCreateCap}
 											>
-												Create corrective action
+												<PendingActionLabel
+													pending={busy}
+													idleLabel="Create corrective action"
+													pendingLabel="Creating…"
+												/>
 											</Button>
 										) : null}
 									</div>

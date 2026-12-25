@@ -1,12 +1,19 @@
 import { type NextRequest, NextResponse } from "next/server";
+import { PERMISSIONS } from "@/constants/permissions";
 import {
 	errorResponse,
 	generateRequestId,
 	successResponse,
 } from "@/lib/api/contracts/utils/response.util";
+import { requirePermission } from "@/lib/rbac/middleware";
 import { contractExpiryService } from "@/lib/services/contractExpiryService";
 
-export async function POST(_request: NextRequest) {
+export async function POST(request: NextRequest) {
+	const denied = await requirePermission(request, {
+		permission: PERMISSIONS.PLATFORM.DIAGNOSE,
+	});
+	if (denied) return denied;
+
 	try {
 		console.log("🔍 Manual contract expiry check triggered");
 
@@ -31,7 +38,12 @@ export async function POST(_request: NextRequest) {
 	}
 }
 
-export async function GET() {
+export async function GET(request: NextRequest) {
+	const denied = await requirePermission(request, {
+		permission: PERMISSIONS.PLATFORM.DIAGNOSE,
+	});
+	if (denied) return denied;
+
 	const requestId = generateRequestId();
 	try {
 		return successResponse(

@@ -9,7 +9,7 @@ export default function TryDemoPage() {
 		<div className="min-h-screen w-full flex items-center justify-center bg-linear-to-br from-slate-50 via-blue-50 to-indigo-50 px-4">
 			<div className="max-w-lg w-full glass-card rounded-xl border border-slate-200 shadow-lg p-8 sm:p-10">
 				<div className="glass-card-cap" />
-				<p className="text-sm font-medium text-[#0f5384] mb-2">CAALM Demo</p>
+				<p className="text-sm font-medium text-navy-blue mb-2">CAALM Demo</p>
 				<h1 className="h1 sidebar-gradient-text mb-3">Try the sandbox</h1>
 				<p className="text-slate-600 mb-6">
 					Start a private sample organization with contracts, licenses, calendar

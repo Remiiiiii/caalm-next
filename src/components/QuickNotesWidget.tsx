@@ -32,6 +32,7 @@ import {
 	type NotePinMode,
 } from "@/components/notes/NoteCalendarPinFields";
 import { AppDialog } from "@/components/ui/app-dialog";
+import { PendingActionLabel } from "@/components/ui/busy-icon";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
@@ -208,6 +209,8 @@ const QuickNotesWidget: React.FC<QuickNotesWidgetProps> = ({
 	const [editPinDate, setEditPinDate] = useState("");
 	const [editPinTime, setEditPinTime] = useState("09:00");
 	const [isClient, setIsClient] = useState(false);
+	const [creatingNote, setCreatingNote] = useState(false);
+	const [updatingNote, setUpdatingNote] = useState(false);
 
 	// Set client state on mount
 	React.useEffect(() => {
@@ -286,6 +289,7 @@ const QuickNotesWidget: React.FC<QuickNotesWidgetProps> = ({
 			return;
 		}
 
+		setCreatingNote(true);
 		try {
 			await createNote({
 				title: newNote.title.trim(),
@@ -311,6 +315,8 @@ const QuickNotesWidget: React.FC<QuickNotesWidgetProps> = ({
 				description: "Failed to create note",
 				variant: "destructive",
 			});
+		} finally {
+			setCreatingNote(false);
 		}
 	};
 
@@ -337,6 +343,7 @@ const QuickNotesWidget: React.FC<QuickNotesWidgetProps> = ({
 			return;
 		}
 
+		setUpdatingNote(true);
 		try {
 			await updateNote({
 				noteId: selectedNote.$id,
@@ -363,6 +370,8 @@ const QuickNotesWidget: React.FC<QuickNotesWidgetProps> = ({
 				description: "Failed to update note",
 				variant: "destructive",
 			});
+		} finally {
+			setUpdatingNote(false);
 		}
 	};
 
@@ -472,7 +481,7 @@ const QuickNotesWidget: React.FC<QuickNotesWidgetProps> = ({
 				</CardHeader>
 				<CardContent className="px-4 pb-2 flex items-center justify-center h-full">
 					<div className="flex flex-col items-center gap-2 text-sm text-slate-500">
-						<Loader2 className="h-6 w-6 animate-spin text-[#0f5384]" />
+						<Loader2 className="h-6 w-6 animate-spin text-navy-blue" />
 						Loading notes...
 					</div>
 				</CardContent>
@@ -525,7 +534,7 @@ const QuickNotesWidget: React.FC<QuickNotesWidgetProps> = ({
 								className="h-6 w-6 p-0 hover:bg-white/40"
 								aria-label="Create note"
 							>
-								<StickyNotePlus className="h-3.5 w-3.5 text-[#0f5384]" />
+								<StickyNotePlus className="h-3.5 w-3.5 text-navy-blue" />
 							</Button>
 							<Button
 								variant="ghost"
@@ -534,7 +543,7 @@ const QuickNotesWidget: React.FC<QuickNotesWidgetProps> = ({
 								className="h-6 w-6 p-0 hover:bg-white/40"
 								aria-label="View all notes"
 							>
-								<SquareArrowOutUpRight className="h-3.5 w-3.5 text-[#0f5384]" />
+								<SquareArrowOutUpRight className="h-3.5 w-3.5 text-navy-blue" />
 							</Button>
 						</div>
 					</div>
@@ -577,7 +586,7 @@ const QuickNotesWidget: React.FC<QuickNotesWidgetProps> = ({
 															e.stopPropagation();
 															openEditDialog(note);
 														}}
-														className="h-5 w-5 p-0 text-[#0f5384] hover:bg-[#0f5384]/10 hover:text-[#0f5384]"
+														className="h-5 w-5 p-0 text-navy-blue hover:bg-navy-blue/10 hover:text-navy-blue"
 														aria-label={`Edit ${note.title || "note"}`}
 													>
 														<Edit className="h-3 w-3" />
@@ -589,7 +598,7 @@ const QuickNotesWidget: React.FC<QuickNotesWidgetProps> = ({
 															e.stopPropagation();
 															openDeleteDialog(note);
 														}}
-														className="h-5 w-5 p-0 text-[#0f5384] hover:bg-[#0f5384]/10 hover:text-[#0f5384]"
+														className="h-5 w-5 p-0 text-navy-blue hover:bg-navy-blue/10 hover:text-navy-blue"
 														aria-label={`Delete ${note.title || "note"}`}
 													>
 														<Trash2 className="h-3 w-3" />
@@ -661,14 +670,19 @@ const QuickNotesWidget: React.FC<QuickNotesWidgetProps> = ({
 							type="button"
 							onClick={() => void handleCreateNote()}
 							disabled={
+								creatingNote ||
 								!stripHtml(newNote.content).trim() ||
 								(createPinMode === "calendar" &&
 									isNotePinDateTimeInPast(createPinDate, createPinTime))
 							}
 							className={cta}
 						>
-							<Save className="h-4 w-4" />
-							Save
+							<PendingActionLabel
+								pending={creatingNote}
+								idleIcon={Save}
+								idleLabel="Save"
+								pendingLabel="Saving…"
+							/>
 						</Button>
 					</>
 				}
@@ -737,14 +751,19 @@ const QuickNotesWidget: React.FC<QuickNotesWidgetProps> = ({
 							type="button"
 							onClick={() => void handleEditNote()}
 							disabled={
+								updatingNote ||
 								!stripHtml(editNote.content).trim() ||
 								(editPinMode === "calendar" &&
 									isNotePinDateTimeInPast(editPinDate, editPinTime))
 							}
 							className={cta}
 						>
-							<Save className="h-4 w-4" />
-							Update
+							<PendingActionLabel
+								pending={updatingNote}
+								idleIcon={Save}
+								idleLabel="Update"
+								pendingLabel="Updating…"
+							/>
 						</Button>
 					</>
 				}
@@ -759,7 +778,7 @@ const QuickNotesWidget: React.FC<QuickNotesWidgetProps> = ({
 									className="h-8 w-8 p-0"
 									title="More Options"
 								>
-									<MoreVertical className="h-4 w-4 text-[#0f5384]" />
+									<MoreVertical className="h-4 w-4 text-navy-blue" />
 								</Button>
 							</DropdownMenuTrigger>
 							<AppDropdownMenuContent align="end">

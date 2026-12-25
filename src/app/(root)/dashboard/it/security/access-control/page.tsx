@@ -16,7 +16,7 @@ export default function Page() {
 				</p>
 				<div className="flex flex-wrap gap-3">
 					<Button asChild variant="brand" className="cursor-pointer">
-						<Link href="/dashboard/admin/roles">Open Role Management</Link>
+						<Link href="/settings/roles">Open Role Management</Link>
 					</Button>
 					<Button asChild variant="outline" className="cursor-pointer">
 						<Link href="/dashboard/it/team/roles">IT team roles view</Link>

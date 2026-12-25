@@ -115,7 +115,9 @@ const ManagerAvatars: React.FC<ManagerAvatarsProps> = ({
 										<div
 											className="relative shrink-0 overflow-hidden rounded-full"
 											style={{
-												background: AVATAR_PHOTO_RING_GRADIENT,
+												// Longhand only: match Avatar (no shorthand `background` vs `backgroundColor`)
+												backgroundImage: AVATAR_PHOTO_RING_GRADIENT,
+												backgroundColor: "transparent",
 												padding: AVATAR_PHOTO_RING_PAD,
 												/* md = 32px — Fix next / ASSIGN_SIZE */
 												width: "32px",
@@ -138,7 +140,10 @@ const ManagerAvatars: React.FC<ManagerAvatarsProps> = ({
 									) : (
 										<div
 											className="flex h-8 w-8 items-center justify-center rounded-full border-2 border-white text-xs text-white shadow-sm"
-											style={{ backgroundColor: avatarColor }}
+											style={{
+												backgroundImage: "none",
+												backgroundColor: avatarColor,
+											}}
 										>
 											{initials}
 										</div>

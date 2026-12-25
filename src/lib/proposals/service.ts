@@ -109,7 +109,7 @@ export async function shredProposal(input: {
 	if (input.corpus && input.corpus !== proposal.corpus) {
 		await updateProposal(proposal.$id, { corpus: input.corpus });
 	}
-	const shredded = await shredSolicitation({ corpus });
+	const shredded = await shredSolicitation({ corpus, orgId: input.orgId });
 	const rows = await replaceRequirements({
 		orgId: input.orgId,
 		proposalId: proposal.$id,
@@ -215,7 +215,11 @@ export async function generateDraft(input: {
 		throw new Error("Certify every matrix row before generating a draft");
 	}
 	const library = await listLibrary(input.orgId);
-	const outline = await buildOutline({ requirements, library });
+	const outline = await buildOutline({
+		requirements,
+		library,
+		orgId: input.orgId,
+	});
 	const rows = [];
 	for (const [index, section] of outline.entries()) {
 		const mapped = section.requirementIndexes
@@ -226,6 +230,7 @@ export async function generateDraft(input: {
 			heading: section.heading,
 			requirements: mapped,
 			libraryMatches,
+			orgId: input.orgId,
 		});
 		rows.push({
 			heading: section.heading,

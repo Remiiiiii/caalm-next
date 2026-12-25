@@ -20,7 +20,7 @@
         ]
       },
       {
-        "matcher": "Bash|mcp__graft__|mcp__trail__|Read|Grep|Glob|Skill",
+        "matcher": "^(Bash|Read|Grep|Glob|Skill)$|^mcp__.+__(graft|trail)_",
         "hooks": [
           {
             "type": "command",
@@ -111,6 +111,8 @@
   },
   "permissions": {
     "allow": [
+      "mcp__graft__*",
+      "mcp__caveman__*",
       "Bash(trail:*)",
       "Bash(graft:*)",
       "Bash(npx graft:*)",
