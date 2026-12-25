@@ -1,0 +1,12 @@
+{
+  "title": "Proactive AI Suggestion Toasts with Ask CAALM Handoff",
+  "sourceRef": "Generated from a prompt on the Todo Roadmap page",
+  "description": "Who: Dashboard users working in any part of the app, and the AI agent acting as a trainer/guidance counselor. What: Add a lightbulb-icon toast that shows a truncated AI recommendation when the agent detects the user is off the documented CAALM process, struggling to finish an action, or unaware of a better process; clicking the toast opens the Ask CAALM focus view and starts a chat seeded with the full recommendation as a guidance document. Where: App-wide toast layer (extending PR 320 Section 18) and the Ask CAALM focus view. Why: Users get timely, relevant coaching that improves outcomes and follows CAALM docs without having to know when to ask for help. When: Triggered only when the agent has detected a qualifying issue in the user's current workflow, not on a fixed schedule or on every action. How: A background agent analyzes workflow events against CAALM docs and emits a suggestion payload (short summary, full guidance text, context); the toast component renders the summary with the lightbulb icon; on click, the app opens Ask CAALM focus view and creates a chat session with the guidance document as the first assistant message under a trainer/guidance-counselor persona, with full two-way chat enabled.",
+  "acceptanceCriteria": [
+    "A toast with a lightbulb icon and a truncated recommendation appears only when the agent flags the user as deviating from CAALM docs, struggling to complete an action, or missing a better available process; no toast appears otherwise.",
+    "Clicking the toast automatically opens the Ask CAALM focus view and starts a new chat session whose first message contains the full recommendation as a guidance document.",
+    "In the opened session the user can send follow-up messages and the AI replies in a trainer/guidance-counselor tone, with context from the originating workflow.",
+    "The toast does not repeat the same suggestion for the same issue within one session once it has been dismissed or opened."
+  ],
+  "testSuiteRef": "tests/roadmap/todo/39-1.test.ts"
+}
