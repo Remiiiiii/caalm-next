@@ -224,14 +224,16 @@ const AppDropdownMenuContent = React.forwardRef<
 	React.ElementRef<typeof DropdownMenuPrimitive.Content>,
 	React.ComponentPropsWithoutRef<typeof DropdownMenuPrimitive.Content> & {
 		contentClassName?: string;
+		/** Account menu only: grey glass-card cap. Other dropdowns stay cap-free. */
+		showCap?: boolean;
 	}
->(({ className, contentClassName, children, ...props }, ref) => (
+>(({ className, contentClassName, showCap = false, children, ...props }, ref) => (
 	<DropdownMenuContent
 		ref={ref}
-		className={cn("min-w-[12rem] p-0", className)}
+		className={cn("min-w-[12rem] p-0", showCap && "relative", className)}
 		{...props}
 	>
-		{/* No card-cap on dropdowns — glass panel only */}
+		{showCap ? <div className="glass-card-cap" /> : null}
 		<div className={cn("p-1", contentClassName)}>{children}</div>
 	</DropdownMenuContent>
 ));

@@ -832,6 +832,17 @@
 		@apply inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-xs font-semibold;
 	}
 
+	/* Pinned running total + primary action. Available to any page that needs it. */
+	.sticky-action-bar {
+		@apply fixed inset-x-0 bottom-0 z-40 flex items-center justify-between gap-4 px-4 py-3 sm:px-6 lg:px-8 xl:px-12;
+		padding-bottom: max(0.75rem, env(safe-area-inset-bottom));
+		padding-right: max(5.5rem, env(safe-area-inset-right));
+		background: rgba(255, 255, 255, 0.55);
+		backdrop-filter: blur(18px);
+		border-top: 1px solid rgba(255, 255, 255, 0.42);
+		box-shadow: 0 -8px 32px 0 rgba(31, 38, 135, 0.1);
+	}
+
 	/* Toast notifications — higher fill so status messages stay readable */
 	.toast-glass.glass-card {
 		background: rgba(255, 255, 255, 0.94);

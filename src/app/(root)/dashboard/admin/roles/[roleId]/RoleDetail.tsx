@@ -606,13 +606,13 @@ const RoleDetail = ({ roleId }: { roleId: string }) => {
 							</h2>
 							<p className="mt-1 text-sm text-slate-600">
 								Permissions control what actions users assigned to this role can
-								perform. Only toggled items are granted.
+								perform. Only checked items are granted.
 							</p>
 						</div>
 						{readOnly ? (
 							<p className="flex items-center gap-2 text-sm text-slate-600">
 								<Lock className="h-4 w-4 text-slate-500" aria-hidden />
-								Read-only view
+								Locked
 							</p>
 						) : null}
 						<Card className="glass-card w-full">

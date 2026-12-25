@@ -5,8 +5,8 @@
 	"description": "LiveKit Agents worker: the live AI interviewer for Audit Lab's Practice & Roleplay (Phase 1, voice-only).",
 	"type": "module",
 	"scripts": {
-		"start:dev": "tsx src/agent.ts dev",
-		"dev": "tsx src/agent.ts dev",
+		"start:dev": "lk agent dev src/agent.ts --deployment production -- --import tsx",
+		"dev": "lk agent dev src/agent.ts --deployment production -- --import tsx",
 		"start": "tsx src/agent.ts start",
 		"build": "tsc -p tsconfig.json",
 		"typecheck": "tsc -p tsconfig.json --noEmit"

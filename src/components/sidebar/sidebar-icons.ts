@@ -292,6 +292,12 @@ export const ITEM_ICONS: Record<
 		height: 20,
 		color: SUBITEM_TEXT_GREY,
 	},
+	"My Settings": {
+		src: "/assets/icons/settings.svg",
+		width: 20,
+		height: 20,
+		color: SUBITEM_TEXT_GREY,
+	},
 	"System Settings": {
 		src: "/assets/icons/settings2.svg",
 		width: 20,
@@ -304,7 +310,19 @@ export const ITEM_ICONS: Record<
 		height: 20,
 		color: SUBITEM_TEXT_GREY,
 	},
-	"Billing & Integrations": {
+	Billing: {
+		src: "/assets/icons/settings2.svg",
+		width: 20,
+		height: 20,
+		color: SUBITEM_TEXT_GREY,
+	},
+	Integrations: {
+		src: "/assets/icons/settings2.svg",
+		width: 20,
+		height: 20,
+		color: SUBITEM_TEXT_GREY,
+	},
+	Security: {
 		src: "/assets/icons/settings2.svg",
 		width: 20,
 		height: 20,

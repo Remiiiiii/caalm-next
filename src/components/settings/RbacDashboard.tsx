@@ -334,10 +334,10 @@ const RbacDashboard = () => {
 				</div>
 			) : null}
 
-			<Card className="glass-card overflow-hidden">
-				<div className="glass-card-cap" />
-				<CardContent className="p-4 sm:p-6">
-					<div className="grid grid-cols-[minmax(0,5fr)_minmax(0,7fr)] items-start gap-6">
+			<div className="grid grid-cols-[minmax(0,5fr)_minmax(0,7fr)] items-start gap-6">
+				<Card className="glass-card overflow-hidden">
+					<div className="glass-card-cap" />
+					<CardContent className="p-4 sm:p-6">
 						<div className="min-w-0 space-y-3">
 							<div>
 								<div className="flex items-baseline gap-2">
@@ -452,7 +452,12 @@ const RbacDashboard = () => {
 								)}
 							</div>
 						</div>
+					</CardContent>
+				</Card>
 
+				<Card className="glass-card overflow-hidden">
+					<div className="glass-card-cap" />
+					<CardContent className="p-4 sm:p-6">
 						<div className="min-w-0">
 							{loading ? (
 								<CaalmDataTableSkeleton columns={2} rows={8} />
@@ -471,9 +476,7 @@ const RbacDashboard = () => {
 												</h2>
 												<span
 													className={
-														selected.isSystemRole
-															? DEFAULT_BADGE
-															: CUSTOM_BADGE
+														selected.isSystemRole ? DEFAULT_BADGE : CUSTOM_BADGE
 													}
 												>
 													{selected.isSystemRole ? "Default" : "Custom"}
@@ -544,7 +547,7 @@ const RbacDashboard = () => {
 												{selected.isSystemRole
 													? "Default roles are read-only. Open the role and clone it to make an editable copy."
 													: canManageRoles
-														? "Toggle what everyone with this role can do. Saving asks for a confirmation code."
+														? "Check what everyone with this role can do. Saving asks for a confirmation code."
 														: "You can view this role. Editing roles needs the Manage Roles permission."}
 											</p>
 										</div>
@@ -609,9 +612,9 @@ const RbacDashboard = () => {
 								</div>
 							)}
 						</div>
-					</div>
-				</CardContent>
-			</Card>
+					</CardContent>
+				</Card>
+			</div>
 
 			<RolesManagement customOnly onChanged={() => void load()} />
 		</div>

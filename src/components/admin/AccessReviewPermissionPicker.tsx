@@ -170,7 +170,7 @@ export function AccessReviewPermissionPicker({
 					className="text-sm font-medium text-navy-blue hover:underline"
 					onClick={onRetry}
 				>
-					Try again
+					Retry
 				</button>
 			</div>
 		);

@@ -27,14 +27,23 @@ copy) for the full architecture this implements.
 
 ## Running it
 
+The Agents SDK `dev` command is deprecated. Local runs go through the LiveKit CLI:
+`lk agent dev`. Install that CLI first (`winget install LiveKit.LiveKitCLI`;
+macOS/Linux: [LiveKit CLI setup](https://docs.livekit.io/reference/developer-tools/livekit-cli/#setup)).
+This worker's TypeScript still uses `.js` import paths, so the npm scripts pass
+`--import tsx` to Node. `--deployment production` keeps the local worker on the
+same production pool the main app already dispatches to. Without that flag,
+`lk agent dev` parks the worker on a private `dev-` lane and Audit Lab jobs never
+reach your laptop.
+
 From the **repo root**, `pnpm run dev` starts Next.js and this worker together
 (`dev:web` + `dev:voice`). You can still run the worker alone:
 
 ```bash
 cd worker/voice-agent
-cp .env.example .env.local   # fill in real values — see below
+cp .env.example .env.local   # fill in real values, see below
 pnpm install                 # from the repo root also works (it's a workspace member)
-pnpm dev                     # LiveKit Agents' dev mode (hot reload, connects to LIVEKIT_URL)
+pnpm dev                     # lk agent dev (hot reload, connects to LIVEKIT_URL)
 # or from repo root: pnpm run dev:voice
 ```
 

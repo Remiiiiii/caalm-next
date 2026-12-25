@@ -1,6 +1,6 @@
 "use client";
 
-import { ArrowLeft, Check, Columns3, Minus } from "lucide-react";
+import { ArrowLeft, Check, Columns3, X } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { Fragment, useEffect, useMemo, useState } from "react";
 import { Button } from "@/components/ui/button";
@@ -564,11 +564,8 @@ const RoleCompare = () => {
 																					</span>
 																				</span>
 																			) : (
-																				<span className="inline-flex items-center justify-center gap-1 text-slate-600">
-																					<Minus
-																						className="h-4 w-4"
-																						aria-hidden
-																					/>
+																				<span className="inline-flex items-center justify-center gap-1 text-redInk">
+																					<X className="h-4 w-4" aria-hidden />
 																					<span className="sr-only">
 																						Not granted
 																					</span>

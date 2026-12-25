@@ -22,6 +22,7 @@ import { PendingActionLabel } from "@/components/ui/busy-icon";
 import { Button } from "@/components/ui/button";
 import {
 	CaalmDataTable,
+	CaalmDataTableSkeleton,
 	DATA_TABLE_ACTIONS_HEAD,
 	DATA_TABLE_BODY_ROW_BASE,
 	DATA_TABLE_CELL,
@@ -36,9 +37,10 @@ import { Card, CardContent } from "@/components/ui/card";
 import { Checkbox } from "@/components/ui/checkbox";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { DIALOG_CANCEL_BTN_CLASS } from "@/components/ui/dialog-cancel";
+import { GlassCardSkeleton } from "@/components/ui/glass-skeletons";
 import { Label } from "@/components/ui/label";
-import { LoadingSpinner } from "@/components/ui/loading";
 import { SegmentedToggle } from "@/components/ui/segmented-toggle";
+import { Skeleton } from "@/components/ui/skeleton";
 import {
 	TableBody,
 	TableCell,
@@ -53,10 +55,10 @@ import { useToast } from "@/hooks/use-toast";
 import { usePermissions } from "@/hooks/usePermissions";
 import { toUserFacingErrorMessage } from "@/lib/errors/user-facing";
 import {
+	type ContractClassification,
 	describeScopeRule,
 	isEmptyScopeRule,
 	scopeClassificationLabel,
-	type ContractClassification,
 } from "@/lib/rbac/scope-rule-logic";
 import { cn, resolveAvatarDisplayUrl } from "@/lib/utils";
 
@@ -553,12 +555,13 @@ const GroupDetail = ({ groupId }: { groupId: string }) => {
 
 	if (loading) {
 		return (
-			<div className="w-full px-4 sm:px-6 lg:px-8 xl:px-12 py-6">
-				<LoadingSpinner
-					size="lg"
-					label="Loading group…"
-					className="min-h-[240px] !p-0 py-16"
-				/>
+			<div className="w-full space-y-6 px-4 py-6 sm:px-6 lg:px-8 xl:px-12">
+				<Skeleton className="h-8 w-20" />
+				<Skeleton className="h-9 w-56" />
+				<Skeleton className="h-10 w-full max-w-xl" />
+				<GlassCardSkeleton title={false} subtitle={false}>
+					<CaalmDataTableSkeleton columns={5} rows={6} />
+				</GlassCardSkeleton>
 			</div>
 		);
 	}
@@ -903,12 +906,12 @@ const GroupDetail = ({ groupId }: { groupId: string }) => {
 								disabled={savingRoles || !rolesChanged}
 								className="primary-btn shrink-0"
 							>
-									<PendingActionLabel
-										pending={savingRoles}
-										idleIcon={Save}
-										idleLabel="Save roles"
-										pendingLabel="Saving…"
-									/>
+								<PendingActionLabel
+									pending={savingRoles}
+									idleIcon={Save}
+									idleLabel="Save roles"
+									pendingLabel="Saving…"
+								/>
 							</Button>
 						</div>
 					) : null}
@@ -967,9 +970,7 @@ const GroupDetail = ({ groupId }: { groupId: string }) => {
 								pending={addingMember}
 								idleIcon={UserPlus}
 								idleLabel={
-									selectedAddMemberIds.length > 1
-										? "Add members"
-										: "Add member"
+									selectedAddMemberIds.length > 1 ? "Add members" : "Add member"
 								}
 								pendingLabel="Adding…"
 							/>

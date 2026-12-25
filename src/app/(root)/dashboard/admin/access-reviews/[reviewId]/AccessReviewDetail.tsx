@@ -30,7 +30,6 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { GlassCardSkeleton } from "@/components/ui/glass-skeletons";
 import { Label } from "@/components/ui/label";
-import { PageIndex } from "@/components/ui/page-index";
 import { SearchField } from "@/components/ui/search-field";
 import { SegmentedToggle } from "@/components/ui/segmented-toggle";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -105,7 +104,6 @@ interface ReviewInfo {
 }
 
 const QUEUE_PREVIEW = 8;
-const PERMISSION_PAGE_SIZE = 12;
 
 const permByKey = new Map<string, (typeof PERMISSION_DEFINITIONS)[number]>(
 	PERMISSION_DEFINITIONS.map((p) => [p.key, p]),
@@ -172,8 +170,7 @@ const AccessReviewDetail = ({ reviewId }: { reviewId: string }) => {
 	const [roleFilter, setRoleFilter] = useState<string>("all");
 	const [revokeReason, setRevokeReason] = useState("");
 	const [showKeys, setShowKeys] = useState(false);
-	const [sensitivePage, setSensitivePage] = useState(1);
-	const [routinePage, setRoutinePage] = useState(1);
+	const [routineOpen, setRoutineOpen] = useState(false);
 	const [queueExpanded, setQueueExpanded] = useState(false);
 	const [deciding, setDeciding] = useState(false);
 	const [escalating, setEscalating] = useState(false);
@@ -277,8 +274,7 @@ const AccessReviewDetail = ({ reviewId }: { reviewId: string }) => {
 	useEffect(() => {
 		setRevokeReason("");
 		setShowKeys(false);
-		setSensitivePage(1);
-		setRoutinePage(1);
+		setRoutineOpen(false);
 	}, [activeItemId]);
 
 	const permissionRows = useMemo(() => {
@@ -298,24 +294,6 @@ const AccessReviewDetail = ({ reviewId }: { reviewId: string }) => {
 
 	const sensitiveRows = permissionRows.filter((row) => row.sensitive);
 	const routineRows = permissionRows.filter((row) => !row.sensitive);
-	const sensitivePageCount = Math.max(
-		1,
-		Math.ceil(sensitiveRows.length / PERMISSION_PAGE_SIZE),
-	);
-	const sensitivePageSafe = Math.min(sensitivePage, sensitivePageCount);
-	const sensitivePageRows = sensitiveRows.slice(
-		(sensitivePageSafe - 1) * PERMISSION_PAGE_SIZE,
-		sensitivePageSafe * PERMISSION_PAGE_SIZE,
-	);
-	const routinePageCount = Math.max(
-		1,
-		Math.ceil(routineRows.length / PERMISSION_PAGE_SIZE),
-	);
-	const routinePageSafe = Math.min(routinePage, routinePageCount);
-	const routinePageRows = routineRows.slice(
-		(routinePageSafe - 1) * PERMISSION_PAGE_SIZE,
-		routinePageSafe * PERMISSION_PAGE_SIZE,
-	);
 
 	const decidedCount = summary ? summary.total - summary.pending : 0;
 	const queueVisible = queueExpanded
@@ -991,99 +969,6 @@ const AccessReviewDetail = ({ reviewId }: { reviewId: string }) => {
 											review.
 										</p>
 									) : (
-										<>
-											<div className="overflow-hidden rounded-lg border border-slate-200">
-												<table className="w-full table-fixed border-collapse text-left">
-													<colgroup>
-														<col className="w-[28%]" />
-														<col />
-														<col className="w-40" />
-														{showKeys ? <col className="w-48" /> : null}
-													</colgroup>
-													<thead>
-														<tr className="bg-slate-100/80 text-xs font-semibold uppercase tracking-wide text-slate-500">
-															<th className="px-3 py-2 text-left font-semibold">
-																Permission
-															</th>
-															<th className="px-3 py-2 text-left font-semibold">
-																What it allows
-															</th>
-															<th className="px-3 py-2 text-left font-semibold whitespace-nowrap">
-																Held by, org-wide
-															</th>
-															{showKeys ? (
-																<th className="px-3 py-2 text-left font-semibold">
-																	Key
-																</th>
-															) : null}
-														</tr>
-													</thead>
-													<tbody>
-														{sensitivePageRows.map((perm) => (
-															<tr
-																key={perm.key}
-																className="border-t border-slate-200 text-sm text-slate-700"
-															>
-																<td className="px-3 py-2 align-top">
-																	<div className="flex min-w-0 items-start gap-2">
-																		<Check
-																			className="mt-0.5 h-4 w-4 shrink-0 text-greenInk"
-																			role="img"
-																			aria-label="Granted"
-																		/>
-																		<p className="min-w-0 truncate font-medium">
-																			{perm.name}
-																		</p>
-																	</div>
-																</td>
-																<td className="px-3 py-2 align-top">
-																	<p className="truncate text-sm text-slate-600">
-																		{perm.description}
-																	</p>
-																</td>
-																<td
-																	className={cn(
-																		"px-3 py-2 align-top whitespace-nowrap text-left text-sm tabular-nums",
-																		perm.holderCount <= 4
-																			? "font-semibold text-orangeInk"
-																			: "text-slate-600",
-																	)}
-																>
-																	{perm.holderCount}{" "}
-																	{perm.holderCount === 1 ? "person" : "people"}
-																</td>
-																{showKeys ? (
-																	<td className="px-3 py-2 align-top">
-																		<p className="truncate text-left text-xs text-slate-500">
-																			{perm.key}
-																		</p>
-																	</td>
-																) : null}
-															</tr>
-														))}
-													</tbody>
-												</table>
-											</div>
-											<PageIndex
-												page={sensitivePageSafe}
-												totalItems={sensitiveRows.length}
-												pageSize={PERMISSION_PAGE_SIZE}
-												onPageChange={setSensitivePage}
-												hideWhenSinglePage
-												showRange
-												itemLabel="permissions"
-												className="mt-3"
-											/>
-										</>
-									)}
-								</div>
-
-								{routineRows.length > 0 ? (
-									<div className="rounded-xl bg-white/75 p-4">
-										<p className="mb-2 text-sm text-slate-700">
-											The other {routineRows.length}{" "}
-											{routineRows.length === 1 ? "is" : "are"} routine
-										</p>
 										<div className="overflow-hidden rounded-lg border border-slate-200">
 											<table className="w-full table-fixed border-collapse text-left">
 												<colgroup>
@@ -1111,7 +996,7 @@ const AccessReviewDetail = ({ reviewId }: { reviewId: string }) => {
 													</tr>
 												</thead>
 												<tbody>
-													{routinePageRows.map((perm) => (
+													{sensitiveRows.map((perm) => (
 														<tr
 															key={perm.key}
 															className="border-t border-slate-200 text-sm text-slate-700"
@@ -1156,16 +1041,94 @@ const AccessReviewDetail = ({ reviewId }: { reviewId: string }) => {
 												</tbody>
 											</table>
 										</div>
-										<PageIndex
-											page={routinePageSafe}
-											totalItems={routineRows.length}
-											pageSize={PERMISSION_PAGE_SIZE}
-											onPageChange={setRoutinePage}
-											hideWhenSinglePage
-											showRange
-											itemLabel="permissions"
-											className="mt-3"
-										/>
+									)}
+								</div>
+
+								{routineRows.length > 0 ? (
+									<div className="rounded-xl bg-white/75 p-4">
+										<button
+											type="button"
+											className="mb-2 text-sm font-medium text-navy-blue hover:underline"
+											aria-expanded={routineOpen}
+											onClick={() => setRoutineOpen((open) => !open)}
+										>
+											The other {routineRows.length}{" "}
+											{routineRows.length === 1 ? "is" : "are"} routine
+										</button>
+										{routineOpen ? (
+											<div className="overflow-hidden rounded-lg border border-slate-200">
+												<table className="w-full table-fixed border-collapse text-left">
+													<colgroup>
+														<col className="w-[28%]" />
+														<col />
+														<col className="w-40" />
+														{showKeys ? <col className="w-48" /> : null}
+													</colgroup>
+													<thead>
+														<tr className="bg-slate-100/80 text-xs font-semibold uppercase tracking-wide text-slate-500">
+															<th className="px-3 py-2 text-left font-semibold">
+																Permission
+															</th>
+															<th className="px-3 py-2 text-left font-semibold">
+																What it allows
+															</th>
+															<th className="px-3 py-2 text-left font-semibold whitespace-nowrap">
+																Held by, org-wide
+															</th>
+															{showKeys ? (
+																<th className="px-3 py-2 text-left font-semibold">
+																	Key
+																</th>
+															) : null}
+														</tr>
+													</thead>
+													<tbody>
+														{routineRows.map((perm) => (
+															<tr
+																key={perm.key}
+																className="border-t border-slate-200 text-sm text-slate-700"
+															>
+																<td className="px-3 py-2 align-top">
+																	<div className="flex min-w-0 items-start gap-2">
+																		<Check
+																			className="mt-0.5 h-4 w-4 shrink-0 text-greenInk"
+																			role="img"
+																			aria-label="Granted"
+																		/>
+																		<p className="min-w-0 truncate font-medium">
+																			{perm.name}
+																		</p>
+																	</div>
+																</td>
+																<td className="px-3 py-2 align-top">
+																	<p className="truncate text-sm text-slate-600">
+																		{perm.description}
+																	</p>
+																</td>
+																<td
+																	className={cn(
+																		"px-3 py-2 align-top whitespace-nowrap text-left text-sm tabular-nums",
+																		perm.holderCount <= 4
+																			? "font-semibold text-orangeInk"
+																			: "text-slate-600",
+																	)}
+																>
+																	{perm.holderCount}{" "}
+																	{perm.holderCount === 1 ? "person" : "people"}
+																</td>
+																{showKeys ? (
+																	<td className="px-3 py-2 align-top">
+																		<p className="truncate text-left text-xs text-slate-500">
+																			{perm.key}
+																		</p>
+																	</td>
+																) : null}
+															</tr>
+														))}
+													</tbody>
+												</table>
+											</div>
+										) : null}
 									</div>
 								) : null}
 

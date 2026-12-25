@@ -7,8 +7,8 @@ import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import RoleDetail from "@/app/(root)/dashboard/admin/roles/[roleId]/RoleDetail";
-import CreateRole from "@/app/(root)/dashboard/admin/roles/new/CreateRole";
 import RoleCompare from "@/app/(root)/dashboard/admin/roles/compare/RoleCompare";
+import CreateRole from "@/app/(root)/dashboard/admin/roles/new/CreateRole";
 
 const mockPush = vi.fn();
 const mockToast = vi.fn();
@@ -115,7 +115,7 @@ describe("RoleDetail", () => {
 		mockRole(false);
 		render(<RoleDetail roleId="r1" />);
 		await screen.findByText("Edit role");
-		await userEvent.click(screen.getByRole("button", { name: /contracts/i }));
+		await userEvent.click(screen.getByRole("button", { name: /^contracts/i }));
 		await userEvent.click(await screen.findByLabelText(/edit contracts/i));
 		await userEvent.click(
 			screen.getByRole("button", { name: /save changes/i }),
@@ -201,11 +201,9 @@ describe("RoleCompare", () => {
 		expect(screen.queryByText("Sign contracts")).toBeNull();
 		expect(screen.getAllByText("Granted").length).toBeGreaterThan(0);
 		expect(screen.getAllByText("Not granted").length).toBeGreaterThan(0);
+		expect(screen.getByRole("tab", { name: "Export PDF" })).toBeInTheDocument();
 		expect(
-			screen.getByRole("tab", { name: "Export PDF" }),
-		).toBeInTheDocument();
-		expect(
-			screen.getByRole("tab", { name: "Export CSV" }),
+			screen.getByRole("tab", { name: "Export Excel" }),
 		).toBeInTheDocument();
 	});
 
@@ -254,7 +252,9 @@ describe("RoleCompare", () => {
 		});
 		render(<RoleCompare />);
 		await screen.findAllByText("Alpha");
-		await userEvent.click(screen.getByRole("tab", { name: /all permissions/i }));
+		await userEvent.click(
+			screen.getByRole("tab", { name: /all permissions/i }),
+		);
 		expect(await screen.findByText("Sign contracts")).toBeInTheDocument();
 		expect(screen.getByText("None grant this")).toBeInTheDocument();
 	});
@@ -283,7 +283,7 @@ describe("CreateRole", () => {
 		expect(await screen.findByLabelText("Name *")).toBeInTheDocument();
 	});
 
-	it("keeps permission switches and shows role details inside the card", async () => {
+	it("uses permission checkboxes and shows role details inside the card", async () => {
 		fetchMock.mockImplementation(async (url: string) => {
 			if (String(url).startsWith("/api/admin/roles/drafts")) {
 				return new Response(JSON.stringify({ success: true, data: [] }));
@@ -302,6 +302,6 @@ describe("CreateRole", () => {
 		expect(
 			screen.getByRole("button", { name: /create role/i }),
 		).toBeInTheDocument();
-		expect(screen.queryByRole("checkbox")).not.toBeInTheDocument();
+		expect(screen.getAllByRole("checkbox").length).toBeGreaterThan(0);
 	});
 });

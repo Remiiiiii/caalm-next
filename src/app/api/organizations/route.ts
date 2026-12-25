@@ -206,6 +206,9 @@ export async function PUT(request: NextRequest) {
 									validated.settings.departmentComplianceTarget,
 							}
 						: {}),
+					...(validated.settings.require2fa !== undefined
+						? { require2fa: validated.settings.require2fa }
+						: {}),
 				}
 			: {
 					...existing.settings,

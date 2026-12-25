@@ -3,6 +3,7 @@ import {
 	organizationProfileFormSchema,
 	orgDomainField,
 	orgEmailField,
+	updateOrgSchema,
 } from "./organization-profile.schema";
 
 const validProfile = {
@@ -59,6 +60,13 @@ describe("organization profile schema", () => {
 		});
 		expect(parsed.email).toBeNull();
 		expect(parsed.domain).toBeNull();
+	});
+
+	it("keeps require2fa on org settings updates", () => {
+		const parsed = updateOrgSchema.parse({
+			settings: { require2fa: true },
+		});
+		expect(parsed.settings?.require2fa).toBe(true);
 	});
 
 	it("rejects a bad ZIP, state, phone, and website together", () => {

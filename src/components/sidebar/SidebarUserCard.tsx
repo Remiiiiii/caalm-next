@@ -2,15 +2,24 @@
 
 import {
 	BookOpen,
+	BuildingComplex,
 	CircleHelp,
 	Columns3Cog,
+	CreditCard,
+	Key,
+	type LucideIcon,
 	Mail,
 	MessageCircleQuestionMark,
 	MoreVertical,
+	Puzzle,
+	ShieldCogCorner,
+	SlidersHorizontal,
+	UserKey,
+	UserRoundCog,
 } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
-import { useState } from "react";
+import { Fragment, useState } from "react";
 import AdjustPlanDialog from "@/components/sidebar/AdjustPlanDialog";
 import {
 	AppDropdownMenuContent,
@@ -41,6 +50,20 @@ const HELP_LINKS = [
 	{ href: "/help", label: "Get help", icon: MessageCircleQuestionMark },
 	{ href: "/contact", label: "Contact Us", icon: Mail },
 ] as const;
+
+const SETTINGS_ITEM_ICONS: Record<string, LucideIcon> = {
+	"My Settings": UserRoundCog,
+	"View My Access": Key,
+	"Organization Settings": BuildingComplex,
+	"Roles & Permissions": UserKey,
+	Security: ShieldCogCorner,
+	Billing: CreditCard,
+	Integrations: Puzzle,
+	"System Settings": SlidersHorizontal,
+};
+
+/** Same fill as the previous View My Access key.svg */
+const MENU_ICON_CLASS = "h-4 w-4 shrink-0 text-[#BAB7B7]";
 
 export default function SidebarUserCard({
 	name,
@@ -81,7 +104,8 @@ export default function SidebarUserCard({
 				side={compact ? "right" : "top"}
 				align={compact ? "end" : "end"}
 				className="w-56 overflow-visible"
-				contentClassName="px-1 pb-1 pt-4"
+				contentClassName="px-1 pb-1"
+				showCap
 			>
 				<DropdownMenuLabel className="truncate px-2 py-1.5 text-xs font-normal text-slate-600">
 					{email || "No email on file"}
@@ -108,19 +132,42 @@ export default function SidebarUserCard({
 							</span>
 							<span className="text-slate-700">Settings</span>
 						</DropdownMenuSubTrigger>
-						<DropdownMenuSubContent sideOffset={2} className="z-100 min-w-48">
-							{settingsItems.map((item) =>
-								item.url ? (
-									<DropdownMenuItem key={item.url} asChild>
-										<Link
-											href={item.url}
-											className="cursor-pointer px-2 py-1.5 text-sm text-slate-700"
-										>
-											{item.name}
-										</Link>
-									</DropdownMenuItem>
-								) : null,
-							)}
+						<DropdownMenuSubContent
+							sideOffset={2}
+							collisionPadding={16}
+							className="relative z-100 min-w-48 max-h-[calc(100dvh-2rem)] overflow-y-auto"
+						>
+							<div className="glass-card-cap" />
+							<div>
+								{settingsItems.map((item, index) => {
+									if (!item.url) return null;
+									const previousGroup = settingsItems[index - 1]?.group;
+									const showGroup =
+										Boolean(item.group) && item.group !== previousGroup;
+									const Icon = SETTINGS_ITEM_ICONS[item.name];
+									return (
+										<Fragment key={item.url}>
+											{showGroup ? (
+												<>
+													{index > 0 ? <DropdownMenuSeparator /> : null}
+													<DropdownMenuLabel className="px-2 py-1 text-[11px] font-semibold uppercase tracking-wide text-slate-500">
+														{item.group}
+													</DropdownMenuLabel>
+												</>
+											) : null}
+											<DropdownMenuItem asChild>
+												<Link
+													href={item.url}
+													className="cursor-pointer gap-2 px-2 py-1.5 text-sm text-slate-700"
+												>
+													{Icon ? <Icon className={MENU_ICON_CLASS} /> : null}
+													{item.name}
+												</Link>
+											</DropdownMenuItem>
+										</Fragment>
+									);
+								})}
+							</div>
 						</DropdownMenuSubContent>
 					</DropdownMenuSub>
 				) : null}
@@ -131,21 +178,28 @@ export default function SidebarUserCard({
 						</span>
 						<span className="text-slate-700">Help</span>
 					</DropdownMenuSubTrigger>
-					<DropdownMenuSubContent sideOffset={2} className="z-100 min-w-48">
-						{HELP_LINKS.map((item) => {
-							const Icon = item.icon;
-							return (
-								<DropdownMenuItem key={item.href} asChild>
-									<Link
-										href={item.href}
-										className="cursor-pointer gap-2 px-2 py-1.5 text-sm text-slate-700"
-									>
-										<Icon className="h-4 w-4 text-slate-600" />
-										{item.label}
-									</Link>
-								</DropdownMenuItem>
-							);
-						})}
+					<DropdownMenuSubContent
+						sideOffset={2}
+						collisionPadding={16}
+						className="relative z-100 min-w-48 max-h-[calc(100dvh-2rem)] overflow-y-auto"
+					>
+						<div className="glass-card-cap" />
+						<div>
+							{HELP_LINKS.map((item) => {
+								const Icon = item.icon;
+								return (
+									<DropdownMenuItem key={item.href} asChild>
+										<Link
+											href={item.href}
+											className="cursor-pointer gap-2 px-2 py-1.5 text-sm text-slate-700"
+										>
+											<Icon className={MENU_ICON_CLASS} />
+											{item.label}
+										</Link>
+									</DropdownMenuItem>
+								);
+							})}
+						</div>
 					</DropdownMenuSubContent>
 				</DropdownMenuSub>
 			</AppDropdownMenuContent>

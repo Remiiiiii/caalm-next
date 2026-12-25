@@ -2,16 +2,16 @@
 
 import { Check, Lock, Minus } from "lucide-react";
 import type React from "react";
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import {
 	Accordion,
 	AccordionContent,
 	AccordionItem,
 	AccordionTrigger,
 } from "@/components/ui/accordion";
+import { Checkbox } from "@/components/ui/checkbox";
 import { Label } from "@/components/ui/label";
 import { SearchField } from "@/components/ui/search-field";
-import { Switch } from "@/components/ui/switch";
 import type { PermissionKey } from "@/constants/permissions";
 import { SENSITIVE_PERMISSIONS } from "@/constants/permissions";
 import { findSodConflicts } from "@/lib/rbac/sod-rules";
@@ -32,7 +32,7 @@ interface PermissionSelectorProps {
 	disabled?: boolean;
 	/**
 	 * Read-only view: shows a Granted / Not granted list instead of editable
-	 * switches. Use for default/system roles and any viewer without edit rights,
+	 * checkboxes. Use for default/system roles and any viewer without edit rights,
 	 * so a locked role never looks like a broken editable one.
 	 */
 	readOnly?: boolean;
@@ -46,7 +46,7 @@ function formatCategoryLabel(category: string): string {
 
 const sensitiveSet = new Set(SENSITIVE_PERMISSIONS);
 
-/** Shared tracks so name, description, key, and switch line up down the list. */
+/** Shared tracks so name, description, key, and checkbox line up down the list. */
 const PERMISSION_ROW_GRID =
 	"grid grid-cols-[minmax(9rem,1fr)_minmax(0,2fr)_14rem_minmax(7.5rem,auto)] items-center gap-x-6 gap-y-1";
 
@@ -83,13 +83,14 @@ const PermissionSelector: React.FC<PermissionSelectorProps> = ({
 	enforceSod = true,
 }) => {
 	const [search, setSearch] = useState("");
+	const [openCategories, setOpenCategories] = useState<string[]>([]);
 
+	// Search matches name and key only. Category names stay on the grouping.
 	const filtered = useMemo(() => {
 		const q = search.trim().toLowerCase();
 		if (!q) return permissions;
 		return permissions.filter((p) => {
-			const hay =
-				`${p.name} ${p.key} ${p.description || ""} ${p.category}`.toLowerCase();
+			const hay = `${p.name} ${p.key}`.toLowerCase();
 			return hay.includes(q);
 		});
 	}, [permissions, search]);
@@ -109,6 +110,16 @@ const PermissionSelector: React.FC<PermissionSelectorProps> = ({
 	const sortedCategories = Object.entries(permissionsByCategory).sort(
 		([a], [b]) => a.localeCompare(b),
 	);
+	const matchingCategoryKey = sortedCategories
+		.map(([category]) => category)
+		.join("|");
+
+	useEffect(() => {
+		if (!search.trim()) return;
+		setOpenCategories(
+			matchingCategoryKey ? matchingCategoryKey.split("|") : [],
+		);
+	}, [search, matchingCategoryKey]);
 
 	const sodConflicts = useMemo(
 		() => findSodConflicts([...selectedPermissions] as PermissionKey[]),
@@ -171,7 +182,7 @@ const PermissionSelector: React.FC<PermissionSelectorProps> = ({
 			<SearchField
 				value={search}
 				onChange={(e) => setSearch(e.target.value)}
-				placeholder="Search permissions by name, key, or category…"
+				placeholder="Search permissions by name or key…"
 				aria-label="Search permissions"
 				containerClassName="md:max-w-none"
 			/>
@@ -212,12 +223,18 @@ const PermissionSelector: React.FC<PermissionSelectorProps> = ({
 						: "No permissions available."}
 				</p>
 			) : (
-				<Accordion type="multiple" className="space-y-2">
+				<Accordion
+					type="multiple"
+					className="space-y-2"
+					value={openCategories}
+					onValueChange={setOpenCategories}
+				>
 					{sortedCategories.map(([category, perms]) => {
 						const allSelected = isCategorySelected(category);
 						const partiallySelected = isCategoryPartiallySelected(category);
 						const selectedInGroup = groupSelectedCount(category);
 						const totalInGroup = perms.length;
+						const categoryLabel = formatCategoryLabel(category);
 
 						return (
 							<AccordionItem
@@ -225,7 +242,7 @@ const PermissionSelector: React.FC<PermissionSelectorProps> = ({
 								value={category}
 								className="group rounded-lg border border-white/35 bg-white/15 px-1 backdrop-blur-sm"
 							>
-								{/* Header row: name stays left; Select All, switch, and the
+								{/* Header row: name stays left; Select All, checkbox, and the
 								   chevron sit on the right. The chevron is a second trigger
 								   so Select All is never nested inside a button. */}
 								<div className="flex items-center justify-between gap-3 pr-1 group-data-[state=open]:border-b group-data-[state=open]:border-slate-200">
@@ -233,7 +250,7 @@ const PermissionSelector: React.FC<PermissionSelectorProps> = ({
 										<AccordionTrigger className="w-full px-3 py-3 text-left hover:no-underline [&>svg]:hidden">
 											<div className="flex min-w-0 items-center gap-2 sm:gap-3">
 												<span className="truncate text-sm font-semibold text-slate-700">
-													{formatCategoryLabel(category)}
+													{categoryLabel}
 												</span>
 												<span
 													className={cn(
@@ -248,12 +265,9 @@ const PermissionSelector: React.FC<PermissionSelectorProps> = ({
 									</div>
 									<div className="flex shrink-0 items-center gap-2">
 										{readOnly ? (
-											<span
-												className="inline-flex items-center text-slate-500"
-												title="Locked"
-											>
+											<span className="inline-flex items-center gap-1 text-sm text-slate-600">
 												<Lock className="h-4 w-4" aria-hidden />
-												<span className="sr-only">Locked</span>
+												Locked
 											</span>
 										) : (
 											<>
@@ -267,23 +281,29 @@ const PermissionSelector: React.FC<PermissionSelectorProps> = ({
 												>
 													{allSelected ? "Deselect All" : "Select All"}
 												</button>
-												<Switch
-													checked={allSelected}
+												<Checkbox
+													checked={
+														allSelected
+															? true
+															: partiallySelected
+																? "indeterminate"
+																: false
+													}
 													disabled={disabled || totalInGroup === 0}
 													onCheckedChange={(checked) =>
-														handleCategoryToggle(category, checked)
+														handleCategoryToggle(category, checked === true)
 													}
 													aria-label={
 														allSelected
-															? `Clear all ${formatCategoryLabel(category)} permissions`
-															: `Select all ${formatCategoryLabel(category)} permissions`
+															? `Clear all ${totalInGroup} ${categoryLabel} permissions`
+															: `Select all ${totalInGroup} ${categoryLabel} permissions`
 													}
 												/>
 											</>
 										)}
 										<AccordionTrigger
 											className="px-2 py-3 hover:no-underline"
-											aria-label="Expand or collapse permissions"
+											aria-label={`Expand or collapse ${categoryLabel} permissions`}
 										/>
 									</div>
 								</div>
@@ -299,15 +319,18 @@ const PermissionSelector: React.FC<PermissionSelectorProps> = ({
 													className={cn(PERMISSION_ROW_GRID, "p-3")}
 												>
 													<div className="flex min-w-0 items-center gap-2">
-														<Label
-															htmlFor={readOnly ? undefined : rowId}
-															className={cn(
-																"text-sm font-medium text-slate-700",
-																!readOnly && "cursor-pointer",
-															)}
-														>
-															{perm.name}
-														</Label>
+														{readOnly ? (
+															<p className="text-sm font-medium text-slate-700">
+																{perm.name}
+															</p>
+														) : (
+															<Label
+																htmlFor={rowId}
+																className="cursor-pointer text-sm font-medium text-slate-700"
+															>
+																{perm.name}
+															</Label>
+														)}
 														{sensitive ? <SensitivePill /> : null}
 													</div>
 													<p className="min-w-0 text-left text-xs text-slate-600">
@@ -320,12 +343,11 @@ const PermissionSelector: React.FC<PermissionSelectorProps> = ({
 														{readOnly ? (
 															<GrantPill granted={on} />
 														) : (
-															<Switch
+															<Checkbox
 																id={rowId}
 																checked={on}
 																disabled={disabled}
 																onCheckedChange={() => handleToggle(perm.key)}
-																className="shrink-0"
 																aria-label={`${on ? "Revoke" : "Grant"} ${perm.name}`}
 															/>
 														)}
